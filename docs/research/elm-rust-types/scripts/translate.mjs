@@ -1,0 +1,18 @@
+import { createRequire } from "node:module";
+globalThis.require = createRequire("/tmp/cqlnpm/package.json");
+const P = "/tmp/cqlnpm/node_modules/@cqframework/cql/";
+const { NamespaceManager } = await import(P + "cql.mjs");
+const m = await import(P + "cql-to-elm.mjs");
+const fs = await import("node:fs");
+const [,, file, mode] = process.argv;
+const nm = new NamespaceManager();
+const mm = new m.ModelManager(nm);
+mm.modelInfoLoader.registerModelInfoProvider(new m.DefaultModelInfoProvider(m.stringAsPath("/tmp/elmscripts/models")));
+const O = m.CqlCompilerOptions.Options;
+const opts = new m.CqlCompilerOptions();
+if (mode === "full") opts.setOptions([O.EnableAnnotations, O.EnableLocators, O.EnableResultTypes]);
+else opts.setOptions([]);
+opts.validateUnits = false;
+const lm = new m.LibraryManager(mm, opts);
+const t = m.CqlTranslator.fromText(fs.readFileSync(file, "utf8"), lm);
+console.log(t.toJson());
