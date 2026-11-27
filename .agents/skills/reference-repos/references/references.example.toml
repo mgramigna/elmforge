@@ -1,0 +1,17 @@
+# Optional: copy to the project root as references.toml and keep entries you need.
+# URLs, revisions, and paths are hints to the agent, not a package lockfile.
+
+[packages.effect]
+url = "https://github.com/Effect-TS/effect.git"
+path = "packages/effect"
+# Omit rev to match each importing workspace's lockfile independently.
+
+[packages.alchemy]
+url = "https://github.com/alchemy-run/alchemy.git"
+# Let the package metadata determine the directory; it varies by version.
+
+[examples.alchemy-effect-d1]
+url = "https://github.com/alchemy-run/alchemy.git"
+# Alchemy 2.0.0-beta.87; a usage reference, not a dependency version override.
+rev = "33c10dd55f5559beee2ec96b155c3a6429e44a93"
+path = "examples/cloudflare-effect-sql-d1"

@@ -1,0 +1,7 @@
+# Pin the toolchain so local runs, agents, and CI all see the same rustfmt and
+# clippy. New clippy releases add lints, and with `-D warnings` an unpinned
+# toolchain can break the build on its own. Bump this deliberately.
+[toolchain]
+channel = "1.96.1"
+components = ["rustfmt", "clippy", "rust-analyzer", "rust-src"]
+profile = "minimal"
