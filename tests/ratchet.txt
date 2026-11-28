@@ -1,5 +1,18 @@
 # Differential Test ratchet (ADR 0006): one line per corpus case, `pass` or `fail`.
 # A regression and an unexpected pass both fail `cargo test`.
 # Rewrite it with `ELMFORGE_BLESS=1 cargo test -p elmforge-harness`.
+pass handwritten/carriage-returns/CarriageReturns
+pass handwritten/cycle/Cycle
+fail handwritten/delimited-forward-reference/DelimitedForwardReference
+pass handwritten/duplicate-name/DuplicateName
 pass handwritten/empty-library/Foo
+pass handwritten/keyword-references/KeywordReferences
+pass handwritten/literals/Literals
+pass handwritten/locators/Locators
+pass handwritten/nesting/Nesting256
+pass handwritten/references/References
+pass handwritten/self-reference/SelfReference
+pass handwritten/syntax-error-isolated/SyntaxErrorIsolated
 pass handwritten/syntax-error/Bad
+pass handwritten/unresolved-name/UnresolvedName
+fail handwritten/unsupported-function/UnsupportedFunction

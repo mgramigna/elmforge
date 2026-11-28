@@ -1,3 +1,4 @@
+use crate::LanguageVersion;
 use crate::source::SourceId;
 use crate::syntax::{self, ast};
 
@@ -35,12 +36,13 @@ pub struct LibraryDependency {
 /// Lists the dependencies a Library declares, so an async host can prefetch them.
 ///
 /// This reads only declarations and reports no Diagnostics: a declaration with a syntax error is
-/// left out, and `compile` reports it.
+/// left out, and `compile` reports it. Declarations read the same under every Language Version,
+/// so the source is read as CQL 1.5.
 pub fn scan_dependencies(source: &str) -> Dependencies {
     if u32::try_from(source.len()).is_err() {
         return Dependencies::default();
     }
-    let library = syntax::parse(source, &SourceId::new("")).library;
+    let library = syntax::parse(source, &SourceId::new(""), LanguageVersion::V1_5).library;
     let text = |text: &ast::Text| text.value.clone();
     Dependencies {
         usings: library

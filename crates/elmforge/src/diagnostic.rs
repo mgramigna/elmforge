@@ -38,6 +38,15 @@ impl Diagnostic {
         }
     }
 
+    /// Adds a secondary location.
+    pub(crate) fn with_label(mut self, span: Span, message: impl Into<String>) -> Self {
+        self.labels.push(Label {
+            span,
+            message: message.into(),
+        });
+        self
+    }
+
     /// Adds a note.
     pub(crate) fn with_note(mut self, note: impl Into<String>) -> Self {
         self.notes.push(note.into());
@@ -94,6 +103,14 @@ pub enum Code {
     InvalidCharacter,
     /// A source larger than 4 GiB, which spans cannot address.
     SourceTooLarge,
+    /// Expressions nested deeper than the compiler-wide limit of 256 levels.
+    NestingTooDeep,
+    /// Two Library-level declarations with the same name.
+    DuplicateName,
+    /// A name that refers to nothing in scope.
+    UnresolvedName,
+    /// A definition that refers to itself, directly or through others.
+    CircularReference,
     /// Valid CQL that Elmforge does not compile yet.
     Unsupported,
     /// A broken invariant inside Elmforge. Please report it.
@@ -109,6 +126,10 @@ impl Code {
             Self::UnterminatedComment => "syntax/unterminated-comment",
             Self::InvalidCharacter => "syntax/invalid-character",
             Self::SourceTooLarge => "limit/source-too-large",
+            Self::NestingTooDeep => "limit/nesting-depth",
+            Self::DuplicateName => "name/duplicate",
+            Self::UnresolvedName => "name/unresolved",
+            Self::CircularReference => "name/circular-reference",
             Self::Unsupported => "unsupported",
             Self::Internal => "internal",
         }
