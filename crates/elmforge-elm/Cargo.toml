@@ -4,7 +4,20 @@ description = "ELM wire types generated from the reference translator's ELM sche
 version.workspace = true
 edition.workspace = true
 
+[features]
+# Test-only: derive `Deserialize` so translator ELM can be read back, with no recursion limit
+# (real ELM nests past serde_json's default of 128). Not for production use.
+deserialize = ["serde_json/unbounded_depth"]
+
 [dependencies]
+# `derive` generates the `Serialize` impls for the wire types.
+serde = { version = "1.0.229", features = ["derive"] }
+# The JSON writer. `raw_value` writes `Decimal` as an exact JSON number without `arbitrary_precision`.
+serde_json = { version = "1.0.154", features = ["raw_value"] }
 
 [lints]
 workspace = true
+
+[[test]]
+name = "round_trip"
+required-features = ["deserialize"]
