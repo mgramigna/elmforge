@@ -17,12 +17,14 @@
 //! input as a [`Diagnostic`], never as a panic.
 
 mod bind;
+mod catalog;
 mod check;
 mod compile;
 mod deps;
 mod diagnostic;
 mod lower;
 mod options;
+mod resolve;
 mod resolver;
 mod source;
 mod strip;

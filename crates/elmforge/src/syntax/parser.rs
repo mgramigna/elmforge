@@ -1,17 +1,23 @@
 //! Recursive descent over the token stream (ADR 0002).
 //!
 //! It parses the Library header, `using` and `include` declarations, and expression definitions
-//! whose bodies are literals, references, and parentheses. Valid CQL beyond that is reported as
+//! whose bodies are literals, references, parentheses, and the logical operators. Valid CQL
+//! beyond that is reported as
 //! [`Code::Unsupported`], never as a syntax error, and a declaration Elmforge cannot compile yet
 //! still registers its name so references to it fail silently.
+//!
+//! Expressions use precedence climbing over the grammar's `expression` alternatives, which ANTLR
+//! ranks by their order: `and` binds tighter than `or` and `xor`, which bind tighter than
+//! `implies`, all left-associative, and the operand of a prefix `not` takes no binary operator
+//! of those.
 //!
 //! A syntax error makes its definition syntax-failed and resynchronizes at the next top-level
 //! declaration, so each definition reports at most one syntax error and the others are still
 //! checked. Expression nesting is capped at [`NESTING_LIMIT`] levels (ADR 0009).
 
 use super::ast::{
-    Access, Definition, DefinitionKind, Expr, ExpressionDef, Include, Library, LibraryHeader,
-    Literal, LiteralKind, Paren, QualifiedName, Text, Using,
+    Access, Binary, BinaryOp, Definition, DefinitionKind, Expr, ExpressionDef, Include, Library,
+    LibraryHeader, Literal, LiteralKind, Paren, QualifiedName, Text, Unary, UnaryOp, Using,
 };
 use super::keywords::Keyword;
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -56,6 +62,20 @@ pub(crate) fn parse(text: &str, source: &SourceId, version: LanguageVersion) -> 
         library,
         tokens,
         diagnostics,
+    }
+}
+
+/// How tightly the operand of a prefix `not` binds: tighter than every binary operator here.
+const NOT_POWER: u8 = 7;
+
+/// A binary operator's left and right binding powers; lower binds looser.
+fn binary_operator(keyword: Keyword) -> Option<(BinaryOp, u8, u8)> {
+    match keyword {
+        Keyword::Implies => Some((BinaryOp::Implies, 1, 2)),
+        Keyword::Or => Some((BinaryOp::Or, 3, 4)),
+        Keyword::Xor => Some((BinaryOp::Xor, 3, 4)),
+        Keyword::And => Some((BinaryOp::And, 5, 6)),
+        _ => None,
     }
 }
 
@@ -276,35 +296,87 @@ impl Parser<'_> {
         }
     }
 
-    /// One level of expression nesting.
     fn expression(&mut self) -> Result<Expr, Reported> {
+        self.nested(0).map(|(expr, _)| expr)
+    }
+
+    /// One level of expression nesting: an expression whose binary operators all bind at least
+    /// as tightly as `min_power`, with its height in levels.
+    ///
+    /// `depth` counts the levels above this one, so an operand recursion cannot pass the limit.
+    /// A left-associative chain grows its height without recursing, so each operator checks the
+    /// limit again as it pushes the expression so far one level down.
+    fn nested(&mut self, min_power: u8) -> Result<(Expr, u32), Reported> {
         if self.depth >= NESTING_LIMIT {
             let range = self.current().map_or(self.eof, |t| t.range);
-            self.diagnostics.push(
-                Diagnostic::error(
-                    Code::NestingTooDeep,
-                    range.in_source(self.source),
-                    format!("expressions may nest at most {NESTING_LIMIT} levels deep"),
-                )
-                .with_note("move part of this expression into its own definition"),
-            );
-            return Err(Reported);
+            return Err(self.too_deep(range));
         }
         self.depth += 1;
-        let result = self.term();
+        let result = self.operators(min_power);
         self.depth -= 1;
         result
     }
 
-    fn term(&mut self) -> Result<Expr, Reported> {
+    fn operators(&mut self, min_power: u8) -> Result<(Expr, u32), Reported> {
+        let (mut left, mut height) = if self.at(Keyword::Not) {
+            let start = self.bump_range();
+            let (operand, height) = self.nested(NOT_POWER)?;
+            let range = start.cover(operand.range());
+            let unary = Unary {
+                op: UnaryOp::Not,
+                operand,
+                range,
+            };
+            (Expr::Unary(Box::new(unary)), height + 1)
+        } else {
+            self.term()?
+        };
+        while let Some(TokenKind::Keyword(keyword)) = self.peek_kind(0)
+            && let Some((op, left_power, right_power)) = binary_operator(keyword)
+            && left_power >= min_power
+        {
+            let operator = self.bump_range();
+            let (right, right_height) = self.nested(right_power)?;
+            height = height.max(right_height) + 1;
+            if self.depth - 1 + height > NESTING_LIMIT {
+                return Err(self.too_deep(operator));
+            }
+            let range = left.range().cover(right.range());
+            left = Expr::Binary(Box::new(Binary {
+                op,
+                left,
+                right,
+                range,
+            }));
+        }
+        Ok((left, height))
+    }
+
+    fn too_deep(&mut self, range: TextRange) -> Reported {
+        self.diagnostics.push(
+            Diagnostic::error(
+                Code::NestingTooDeep,
+                range.in_source(self.source),
+                format!("expressions may nest at most {NESTING_LIMIT} levels deep"),
+            )
+            .with_note("move part of this expression into its own definition"),
+        );
+        Reported
+    }
+
+    /// A term, with its height in levels.
+    fn term(&mut self) -> Result<(Expr, u32), Reported> {
         let Some(token) = self.current() else {
             return Err(self.unexpected("an expression"));
         };
         let literal = |kind| {
-            Ok(Expr::Literal(Literal {
-                kind,
-                range: token.range,
-            }))
+            Ok((
+                Expr::Literal(Literal {
+                    kind,
+                    range: token.range,
+                }),
+                1,
+            ))
         };
         let text = token.range.slice(self.text);
         match token.kind {
@@ -323,7 +395,7 @@ impl Parser<'_> {
             TokenKind::Punct(Punct::LParen) => self.paren(),
             TokenKind::Identifier
             | TokenKind::QuotedIdentifier
-            | TokenKind::DelimitedIdentifier => self.name(),
+            | TokenKind::DelimitedIdentifier => self.name().map(|name| (name, 1)),
             TokenKind::Keyword(keyword) if keyword.is_referential() => {
                 if Self::starts_declaration(keyword) && !self.reference_ends_definition() {
                     return Err(self.unexpected("an expression"));
@@ -344,7 +416,7 @@ impl Parser<'_> {
                 if of || from {
                     return Err(self.unsupported(token.range, "this expression"));
                 }
-                self.name()
+                self.name().map(|name| (name, 1))
             }
             TokenKind::LongNumber => Err(self.unsupported(token.range, "Long literals")),
             TokenKind::Date | TokenKind::DateTime | TokenKind::Time => {
@@ -372,8 +444,7 @@ impl Parser<'_> {
         use Keyword as K;
         matches!(
             keyword,
-            K::Not
-                | K::Exists
+            K::Exists
                 | K::If
                 | K::Case
                 | K::Distinct
@@ -419,18 +490,19 @@ impl Parser<'_> {
         Ok(Expr::Name(self.text_of(token)))
     }
 
-    /// `( <expression> )`.
-    fn paren(&mut self) -> Result<Expr, Reported> {
+    /// `( <expression> )`, with its height in levels.
+    fn paren(&mut self) -> Result<(Expr, u32), Reported> {
         let open = self.bump_range();
-        let inner = self.expression()?;
+        let (inner, height) = self.nested(0)?;
         if !self.at_punct(Punct::RParen) {
             return Err(self.after_expression("`)`"));
         }
         let close = self.bump_range();
-        Ok(Expr::Paren(Box::new(Paren {
+        let paren = Paren {
             inner,
             range: open.cover(close),
-        })))
+        };
+        Ok((Expr::Paren(Box::new(paren)), height + 1))
     }
 
     /// Reports the token after a complete expression that is not `expected`: an operator or
@@ -832,6 +904,72 @@ mod tests {
         assert!(parsed(&deep(NESTING_LIMIT as usize)).diagnostics.is_empty());
         let too_deep = deep(NESTING_LIMIT as usize + 1);
         let at = u32::try_from(too_deep.find('1').unwrap()).unwrap();
+        assert_eq!(codes(&too_deep), [(Code::NestingTooDeep, at)]);
+    }
+
+    /// The body of the only definition, written back with full parentheses.
+    fn shape(text: &str) -> String {
+        fn write(expr: &Expr) -> String {
+            match expr {
+                Expr::Literal(literal) => match &literal.kind {
+                    LiteralKind::Boolean(value) => value.to_string(),
+                    _ => "?".to_owned(),
+                },
+                Expr::Name(name) => name.value.clone(),
+                Expr::Paren(paren) => write(&paren.inner),
+                Expr::Unary(unary) => format!("(not {})", write(&unary.operand)),
+                Expr::Binary(binary) => {
+                    format!(
+                        "({} {:?} {})",
+                        write(&binary.left),
+                        binary.op,
+                        write(&binary.right)
+                    )
+                }
+            }
+        }
+        let parsed = parsed(text);
+        assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+        match &parsed.library.definitions[0].kind {
+            DefinitionKind::Expression(def) => write(&def.body),
+            DefinitionKind::Failed => unreachable!(),
+        }
+    }
+
+    #[test]
+    fn logical_operators_follow_the_grammar_precedence() {
+        assert_eq!(
+            shape("library A define B: a and b and c"),
+            "((a And b) And c)"
+        );
+        assert_eq!(shape("library A define B: not a and b"), "((not a) And b)");
+        assert_eq!(
+            shape("library A define B: a or b and c implies d xor e"),
+            "((a Or (b And c)) Implies (d Xor e))"
+        );
+        assert_eq!(
+            shape("library A define B: a and not not (b or c)"),
+            "(a And (not (not (b Or c))))"
+        );
+        // `xor` and `implies` are keyword identifiers, so they are names in operand position.
+        assert_eq!(
+            shape("library A define B: xor implies implies"),
+            "(xor Implies implies)"
+        );
+    }
+
+    #[test]
+    fn a_left_leaning_chain_counts_against_the_nesting_limit() {
+        let chain =
+            |operators: usize| format!("library A define B: a{}", " and a".repeat(operators));
+        // `n` operators nest the first operand `n + 1` levels deep.
+        assert!(
+            parsed(&chain(NESTING_LIMIT as usize - 1))
+                .diagnostics
+                .is_empty()
+        );
+        let too_deep = chain(NESTING_LIMIT as usize);
+        let at = u32::try_from(too_deep.rfind("and").unwrap()).unwrap();
         assert_eq!(codes(&too_deep), [(Code::NestingTooDeep, at)]);
     }
 

@@ -2,7 +2,6 @@
 //!
 //! It visits exactly the node kinds lowering builds. A node kind it does not know means lowering
 //! grew without it, so it is reported as an `internal` error rather than left half-stripped.
-//! Signatures appear only on invocations, which lowering does not build yet.
 
 use elmforge_elm::{AnyExpressionDef, Expression, Library, QName, TypeSpecifier};
 
@@ -64,12 +63,57 @@ pub(crate) fn strip(library: &mut Library, options: &Options) -> Result<(), &'st
     Ok(())
 }
 
+/// Strips one expression and everything under it. Lowered ELM is at most about twice the AST
+/// nesting limit deep (ADR 0009), so recursion is bounded.
 fn strip_expression(expression: &mut Expression, options: &Options) -> Result<(), &'static str> {
+    macro_rules! invocation {
+        ($node:expr, unary) => {{
+            let node = $node;
+            metadata!(node).strip(options);
+            strip_signature(&mut node.signature, options);
+            strip_expression(&mut node.operand, options)?;
+        }};
+        ($node:expr, binary) => {{
+            let node = $node;
+            metadata!(node).strip(options);
+            strip_signature(&mut node.signature, options);
+            for operand in node.operand.iter_mut() {
+                strip_expression(operand, options)?;
+            }
+        }};
+    }
     match expression {
         Expression::Literal(node) => metadata!(node).strip(options),
         Expression::Null(node) => metadata!(node).strip(options),
         Expression::ExpressionRef(node) => metadata!(node).strip(options),
+        Expression::Not(node) => invocation!(node, unary),
+        Expression::As(node) => invocation!(node, unary),
+        Expression::And(node) => invocation!(node, binary),
+        Expression::Or(node) => invocation!(node, binary),
+        Expression::Xor(node) => invocation!(node, binary),
+        Expression::Implies(node) => invocation!(node, binary),
         _ => return Err("this expression"),
     }
     Ok(())
+}
+
+/// Drops an invocation's signature, or strips the metadata of its named types.
+fn strip_signature(signature: &mut Vec<TypeSpecifier>, options: &Options) {
+    if !options.signatures {
+        signature.clear();
+    }
+    for specifier in signature {
+        if let TypeSpecifier::NamedTypeSpecifier(named) = specifier {
+            if !options.local_ids {
+                named.local_id = None;
+            }
+            if !options.locators {
+                named.locator = None;
+            }
+            if !options.result_types {
+                named.result_type_name = None;
+                named.result_type_specifier = None;
+            }
+        }
+    }
 }

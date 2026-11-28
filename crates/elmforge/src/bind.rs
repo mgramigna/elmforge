@@ -81,16 +81,16 @@ pub(crate) fn bind<'a>(
 /// Every unqualified name in `expr`, in source order. Nothing shadows a Library-level name yet,
 /// so this over-approximation is exact.
 fn referenced_names(expr: &Expr) -> impl Iterator<Item = &str> {
-    let mut current = Some(expr);
+    let mut stack = vec![expr];
     std::iter::from_fn(move || {
-        while let Some(expr) = current {
+        while let Some(expr) = stack.pop() {
             match expr {
-                Expr::Paren(paren) => current = Some(&paren.inner),
-                Expr::Name(name) => {
-                    current = None;
-                    return Some(name.value.as_str());
-                }
-                Expr::Literal(_) => current = None,
+                Expr::Paren(paren) => stack.push(&paren.inner),
+                Expr::Unary(unary) => stack.push(&unary.operand),
+                // Right first, so the left operand comes off the stack first.
+                Expr::Binary(binary) => stack.extend([&binary.right, &binary.left]),
+                Expr::Name(name) => return Some(name.value.as_str()),
+                Expr::Literal(_) => {}
             }
         }
         None

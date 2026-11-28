@@ -7,15 +7,21 @@
 //! still in progress closes a cycle: it gets one Diagnostic, with the chain as labels, and every
 //! definition on the cycle gets the error type silently.
 //!
+//! Operators resolve against the System Catalog (ADR 0008). An implicit conversion becomes an
+//! explicit [`NodeKind::Convert`] node around the operand it converts. A call with no matching
+//! overload gets one Diagnostic and the error type, and nothing that depends on it reports again.
+//!
 //! Everything this slice cannot compile yet is reported as [`Code::Unsupported`], so a Library is
 //! never silently half-compiled.
 
 use crate::bind::{Binding, Bound};
+use crate::catalog::{OperatorName, Param, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
+use crate::resolve::{self, Conversion, Outcome};
 use crate::source::{SourceId, TextRange};
 use crate::syntax::NESTING_LIMIT;
-use crate::syntax::ast::{self, Access, DefinitionKind, Expr, LiteralKind};
-use crate::types::Type;
+use crate::syntax::ast::{self, Access, BinaryOp, DefinitionKind, Expr, LiteralKind, UnaryOp};
+use crate::types::TypeId;
 
 /// A checked Library: everything lowering needs, with every decision made.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,7 +42,7 @@ pub(crate) struct CheckedDef {
 }
 
 impl CheckedDef {
-    pub(crate) fn result_type(&self) -> Type {
+    pub(crate) fn result_type(&self) -> TypeId {
         self.tree.root().ty
     }
 }
@@ -49,25 +55,41 @@ pub(crate) struct Tree {
 }
 
 impl Tree {
-    fn single(node: Node) -> Self {
-        Self {
-            nodes: vec![node],
-            root: NodeId(0),
-        }
+    pub(crate) fn root_id(&self) -> NodeId {
+        self.root
     }
 
     pub(crate) fn root(&self) -> &Node {
-        &self.nodes[self.root.0 as usize]
+        self.node(self.root)
+    }
+
+    pub(crate) fn node(&self, id: NodeId) -> &Node {
+        &self.nodes[id.index()]
+    }
+
+    /// Every node, in post-order: operands before the node that uses them, the root last.
+    pub(crate) fn nodes(&self) -> &[Node] {
+        &self.nodes
+    }
+
+    pub(crate) fn len(&self) -> usize {
+        self.nodes.len()
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct NodeId(u32);
 
+impl NodeId {
+    pub(crate) fn index(self) -> usize {
+        self.0 as usize
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Node {
     pub(crate) kind: NodeKind,
-    pub(crate) ty: Type,
+    pub(crate) ty: TypeId,
     /// The source the node came from, enclosing parentheses included.
     pub(crate) range: TextRange,
 }
@@ -78,8 +100,29 @@ pub(crate) enum NodeKind {
     Literal(String),
     Null,
     ExpressionRef(String),
+    /// A resolved System operator. `signature` holds the overload's parameter types.
+    Operator {
+        name: OperatorName,
+        operands: Vec<NodeId>,
+        signature: Vec<TypeId>,
+    },
+    /// A conversion of `operand` to this node's type. An implicit one was inserted by
+    /// resolution and takes the operand's range.
+    Convert {
+        conversion: ConvertKind,
+        operand: NodeId,
+        implicit: bool,
+    },
     /// A failed expression, already reported.
     Error,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ConvertKind {
+    /// `As`, a cast that changes only the static type.
+    As,
+    /// A System conversion operator such as `ToDecimal`.
+    Operator(OperatorName),
 }
 
 /// Checks `library`. Returns `None` when it has errors, which are added to `diagnostics`.
@@ -130,6 +173,7 @@ pub(crate) fn check(
         diagnostics,
         states: vec![State::NotStarted; library.definitions.len()],
         trees: vec![None; library.definitions.len()],
+        nodes: Vec::new(),
         in_progress: Vec::new(),
         on_demand_depth: 0,
     };
@@ -196,7 +240,7 @@ fn post_order(references: &[Vec<usize>]) -> Vec<usize> {
 enum State {
     NotStarted,
     InProgress,
-    Done(Type),
+    Done(TypeId),
 }
 
 struct Checker<'a> {
@@ -206,6 +250,8 @@ struct Checker<'a> {
     diagnostics: &'a mut Vec<Diagnostic>,
     states: Vec<State>,
     trees: Vec<Option<Tree>>,
+    /// The arena of the definition being checked.
+    nodes: Vec<Node>,
     /// The definitions being checked, outermost first, each with the reference that started it
     /// on demand.
     in_progress: Vec<(usize, Option<TextRange>)>,
@@ -213,17 +259,23 @@ struct Checker<'a> {
 }
 
 impl Checker<'_> {
-    fn check_definition(&mut self, index: usize, entered_by: Option<TextRange>) -> Type {
+    fn check_definition(&mut self, index: usize, entered_by: Option<TextRange>) -> TypeId {
         let Some(definition) = self.library.definitions.get(index) else {
-            return Type::Error;
+            return TypeId::ERROR;
         };
         let DefinitionKind::Expression(def) = &definition.kind else {
-            self.states[index] = State::Done(Type::Error);
-            return Type::Error;
+            self.states[index] = State::Done(TypeId::ERROR);
+            return TypeId::ERROR;
         };
         self.states[index] = State::InProgress;
         self.in_progress.push((index, entered_by));
-        let tree = Tree::single(self.expression(&def.body));
+        // A definition checked on demand builds its own arena; the caller's resumes after.
+        let outer = std::mem::take(&mut self.nodes);
+        let root = self.expression(&def.body);
+        let tree = Tree {
+            nodes: std::mem::replace(&mut self.nodes, outer),
+            root,
+        };
         self.in_progress.pop();
         let ty = tree.root().ty;
         self.states[index] = State::Done(ty);
@@ -231,7 +283,17 @@ impl Checker<'_> {
         ty
     }
 
-    fn expression(&mut self, expr: &Expr) -> Node {
+    fn push(&mut self, kind: NodeKind, ty: TypeId, range: TextRange) -> NodeId {
+        let id = NodeId(u32::try_from(self.nodes.len()).unwrap_or(u32::MAX));
+        self.nodes.push(Node { kind, ty, range });
+        id
+    }
+
+    fn ty(&self, id: NodeId) -> TypeId {
+        self.nodes[id.0 as usize].ty
+    }
+
+    fn expression(&mut self, expr: &Expr) -> NodeId {
         // Parentheses produce no node; the node inside takes their range, as the translator's
         // locators do.
         let range = expr.range();
@@ -241,22 +303,139 @@ impl Checker<'_> {
         }
         let (kind, ty) = match inner {
             Expr::Literal(literal) => match &literal.kind {
-                LiteralKind::Null => (NodeKind::Null, Type::Any),
+                LiteralKind::Null => (NodeKind::Null, TypeId::ANY),
                 LiteralKind::Boolean(value) => {
-                    (NodeKind::Literal(value.to_string()), Type::Boolean)
+                    (NodeKind::Literal(value.to_string()), TypeId::BOOLEAN)
                 }
-                LiteralKind::Integer(digits) => (NodeKind::Literal(digits.clone()), Type::Integer),
-                LiteralKind::Decimal(digits) => (NodeKind::Literal(digits.clone()), Type::Decimal),
-                LiteralKind::String(value) => (NodeKind::Literal(value.clone()), Type::String),
+                LiteralKind::Integer(digits) => {
+                    (NodeKind::Literal(digits.clone()), TypeId::INTEGER)
+                }
+                LiteralKind::Decimal(digits) => {
+                    (NodeKind::Literal(digits.clone()), TypeId::DECIMAL)
+                }
+                LiteralKind::String(value) => (NodeKind::Literal(value.clone()), TypeId::STRING),
             },
             Expr::Name(name) => self.reference(name),
-            Expr::Paren(_) => (NodeKind::Error, Type::Error),
+            Expr::Unary(unary) => {
+                let operand = self.expression(&unary.operand);
+                let name = match unary.op {
+                    UnaryOp::Not => OperatorName::Not,
+                };
+                self.operator(name, vec![operand], range)
+            }
+            Expr::Binary(binary) => {
+                let left = self.expression(&binary.left);
+                let right = self.expression(&binary.right);
+                let name = match binary.op {
+                    BinaryOp::And => OperatorName::And,
+                    BinaryOp::Or => OperatorName::Or,
+                    BinaryOp::Xor => OperatorName::Xor,
+                    BinaryOp::Implies => OperatorName::Implies,
+                };
+                self.operator(name, vec![left, right], range)
+            }
+            Expr::Paren(_) => (NodeKind::Error, TypeId::ERROR),
         };
-        Node { kind, ty, range }
+        self.push(kind, ty, range)
     }
 
-    fn reference(&mut self, name: &ast::Text) -> (NodeKind, Type) {
-        let error = (NodeKind::Error, Type::Error);
+    /// Resolves a call to `name` and wraps each operand in the conversion it needs.
+    fn operator(
+        &mut self,
+        name: OperatorName,
+        mut operands: Vec<NodeId>,
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
+        let error = (NodeKind::Error, TypeId::ERROR);
+        let args: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
+        if args.contains(&TypeId::ERROR) {
+            return error;
+        }
+        let shown = |types: &[TypeId]| {
+            types
+                .iter()
+                .map(|ty| ty.display())
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        let resolution = match resolve::resolve(&SYSTEM, name, &args) {
+            Outcome::Resolved(resolution) => resolution,
+            Outcome::NoMatch => {
+                let mut diagnostic = Diagnostic::error(
+                    Code::NoMatchingOverload,
+                    range.in_source(self.source),
+                    format!("no overload of {} takes ({})", name.as_str(), shown(&args)),
+                );
+                for overload in SYSTEM.overloads(name) {
+                    let params: Vec<&str> = overload
+                        .params
+                        .iter()
+                        .map(|param| match param {
+                            Param::Type(ty) => ty.display(),
+                            Param::T => "T",
+                        })
+                        .collect();
+                    diagnostic = diagnostic.with_note(format!(
+                        "{}{}({}) is a candidate",
+                        name.as_str(),
+                        if overload.generic { "<T>" } else { "" },
+                        params.join(", ")
+                    ));
+                }
+                self.diagnostics.push(diagnostic);
+                return error;
+            }
+            Outcome::Ambiguous(candidates) => {
+                let mut diagnostic = Diagnostic::error(
+                    Code::AmbiguousCall,
+                    range.in_source(self.source),
+                    format!(
+                        "the call to {} with ({}) is ambiguous",
+                        name.as_str(),
+                        shown(&args)
+                    ),
+                );
+                for params in candidates {
+                    diagnostic = diagnostic.with_note(format!(
+                        "{}({}) matches",
+                        name.as_str(),
+                        shown(&params)
+                    ));
+                }
+                self.diagnostics.push(diagnostic);
+                return error;
+            }
+        };
+        for ((operand, conversion), &param) in operands
+            .iter_mut()
+            .zip(&resolution.conversions)
+            .zip(&resolution.params)
+        {
+            let conversion = match *conversion {
+                Conversion::None => continue,
+                Conversion::As => ConvertKind::As,
+                Conversion::Operator(operator) => ConvertKind::Operator(operator),
+            };
+            let operand_range = self.nodes[operand.0 as usize].range;
+            let kind = NodeKind::Convert {
+                conversion,
+                operand: *operand,
+                implicit: true,
+            };
+            *operand = self.push(kind, param, operand_range);
+        }
+        (
+            NodeKind::Operator {
+                name,
+                operands,
+                signature: resolution.params,
+            },
+            resolution.result,
+        )
+    }
+
+    fn reference(&mut self, name: &ast::Text) -> (NodeKind, TypeId) {
+        let error = (NodeKind::Error, TypeId::ERROR);
         let target = match self.bound.lookup(&name.value) {
             Some(Binding::Expression(target)) => target,
             Some(Binding::Failed) => return error,
@@ -273,7 +452,7 @@ impl Checker<'_> {
             State::Done(ty) => ty,
             State::InProgress => {
                 self.report_cycle(target, name.range);
-                Type::Error
+                TypeId::ERROR
             }
             State::NotStarted if self.on_demand_depth >= NESTING_LIMIT => {
                 self.diagnostics.push(Diagnostic::error(
@@ -283,7 +462,7 @@ impl Checker<'_> {
                         "definitions may depend on each other at most {NESTING_LIMIT} levels deep"
                     ),
                 ));
-                Type::Error
+                TypeId::ERROR
             }
             State::NotStarted => {
                 self.on_demand_depth += 1;
@@ -292,7 +471,7 @@ impl Checker<'_> {
                 ty
             }
         };
-        if ty == Type::Error {
+        if ty == TypeId::ERROR {
             return error;
         }
         (NodeKind::ExpressionRef(name.value.clone()), ty)

@@ -1,5 +1,6 @@
 //! The spanned syntax tree (ADR 0002). It covers the Library header, `using` and `include`
-//! declarations, and expression definitions over literals, references, and parentheses.
+//! declarations, and expression definitions over literals, references, parentheses, and the
+//! logical operators.
 
 use crate::source::TextRange;
 
@@ -72,6 +73,8 @@ pub(crate) enum Expr {
     /// An unqualified name: an identifier in any spelling, or a keyword identifier.
     Name(Text),
     Paren(Box<Paren>),
+    Unary(Box<Unary>),
+    Binary(Box<Binary>),
 }
 
 impl Expr {
@@ -80,6 +83,8 @@ impl Expr {
             Self::Literal(literal) => literal.range,
             Self::Name(name) => name.range,
             Self::Paren(paren) => paren.range,
+            Self::Unary(unary) => unary.range,
+            Self::Binary(binary) => binary.range,
         }
     }
 }
@@ -106,6 +111,36 @@ pub(crate) enum LiteralKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Paren {
     pub(crate) inner: Expr,
+    pub(crate) range: TextRange,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum UnaryOp {
+    Not,
+}
+
+/// `<op> <operand>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Unary {
+    pub(crate) op: UnaryOp,
+    pub(crate) operand: Expr,
+    pub(crate) range: TextRange,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BinaryOp {
+    And,
+    Or,
+    Xor,
+    Implies,
+}
+
+/// `<left> <op> <right>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Binary {
+    pub(crate) op: BinaryOp,
+    pub(crate) left: Expr,
+    pub(crate) right: Expr,
     pub(crate) range: TextRange,
 }
 

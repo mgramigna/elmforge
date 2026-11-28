@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # tools/check.sh runs the ELM type generator, a TypeScript script run by Node directly.
+      # tools/check.sh runs the ELM type and System Catalog generators, TypeScript scripts run by Node directly.
       - uses: actions/setup-node@v4
         with:
           node-version: 24
