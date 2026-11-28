@@ -6,6 +6,15 @@ edition.workspace = true
 publish = false
 
 [dependencies]
+elmforge = { path = "../elmforge" }
+
+[dev-dependencies]
+# Runs each corpus Library as its own named, filterable test.
+libtest-mimic = "0.8"
 
 [lints]
 workspace = true
+
+[[test]]
+name = "differential"
+harness = false
