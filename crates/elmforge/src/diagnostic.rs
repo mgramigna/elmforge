@@ -1,0 +1,122 @@
+use std::fmt;
+
+use crate::source::Span;
+
+/// An error or warning about a Library, located in its source (ADR 0007).
+///
+/// Diagnostics are returned beside the ELM and never written into it. The [`Code`] and the
+/// primary [`span`](Self::span) are the stable contract; the message wording may change.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Diagnostic {
+    /// What went wrong, as a stable code.
+    pub code: Code,
+    /// Whether this blocks ELM output.
+    pub severity: Severity,
+    /// A one-line description.
+    pub message: String,
+    /// Where it went wrong.
+    pub span: Span,
+    /// Other locations that explain it, possibly in other sources.
+    pub labels: Vec<Label>,
+    /// Extra notes and help text.
+    pub notes: Vec<String>,
+    /// Edits that would fix it.
+    pub suggestions: Vec<Suggestion>,
+}
+
+impl Diagnostic {
+    /// An error with no labels, notes, or suggestions.
+    pub(crate) fn error(code: Code, span: Span, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            severity: Severity::Error,
+            message: message.into(),
+            span,
+            labels: Vec::new(),
+            notes: Vec::new(),
+            suggestions: Vec::new(),
+        }
+    }
+
+    /// Adds a note.
+    pub(crate) fn with_note(mut self, note: impl Into<String>) -> Self {
+        self.notes.push(note.into());
+        self
+    }
+
+    /// Whether this is an error.
+    pub fn is_error(&self) -> bool {
+        self.severity == Severity::Error
+    }
+}
+
+/// How serious a [`Diagnostic`] is. There is no `info` level.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Severity {
+    /// The Library is not valid, so no ELM is produced.
+    Error,
+    /// Worth knowing, but ELM is still produced.
+    Warning,
+}
+
+/// A secondary location attached to a [`Diagnostic`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Label {
+    /// Where.
+    pub span: Span,
+    /// What it shows.
+    pub message: String,
+}
+
+/// A structured fix: replace the text at `span` with `replacement`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Suggestion {
+    /// The text to replace.
+    pub span: Span,
+    /// What to put there.
+    pub replacement: String,
+}
+
+/// The stable identity of a kind of [`Diagnostic`].
+///
+/// Each code belongs to a category, which is the prefix of its [`as_str`](Self::as_str) text.
+/// Codes are never reused for a different meaning.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum Code {
+    /// A token that the grammar does not allow here.
+    UnexpectedToken,
+    /// A string, quoted identifier, or delimited identifier with no closing quote.
+    UnterminatedLiteral,
+    /// A `/*` comment with no closing `*/`.
+    UnterminatedComment,
+    /// A character that starts no CQL token.
+    InvalidCharacter,
+    /// A source larger than 4 GiB, which spans cannot address.
+    SourceTooLarge,
+    /// Valid CQL that Elmforge does not compile yet.
+    Unsupported,
+    /// A broken invariant inside Elmforge. Please report it.
+    Internal,
+}
+
+impl Code {
+    /// The code as text, `<category>/<name>` or just the category.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::UnexpectedToken => "syntax/unexpected-token",
+            Self::UnterminatedLiteral => "syntax/unterminated-literal",
+            Self::UnterminatedComment => "syntax/unterminated-comment",
+            Self::InvalidCharacter => "syntax/invalid-character",
+            Self::SourceTooLarge => "limit/source-too-large",
+            Self::Unsupported => "unsupported",
+            Self::Internal => "internal",
+        }
+    }
+}
+
+impl fmt::Display for Code {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
