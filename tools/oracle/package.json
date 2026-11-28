@@ -1,0 +1,16 @@
+{
+  "name": "elmforge-oracle",
+  "private": true,
+  "description": "Regenerates Elmforge's committed Oracles with the pinned Reference Translator. Dev-only; never part of cargo build.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "generate": "node generate.ts"
+  },
+  "dependencies": {
+    "@cqframework/cql": "5.7.0",
+    "@lhncbc/ucum-lhc": "8.0.1"
+  }
+}

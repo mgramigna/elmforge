@@ -22,3 +22,21 @@ jobs:
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - run: tools/check.sh
+
+  # Required: committed Oracles must match the pinned Reference Translator exactly (ADR 0006).
+  oracles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tools/oracle/package-lock.json
+      - run: npm ci --prefix tools/oracle --no-audit --no-fund
+      - run: node tools/oracle/generate.ts
+      - name: Fail on any regenerated, missing, or stale Oracle
+        run: |
+          git status --short
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
