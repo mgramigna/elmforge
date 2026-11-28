@@ -111,6 +111,10 @@ pub enum Code {
     UnresolvedName,
     /// A definition that refers to itself, directly or through others.
     CircularReference,
+    /// A call that no overload accepts, even with implicit conversions.
+    NoMatchingOverload,
+    /// A call that several overloads accept equally well.
+    AmbiguousCall,
     /// Valid CQL that Elmforge does not compile yet.
     Unsupported,
     /// A broken invariant inside Elmforge. Please report it.
@@ -130,6 +134,8 @@ impl Code {
             Self::DuplicateName => "name/duplicate",
             Self::UnresolvedName => "name/unresolved",
             Self::CircularReference => "name/circular-reference",
+            Self::NoMatchingOverload => "type/no-matching-overload",
+            Self::AmbiguousCall => "type/ambiguous-call",
             Self::Unsupported => "unsupported",
             Self::Internal => "internal",
         }

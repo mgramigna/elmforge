@@ -335,22 +335,39 @@ fn without(value: &mut serde_json::Value, keys: &[&str]) {
     }
 }
 
+#[cfg(test)]
+/// Empties every `key` array, at any depth.
+fn emptied(value: &mut serde_json::Value, key: &str) {
+    match value {
+        serde_json::Value::Object(fields) => {
+            for (name, field) in fields.iter_mut() {
+                if name == key {
+                    *field = serde_json::json!([]);
+                } else {
+                    emptied(field, key);
+                }
+            }
+        }
+        serde_json::Value::Array(items) => items.iter_mut().for_each(|v| emptied(v, key)),
+        _ => {}
+    }
+}
+
 /// An option turned off, and the fields that turning it off should remove.
 type MetadataCase = (fn(&mut Options), &'static [&'static str]);
 
 #[test]
 fn each_metadata_option_removes_exactly_its_fields() {
-    let text = "library Foo version '1'\ndefine A: 1\ndefine B: (A)\ndefine C: null\ndefine D: 'd'";
+    let text = "library Foo version '1'\ndefine A: 1\ndefine B: (A)\ndefine C: null\ndefine D: 'd'\n\
+                define E: not C and true";
     let full = json(&compile_with(Options::default(), text));
-    let cases: [MetadataCase; 4] = [
+    let cases: [MetadataCase; 3] = [
         (|o| o.local_ids = false, &["localId"]),
         (|o| o.locators = false, &["locator"]),
         (
             |o| o.result_types = false,
             &["resultTypeName", "resultTypeSpecifier"],
         ),
-        // Nothing here is an invocation, so there are no signatures to drop.
-        (|o| o.signatures = false, &[]),
     ];
     for (turn_off, fields) in cases {
         let mut options = Options::default();
@@ -359,7 +376,13 @@ fn each_metadata_option_removes_exactly_its_fields() {
         without(&mut expected, fields);
         assert_eq!(json(&compile_with(options, text)), expected, "{fields:?}");
     }
-    for field in ["localId", "locator", "resultTypeName"] {
+    // Every ELM list is written even when empty, so a dropped signature is `[]`.
+    let mut options = Options::default();
+    options.signatures = false;
+    let mut expected = full.clone();
+    emptied(&mut expected, "signature");
+    assert_eq!(json(&compile_with(options, text)), expected, "signature");
+    for field in ["localId", "locator", "resultTypeName", "signature"] {
         assert!(full.to_string().contains(field), "{field}");
     }
 }
@@ -401,4 +424,90 @@ fn a_forward_reference_to_a_delimited_name_resolves() {
     let text = "library Foo\ndefine A: `B`\ndefine `B`: 1";
     let library = &json(&compile_with(Options::default(), text))["library"];
     assert_eq!(library["statements"]["def"][0]["expression"]["name"], "B");
+}
+
+#[test]
+fn a_call_with_no_matching_overload_is_reported_once() {
+    let text = "library Foo\ndefine X: 1 and true\ndefine Y: X or true\ndefine Z: not 'a'\n\
+                define W: not (X and Z)";
+    let compilation = compile_with(Options::default(), text);
+    assert!(compilation.elm.is_none());
+    let (x, _) = at(text, "1 and true", 0);
+    let (z, _) = at(text, "not 'a'", 0);
+    assert_eq!(
+        found(&compilation),
+        [
+            (Code::NoMatchingOverload, x, x + 10),
+            (Code::NoMatchingOverload, z, z + 7),
+        ]
+    );
+}
+
+#[test]
+fn null_operands_are_cast_to_boolean() {
+    let text = "library Foo\ndefine A: null and true";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let and = &library["statements"]["def"][0]["expression"];
+    assert_eq!(and["type"], "And");
+    let cast = &and["operand"][0];
+    assert_eq!(cast["type"], "As");
+    assert_eq!(cast["asType"], "{urn:hl7-org:elm-types:r1}Boolean");
+    assert_eq!(cast["operand"]["type"], "Null");
+    // An inserted conversion has no source of its own.
+    assert!(cast.get("locator").is_none());
+}
+
+/// Each statement keyed by name, without the ids and locators that depend on source position.
+#[cfg(test)]
+fn statements_by_name(text: &str) -> std::collections::BTreeMap<String, serde_json::Value> {
+    let mut library = json(&compile_with(Options::default(), text));
+    without(&mut library, &["localId", "locator"]);
+    library["library"]["statements"]["def"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|def| (def["name"].as_str().unwrap().to_owned(), def.clone()))
+        .collect()
+}
+
+#[test]
+fn resolution_does_not_depend_on_definition_order() {
+    let defs = [
+        "define N: null",
+        "define A: N and true",
+        "define B: true or N",
+        "define C: not (A xor N)",
+        "define D: N implies N",
+    ];
+    let forward = format!("library Foo\n{}", defs.join("\n"));
+    let mut reversed = defs;
+    reversed.reverse();
+    let reversed = format!("library Foo\n{}", reversed.join("\n"));
+    assert_eq!(statements_by_name(&forward), statements_by_name(&reversed));
+}
+
+#[test]
+fn a_256_deep_operator_chain_compiles_and_serializes_on_a_small_stack() {
+    // 255 operators nest the first operand 256 levels deep; each `null` adds an `As`.
+    let chain = format!("library Deep\ndefine X: null{}", " and null".repeat(255));
+    let prefix = format!("library Deep\ndefine X: {}null", "not ".repeat(255));
+    for text in [chain, prefix] {
+        let json = on_small_stack(move || {
+            let compilation = compile_with(Options::default(), &text);
+            compilation
+                .elm
+                .as_ref()
+                .map(to_json)
+                .ok_or(compilation.diagnostics)
+        });
+        assert!(json.is_ok(), "{json:?}");
+    }
+}
+
+#[test]
+fn a_257_deep_operator_chain_is_a_diagnostic() {
+    let text = format!("library Deep\ndefine X: true{}", " and true".repeat(256));
+    let (last, end) = at(&text, "and", 255);
+    let compilation = on_small_stack(move || compile_with(Options::default(), &text));
+    assert_eq!(found(&compilation), [(Code::NestingTooDeep, last, end)]);
 }

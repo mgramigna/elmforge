@@ -1,0 +1,32 @@
+# The System Catalog (ADR 0008): the built-in types, operator signatures, and implicit conversions
+# that invocations resolve against. It is seeded from the Reference Translator's
+# `SystemLibraryHelper.kt` and grows one slice at a time.
+#
+# `node tools/catalog-gen/generate.ts` turns this file into `src/catalog/generated.rs`;
+# `tools/check.sh` fails when the checked-in output is stale.
+#
+# Lines (`#` starts a comment):
+#
+#   type <Name> <simple|class> [: <Base>]
+#       A System named type. `Any` is the root and has no base. The kind is the translator's
+#       type-precedence category, used to break ties between equally scored overloads.
+#
+#   operator <Name>[<T>](<Param>, ...) <Result>
+#       One overload. `<Name>` is the ELM node it lowers to. A `<T>` after the name makes the
+#       overload generic in `T`, which may then appear as a parameter or the result.
+#
+#   conversion <Operator>(<From>) <To>
+#       An implicit conversion, applied by invoking the named System operator.
+
+type Any simple
+type Boolean simple : Any
+type Integer simple : Any
+type Decimal simple : Any
+type String simple : Any
+
+# Logical Operators
+operator And(Boolean, Boolean) Boolean
+operator Or(Boolean, Boolean) Boolean
+operator Xor(Boolean, Boolean) Boolean
+operator Not(Boolean) Boolean
+operator Implies(Boolean, Boolean) Boolean

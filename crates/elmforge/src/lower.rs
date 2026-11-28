@@ -1,17 +1,23 @@
 //! Lowering: the only code that builds ELM (ADR 0005). It emits every metadata field (result
-//! types, locators, `localId`s); the strip pass drops the ones the options turn off.
+//! types, locators, `localId`s, and `All` signatures on invocations); the strip pass drops the
+//! ones the options turn off.
+//!
+//! An implicit conversion has no source of its own, so, as in the translator, it gets no
+//! locator; it keeps its result type, which is part of Elmforge's metadata superset (ADR 0004).
 
 use elmforge_elm::{
-    AccessModifier, AnyExpressionDef, Expression, ExpressionDef, ExpressionRef, Library,
-    LibraryStatements, LibraryUsings, Literal, Null, QName, UsingDef, VersionedIdentifier,
+    AccessModifier, And, AnyExpressionDef, As, Expression, ExpressionDef, ExpressionRef, Implies,
+    Library, LibraryStatements, LibraryUsings, Literal, NamedTypeSpecifier, Not, Null, Or, QName,
+    TypeSpecifier, UsingDef, VersionedIdentifier, Xor,
 };
 
-use crate::check::{CheckedDef, CheckedLibrary, Node, NodeKind};
+use crate::catalog::OperatorName;
+use crate::check::{CheckedDef, CheckedLibrary, ConvertKind, Node, NodeId, NodeKind, Tree};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::source::{SourceId, TextRange};
 use crate::syntax::Locator;
 use crate::syntax::ast::Access;
-use crate::types::{SYSTEM_URI, Type};
+use crate::types::{SYSTEM_URI, TypeId};
 
 /// The context every definition is in while Libraries cannot declare one.
 const UNFILTERED: &str = "Unfiltered";
@@ -95,14 +101,10 @@ pub(crate) fn lower(
 
 impl Lowerer<'_> {
     fn internal(&self, range: TextRange, what: &str) -> Diagnostic {
-        Diagnostic::error(
-            Code::Internal,
-            range.in_source(self.source),
-            format!("{what} reached lowering; please report this"),
-        )
+        internal(self.source, range, what)
     }
 
-    fn type_name(&self, ty: Type, range: TextRange) -> Result<QName, Box<Diagnostic>> {
+    fn type_name(&self, ty: TypeId, range: TextRange) -> Result<QName, Box<Diagnostic>> {
         ty.system_name()
             .map(|name| QName::new(SYSTEM_URI, name))
             .ok_or_else(|| Box::new(self.internal(range, "an expression with the error type")))
@@ -123,13 +125,45 @@ impl Lowerer<'_> {
             }),
             annotation: Vec::new(),
             result_type_specifier: None,
-            expression: Some(self.expression(def.tree.root())?),
+            expression: Some(self.tree(&def.tree)?),
         })
     }
 
-    fn expression(&mut self, node: &Node) -> Result<Expression, Box<Diagnostic>> {
+    /// Lowers a Checked Tree without recursion: its arena is in post-order, so every node's
+    /// operands are lowered before it and wait in `lowered` until it takes them.
+    fn tree(&mut self, tree: &Tree) -> Result<Expression, Box<Diagnostic>> {
+        let mut lowered: Vec<Option<Expression>> = Vec::with_capacity(tree.len());
+        for node in tree.nodes() {
+            let expression = self.node(tree, node, &mut lowered)?;
+            lowered.push(Some(expression));
+        }
+        lowered
+            .get_mut(tree.root_id().index())
+            .and_then(Option::take)
+            .ok_or_else(|| {
+                Box::new(self.internal(tree.root().range, "a Checked Tree out of post-order"))
+            })
+    }
+
+    fn node(
+        &mut self,
+        tree: &Tree,
+        node: &Node,
+        lowered: &mut [Option<Expression>],
+    ) -> Result<Expression, Box<Diagnostic>> {
+        let range = node.range;
+        let source = self.source;
+        let mut operand = |id: NodeId| {
+            lowered
+                .get_mut(id.index())
+                .and_then(Option::take)
+                .ok_or_else(|| {
+                    Box::new(internal(source, range, "a Checked Tree out of post-order"))
+                })
+        };
         let local_id = Some(self.ids.next());
-        let locator = Some(self.locator.locate(node.range));
+        let implicit = matches!(node.kind, NodeKind::Convert { implicit: true, .. });
+        let locator = (!implicit).then(|| self.locator.locate(node.range));
         let result_type_name = Some(self.type_name(node.ty, node.range)?);
         Ok(match &node.kind {
             NodeKind::Literal(value) => Expression::Literal(Literal {
@@ -158,9 +192,152 @@ impl Lowerer<'_> {
                 annotation: Vec::new(),
                 result_type_specifier: None,
             }),
+            NodeKind::Operator {
+                name,
+                operands,
+                signature,
+            } => {
+                let operands = operands
+                    .iter()
+                    .map(|&id| operand(id))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let signature = self.signature(signature, node.range)?;
+                let call = Call {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    signature,
+                };
+                self.call(*name, call, operands, node.range)?
+            }
+            NodeKind::Convert {
+                conversion: ConvertKind::As,
+                operand: inner,
+                ..
+            } => Expression::As(As {
+                local_id,
+                locator,
+                result_type_name,
+                as_type: Some(self.type_name(node.ty, node.range)?),
+                strict: None,
+                annotation: Vec::new(),
+                result_type_specifier: None,
+                signature: Vec::new(),
+                operand: Box::new(operand(*inner)?),
+                as_type_specifier: None,
+            }),
+            NodeKind::Convert {
+                conversion: ConvertKind::Operator(name),
+                operand: inner,
+                ..
+            } => {
+                let from = tree.node(*inner).ty;
+                let operand = operand(*inner)?;
+                let signature = self.signature(&[from], node.range)?;
+                let call = Call {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    signature,
+                };
+                self.call(*name, call, vec![operand], node.range)?
+            }
             NodeKind::Error => {
                 return Err(Box::new(self.internal(node.range, "a failed expression")));
             }
         })
     }
+
+    /// The `All`-level signature: one named type per parameter.
+    fn signature(
+        &mut self,
+        params: &[TypeId],
+        range: TextRange,
+    ) -> Result<Vec<TypeSpecifier>, Box<Diagnostic>> {
+        params
+            .iter()
+            .map(|&param| {
+                Ok(TypeSpecifier::NamedTypeSpecifier(NamedTypeSpecifier {
+                    local_id: Some(self.ids.next()),
+                    locator: None,
+                    result_type_name: None,
+                    name: self.type_name(param, range)?,
+                    annotation: Vec::new(),
+                    result_type_specifier: None,
+                }))
+            })
+            .collect()
+    }
+
+    /// Builds the ELM node for System operator `name`.
+    fn call(
+        &self,
+        name: OperatorName,
+        call: Call,
+        operands: Vec<Expression>,
+        range: TextRange,
+    ) -> Result<Expression, Box<Diagnostic>> {
+        let arity = || {
+            Box::new(self.internal(
+                range,
+                &format!("{} with the wrong operand count", name.as_str()),
+            ))
+        };
+        let Call {
+            local_id,
+            locator,
+            result_type_name,
+            signature,
+        } = call;
+        macro_rules! binary {
+            ($node:ident) => {
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier: None,
+                    signature,
+                    operand: Box::new(<[Expression; 2]>::try_from(operands).map_err(|_| arity())?),
+                })
+            };
+        }
+        macro_rules! unary {
+            ($node:ident) => {{
+                let [operand] = <[Expression; 1]>::try_from(operands).map_err(|_| arity())?;
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier: None,
+                    signature,
+                    operand: Box::new(operand),
+                })
+            }};
+        }
+        Ok(match name {
+            OperatorName::And => binary!(And),
+            OperatorName::Or => binary!(Or),
+            OperatorName::Xor => binary!(Xor),
+            OperatorName::Implies => binary!(Implies),
+            OperatorName::Not => unary!(Not),
+        })
+    }
+}
+
+fn internal(source: &SourceId, range: TextRange, what: &str) -> Diagnostic {
+    Diagnostic::error(
+        Code::Internal,
+        range.in_source(source),
+        format!("{what} reached lowering; please report this"),
+    )
+}
+
+/// The metadata every invocation node carries.
+struct Call {
+    local_id: Option<String>,
+    locator: Option<String>,
+    result_type_name: Option<QName>,
+    signature: Vec<TypeSpecifier>,
 }
