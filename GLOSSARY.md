@@ -50,6 +50,10 @@ _Avoid_: provider, loader, library manager
 The built-in set of CQL operator signatures and implicit conversions that invocations resolve against.
 _Avoid_: operator table, system library
 
+**Checked Tree**:
+Elmforge's fully resolved, typed form of one definition, sitting between the syntax tree and ELM, in which every name, operator, and implicit conversion has been decided.
+_Avoid_: typed AST, HIR, IR, annotated tree
+
 ### Verification
 
 **Reference Translator**:
