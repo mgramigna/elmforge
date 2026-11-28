@@ -46,6 +46,10 @@ _Avoid_: target map, target note, expansion rule
 The host-supplied lookup that provides the Model Info and Library source a compilation needs.
 _Avoid_: provider, loader, library manager
 
+**System Catalog**:
+The built-in set of CQL operator signatures and implicit conversions that invocations resolve against.
+_Avoid_: operator table, system library
+
 ### Verification
 
 **Reference Translator**:
