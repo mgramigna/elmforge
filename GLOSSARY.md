@@ -52,6 +52,10 @@ _Avoid_: the Java translator, cql-to-elm, the reference implementation
 A comparison of Elmforge's ELM JSON with the Reference Translator's for the same Library, language version, Model Info, and translator options, after normalization.
 _Avoid_: golden test, snapshot test
 
+**Oracle**:
+The Reference Translator's recorded output for one Library: its acceptance status, its errors, and, when it accepts, its ELM JSON, which a Differential Test compares against.
+_Avoid_: golden file, snapshot, expected output
+
 **Deviation**:
 A recorded case where Elmforge's ELM JSON or diagnostics intentionally differ from the Reference Translator's, because the translator contradicts the CQL spec or the spec leaves the behavior undefined.
 _Avoid_: known difference, exception, compat bug
