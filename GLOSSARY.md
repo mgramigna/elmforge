@@ -38,6 +38,10 @@ _Avoid_: new-style Model Info, chained model
 A note on a Profile-informed Model Info element that says how an access to that element is expressed against the base model in ELM.
 _Avoid_: target map, target note, expansion rule
 
+**Resolver**:
+The host-supplied lookup that provides the Model Info and Library source a compilation needs.
+_Avoid_: provider, loader, library manager
+
 ### Verification
 
 **Reference Translator**:
