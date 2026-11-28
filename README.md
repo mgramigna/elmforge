@@ -4,10 +4,17 @@ A native Rust compiler for HL7 Clinical Quality Language (CQL), targeting ELM JS
 
 This repository is a scaffold; compilation is not implemented yet. The first target is the CQL 1.5.3 normative core.
 
+## Layout
+
+- `crates/elmforge`: the pure compiler core. No filesystem or network access; builds for `wasm32-unknown-unknown`.
+- `crates/elmforge-elm`: the ELM wire types. Usable on their own; also builds for `wasm32-unknown-unknown`.
+- `crates/elmforge-cli`: the `elmforge` command-line tool.
+- `crates/elmforge-harness`: the dev-only verification harness (`publish = false`).
+
 ## Getting started
 
 ```sh
-cargo test
+tools/check.sh   # every CI gate, including the wasm32 build
 node tools/spec/lookup.ts "function resolution"
 ```
 

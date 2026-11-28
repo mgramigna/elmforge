@@ -1,0 +1,17 @@
+[package]
+name = "elmforge-cli"
+description = "Command-line front end for the Elmforge CQL-to-ELM compiler."
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "elmforge"
+path = "src/main.rs"
+# The `elmforge` library crate owns the `elmforge` doc directory; documenting
+# this binary too would collide with it.
+doc = false
+
+[dependencies]
+
+[lints]
+workspace = true

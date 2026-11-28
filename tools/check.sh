@@ -5,10 +5,12 @@ cd "$(dirname "$0")/.."
 
 if [[ "${1:-}" == "--fix" ]]; then
   cargo fmt --all
-  cargo clippy --all-targets --all-features --fix --allow-dirty --allow-staged
+  cargo clippy --workspace --all-targets --all-features --fix --allow-dirty --allow-staged
 fi
 
 cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all-features
-RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace --all-features
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
+# The core and the ELM types must stay pure enough to build for wasm32.
+RUSTFLAGS="${RUSTFLAGS:-} -D warnings" cargo build --target wasm32-unknown-unknown -p elmforge -p elmforge-elm
