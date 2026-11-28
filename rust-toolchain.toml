@@ -5,3 +5,5 @@
 channel = "1.96.1"
 components = ["rustfmt", "clippy", "rust-analyzer", "rust-src"]
 profile = "minimal"
+# The core and ELM types crates must build for wasm32; tools/check.sh checks it.
+targets = ["wasm32-unknown-unknown"]
