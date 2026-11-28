@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
-# Run every Rust gate that CI runs. Usage: tools/check.sh [--fix]
+# Run every gate that the CI check job runs. Usage: tools/check.sh [--fix]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 if [[ "${1:-}" == "--fix" ]]; then
   cargo fmt --all
+  node tools/elm-gen/generate.ts
   cargo clippy --workspace --all-targets --all-features --fix --allow-dirty --allow-staged
 fi
 
 cargo fmt --all -- --check
+# The ELM wire types are generated and checked in; regenerating must not change them.
+node tools/elm-gen/generate.ts --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
