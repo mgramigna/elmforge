@@ -26,6 +26,18 @@ _Avoid_: the JSON, ELM XML
 A description of a data model's types (System, FHIR, QDM, and others) that a Library's types and retrieves resolve against.
 _Avoid_: schema, profile, model definition
 
+**Profile-informed Model Info**:
+A Model Info whose types flatten profiles of a base model and carry Target Mappings back to that base model, as QI-Core 6 and earlier and US Core 6.1 and earlier do.
+_Avoid_: legacy Model Info, flattened model
+
+**Derived Model Info**:
+A Model Info whose profile types derive from the types of another Model Info it requires, with no Target Mappings, as QI-Core 7 and US Core 7 and later do.
+_Avoid_: new-style Model Info, chained model
+
+**Target Mapping**:
+A note on a Profile-informed Model Info element that says how an access to that element is expressed against the base model in ELM.
+_Avoid_: target map, target note, expansion rule
+
 ### Verification
 
 **Reference Translator**:
