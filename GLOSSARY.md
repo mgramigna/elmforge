@@ -22,6 +22,10 @@ _Avoid_: compiled library, output
 The JSON serialization of an ELM Library, and the only output format Elmforge produces.
 _Avoid_: the JSON, ELM XML
 
+**Diagnostic**:
+An error or warning about a Library, located in its source, that Elmforge returns alongside its output and never writes into ELM.
+_Avoid_: error annotation, CqlToElmError, message
+
 **Model Info**:
 A description of a data model's types (System, FHIR, QDM, and others) that a Library's types and retrieves resolve against.
 _Avoid_: schema, profile, model definition
