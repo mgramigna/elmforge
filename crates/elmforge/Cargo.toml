@@ -9,3 +9,7 @@ elmforge-elm = { path = "../elmforge-elm" }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+# Tests compare ELM JSON structurally.
+serde_json = "1.0.154"

@@ -1,0 +1,495 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "endChar": 23,
+        "endLine": 7,
+        "errorSeverity": "warning",
+        "errorType": "semantic",
+        "libraryId": "KeywordReferences",
+        "message": "String literal 'start' matches the identifier start. Consider whether the identifier was intended instead.",
+        "startChar": 17,
+        "startLine": 7,
+        "type": "CqlToElmError"
+      },
+      {
+        "s": {
+          "r": "245",
+          "s": [
+            {
+              "value": [
+                "",
+                "library KeywordReferences"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "KeywordReferences"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "r": "209",
+                    "value": [
+                      "",
+                      "define ",
+                      "\"where\"",
+                      ": ",
+                      "1"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "3:17",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "type": "Literal",
+            "value": "1",
+            "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+          },
+          "localId": "208",
+          "locator": "3:1-3:17",
+          "name": "where",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "212",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "WhereRef",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "213",
+                    "s": [
+                      {
+                        "value": [
+                          "where"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "213",
+            "locator": "4:18-4:22",
+            "name": "where",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "type": "ExpressionRef"
+          },
+          "localId": "212",
+          "locator": "4:1-4:22",
+          "name": "WhereRef",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "216",
+                "s": [
+                  {
+                    "r": "217",
+                    "value": [
+                      "",
+                      "define ",
+                      "\"div\"",
+                      ": ",
+                      "2"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "217",
+            "locator": "5:15",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "type": "Literal",
+            "value": "2",
+            "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+          },
+          "localId": "216",
+          "locator": "5:1-5:15",
+          "name": "div",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "220",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "DivRef",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "221",
+                    "s": [
+                      {
+                        "value": [
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "221",
+                        "s": [
+                          {
+                            "value": [
+                              "div"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "221",
+            "locator": "6:16-6:20",
+            "name": "div",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "type": "ExpressionRef"
+          },
+          "localId": "220",
+          "locator": "6:1-6:20",
+          "name": "DivRef",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "224",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"start\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "225",
+                    "s": [
+                      {
+                        "value": [
+                          "'start'"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "225",
+            "locator": "7:17-7:23",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "type": "Literal",
+            "value": "start",
+            "valueType": "{urn:hl7-org:elm-types:r1}String"
+          },
+          "localId": "224",
+          "locator": "7:1-7:23",
+          "name": "start",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "229",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "StartRef",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "230",
+                    "s": [
+                      {
+                        "value": [
+                          "start"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "230",
+            "locator": "8:18-8:22",
+            "name": "start",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "type": "ExpressionRef"
+          },
+          "localId": "229",
+          "locator": "8:1-8:22",
+          "name": "StartRef",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "233",
+                "s": [
+                  {
+                    "r": "234",
+                    "value": [
+                      "",
+                      "define ",
+                      "\"define\"",
+                      ": ",
+                      "null"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "234",
+            "locator": "9:18-9:21",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+            "type": "Null"
+          },
+          "localId": "233",
+          "locator": "9:1-9:21",
+          "name": "define",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Any"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "237",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "DefineRef",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "238",
+                    "s": [
+                      {
+                        "value": [
+                          "define"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "238",
+            "locator": "10:19-10:24",
+            "name": "define",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+            "type": "ExpressionRef"
+          },
+          "localId": "237",
+          "locator": "10:1-10:24",
+          "name": "DefineRef",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Any"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "241",
+                "s": [
+                  {
+                    "r": "242",
+                    "value": [
+                      "",
+                      "define ",
+                      "\"version\"",
+                      ": ",
+                      "4"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "242",
+            "locator": "11:19",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "type": "Literal",
+            "value": "4",
+            "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+          },
+          "localId": "241",
+          "locator": "11:1-11:19",
+          "name": "version",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "245",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "VersionRef",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "246",
+                    "s": [
+                      {
+                        "value": [
+                          "version"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "246",
+            "locator": "12:20-12:26",
+            "name": "version",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "type": "ExpressionRef"
+          },
+          "localId": "245",
+          "locator": "12:1-12:26",
+          "name": "VersionRef",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

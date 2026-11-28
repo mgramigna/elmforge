@@ -16,6 +16,7 @@
 //! A [`Compilation`] carries ELM only when the Library has no errors. Every pass reports invalid
 //! input as a [`Diagnostic`], never as a panic.
 
+mod bind;
 mod check;
 mod compile;
 mod deps;
@@ -26,6 +27,7 @@ mod resolver;
 mod source;
 mod strip;
 mod syntax;
+mod types;
 
 /// The ELM wire types that [`Compilation::elm`] is built from.
 pub use elmforge_elm as elm;

@@ -2,7 +2,7 @@ use crate::diagnostic::{Code, Diagnostic};
 use crate::options::Cache;
 use crate::resolver::Resolver;
 use crate::source::{Source, Span};
-use crate::{check, elm, lower, strip, syntax};
+use crate::{bind, check, elm, lower, strip, syntax};
 
 /// The result of compiling one Library.
 #[derive(Debug, Clone, PartialEq)]
@@ -47,18 +47,39 @@ pub fn compile(source: &Source, resolver: &dyn Resolver, cache: &Cache) -> Compi
         };
     }
 
-    let parsed = syntax::parse(&source.text, &source.id);
+    let options = cache.options();
+    let parsed = syntax::parse(&source.text, &source.id, options.language_version);
     diagnostics.extend(parsed.diagnostics);
-    let checked = check::check(&parsed.library, &source.id, &mut diagnostics);
-    diagnostics.sort_by_key(|d| (d.span.start, d.span.end));
+    let bound = bind::bind(&parsed.library, &source.id, &mut diagnostics);
+    let checked = check::check(&parsed.library, &bound, &source.id, &mut diagnostics);
 
     let elm = match checked {
         Some(checked) if !diagnostics.iter().any(Diagnostic::is_error) => {
-            let mut library = lower::lower(&checked);
-            strip::strip(&mut library, cache.options());
-            Some(library)
+            let locator = syntax::Locator::new(&source.text, &parsed.tokens);
+            match lower::lower(&checked, &locator, &source.id) {
+                Ok(mut library) => match strip::strip(&mut library, options) {
+                    Ok(()) => Some(library),
+                    Err(kind) => {
+                        diagnostics.push(Diagnostic::error(
+                            Code::Internal,
+                            Span {
+                                source: source.id.clone(),
+                                start: 0,
+                                end: 0,
+                            },
+                            format!("the strip pass does not know {kind}; please report this"),
+                        ));
+                        None
+                    }
+                },
+                Err(internal) => {
+                    diagnostics.push(*internal);
+                    None
+                }
+            }
         }
         _ => None,
     };
+    diagnostics.sort_by_key(|d| (d.span.start, d.span.end));
     Compilation { elm, diagnostics }
 }

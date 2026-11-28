@@ -1,5 +1,7 @@
 //! The public compile seam: Library text in, ELM JSON or Diagnostics out.
 
+use std::fmt::Write as _;
+
 use elmforge::{
     Cache, Code, EmptyResolver, LibraryDependency, ModelDependency, Options, Severity, Source,
     compile, scan_dependencies, to_json,
@@ -83,14 +85,9 @@ fn lexical_errors_are_diagnostics() {
 
 #[test]
 fn syntax_not_yet_compiled_is_unsupported_not_a_syntax_error() {
-    let compilation = compile_with(Options::default(), "library Foo\ndefine X: 1");
+    let compilation = compile_with(Options::default(), "library Foo\ndefine X: 1 + 2");
     assert!(compilation.elm.is_none());
-    let found: Vec<_> = compilation
-        .diagnostics
-        .iter()
-        .map(|d| (d.code, d.span.start))
-        .collect();
-    assert_eq!(found, [(Code::Unsupported, 12)]);
+    assert_eq!(found(&compilation), [(Code::Unsupported, 24, 25)]);
 }
 
 #[test]
@@ -121,4 +118,287 @@ fn scans_using_and_include_declarations() {
             },
         ]
     );
+}
+
+#[cfg(test)]
+fn found(compilation: &elmforge::Compilation) -> Vec<(Code, u32, u32)> {
+    compilation
+        .diagnostics
+        .iter()
+        .map(|d| (d.code, d.span.start, d.span.end))
+        .collect()
+}
+
+#[cfg(test)]
+/// The byte range of the `nth` occurrence (from 0) of `needle` in `text`.
+fn at(text: &str, needle: &str, nth: usize) -> (u32, u32) {
+    let start = text.match_indices(needle).nth(nth).unwrap().0;
+    let start = u32::try_from(start).unwrap();
+    (start, start + u32::try_from(needle.len()).unwrap())
+}
+
+#[cfg(test)]
+fn json(compilation: &elmforge::Compilation) -> serde_json::Value {
+    assert!(
+        compilation.diagnostics.is_empty(),
+        "{:?}",
+        compilation.diagnostics
+    );
+    serde_json::from_str(&to_json(compilation.elm.as_ref().unwrap())).unwrap()
+}
+
+#[test]
+fn definitions_and_literals_emit_statements() {
+    let text = "library Foo\ndefine B: (true)\ndefine private N: null\ndefine R: B";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = library["statements"]["def"].as_array().unwrap();
+    assert_eq!(defs.len(), 3);
+    assert_eq!(
+        defs[0],
+        serde_json::json!({
+            "localId": "2", "locator": "2:1-2:16",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "name": "B", "context": "Unfiltered", "accessLevel": "Public", "annotation": [],
+            "expression": {
+                "type": "Literal", "localId": "3", "locator": "2:11-2:16",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "valueType": "{urn:hl7-org:elm-types:r1}Boolean", "value": "true",
+                "annotation": [],
+            },
+        })
+    );
+    assert_eq!(defs[1]["accessLevel"], "Private");
+    assert_eq!(defs[1]["expression"]["type"], "Null");
+    assert_eq!(
+        defs[1]["expression"]["resultTypeName"],
+        "{urn:hl7-org:elm-types:r1}Any"
+    );
+    assert_eq!(defs[2]["expression"]["type"], "ExpressionRef");
+    assert_eq!(defs[2]["expression"]["name"], "B");
+    assert_eq!(
+        defs[2]["resultTypeName"],
+        "{urn:hl7-org:elm-types:r1}Boolean"
+    );
+}
+
+#[test]
+fn forward_references_take_the_type_of_their_target() {
+    let text = "library Foo\ndefine A: \"B\"\ndefine \"B\": C\ndefine C: 'c'";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let names: Vec<_> = library["statements"]["def"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|def| (def["name"].clone(), def["resultTypeName"].clone()))
+        .collect();
+    let string = serde_json::json!("{urn:hl7-org:elm-types:r1}String");
+    assert_eq!(
+        names,
+        [
+            ("A".into(), string.clone()),
+            ("B".into(), string.clone()),
+            ("C".into(), string)
+        ]
+    );
+}
+
+#[test]
+fn a_cycle_is_reported_once_at_the_reference_that_closes_it() {
+    let text = "library Foo\ndefine A: B\ndefine B: (A)\ndefine C: A\ndefine D: D";
+    let compilation = compile_with(Options::default(), text);
+    assert!(compilation.elm.is_none());
+    let (b, _) = at(text, "B", 0);
+    let (d, _) = at(text, "D", 1);
+    assert_eq!(
+        found(&compilation),
+        [
+            (Code::CircularReference, b, b + 1),
+            (Code::CircularReference, d, d + 1),
+        ]
+    );
+    let chain = &compilation.diagnostics[0].labels;
+    assert_eq!(chain.len(), 1);
+    let (a_in_b, _) = at(text, "A", 1);
+    assert_eq!(
+        (chain[0].span.start, chain[0].span.end),
+        (a_in_b, a_in_b + 1)
+    );
+}
+
+#[test]
+fn duplicate_names_are_diagnosed_at_the_second_declaration() {
+    let text = "library Foo\ndefine A: 1\ndefine \"A\": 2\ndefine B: A";
+    let compilation = compile_with(Options::default(), text);
+    let (second, end) = at(text, "\"A\"", 0);
+    assert_eq!(found(&compilation), [(Code::DuplicateName, second, end)]);
+    let (first, _) = at(text, "A", 0);
+    assert_eq!(compilation.diagnostics[0].labels[0].span.start, first);
+}
+
+#[test]
+fn a_syntax_error_leaves_the_other_definitions_checked() {
+    let text = "library Foo\ndefine A: (1\ndefine B: A\ndefine C: B\ndefine D: Nope\ndefine E: 1";
+    let compilation = compile_with(Options::default(), text);
+    let (define_b, define_b_end) = at(text, "define", 1);
+    let (nope, nope_end) = at(text, "Nope", 0);
+    assert_eq!(
+        found(&compilation),
+        [
+            (Code::UnexpectedToken, define_b, define_b_end),
+            (Code::UnresolvedName, nope, nope_end),
+        ]
+    );
+}
+
+#[test]
+fn unsupported_declarations_still_register_their_names() {
+    let text = "library Foo\nparameter P Integer\ndefine A: P";
+    let compilation = compile_with(Options::default(), text);
+    let codes: Vec<_> = compilation.diagnostics.iter().map(|d| d.code).collect();
+    assert_eq!(codes, [Code::Unsupported]);
+}
+
+#[cfg(test)]
+/// Runs `f` on a thread with a 1 MiB stack, Rust's `wasm32` default (ADR 0009).
+fn on_small_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+    std::thread::Builder::new()
+        .stack_size(1 << 20)
+        .spawn(f)
+        .unwrap()
+        .join()
+        .unwrap()
+}
+
+#[cfg(test)]
+fn nested(levels: usize) -> String {
+    let parens = levels - 1;
+    format!(
+        "library Deep\ndefine X: {}1{}",
+        "(".repeat(parens),
+        ")".repeat(parens)
+    )
+}
+
+#[test]
+fn nesting_256_deep_compiles_on_a_small_stack() {
+    let compilation = on_small_stack(|| compile_with(Options::default(), &nested(256)));
+    assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
+}
+
+#[test]
+fn nesting_257_deep_is_a_diagnostic() {
+    let text = nested(257);
+    let compilation = on_small_stack({
+        let text = text.clone();
+        move || compile_with(Options::default(), &text)
+    });
+    let (one, end) = at(&text, "1", 0);
+    assert_eq!(found(&compilation), [(Code::NestingTooDeep, one, end)]);
+}
+
+#[test]
+fn a_long_reference_chain_compiles_on_a_small_stack() {
+    let mut text = "library Chain\ndefine D0: 0\n".to_owned();
+    for i in 1..2000 {
+        writeln!(text, "define D{i}: D{}", i - 1).unwrap();
+    }
+    let compilation = on_small_stack(move || compile_with(Options::default(), &text));
+    assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
+}
+
+#[test]
+fn a_long_cycle_is_a_diagnostic_on_a_small_stack() {
+    let mut text = "library Chain\ndefine D0: D1999\n".to_owned();
+    for i in 1..2000 {
+        writeln!(text, "define D{i}: D{}", i - 1).unwrap();
+    }
+    let compilation = on_small_stack(move || compile_with(Options::default(), &text));
+    assert!(compilation.elm.is_none());
+    assert_eq!(
+        compilation.diagnostics.len(),
+        1,
+        "{:?}",
+        compilation.diagnostics
+    );
+}
+
+#[cfg(test)]
+/// Removes every `key` field, at any depth.
+fn without(value: &mut serde_json::Value, keys: &[&str]) {
+    match value {
+        serde_json::Value::Object(fields) => {
+            fields.retain(|key, _| !keys.contains(&key.as_str()));
+            fields.values_mut().for_each(|v| without(v, keys));
+        }
+        serde_json::Value::Array(items) => items.iter_mut().for_each(|v| without(v, keys)),
+        _ => {}
+    }
+}
+
+/// An option turned off, and the fields that turning it off should remove.
+type MetadataCase = (fn(&mut Options), &'static [&'static str]);
+
+#[test]
+fn each_metadata_option_removes_exactly_its_fields() {
+    let text = "library Foo version '1'\ndefine A: 1\ndefine B: (A)\ndefine C: null\ndefine D: 'd'";
+    let full = json(&compile_with(Options::default(), text));
+    let cases: [MetadataCase; 4] = [
+        (|o| o.local_ids = false, &["localId"]),
+        (|o| o.locators = false, &["locator"]),
+        (
+            |o| o.result_types = false,
+            &["resultTypeName", "resultTypeSpecifier"],
+        ),
+        // Nothing here is an invocation, so there are no signatures to drop.
+        (|o| o.signatures = false, &[]),
+    ];
+    for (turn_off, fields) in cases {
+        let mut options = Options::default();
+        turn_off(&mut options);
+        let mut expected = full.clone();
+        without(&mut expected, fields);
+        assert_eq!(json(&compile_with(options, text)), expected, "{fields:?}");
+    }
+    for field in ["localId", "locator", "resultTypeName"] {
+        assert!(full.to_string().contains(field), "{field}");
+    }
+}
+
+#[test]
+fn a_leading_byte_order_mark_is_accepted() {
+    let compilation = compile_with(Options::default(), "\u{feff}library Foo\ndefine A: 1");
+    let library = &json(&compilation)["library"];
+    assert_eq!(library["statements"]["def"][0]["locator"], "2:1-2:11");
+}
+
+#[test]
+fn unicode_whitespace_is_a_targeted_diagnostic() {
+    let text = "library Foo\ndefine A:\u{a0}1";
+    let compilation = compile_with(Options::default(), text);
+    let (start, end) = at(text, "\u{a0}", 0);
+    assert_eq!(found(&compilation), [(Code::InvalidCharacter, start, end)]);
+}
+
+#[test]
+fn language_version_two_reserves_its_soft_keywords() {
+    let text = "library Foo\ndefine type: 1";
+    assert!(compile_with(Options::default(), text).elm.is_some());
+    let mut options = Options::default();
+    options.language_version = elmforge::LanguageVersion::V2_0;
+    let compilation = compile_with(options, text);
+    let (start, end) = at(text, "type", 0);
+    assert_eq!(found(&compilation), [(Code::UnexpectedToken, start, end)]);
+    assert_eq!(
+        compilation.diagnostics[0].suggestions[0].replacement,
+        "\"type\""
+    );
+}
+
+/// The Reference Translator rejects this (it registers delimited names with their backticks
+/// before translating), but CQL 1.5.3 makes every spelling of a name the same name.
+#[test]
+fn a_forward_reference_to_a_delimited_name_resolves() {
+    let text = "library Foo\ndefine A: `B`\ndefine `B`: 1";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    assert_eq!(library["statements"]["def"][0]["expression"]["name"], "B");
 }

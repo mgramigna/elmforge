@@ -1,163 +1,38 @@
-//! Recursive descent over the token stream.
+//! Recursive descent over the token stream (ADR 0002).
 //!
-//! The tracer parses the Library header, `using`, and `include` declarations (1.5.3 `library`,
-//! `libraryDefinition`, `usingDefinition`, `includeDefinition`). Any other top-level declaration
-//! is reported as [`Code::Unsupported`] until its syntax lands.
+//! It parses the Library header, `using` and `include` declarations, and expression definitions
+//! whose bodies are literals, references, and parentheses. Valid CQL beyond that is reported as
+//! [`Code::Unsupported`], never as a syntax error, and a declaration Elmforge cannot compile yet
+//! still registers its name so references to it fail silently.
+//!
+//! A syntax error makes its definition syntax-failed and resynchronizes at the next top-level
+//! declaration, so each definition reports at most one syntax error and the others are still
+//! checked. Expression nesting is capped at [`NESTING_LIMIT`] levels (ADR 0009).
 
-use super::ast::{Include, Library, LibraryHeader, QualifiedName, Text, Using};
-use super::lexer::{Token, TokenKind, lex, unquote};
-use crate::diagnostic::{Code, Diagnostic};
+use super::ast::{
+    Access, Definition, DefinitionKind, Expr, ExpressionDef, Include, Library, LibraryHeader,
+    Literal, LiteralKind, Paren, QualifiedName, Text, Using,
+};
+use super::keywords::Keyword;
+use super::lexer::{Punct, Token, TokenKind, lex, unquote};
+use crate::LanguageVersion;
+use crate::diagnostic::{Code, Diagnostic, Suggestion};
 use crate::source::{SourceId, TextRange};
+
+/// The deepest expression nesting Elmforge accepts, counting the definition body as level 1.
+pub(crate) const NESTING_LIMIT: u32 = 256;
 
 /// The parser's output: the syntax tree, every token with trivia, and syntax Diagnostics.
 #[derive(Debug)]
 pub(crate) struct Parse {
     pub(crate) library: Library,
-    #[expect(
-        dead_code,
-        reason = "kept for locators and narrative, which arrive with definitions"
-    )]
     pub(crate) tokens: Vec<Token>,
     pub(crate) diagnostics: Vec<Diagnostic>,
 }
 
-/// Every single-word keyword of the CQL 1.5.3 grammar. None of them is an `identifier`.
-const KEYWORDS: &[&str] = &[
-    "Choice",
-    "Code",
-    "Concept",
-    "Interval",
-    "List",
-    "Tuple",
-    "after",
-    "aggregate",
-    "all",
-    "and",
-    "as",
-    "asc",
-    "ascending",
-    "before",
-    "between",
-    "by",
-    "called",
-    "case",
-    "cast",
-    "code",
-    "codesystem",
-    "codesystems",
-    "collapse",
-    "concept",
-    "contains",
-    "context",
-    "convert",
-    "date",
-    "day",
-    "days",
-    "default",
-    "define",
-    "desc",
-    "descending",
-    "difference",
-    "display",
-    "distinct",
-    "div",
-    "duration",
-    "during",
-    "else",
-    "end",
-    "ends",
-    "except",
-    "exists",
-    "expand",
-    "external",
-    "false",
-    "flatten",
-    "fluent",
-    "from",
-    "function",
-    "hour",
-    "hours",
-    "if",
-    "implies",
-    "in",
-    "include",
-    "includes",
-    "intersect",
-    "is",
-    "let",
-    "library",
-    "maximum",
-    "meets",
-    "millisecond",
-    "milliseconds",
-    "minimum",
-    "minute",
-    "minutes",
-    "mod",
-    "month",
-    "months",
-    "not",
-    "null",
-    "occurs",
-    "of",
-    "or",
-    "overlaps",
-    "parameter",
-    "per",
-    "point",
-    "predecessor",
-    "private",
-    "properly",
-    "public",
-    "return",
-    "returns",
-    "same",
-    "second",
-    "seconds",
-    "singleton",
-    "sort",
-    "start",
-    "starting",
-    "starts",
-    "successor",
-    "then",
-    "time",
-    "timezoneoffset",
-    "to",
-    "true",
-    "union",
-    "using",
-    "valueset",
-    "version",
-    "week",
-    "weeks",
-    "when",
-    "where",
-    "width",
-    "with",
-    "within",
-    "without",
-    "xor",
-    "year",
-    "years",
-];
-
-/// Keywords that start a top-level declaration the tracer does not parse yet.
-const UNSUPPORTED_DECLARATIONS: &[&str] = &[
-    "codesystem",
-    "valueset",
-    "code",
-    "concept",
-    "parameter",
-    "define",
-    "context",
-    "private",
-    "public",
-];
-
 /// Parses `text`, which must be at most `u32::MAX` bytes long.
-pub(crate) fn parse(text: &str, source: &SourceId) -> Parse {
-    let (tokens, diagnostics) = lex(text, source);
+pub(crate) fn parse(text: &str, source: &SourceId, version: LanguageVersion) -> Parse {
+    let (tokens, diagnostics) = lex(text, source, version);
     let significant = tokens
         .iter()
         .copied()
@@ -167,9 +42,11 @@ pub(crate) fn parse(text: &str, source: &SourceId) -> Parse {
     let mut parser = Parser {
         text,
         source,
+        version,
         tokens: significant,
         pos: 0,
         eof: TextRange::new(end, end),
+        depth: 0,
         diagnostics,
     };
     let library = parser.library();
@@ -188,49 +65,92 @@ struct Reported;
 struct Parser<'a> {
     text: &'a str,
     source: &'a SourceId,
+    version: LanguageVersion,
     tokens: Vec<Token>,
     pos: usize,
     eof: TextRange,
+    /// How many expressions enclose the current position.
+    depth: u32,
     diagnostics: Vec<Diagnostic>,
 }
 
 impl Parser<'_> {
     fn library(&mut self) -> Library {
         let mut library = Library::default();
-        if self.at_keyword("library") {
+        if self.at(Keyword::Library) {
             match self.header() {
                 Ok(header) => library.header = Some(header),
                 Err(Reported) => self.resync(),
             }
         }
+        let mut first_statement: Option<TextRange> = None;
         while let Some(token) = self.current() {
-            let result = if self.at_keyword("using") {
-                self.using().map(|using| library.usings.push(using))
-            } else if self.at_keyword("include") {
-                self.include().map(|include| library.includes.push(include))
-            } else if let Some(keyword) = UNSUPPORTED_DECLARATIONS
-                .iter()
-                .find(|keyword| self.at_keyword(keyword))
-            {
-                self.diagnostics.push(
-                    Diagnostic::error(
-                        Code::Unsupported,
-                        token.range.in_source(self.source),
-                        format!("Elmforge cannot compile `{keyword}` declarations yet"),
-                    )
-                    .with_note("the rest of the Library was not read"),
-                );
-                return library;
-            } else {
-                let reported = self.unexpected("a declaration");
-                self.pos += 1;
-                Err(reported)
+            let TokenKind::Keyword(keyword) = token.kind else {
+                self.unexpected("a declaration");
+                self.skip_declaration();
+                continue;
             };
-            if result.is_err() {
-                self.resync();
+            match keyword {
+                Keyword::Using | Keyword::Include => {
+                    if first_statement.is_some() {
+                        self.out_of_order(token, keyword);
+                    }
+                    let result = if keyword == Keyword::Using {
+                        self.using().map(|using| library.usings.push(using))
+                    } else {
+                        self.include().map(|include| library.includes.push(include))
+                    };
+                    if result.is_err() {
+                        self.resync();
+                    }
+                }
+                Keyword::Define => {
+                    first_statement.get_or_insert(token.range);
+                    self.define(&mut library);
+                }
+                Keyword::Context => {
+                    first_statement.get_or_insert(token.range);
+                    self.unsupported_declaration(&mut library, "`context` declarations");
+                }
+                Keyword::Codesystem => {
+                    self.unsupported_declaration(&mut library, "`codesystem` declarations");
+                }
+                Keyword::Valueset => {
+                    self.unsupported_declaration(&mut library, "`valueset` declarations");
+                }
+                Keyword::CodeLower => {
+                    self.unsupported_declaration(&mut library, "`code` declarations");
+                }
+                Keyword::ConceptLower => {
+                    self.unsupported_declaration(&mut library, "`concept` declarations");
+                }
+                Keyword::Parameter => {
+                    self.unsupported_declaration(&mut library, "`parameter` declarations");
+                }
+                Keyword::Private | Keyword::Public => {
+                    self.unsupported_declaration(
+                        &mut library,
+                        "terminology and parameter declarations",
+                    );
+                }
+                _ => {
+                    self.unexpected("a declaration");
+                    self.skip_declaration();
+                }
             }
         }
         library
+    }
+
+    fn out_of_order(&mut self, token: Token, keyword: Keyword) {
+        self.diagnostics.push(Diagnostic::error(
+            Code::UnexpectedToken,
+            token.range.in_source(self.source),
+            format!(
+                "`{}` declarations must come before every `define` and `context`",
+                keyword.text()
+            ),
+        ));
     }
 
     fn header(&mut self) -> Result<LibraryHeader, Reported> {
@@ -261,7 +181,7 @@ impl Parser<'_> {
         let start = self.bump_range();
         let library = self.qualified_name()?;
         let version = self.version()?;
-        let alias = if self.at_keyword("called") {
+        let alias = if self.at(Keyword::Called) {
             self.bump_range();
             Some(self.identifier("a local name")?)
         } else {
@@ -279,9 +199,283 @@ impl Parser<'_> {
         })
     }
 
+    /// `[access] <keyword> <name> …` for a declaration that is not compiled yet. Its name, when
+    /// it has one, is registered so that references to it fail silently.
+    fn unsupported_declaration(&mut self, library: &mut Library, what: &str) {
+        let start = self.current().map_or(self.eof, |t| t.range);
+        if self.at(Keyword::Private) || self.at(Keyword::Public) {
+            self.pos += 1;
+        }
+        let named = !self.at(Keyword::Context);
+        if matches!(self.peek_kind(0), Some(TokenKind::Keyword(_))) {
+            self.pos += 1;
+        }
+        if named && let Some(name) = self.plain_name() {
+            library.definitions.push(Definition {
+                name,
+                kind: DefinitionKind::Failed,
+            });
+        }
+        self.diagnostics.push(Diagnostic::error(
+            Code::Unsupported,
+            start.in_source(self.source),
+            format!("Elmforge cannot compile {what} yet"),
+        ));
+        self.resync();
+    }
+
+    /// `define [private|public] <name>: <expression>`.
+    fn define(&mut self, library: &mut Library) {
+        let start = self.bump_range();
+        let access = if self.at(Keyword::Private) {
+            self.pos += 1;
+            Access::Private
+        } else if self.at(Keyword::Public) {
+            self.pos += 1;
+            Access::Public
+        } else {
+            Access::Public
+        };
+        if self.at(Keyword::Fluent) || self.at(Keyword::Function) {
+            let range = self.current().map_or(self.eof, |t| t.range);
+            self.diagnostics.push(Diagnostic::error(
+                Code::Unsupported,
+                start.cover(range).in_source(self.source),
+                "Elmforge cannot compile function definitions yet",
+            ));
+            self.skip_declaration();
+            return;
+        }
+        let Ok(name) = self.identifier("a definition name") else {
+            self.resync();
+            return;
+        };
+        let body = self
+            .expect(Punct::Colon, "`:`")
+            .and_then(|()| self.expression())
+            .and_then(|body| self.end_of_definition().map(|()| body));
+        let kind = if let Ok(body) = body {
+            DefinitionKind::Expression(ExpressionDef {
+                access,
+                range: start.cover(body.range()),
+                body,
+            })
+        } else {
+            self.resync();
+            DefinitionKind::Failed
+        };
+        library.definitions.push(Definition { name, kind });
+    }
+
+    /// After a definition body: the next declaration or the end of the Library.
+    fn end_of_definition(&mut self) -> Result<(), Reported> {
+        if self.current().is_none() || self.at_declaration_start() {
+            Ok(())
+        } else {
+            Err(self.after_expression("the next declaration"))
+        }
+    }
+
+    /// One level of expression nesting.
+    fn expression(&mut self) -> Result<Expr, Reported> {
+        if self.depth >= NESTING_LIMIT {
+            let range = self.current().map_or(self.eof, |t| t.range);
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::NestingTooDeep,
+                    range.in_source(self.source),
+                    format!("expressions may nest at most {NESTING_LIMIT} levels deep"),
+                )
+                .with_note("move part of this expression into its own definition"),
+            );
+            return Err(Reported);
+        }
+        self.depth += 1;
+        let result = self.term();
+        self.depth -= 1;
+        result
+    }
+
+    fn term(&mut self) -> Result<Expr, Reported> {
+        let Some(token) = self.current() else {
+            return Err(self.unexpected("an expression"));
+        };
+        let literal = |kind| {
+            Ok(Expr::Literal(Literal {
+                kind,
+                range: token.range,
+            }))
+        };
+        let text = token.range.slice(self.text);
+        match token.kind {
+            TokenKind::Keyword(Keyword::True) => {
+                self.bump_then(literal(LiteralKind::Boolean(true)))
+            }
+            TokenKind::Keyword(Keyword::False) => {
+                self.bump_then(literal(LiteralKind::Boolean(false)))
+            }
+            TokenKind::Keyword(Keyword::Null) => self.bump_then(literal(LiteralKind::Null)),
+            TokenKind::Number if text.contains('.') => {
+                self.bump_then(literal(LiteralKind::Decimal(text.to_owned())))
+            }
+            TokenKind::Number => self.bump_then(literal(LiteralKind::Integer(text.to_owned()))),
+            TokenKind::String => self.bump_then(literal(LiteralKind::String(unquote(text)))),
+            TokenKind::Punct(Punct::LParen) => self.paren(),
+            TokenKind::Identifier
+            | TokenKind::QuotedIdentifier
+            | TokenKind::DelimitedIdentifier => self.name(),
+            TokenKind::Keyword(keyword) if keyword.is_referential() => {
+                if Self::starts_declaration(keyword) && !self.reference_ends_definition() {
+                    return Err(self.unexpected("an expression"));
+                }
+                let next = self.peek_kind(1);
+                let of = matches!(
+                    keyword,
+                    Keyword::Start
+                        | Keyword::End
+                        | Keyword::Width
+                        | Keyword::Successor
+                        | Keyword::Predecessor
+                ) && next == Some(TokenKind::Keyword(Keyword::Of));
+                let from = matches!(
+                    keyword,
+                    Keyword::Date | Keyword::Time | Keyword::Timezoneoffset
+                ) && next == Some(TokenKind::Keyword(Keyword::From));
+                if of || from {
+                    return Err(self.unsupported(token.range, "this expression"));
+                }
+                self.name()
+            }
+            TokenKind::LongNumber => Err(self.unsupported(token.range, "Long literals")),
+            TokenKind::Date | TokenKind::DateTime | TokenKind::Time => {
+                Err(self.unsupported(token.range, "date and time literals"))
+            }
+            TokenKind::Keyword(keyword) if Self::starts_expression(keyword) => {
+                Err(self.unsupported(token.range, "this expression"))
+            }
+            TokenKind::Punct(
+                Punct::Minus
+                | Punct::Plus
+                | Punct::LBracket
+                | Punct::LBrace
+                | Punct::Percent
+                | Punct::This
+                | Punct::Index
+                | Punct::Total,
+            ) => Err(self.unsupported(token.range, "this expression")),
+            _ => Err(self.unexpected("an expression")),
+        }
+    }
+
+    /// Reserved words that can begin an expression term.
+    fn starts_expression(keyword: Keyword) -> bool {
+        use Keyword as K;
+        matches!(
+            keyword,
+            K::Not
+                | K::Exists
+                | K::If
+                | K::Case
+                | K::Distinct
+                | K::Flatten
+                | K::Expand
+                | K::Collapse
+                | K::Cast
+                | K::Convert
+                | K::Minimum
+                | K::Maximum
+                | K::Interval
+                | K::List
+                | K::Tuple
+                | K::Code
+                | K::Concept
+                | K::Duration
+                | K::Difference
+                | K::Singleton
+                | K::Point
+                | K::From
+                | K::Year
+                | K::Month
+                | K::Week
+                | K::Day
+                | K::Hour
+                | K::Minute
+                | K::Second
+                | K::Millisecond
+        )
+    }
+
+    /// A reference to a definition: `IDENTIFIER`, a quoted or delimited identifier, or a keyword
+    /// identifier.
+    fn name(&mut self) -> Result<Expr, Reported> {
+        let token = self.current().ok_or_else(|| self.unexpected("a name"))?;
+        self.pos += 1;
+        if self.at_punct(Punct::LParen) {
+            let range = self
+                .current()
+                .map_or(token.range, |t| token.range.cover(t.range));
+            return Err(self.unsupported(range, "function calls"));
+        }
+        Ok(Expr::Name(self.text_of(token)))
+    }
+
+    /// `( <expression> )`.
+    fn paren(&mut self) -> Result<Expr, Reported> {
+        let open = self.bump_range();
+        let inner = self.expression()?;
+        if !self.at_punct(Punct::RParen) {
+            return Err(self.after_expression("`)`"));
+        }
+        let close = self.bump_range();
+        Ok(Expr::Paren(Box::new(Paren {
+            inner,
+            range: open.cover(close),
+        })))
+    }
+
+    /// Reports the token after a complete expression that is not `expected`: an operator or
+    /// clause Elmforge does not compile yet, or a syntax error.
+    fn after_expression(&mut self, expected: &str) -> Reported {
+        match self.current() {
+            Some(token)
+                if !self.is_declaration_start(token)
+                    && !matches!(
+                        token.kind,
+                        TokenKind::Punct(
+                            Punct::RParen
+                                | Punct::RBracket
+                                | Punct::RBrace
+                                | Punct::Comma
+                                | Punct::Colon
+                        ) | TokenKind::Number
+                            | TokenKind::LongNumber
+                            | TokenKind::Date
+                            | TokenKind::DateTime
+                            | TokenKind::Time
+                            | TokenKind::Keyword(
+                                Keyword::Returns | Keyword::External | Keyword::Choice
+                            )
+                    ) =>
+            {
+                self.unsupported(token.range, "this expression")
+            }
+            _ => self.unexpected(expected),
+        }
+    }
+
+    /// Whether a keyword identifier that also starts a declaration, read as a reference here,
+    /// would end its definition. Otherwise the body is missing and the keyword starts the next
+    /// declaration.
+    fn reference_ends_definition(&self) -> bool {
+        let next = self.pos + 1;
+        self.tokens
+            .get(next)
+            .is_none_or(|&token| self.is_declaration_start(token))
+    }
+
     /// `('version' STRING)?`
     fn version(&mut self) -> Result<Option<Text>, Reported> {
-        if !self.at_keyword("version") {
+        if !self.at(Keyword::Version) {
             return Ok(None);
         }
         self.bump_range();
@@ -296,7 +490,7 @@ impl Parser<'_> {
 
     fn qualified_name(&mut self) -> Result<QualifiedName, Reported> {
         let mut parts = vec![self.identifier("a name")?];
-        while self.at_symbol('.') {
+        while self.at_punct(Punct::Dot) {
             self.pos += 1;
             parts.push(self.identifier("a name")?);
         }
@@ -309,35 +503,58 @@ impl Parser<'_> {
         })
     }
 
-    /// `IDENTIFIER | DELIMITEDIDENTIFIER | QUOTEDIDENTIFIER`, keywords excluded.
+    /// The current token as a plain `identifier`, consumed, if it is one.
+    fn plain_name(&mut self) -> Option<Text> {
+        let token = self.current()?;
+        matches!(
+            token.kind,
+            TokenKind::Identifier | TokenKind::QuotedIdentifier | TokenKind::DelimitedIdentifier
+        )
+        .then(|| {
+            self.pos += 1;
+            self.text_of(token)
+        })
+    }
+
+    /// `IDENTIFIER | DELIMITEDIDENTIFIER | QUOTEDIDENTIFIER`: no keywords at all.
+    ///
+    /// Under 2.0, a word that 1.5 allowed here but 2.0 made a keyword gets a suggestion to
+    /// quote it (ADR 0010).
     fn identifier(&mut self, expected: &str) -> Result<Text, Reported> {
-        match self.current() {
-            Some(token)
-                if matches!(
-                    token.kind,
-                    TokenKind::QuotedIdentifier | TokenKind::DelimitedIdentifier
-                ) =>
-            {
-                self.pos += 1;
-                Ok(self.text_of(token))
-            }
-            Some(token)
-                if token.kind == TokenKind::Identifier
-                    && !KEYWORDS.contains(&token.range.slice(self.text)) =>
-            {
-                self.pos += 1;
-                Ok(Text {
-                    value: token.range.slice(self.text).to_owned(),
-                    range: token.range,
-                })
-            }
-            _ => Err(self.unexpected(expected)),
+        if let Some(name) = self.plain_name() {
+            return Ok(name);
         }
+        let reported = self.unexpected(expected);
+        if let Some(Token {
+            kind: TokenKind::Keyword(keyword),
+            range,
+        }) = self.current()
+            && keyword.since() == LanguageVersion::V2_0
+            && self.version >= LanguageVersion::V2_0
+            && let Some(diagnostic) = self.diagnostics.last_mut()
+        {
+            diagnostic.notes.push(format!(
+                "`{}` is a keyword in CQL 2.0; quote it to use it as a name",
+                keyword.text()
+            ));
+            diagnostic.suggestions.push(Suggestion {
+                span: range.in_source(self.source),
+                replacement: format!("\"{}\"", keyword.text()),
+            });
+        }
+        Err(reported)
     }
 
     fn text_of(&self, token: Token) -> Text {
+        let text = token.range.slice(self.text);
+        let value = match token.kind {
+            TokenKind::QuotedIdentifier | TokenKind::DelimitedIdentifier | TokenKind::String => {
+                unquote(text)
+            }
+            _ => text.to_owned(),
+        };
         Text {
-            value: unquote(token.range.slice(self.text)),
+            value,
             range: token.range,
         }
     }
@@ -346,16 +563,30 @@ impl Parser<'_> {
         self.tokens.get(self.pos).copied()
     }
 
-    fn at_keyword(&self, keyword: &str) -> bool {
-        self.current().is_some_and(|token| {
-            token.kind == TokenKind::Identifier && token.range.slice(self.text) == keyword
-        })
+    fn peek_kind(&self, ahead: usize) -> Option<TokenKind> {
+        self.tokens.get(self.pos + ahead).map(|t| t.kind)
     }
 
-    fn at_symbol(&self, symbol: char) -> bool {
-        self.current().is_some_and(|token| {
-            token.kind == TokenKind::Symbol && token.range.slice(self.text).starts_with(symbol)
-        })
+    fn at(&self, keyword: Keyword) -> bool {
+        self.peek_kind(0) == Some(TokenKind::Keyword(keyword))
+    }
+
+    fn at_punct(&self, punct: Punct) -> bool {
+        self.peek_kind(0) == Some(TokenKind::Punct(punct))
+    }
+
+    fn expect(&mut self, punct: Punct, expected: &str) -> Result<(), Reported> {
+        if self.at_punct(punct) {
+            self.pos += 1;
+            Ok(())
+        } else {
+            Err(self.unexpected(expected))
+        }
+    }
+
+    fn bump_then<T>(&mut self, value: T) -> T {
+        self.pos += 1;
+        value
     }
 
     /// Consumes the current token and returns its range.
@@ -378,6 +609,15 @@ impl Parser<'_> {
         Reported
     }
 
+    fn unsupported(&mut self, range: TextRange, what: &str) -> Reported {
+        self.diagnostics.push(Diagnostic::error(
+            Code::Unsupported,
+            range.in_source(self.source),
+            format!("Elmforge cannot compile {what} yet"),
+        ));
+        Reported
+    }
+
     fn internal(&mut self) -> Reported {
         let range = self.current().map_or(self.eof, |token| token.range);
         self.diagnostics.push(Diagnostic::error(
@@ -388,14 +628,55 @@ impl Parser<'_> {
         Reported
     }
 
+    /// Keywords that start a top-level declaration wherever they appear.
+    fn starts_declaration(keyword: Keyword) -> bool {
+        matches!(
+            keyword,
+            Keyword::Using
+                | Keyword::Include
+                | Keyword::Define
+                | Keyword::Context
+                | Keyword::Codesystem
+                | Keyword::Valueset
+                | Keyword::Parameter
+        )
+    }
+
+    /// Whether `token` starts a top-level declaration. `code`, `concept`, `private`, and
+    /// `public` also occur inside expressions, so they count only first on their line.
+    fn is_declaration_start(&self, token: Token) -> bool {
+        match token.kind {
+            TokenKind::Keyword(keyword) if Self::starts_declaration(keyword) => true,
+            TokenKind::Keyword(
+                Keyword::CodeLower | Keyword::ConceptLower | Keyword::Private | Keyword::Public,
+            ) => self.first_on_line(token.range.start as usize),
+            _ => false,
+        }
+    }
+
+    fn at_declaration_start(&self) -> bool {
+        self.current()
+            .is_some_and(|token| self.is_declaration_start(token))
+    }
+
+    fn first_on_line(&self, offset: usize) -> bool {
+        let before = self.text.get(..offset).unwrap_or_default();
+        before
+            .bytes()
+            .rev()
+            .find(|b| !matches!(b, b' ' | b'\t' | b'\r'))
+            .is_none_or(|b| b == b'\n')
+    }
+
+    /// Skips the current token, then everything up to the next declaration.
+    fn skip_declaration(&mut self) {
+        self.pos += 1;
+        self.resync();
+    }
+
     /// Skips to the next token that starts a top-level declaration.
     fn resync(&mut self) {
-        while self.current().is_some()
-            && !["using", "include"]
-                .iter()
-                .chain(UNSUPPORTED_DECLARATIONS)
-                .any(|keyword| self.at_keyword(keyword))
-        {
+        while self.current().is_some() && !self.at_declaration_start() {
             self.pos += 1;
         }
     }
@@ -403,14 +684,29 @@ impl Parser<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse;
+    use super::{NESTING_LIMIT, parse};
+    use crate::LanguageVersion;
+    use crate::diagnostic::Code;
     use crate::source::SourceId;
+    use crate::syntax::ast::{DefinitionKind, Expr, LiteralKind};
+
+    fn parsed(text: &str) -> super::Parse {
+        parse(text, &SourceId::new("t"), LanguageVersion::V1_5)
+    }
+
+    fn codes(text: &str) -> Vec<(Code, u32)> {
+        parsed(text)
+            .diagnostics
+            .iter()
+            .map(|d| (d.code, d.span.start))
+            .collect()
+    }
 
     #[test]
     fn reads_header_usings_and_includes() {
         let text = "library \"My Lib\" version '1.0'\nusing FHIR version '4.0.1'\n\
                     include Common.Helpers version '2' called H";
-        let parsed = parse(text, &SourceId::new("t"));
+        let parsed = parsed(text);
         assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
         let header = parsed.library.header.unwrap();
         assert_eq!(header.name.name.value, "My Lib");
@@ -424,19 +720,136 @@ mod tests {
 
     #[test]
     fn keyword_is_not_a_name() {
-        let parsed = parse("library where", &SourceId::new("t"));
-        assert_eq!(parsed.diagnostics.len(), 1);
-        assert_eq!(parsed.diagnostics[0].span.start, 8);
+        assert_eq!(codes("library where"), [(Code::UnexpectedToken, 8)]);
     }
 
     #[test]
     fn resyncs_at_next_declaration() {
-        let parsed = parse(
-            "library A version 1 using B version 2 using C",
-            &SourceId::new("t"),
-        );
+        let parsed = parsed("library A version 1 using B version 2 using C");
         let starts: Vec<u32> = parsed.diagnostics.iter().map(|d| d.span.start).collect();
         assert_eq!(starts, [18, 36]);
         assert_eq!(parsed.library.usings.len(), 1);
+    }
+
+    #[test]
+    fn reads_definitions() {
+        let parsed = parsed("library A define B: 1.50 define private \"C\": (`B`)");
+        assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+        let defs: Vec<_> = parsed
+            .library
+            .definitions
+            .iter()
+            .map(|d| match &d.kind {
+                DefinitionKind::Expression(def) => Some((d.name.value.as_str(), def)),
+                DefinitionKind::Failed => None,
+            })
+            .collect();
+        let [Some(("B", b_def)), Some(("C", c_def))] = defs[..] else {
+            unreachable!("{defs:?}")
+        };
+        assert!(
+            matches!(&b_def.body, Expr::Literal(l) if l.kind == LiteralKind::Decimal("1.50".into()))
+        );
+        assert!(
+            matches!(&c_def.body, Expr::Paren(p) if matches!(&p.inner, Expr::Name(n) if n.value == "B"))
+        );
+        assert_eq!((c_def.range.start, c_def.range.end), (25, 50));
+    }
+
+    #[test]
+    fn keyword_identifiers_are_references() {
+        let parsed = parsed("library A define B: where define C: define");
+        assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+        assert_eq!(parsed.library.definitions.len(), 2);
+    }
+
+    #[test]
+    fn missing_body_does_not_swallow_the_next_definition() {
+        let parsed = parsed("library A\ndefine B:\ndefine C: 1");
+        assert_eq!(
+            parsed
+                .diagnostics
+                .iter()
+                .map(|d| (d.code, d.span.start))
+                .collect::<Vec<_>>(),
+            [(Code::UnexpectedToken, 20)]
+        );
+        let kinds: Vec<_> = parsed
+            .library
+            .definitions
+            .iter()
+            .map(|d| matches!(d.kind, DefinitionKind::Failed))
+            .collect();
+        assert_eq!(kinds, [true, false]);
+    }
+
+    #[test]
+    fn valid_cql_beyond_the_slice_is_unsupported() {
+        assert_eq!(
+            codes("library A define B: 1 + 2"),
+            [(Code::Unsupported, 22)]
+        );
+        assert_eq!(codes("library A define B: -1"), [(Code::Unsupported, 20)]);
+        assert_eq!(codes("library A define B: F(1)"), [(Code::Unsupported, 20)]);
+        assert_eq!(
+            codes("library A define B: 5 'mg'"),
+            [(Code::Unsupported, 22)]
+        );
+        assert_eq!(
+            codes("library A define B: start of X"),
+            [(Code::Unsupported, 20)]
+        );
+        assert_eq!(
+            codes("library A define B: @2020"),
+            [(Code::Unsupported, 20)]
+        );
+        assert_eq!(
+            codes("library A parameter P Integer define Q: P"),
+            [(Code::Unsupported, 10)]
+        );
+        let parsed = parsed("library A parameter P Integer define Q: P");
+        assert_eq!(parsed.library.definitions[0].name.value, "P");
+    }
+
+    #[test]
+    fn syntax_errors_stay_in_their_definition() {
+        assert_eq!(
+            codes("library A define B: (1 define C: ) define D: 1"),
+            [(Code::UnexpectedToken, 23), (Code::UnexpectedToken, 33)]
+        );
+    }
+
+    #[test]
+    fn nesting_limit() {
+        let deep = |levels: usize| {
+            let parens = levels - 1;
+            format!(
+                "library A define B: {}1{}",
+                "(".repeat(parens),
+                ")".repeat(parens)
+            )
+        };
+        assert!(parsed(&deep(NESTING_LIMIT as usize)).diagnostics.is_empty());
+        let too_deep = deep(NESTING_LIMIT as usize + 1);
+        let at = u32::try_from(too_deep.find('1').unwrap()).unwrap();
+        assert_eq!(codes(&too_deep), [(Code::NestingTooDeep, at)]);
+    }
+
+    #[test]
+    fn version_two_keywords_suggest_quoting() {
+        let text = "library A define type: 1";
+        assert!(parsed(text).diagnostics.is_empty());
+        let parsed = parse(text, &SourceId::new("t"), LanguageVersion::V2_0);
+        let diagnostic = &parsed.diagnostics[0];
+        assert_eq!(diagnostic.code, Code::UnexpectedToken);
+        assert_eq!(diagnostic.suggestions[0].replacement, "\"type\"");
+    }
+
+    #[test]
+    fn using_after_define_is_out_of_order() {
+        assert_eq!(
+            codes("library A define B: 1 using C"),
+            [(Code::UnexpectedToken, 22)]
+        );
     }
 }
