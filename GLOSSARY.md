@@ -26,6 +26,10 @@ _Avoid_: the JSON, ELM XML
 An error or warning about a Library, located in its source, that Elmforge returns alongside its output and never writes into ELM.
 _Avoid_: error annotation, CqlToElmError, message
 
+**Literal Check**:
+A compile-time check that a literal, as written, denotes a value its type can hold, never extended to calls or operators whose arguments are literals.
+_Avoid_: value check, range check, constant check
+
 **Model Info**:
 A description of a data model's types (System, FHIR, QDM, and others) that a Library's types and retrieves resolve against.
 _Avoid_: schema, profile, model definition
