@@ -38,6 +38,14 @@ impl Diagnostic {
         }
     }
 
+    /// A warning with no labels, notes, or suggestions.
+    pub(crate) fn warning(code: Code, span: Span, message: impl Into<String>) -> Self {
+        Self {
+            severity: Severity::Warning,
+            ..Self::error(code, span, message)
+        }
+    }
+
     /// Adds a secondary location.
     pub(crate) fn with_label(mut self, span: Span, message: impl Into<String>) -> Self {
         self.labels.push(Label {
@@ -122,6 +130,15 @@ pub enum Code {
     /// An expression whose type cannot be used where it appears, such as a non-Boolean
     /// condition.
     TypeMismatch,
+    /// Two overloads of one function with the same operand types.
+    DuplicateSignature,
+    /// A dot-syntax call to a function not declared `fluent`.
+    NotFluent,
+    /// A warning: a function operand hides a Library-level declaration of the same name.
+    HidesName,
+    /// A warning: an unqualified call resolved to the Library's own function although a System
+    /// operator matches it with fewer conversions.
+    ShadowsSystem,
     /// A declaration that needs a type it does not have, such as a parameter with neither a type
     /// nor a default.
     MissingType,
@@ -152,6 +169,10 @@ impl Code {
             Self::NoMatchingOverload => "type/no-matching-overload",
             Self::AmbiguousCall => "type/ambiguous-call",
             Self::TypeMismatch => "type/mismatch",
+            Self::DuplicateSignature => "name/duplicate-signature",
+            Self::NotFluent => "name/not-fluent",
+            Self::HidesName => "name/hides",
+            Self::ShadowsSystem => "name/shadows-system",
             Self::MissingType => "type/missing",
             Self::NonConstantDefault => "parameter/non-constant-default",
             Self::Unsupported => "unsupported",

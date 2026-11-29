@@ -4,8 +4,12 @@
 //! with a name already taken is a Diagnostic. The first one keeps the name. A declaration that
 //! failed to parse, or that Elmforge cannot compile yet, is still registered, so references to it
 //! fail silently.
+//!
+//! Functions live apart from it: each name has a set of overloads, so `define F` and
+//! `define function F()` can coexist. A function whose definition failed marks its name, so calls
+//! to it fail silently too.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::diagnostic::{Code, Diagnostic};
 use crate::source::SourceId;
@@ -24,6 +28,10 @@ pub(crate) enum Binding {
 #[derive(Debug)]
 pub(crate) struct Bound<'a> {
     names: HashMap<&'a str, Binding>,
+    /// Each function name's overloads, as definition indices in source order.
+    functions: HashMap<&'a str, Vec<usize>>,
+    /// Function names with a definition that failed.
+    failed_functions: HashSet<&'a str>,
     /// For each definition, the definitions its body might refer to, in source order.
     pub(crate) references: Vec<Vec<usize>>,
 }
@@ -31,6 +39,16 @@ pub(crate) struct Bound<'a> {
 impl Bound<'_> {
     pub(crate) fn lookup(&self, name: &str) -> Option<Binding> {
         self.names.get(name).copied()
+    }
+
+    /// The overloads named `name`, in source order.
+    pub(crate) fn functions(&self, name: &str) -> &[usize] {
+        self.functions.get(name).map_or(&[], Vec::as_slice)
+    }
+
+    /// Whether a function named `name` failed, so a call that matches nothing is not reported.
+    pub(crate) fn has_failed_function(&self, name: &str) -> bool {
+        self.failed_functions.contains(name)
     }
 }
 
@@ -40,8 +58,21 @@ pub(crate) fn bind<'a>(
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Bound<'a> {
     let mut names: HashMap<&str, (Binding, &ast::Text)> = HashMap::new();
+    let mut functions: HashMap<&str, Vec<usize>> = HashMap::new();
+    let mut failed_functions = HashSet::new();
     for (index, definition) in library.definitions.iter().enumerate() {
         let name = &definition.name;
+        match definition.kind {
+            DefinitionKind::Function(_) => {
+                functions.entry(&name.value).or_default().push(index);
+                continue;
+            }
+            DefinitionKind::FailedFunction => {
+                failed_functions.insert(name.value.as_str());
+                continue;
+            }
+            _ => {}
+        }
         if let Some((_, first)) = names.get(name.value.as_str()) {
             diagnostics.push(
                 Diagnostic::error(
@@ -67,39 +98,75 @@ pub(crate) fn bind<'a>(
         .definitions
         .iter()
         .map(|definition| {
-            referenced_names(&definition.kind)
-                .filter_map(|name| match names.get(name) {
-                    Some(&Binding::Definition(target)) => Some(target),
-                    _ => None,
-                })
-                .collect()
+            let mut targets = Vec::new();
+            for reference in referenced_names(&definition.kind) {
+                match reference {
+                    Reference::Name(name) => {
+                        if let Some(&Binding::Definition(target)) = names.get(name) {
+                            targets.push(target);
+                        }
+                    }
+                    Reference::Call(name) => {
+                        targets.extend(functions.get(name).into_iter().flatten());
+                    }
+                }
+            }
+            targets
         })
         .collect();
-    Bound { names, references }
+    Bound {
+        names,
+        functions,
+        failed_functions,
+        references,
+    }
 }
 
-/// Every unqualified name a declaration might refer to, in source order. Nothing shadows a
-/// Library-level name yet, so this over-approximation is exact.
-fn referenced_names(kind: &DefinitionKind) -> impl Iterator<Item = &str> {
-    let (expr, terminology): (Option<&Expr>, Vec<&ast::QualifiedName>) = match kind {
-        DefinitionKind::Expression(def) => (Some(&def.body), Vec::new()),
-        DefinitionKind::Parameter(def) => (def.default.as_ref(), Vec::new()),
-        DefinitionKind::ValueSet(def) => (None, def.code_systems.iter().collect()),
-        DefinitionKind::Code(def) => (None, vec![&def.code_system]),
-        DefinitionKind::Concept(def) => (None, def.codes.iter().collect()),
-        DefinitionKind::CodeSystem(_) | DefinitionKind::Failed => (None, Vec::new()),
-    };
+/// A name a declaration might refer to.
+enum Reference<'a> {
+    /// A bare name: an expression, parameter, or terminology declaration.
+    Name(&'a str),
+    /// A call, plain or fluent: any overload of the function.
+    Call(&'a str),
+}
+
+/// Every unqualified name a declaration might refer to, in source order. In a function body,
+/// a bare name equal to an operand refers to the operand, so it is left out.
+fn referenced_names(kind: &DefinitionKind) -> impl Iterator<Item = Reference<'_>> {
+    let (expr, terminology, operands): (Option<&Expr>, Vec<&ast::QualifiedName>, Vec<&str>) =
+        match kind {
+            DefinitionKind::Expression(def) => (Some(&def.body), Vec::new(), Vec::new()),
+            DefinitionKind::Parameter(def) => (def.default.as_ref(), Vec::new(), Vec::new()),
+            DefinitionKind::ValueSet(def) => (None, def.code_systems.iter().collect(), Vec::new()),
+            DefinitionKind::Code(def) => (None, vec![&def.code_system], Vec::new()),
+            DefinitionKind::Concept(def) => (None, def.codes.iter().collect(), Vec::new()),
+            DefinitionKind::Function(def) => (
+                def.body.as_ref(),
+                Vec::new(),
+                def.operands.iter().map(|o| o.name.value.as_str()).collect(),
+            ),
+            DefinitionKind::CodeSystem(_)
+            | DefinitionKind::Failed
+            | DefinitionKind::FailedFunction => (None, Vec::new(), Vec::new()),
+        };
     let terminology = terminology
         .into_iter()
         .filter(|name| name.qualifiers.is_empty())
-        .map(|name| name.name.value.as_str());
+        .map(|name| Reference::Name(name.name.value.as_str()));
     let mut stack: Vec<&Expr> = expr.into_iter().collect();
     terminology.chain(std::iter::from_fn(move || {
         while let Some(expr) = stack.pop() {
+            // Last child first, so the first comes off the stack first.
+            stack.extend(expr.children().into_iter().rev());
             match expr {
-                Expr::Name(name) => return Some(name.value.as_str()),
-                // Last child first, so the first comes off the stack first.
-                other => stack.extend(other.children().into_iter().rev()),
+                Expr::Name(name) if !operands.contains(&name.value.as_str()) => {
+                    return Some(Reference::Name(name.value.as_str()));
+                }
+                Expr::Call(call) => return Some(Reference::Call(call.name.value.as_str())),
+                Expr::Member(member) if member.args.is_some() => {
+                    return Some(Reference::Call(member.name.value.as_str()));
+                }
+                _ => {}
             }
         }
         None

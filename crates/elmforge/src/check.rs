@@ -25,13 +25,20 @@
 //! kind, as the translator requires; the spec allows forward references only to expressions and
 //! functions.
 //!
+//! Function signatures are resolved before any body, so calls resolve against every overload.
+//! An unqualified call tries the Library's own overloads first, then System; a dot call
+//! `x.f(…)` passes `x` as the first argument and needs a `fluent` function, which may also be
+//! called normally (a Deviation). A function's body is checked with its operands in scope, which
+//! hide Library-level names with a warning, and a call back into a function still being checked
+//! is a cycle, even with a declared return type.
+//!
 //! Everything this slice cannot compile yet is reported as [`Code::Unsupported`], so a Library is
 //! never silently half-compiled.
 
 use crate::bind::{Binding, Bound};
 use crate::catalog::{OperatorName, Param, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
-use crate::resolve::{self, Conversion, Outcome};
+use crate::resolve::{self, Choice, Conversion, Outcome};
 use crate::source::{SourceId, TextRange};
 use crate::syntax::NESTING_LIMIT;
 use crate::syntax::ast::{
@@ -108,6 +115,26 @@ pub(crate) enum CheckedKind {
         display: Option<String>,
         codes: Vec<TermRef>,
     },
+    Function {
+        /// Each operand's name and declared type.
+        operands: Vec<(String, CheckedTypeSpec)>,
+        fluent: bool,
+        /// The body, or `None` for an external function.
+        body: Option<Tree>,
+    },
+}
+
+/// The overload a call chose: its definition index, each argument's conversion, and its operand
+/// types.
+type Overload = (usize, Vec<Conversion>, Vec<TypeId>);
+
+/// A function's signature, known before any body is checked so calls can resolve against it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Header {
+    operands: Vec<(String, CheckedTypeSpec)>,
+    params: Vec<TypeId>,
+    returns: Option<TypeId>,
+    fluent: bool,
 }
 
 /// A type specifier as written, with the type it names.
@@ -191,6 +218,14 @@ pub(crate) enum NodeKind {
     Null,
     /// A Time literal: the hour and each later component present, as Integer text.
     Time(Vec<String>),
+    /// A reference to an operand of the function being checked.
+    OperandRef(String),
+    /// A call to a user-defined function; `signature` holds the overload's operand types.
+    FunctionRef {
+        name: String,
+        operands: Vec<NodeId>,
+        signature: Vec<TypeId>,
+    },
     /// A reference to a Library-level declaration by name.
     Ref {
         kind: RefKind,
@@ -304,7 +339,10 @@ pub(crate) fn check(
         in_progress: Vec::new(),
         on_demand_depth: 0,
         constant: false,
+        headers: vec![None; library.definitions.len()],
+        operands: Vec::new(),
     };
+    checker.headers();
     for index in post_order(&bound.references) {
         if checker.states[index] == State::NotStarted {
             checker.check_definition(index, None);
@@ -344,6 +382,87 @@ pub(crate) fn check(
         types,
     })
 }
+
+/// The names the translator reads as `FHIRPath` methods before any fluent function
+/// (`SystemMethodResolver.kt` at v5.7.0).
+const FHIRPATH_METHODS: &[&str] = &[
+    "abs",
+    "aggregate",
+    "all",
+    "allFalse",
+    "allTrue",
+    "anyFalse",
+    "anyTrue",
+    "as",
+    "ceiling",
+    "children",
+    "combine",
+    "contains",
+    "convertsToBoolean",
+    "convertsToDate",
+    "convertsToDateTime",
+    "convertsToDecimal",
+    "convertsToInteger",
+    "convertsToQuantity",
+    "convertsToString",
+    "convertsToTime",
+    "count",
+    "descendants",
+    "descendents",
+    "distinct",
+    "empty",
+    "endsWith",
+    "exclude",
+    "exists",
+    "exp",
+    "first",
+    "floor",
+    "hasValue",
+    "iif",
+    "indexOf",
+    "intersect",
+    "last",
+    "lastIndexOf",
+    "length",
+    "ln",
+    "log",
+    "lower",
+    "matches",
+    "memberOf",
+    "not",
+    "ofType",
+    "power",
+    "repeat",
+    "replace",
+    "replaceMatches",
+    "round",
+    "select",
+    "single",
+    "skip",
+    "sqrt",
+    "startsWith",
+    "subsetOf",
+    "substring",
+    "subsumedBy",
+    "subsumes",
+    "supersetOf",
+    "tail",
+    "take",
+    "toBoolean",
+    "toChars",
+    "toDate",
+    "toDateTime",
+    "toDecimal",
+    "toInteger",
+    "toQuantity",
+    "toString",
+    "toTime",
+    "trace",
+    "truncate",
+    "union",
+    "upper",
+    "where",
+];
 
 /// The types `minimum` and `maximum` are defined for that the catalog has (09-b#minimum).
 const EXTENT_TYPES: [TypeId; 5] = [
@@ -424,6 +543,11 @@ struct Checker<'a> {
     /// Whether the expression being checked is a parameter default, which must be computable at
     /// compile time.
     constant: bool,
+    /// Each function's signature; `None` for other declarations and for a function whose
+    /// signature failed or duplicates an earlier one.
+    headers: Vec<Option<Header>>,
+    /// The operands of the function whose body is being checked.
+    operands: Vec<(String, TypeId)>,
 }
 
 impl Checker<'_> {
@@ -435,13 +559,15 @@ impl Checker<'_> {
         self.in_progress.push((index, entered_by));
         // Only expressions recurse back here through references, so the other kinds are
         // checked out of line, keeping this frame small for long on-demand chains (ADR 0009).
-        let ty = if let DefinitionKind::Expression(def) = &definition.kind {
-            let tree = self.tree(&def.body, None);
-            let ty = tree.root().ty;
-            self.checked[index] = Some(CheckedKind::Expression(tree));
-            ty
-        } else {
-            self.declaration(index, &definition.kind)
+        let ty = match &definition.kind {
+            DefinitionKind::Expression(def) => {
+                let tree = self.tree(&def.body, None);
+                let ty = tree.root().ty;
+                self.checked[index] = Some(CheckedKind::Expression(tree));
+                ty
+            }
+            DefinitionKind::Function(def) => self.function(index, def),
+            kind => self.declaration(index, kind),
         };
         self.in_progress.pop();
         self.states[index] = State::Done(ty);
@@ -515,8 +641,180 @@ impl Checker<'_> {
                 });
                 (TypeId::CONCEPT, checked)
             }
-            DefinitionKind::Failed => (TypeId::ERROR, None),
+            DefinitionKind::Function(_)
+            | DefinitionKind::FailedFunction
+            | DefinitionKind::Failed => (TypeId::ERROR, None),
         }
+    }
+
+    /// Resolves every function's signature, before any body is checked. An overload whose
+    /// operand types repeat an earlier one's is an error, and the earlier one keeps the
+    /// signature. An operand that hides a Library-level name gets a warning.
+    fn headers(&mut self) {
+        let mut seen: Vec<(&str, Vec<TypeId>, TextRange)> = Vec::new();
+        for (index, definition) in self.library.definitions.iter().enumerate() {
+            let DefinitionKind::Function(def) = &definition.kind else {
+                continue;
+            };
+            let mut operands = Vec::with_capacity(def.operands.len());
+            let mut failed = false;
+            for operand in &def.operands {
+                let name = &operand.name;
+                if let Some(first) = def.operands.iter().find(|o| o.name.value == name.value)
+                    && first.name.range != name.range
+                {
+                    self.diagnostics.push(
+                        Diagnostic::error(
+                            Code::DuplicateName,
+                            name.range.in_source(self.source),
+                            format!("`{}` is already an operand of this function", name.value),
+                        )
+                        .with_label(
+                            first.name.range.in_source(self.source),
+                            "first declared here",
+                        ),
+                    );
+                    failed = true;
+                }
+                if let Some(Binding::Definition(hidden)) = self.bound.lookup(&name.value) {
+                    let hidden = self.library.definitions[hidden].name.range;
+                    self.diagnostics.push(
+                        Diagnostic::warning(
+                            Code::HidesName,
+                            name.range.in_source(self.source),
+                            format!(
+                                "the operand `{}` hides the declaration of the same name",
+                                name.value
+                            ),
+                        )
+                        .with_label(hidden.in_source(self.source), "hidden declaration"),
+                    );
+                }
+                match self.type_spec(&operand.type_spec) {
+                    Some(spec) => operands.push((name.value.clone(), spec)),
+                    None => failed = true,
+                }
+            }
+            let returns = match &def.returns {
+                Some(spec) => {
+                    if let Some(spec) = self.type_spec(spec) {
+                        Some(spec.ty)
+                    } else {
+                        failed = true;
+                        None
+                    }
+                }
+                None => None,
+            };
+            if failed {
+                continue;
+            }
+            let params: Vec<TypeId> = operands.iter().map(|(_, spec)| spec.ty).collect();
+            let name = &definition.name;
+            if let Some((_, _, first)) = seen
+                .iter()
+                .find(|(other, other_params, _)| *other == name.value && *other_params == params)
+            {
+                self.diagnostics.push(
+                    Diagnostic::error(
+                        Code::DuplicateSignature,
+                        name.range.in_source(self.source),
+                        format!(
+                            "a function `{}` with these operand types is already declared",
+                            name.value
+                        ),
+                    )
+                    .with_label(first.in_source(self.source), "first declared here"),
+                );
+                continue;
+            }
+            seen.push((&name.value, params.clone(), name.range));
+            self.headers[index] = Some(Header {
+                operands,
+                params,
+                returns,
+                fluent: def.fluent,
+            });
+        }
+    }
+
+    /// A function's body, checked with its operands in scope, and its result type: the declared
+    /// one, which the body must be a subtype of, or the body's. A call to a function whose body
+    /// failed still gets its declared type.
+    fn function(&mut self, index: usize, def: &ast::FunctionDef) -> TypeId {
+        let Some(body) = &def.body else {
+            return self.external_function(index, def);
+        };
+        let Some(scope) = self.headers[index].as_ref().map(|header| {
+            header
+                .operands
+                .iter()
+                .map(|(name, spec)| (name.clone(), spec.ty))
+                .collect()
+        }) else {
+            return TypeId::ERROR;
+        };
+        let outer = std::mem::replace(&mut self.operands, scope);
+        let tree = self.tree(body, None);
+        self.operands = outer;
+        self.finish_function(index, body, tree)
+    }
+
+    /// Checks a function body's type against the declared return type and records the function.
+    #[inline(never)]
+    fn finish_function(&mut self, index: usize, body: &Expr, tree: Tree) -> TypeId {
+        let Some(header) = self.headers[index].clone() else {
+            return TypeId::ERROR;
+        };
+        let body_type = tree.root().ty;
+        if body_type == TypeId::ERROR {
+            return header.returns.unwrap_or(TypeId::ERROR);
+        }
+        if let Some(declared) = header.returns
+            && !self.types.is_subtype(&SYSTEM, body_type, declared)
+        {
+            self.diagnostics.push(Diagnostic::error(
+                Code::TypeMismatch,
+                body.range().in_source(self.source),
+                format!(
+                    "the body is {}, but the function declares that it returns {}",
+                    self.display(body_type),
+                    self.display(declared)
+                ),
+            ));
+            return declared;
+        }
+        self.checked[index] = Some(CheckedKind::Function {
+            operands: header.operands,
+            fluent: header.fluent,
+            body: Some(tree),
+        });
+        header.returns.unwrap_or(body_type)
+    }
+
+    /// An external function, which has no body and must declare its return type.
+    #[inline(never)]
+    fn external_function(&mut self, index: usize, def: &ast::FunctionDef) -> TypeId {
+        let Some(header) = self.headers[index].clone() else {
+            return TypeId::ERROR;
+        };
+        let Some(ty) = header.returns else {
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::MissingType,
+                    def.range.in_source(self.source),
+                    "an external function must declare its return type",
+                )
+                .with_note("add `returns <type>` before the `:`"),
+            );
+            return TypeId::ERROR;
+        };
+        self.checked[index] = Some(CheckedKind::Function {
+            operands: header.operands,
+            fluent: header.fluent,
+            body: None,
+        });
+        ty
     }
 
     /// Builds the Checked Tree of `expr` in an arena of its own; the caller's arena resumes
@@ -700,7 +998,9 @@ impl Checker<'_> {
             DefinitionKind::ValueSet(_) => RefKind::ValueSet,
             DefinitionKind::Code(_) => RefKind::Code,
             DefinitionKind::Concept(_) => RefKind::Concept,
-            DefinitionKind::Failed => return None,
+            DefinitionKind::Function(_)
+            | DefinitionKind::FailedFunction
+            | DefinitionKind::Failed => return None,
         })
     }
 
@@ -729,71 +1029,84 @@ impl Checker<'_> {
         let (kind, ty) = match inner {
             Expr::Literal(literal) => self.literal(literal, false),
             Expr::Name(name) => self.reference(name),
-            Expr::Unary(unary) => {
-                let operand = match &unary.operand {
-                    // `-2147483648` is in range: the literal is the negation's direct operand.
-                    Expr::Literal(literal) if unary.op == UnaryOp::Negate => {
-                        let (kind, ty) = self.literal(literal, true);
-                        self.push(kind, ty, literal.range)
-                    }
-                    operand => self.expression(operand),
-                };
-                let name = match unary.op {
-                    UnaryOp::Not => OperatorName::Not,
-                    UnaryOp::Negate => OperatorName::Negate,
-                    UnaryOp::Predecessor => OperatorName::Predecessor,
-                    UnaryOp::Successor => OperatorName::Successor,
-                    UnaryOp::Plus => return operand,
-                };
-                self.operator(name, vec![operand], range)
-            }
-            Expr::Binary(binary) => {
-                let left = self.expression(&binary.left);
-                let right = self.expression(&binary.right);
-                let (name, negated) = match binary.op {
-                    BinaryOp::And => (OperatorName::And, false),
-                    BinaryOp::Or => (OperatorName::Or, false),
-                    BinaryOp::Xor => (OperatorName::Xor, false),
-                    BinaryOp::Implies => (OperatorName::Implies, false),
-                    BinaryOp::Equal => (OperatorName::Equal, false),
-                    BinaryOp::NotEqual => (OperatorName::Equal, true),
-                    BinaryOp::Equivalent => (OperatorName::Equivalent, false),
-                    BinaryOp::NotEquivalent => (OperatorName::Equivalent, true),
-                    BinaryOp::Less => (OperatorName::Less, false),
-                    BinaryOp::LessOrEqual => (OperatorName::LessOrEqual, false),
-                    BinaryOp::Greater => (OperatorName::Greater, false),
-                    BinaryOp::GreaterOrEqual => (OperatorName::GreaterOrEqual, false),
-                    BinaryOp::Add => (OperatorName::Add, false),
-                    BinaryOp::Subtract => (OperatorName::Subtract, false),
-                    BinaryOp::Multiply => (OperatorName::Multiply, false),
-                    BinaryOp::Divide => (OperatorName::Divide, false),
-                    BinaryOp::TruncatedDivide => (OperatorName::TruncatedDivide, false),
-                    BinaryOp::Modulo => (OperatorName::Modulo, false),
-                    BinaryOp::Power => (OperatorName::Power, false),
-                };
-                let compared = self.operator(name, vec![left, right], range);
-                self.negated(compared, negated, range)
-            }
+            Expr::Unary(unary) => self.unary(unary, range),
+            Expr::Binary(binary) => self.binary(binary, range),
             Expr::Call(call) => self.call(call),
             Expr::List(list) => self.list(list),
             Expr::If(node) => self.if_then_else(node),
             Expr::Case(node) => self.case(node),
-            Expr::Test(test) => {
-                let operand = self.expression(&test.operand);
-                let name = match test.kind {
-                    TestKind::Null => OperatorName::IsNull,
-                    TestKind::True => OperatorName::IsTrue,
-                    TestKind::False => OperatorName::IsFalse,
-                };
-                let tested = self.operator(name, vec![operand], range);
-                self.negated(tested, test.negated, range)
-            }
+            Expr::Test(test) => self.test(test, range),
             Expr::As(node) => self.cast(node),
             Expr::Extent(node) => self.extent(node),
             Expr::Between(node) => self.between(node, range),
+            Expr::Member(node) => self.member(node),
             Expr::Paren(_) => (NodeKind::Error, TypeId::ERROR),
         };
         self.push(kind, ty, range)
+    }
+
+    /// A prefix operator other than `+`.
+    #[inline(never)]
+    fn unary(&mut self, unary: &ast::Unary, range: TextRange) -> (NodeKind, TypeId) {
+        let operand = match &unary.operand {
+            // `-2147483648` is in range: the literal is the negation's direct operand.
+            Expr::Literal(literal) if unary.op == UnaryOp::Negate => {
+                let (kind, ty) = self.literal(literal, true);
+                self.push(kind, ty, literal.range)
+            }
+            operand => self.expression(operand),
+        };
+        let name = match unary.op {
+            UnaryOp::Not => OperatorName::Not,
+            UnaryOp::Negate => OperatorName::Negate,
+            UnaryOp::Predecessor => OperatorName::Predecessor,
+            UnaryOp::Successor => OperatorName::Successor,
+            // `expression` skips a prefix `+`; it never reaches here.
+            UnaryOp::Plus => return (NodeKind::Error, TypeId::ERROR),
+        };
+        self.operator(name, vec![operand], range)
+    }
+
+    #[inline(never)]
+    fn binary(&mut self, binary: &ast::Binary, range: TextRange) -> (NodeKind, TypeId) {
+        let left = self.expression(&binary.left);
+        let right = self.expression(&binary.right);
+        let (name, negated) = match binary.op {
+            BinaryOp::And => (OperatorName::And, false),
+            BinaryOp::Or => (OperatorName::Or, false),
+            BinaryOp::Xor => (OperatorName::Xor, false),
+            BinaryOp::Implies => (OperatorName::Implies, false),
+            BinaryOp::Equal => (OperatorName::Equal, false),
+            BinaryOp::NotEqual => (OperatorName::Equal, true),
+            BinaryOp::Equivalent => (OperatorName::Equivalent, false),
+            BinaryOp::NotEquivalent => (OperatorName::Equivalent, true),
+            BinaryOp::Less => (OperatorName::Less, false),
+            BinaryOp::LessOrEqual => (OperatorName::LessOrEqual, false),
+            BinaryOp::Greater => (OperatorName::Greater, false),
+            BinaryOp::GreaterOrEqual => (OperatorName::GreaterOrEqual, false),
+            BinaryOp::Add => (OperatorName::Add, false),
+            BinaryOp::Subtract => (OperatorName::Subtract, false),
+            BinaryOp::Multiply => (OperatorName::Multiply, false),
+            BinaryOp::Divide => (OperatorName::Divide, false),
+            BinaryOp::TruncatedDivide => (OperatorName::TruncatedDivide, false),
+            BinaryOp::Modulo => (OperatorName::Modulo, false),
+            BinaryOp::Power => (OperatorName::Power, false),
+        };
+        let compared = self.operator(name, vec![left, right], range);
+        self.negated(compared, negated, range)
+    }
+
+    /// `is [not] null|true|false`.
+    #[inline(never)]
+    fn test(&mut self, test: &ast::Test, range: TextRange) -> (NodeKind, TypeId) {
+        let operand = self.expression(&test.operand);
+        let name = match test.kind {
+            TestKind::Null => OperatorName::IsNull,
+            TestKind::True => OperatorName::IsTrue,
+            TestKind::False => OperatorName::IsFalse,
+        };
+        let tested = self.operator(name, vec![operand], range);
+        self.negated(tested, test.negated, range)
     }
 
     /// `x [properly] between low and high`: `x >= low and x <= high`, or with `>` and `<`.
@@ -893,10 +1206,20 @@ impl Checker<'_> {
                     operand: shift(operand),
                     implicit,
                 },
+                NodeKind::FunctionRef {
+                    name,
+                    operands,
+                    signature,
+                } => NodeKind::FunctionRef {
+                    name,
+                    operands: operands.into_iter().map(shift).collect(),
+                    signature,
+                },
                 leaf @ (NodeKind::Literal(_)
                 | NodeKind::Null
                 | NodeKind::Time(_)
                 | NodeKind::Ref { .. }
+                | NodeKind::OperandRef(_)
                 | NodeKind::Extent { .. }
                 | NodeKind::Error) => leaf,
             };
@@ -1011,18 +1334,284 @@ impl Checker<'_> {
         self.types.display(&SYSTEM, ty)
     }
 
-    /// A call to a System function by name. Elmforge has no user-defined functions yet.
+    /// A call by name: to the Library's own overloads first, then to System (ADR 0008). A
+    /// local overload that wins over a cheaper System match keeps the call, with a warning.
     fn call(&mut self, call: &ast::Call) -> (NodeKind, TypeId) {
-        let args: Vec<NodeId> = call.args.iter().map(|arg| self.expression(arg)).collect();
-        let Some(name) = SYSTEM.operator_named(&call.name.value) else {
-            self.diagnostics.push(Diagnostic::error(
-                Code::UnresolvedName,
-                call.name.range.in_source(self.source),
-                format!("no function named `{}` is declared", call.name.value),
-            ));
+        let Some(args) = self.arguments(&call.args) else {
             return (NodeKind::Error, TypeId::ERROR);
         };
-        self.operator(name, args, call.range)
+        let name = &call.name;
+        let local = self.bound.functions(&name.value);
+        if (!local.is_empty() || self.bound.has_failed_function(&name.value))
+            && let Some(resolved) = self.user_call(local, args.clone(), name, false)
+        {
+            return resolved;
+        }
+        self.system_call(args, call)
+    }
+
+    /// Checks each argument; `None` when one failed.
+    #[inline(never)]
+    fn arguments<'e>(&mut self, args: impl IntoIterator<Item = &'e Expr>) -> Option<Vec<NodeId>> {
+        let args: Vec<NodeId> = args.into_iter().map(|arg| self.expression(arg)).collect();
+        (!args.iter().any(|&arg| self.ty(arg) == TypeId::ERROR)).then_some(args)
+    }
+
+    /// A call that no local overload took, resolved against System.
+    #[inline(never)]
+    fn system_call(&mut self, args: Vec<NodeId>, call: &ast::Call) -> (NodeKind, TypeId) {
+        let name = &call.name;
+        let local = self.bound.functions(&name.value);
+        match SYSTEM.operator_named(&name.value) {
+            Some(operator) => self.operator(operator, args, call.range),
+            None if self.bound.has_failed_function(&name.value) => (NodeKind::Error, TypeId::ERROR),
+            None if !local.is_empty() => {
+                self.report_no_overload(local, &args, name);
+                (NodeKind::Error, TypeId::ERROR)
+            }
+            None => {
+                self.report_no_function(name, "function");
+                (NodeKind::Error, TypeId::ERROR)
+            }
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn report_no_function(&mut self, name: &ast::Text, what: &str) {
+        self.diagnostics.push(Diagnostic::error(
+            Code::UnresolvedName,
+            name.range.in_source(self.source),
+            format!("no {what} named `{}` is declared", name.value),
+        ));
+    }
+
+    /// `<receiver>.<name>(<args>)`: a fluent function call with the receiver as its first
+    /// argument. `FHIRPath` method names resolve to System operators first, as the translator
+    /// has it, which is not compiled yet; so is a member without arguments.
+    fn member(&mut self, member: &ast::Member) -> (NodeKind, TypeId) {
+        let Some(args) = &member.args else {
+            return self.unsupported(member.range, "property access");
+        };
+        let name = &member.name;
+        if FHIRPATH_METHODS.contains(&name.value.as_str()) {
+            return self.unsupported(name.range, "FHIRPath method invocations");
+        }
+        let Some(operands) = self.arguments(std::iter::once(&member.receiver).chain(args)) else {
+            return (NodeKind::Error, TypeId::ERROR);
+        };
+        let local = self.bound.functions(&name.value);
+        if let Some(resolved) = self.user_call(local, operands.clone(), name, true) {
+            return resolved;
+        }
+        if self.bound.has_failed_function(&name.value) {
+        } else if local.is_empty() {
+            self.report_no_function(name, "fluent function");
+        } else {
+            self.report_no_overload(local, &operands, name);
+        }
+        (NodeKind::Error, TypeId::ERROR)
+    }
+
+    /// Resolves a call among the user-defined overloads at `candidates`, `fluent` when it uses
+    /// dot syntax. `None` when none matches and nothing is reported; otherwise the call, or the
+    /// error type once reported.
+    ///
+    /// This frame is on the on-demand recursion path, so choosing the overload, with all its
+    /// Diagnostics, happens out of line.
+    fn user_call(
+        &mut self,
+        candidates: &[usize],
+        operands: Vec<NodeId>,
+        name: &ast::Text,
+        fluent: bool,
+    ) -> Option<(NodeKind, TypeId)> {
+        let chosen = self.choose_overload(candidates, &operands, name, fluent)?;
+        let ty = match &chosen {
+            Ok((target, _, _)) => self.definition_type(*target, name.range),
+            Err(()) => TypeId::ERROR,
+        };
+        Some(self.finish_call(chosen, operands, name, ty))
+    }
+
+    /// The `FunctionRef` for a call to the chosen overload, whose result type is `ty`.
+    #[inline(never)]
+    fn finish_call(
+        &mut self,
+        chosen: Result<Overload, ()>,
+        mut operands: Vec<NodeId>,
+        name: &ast::Text,
+        ty: TypeId,
+    ) -> (NodeKind, TypeId) {
+        let Ok((_, conversions, params)) = chosen else {
+            return (NodeKind::Error, TypeId::ERROR);
+        };
+        if ty == TypeId::ERROR {
+            return (NodeKind::Error, TypeId::ERROR);
+        }
+        for ((operand, &conversion), &param) in operands.iter_mut().zip(&conversions).zip(&params) {
+            *operand = self.convert(*operand, conversion, param);
+        }
+        (
+            NodeKind::FunctionRef {
+                name: name.value.clone(),
+                operands,
+                signature: params,
+            },
+            ty,
+        )
+    }
+
+    /// The overload a call chooses: its definition index, the conversion each argument needs,
+    /// and its operand types. `None` when none matches and nothing is reported; `Err` once
+    /// reported.
+    #[inline(never)]
+    fn choose_overload(
+        &mut self,
+        candidates: &[usize],
+        operands: &[NodeId],
+        name: &ast::Text,
+        fluent: bool,
+    ) -> Option<Result<Overload, ()>> {
+        let args: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
+        let headers: Vec<(usize, Header)> = candidates
+            .iter()
+            .filter_map(|&index| Some((index, self.headers[index].clone()?)))
+            .collect();
+        let signatures: Vec<&[TypeId]> = headers.iter().map(|(_, h)| h.params.as_slice()).collect();
+        let chosen = match resolve::resolve_signatures(&SYSTEM, &self.types, &signatures, &args) {
+            Choice::Resolved(chosen) => chosen,
+            // An overload whose signature failed might have matched.
+            Choice::NoMatch if headers.len() < candidates.len() => return Some(Err(())),
+            Choice::NoMatch => return None,
+            Choice::Ambiguous(positions) => {
+                let mut diagnostic = Diagnostic::error(
+                    Code::AmbiguousCall,
+                    name.range.in_source(self.source),
+                    format!(
+                        "the call to `{}` with ({}) is ambiguous",
+                        name.value,
+                        self.shown(&args)
+                    ),
+                );
+                for position in positions {
+                    let (index, header) = &headers[position];
+                    diagnostic = diagnostic.with_label(
+                        self.library.definitions[*index]
+                            .name
+                            .range
+                            .in_source(self.source),
+                        format!("`{}({})` matches", name.value, self.shown(&header.params)),
+                    );
+                }
+                self.diagnostics.push(diagnostic);
+                return Some(Err(()));
+            }
+        };
+        let (target, header) = &headers[chosen.index];
+        let target = *target;
+        if self.constant {
+            self.diagnostics.push(Diagnostic::error(
+                Code::NonConstantDefault,
+                name.range.in_source(self.source),
+                format!(
+                    "a parameter default cannot call the function `{}`",
+                    name.value
+                ),
+            ));
+            return Some(Err(()));
+        }
+        if fluent && !header.fluent {
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::NotFluent,
+                    name.range.in_source(self.source),
+                    format!(
+                        "`{}` is not a fluent function, so it cannot be called with `.`",
+                        name.value
+                    ),
+                )
+                .with_label(
+                    self.library.definitions[target]
+                        .name
+                        .range
+                        .in_source(self.source),
+                    "declared without `fluent`",
+                ),
+            );
+            return Some(Err(()));
+        }
+        if !fluent && let Some(operator) = SYSTEM.operator_named(&name.value) {
+            self.warn_if_shadowing(operator, &args, chosen.score, name);
+        }
+        Some(Ok((target, chosen.conversions, header.params.clone())))
+    }
+
+    /// Warns when a local function wins a call that a System operator matches more cheaply.
+    fn warn_if_shadowing(
+        &mut self,
+        operator: OperatorName,
+        args: &[TypeId],
+        score: u32,
+        name: &ast::Text,
+    ) {
+        if let Outcome::Resolved(system) =
+            resolve::resolve(&SYSTEM, &mut self.types, operator, args)
+            && system.score < score
+        {
+            self.diagnostics.push(
+                Diagnostic::warning(
+                    Code::ShadowsSystem,
+                    name.range.in_source(self.source),
+                    format!(
+                        "this calls the Library's `{}`, although the System `{}` matches these \
+                         arguments with fewer conversions",
+                        name.value,
+                        operator.as_str()
+                    ),
+                )
+                .with_note("an unqualified call tries the Library's own functions first"),
+            );
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn report_no_overload(&mut self, candidates: &[usize], operands: &[NodeId], name: &ast::Text) {
+        let args: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
+        let mut diagnostic = Diagnostic::error(
+            Code::NoMatchingOverload,
+            name.range.in_source(self.source),
+            format!(
+                "no overload of `{}` takes ({})",
+                name.value,
+                self.shown(&args)
+            ),
+        );
+        for &index in candidates {
+            if let Some(header) = &self.headers[index] {
+                diagnostic = diagnostic.with_label(
+                    self.library.definitions[index]
+                        .name
+                        .range
+                        .in_source(self.source),
+                    format!(
+                        "`{}({})` is a candidate",
+                        name.value,
+                        self.shown(&header.params)
+                    ),
+                );
+            }
+        }
+        self.diagnostics.push(diagnostic);
+    }
+
+    fn shown(&self, types: &[TypeId]) -> String {
+        types
+            .iter()
+            .map(|&ty| self.display(ty))
+            .collect::<Vec<_>>()
+            .join(", ")
     }
 
     /// A list selector: its elements, converted to their common type.
@@ -1299,6 +1888,10 @@ impl Checker<'_> {
 
     fn reference(&mut self, name: &ast::Text) -> (NodeKind, TypeId) {
         let error = (NodeKind::Error, TypeId::ERROR);
+        // An operand hides any Library-level declaration of the same name.
+        if let Some(&(_, ty)) = self.operands.iter().find(|(n, _)| *n == name.value) {
+            return (NodeKind::OperandRef(name.value.clone()), ty);
+        }
         let target = match self.bound.lookup(&name.value) {
             Some(Binding::Definition(target)) => target,
             Some(Binding::Failed) => return error,
@@ -1380,9 +1973,12 @@ impl Checker<'_> {
             }
             State::NotStarted => {
                 self.on_demand_depth += 1;
-                // A definition checked on demand is never in a constant context of its own.
+                // A definition checked on demand is never in a constant context of its own, and
+                // sees none of the caller's operands.
                 let constant = std::mem::replace(&mut self.constant, false);
+                let operands = std::mem::take(&mut self.operands);
                 let ty = self.check_definition(target, Some(range));
+                self.operands = operands;
                 self.constant = constant;
                 self.on_demand_depth -= 1;
                 ty
