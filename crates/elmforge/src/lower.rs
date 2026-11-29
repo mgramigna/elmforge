@@ -8,17 +8,23 @@
 //! translator writes them. Neither do the components of a Time literal get locators.
 
 use elmforge_elm::{
-    Abs, AccessModifier, Add, And, AnyExpressionDef, As, Case, CaseItem, Ceiling, Coalesce, Date,
-    DateTime, Divide, Equal, Equivalent, Exp, Expression, ExpressionDef, ExpressionRef, Floor,
-    Greater, GreaterOrEqual, HighBoundary, If, Implies, IsFalse, IsNull, IsTrue, Less, LessOrEqual,
-    Library, LibraryStatements, LibraryUsings, List, ListTypeSpecifier, Literal, Ln, Log,
-    LowBoundary, MaxValue, MinValue, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Null, Or,
-    Power, Precision, Predecessor, QName, Round, Subtract, Successor, Time, ToDecimal, Truncate,
-    TruncatedDivide, TypeSpecifier, UsingDef, VersionedIdentifier, Xor,
+    Abs, AccessModifier, Add, And, AnyExpressionDef, As, Case, CaseItem, Ceiling, Coalesce,
+    CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, ConceptDef, ConceptRef, Date, DateTime, Divide,
+    Equal, Equivalent, Exp, Expression, ExpressionDef, ExpressionRef, Floor, Greater,
+    GreaterOrEqual, HighBoundary, If, Implies, IsFalse, IsNull, IsTrue, Less, LessOrEqual, Library,
+    LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryParameters, LibraryStatements,
+    LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log, LowBoundary,
+    MaxValue, Message, MinValue, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Null, Or,
+    ParameterDef, ParameterRef, Power, Precision, Predecessor, QName, Round, Subtract, Successor,
+    Time, ToDecimal, Truncate, TruncatedDivide, TypeSpecifier, UsingDef, ValueSetDef, ValueSetRef,
+    VersionedIdentifier, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
-use crate::check::{CheckedDef, CheckedLibrary, ConvertKind, Node, NodeId, NodeKind, Tree};
+use crate::check::{
+    CheckedDef, CheckedKind, CheckedLibrary, CheckedTypeSpec, ConvertKind, Node, NodeId, NodeKind,
+    RefKind, TermRef, Tree,
+};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::source::{SourceId, TextRange};
 use crate::syntax::Locator;
@@ -38,6 +44,17 @@ impl LocalIds {
         self.0 += 1;
         id.to_string()
     }
+}
+
+/// A Library's declarations, grouped by the ELM section each goes in, in source order.
+#[derive(Default)]
+struct Sections {
+    parameters: Vec<ParameterDef>,
+    code_systems: Vec<CodeSystemDef>,
+    value_sets: Vec<ValueSetDef>,
+    codes: Vec<CodeDef>,
+    concepts: Vec<ConceptDef>,
+    statements: Vec<AnyExpressionDef>,
 }
 
 struct Lowerer<'a> {
@@ -72,11 +89,18 @@ pub(crate) fn lower(
         annotation: Vec::new(),
         result_type_specifier: None,
     };
-    let statements = library
-        .definitions
-        .iter()
-        .map(|def| lowerer.definition(def).map(AnyExpressionDef::ExpressionDef))
-        .collect::<Result<Vec<_>, _>>()?;
+    let mut sections = Sections::default();
+    for def in &library.definitions {
+        lowerer.declaration(def, &mut sections)?;
+    }
+    let Sections {
+        parameters,
+        code_systems,
+        value_sets,
+        codes,
+        concepts,
+        statements,
+    } = sections;
     Ok(Library {
         local_id,
         locator: None,
@@ -96,11 +120,12 @@ pub(crate) fn lower(
         directives: None,
         usings: Some(LibraryUsings { def: vec![system] }),
         includes: None,
-        parameters: None,
-        code_systems: None,
-        value_sets: None,
-        codes: None,
-        concepts: None,
+        parameters: (!parameters.is_empty()).then_some(LibraryParameters { def: parameters }),
+        code_systems: (!code_systems.is_empty())
+            .then_some(LibraryCodeSystems { def: code_systems }),
+        value_sets: (!value_sets.is_empty()).then_some(LibraryValueSets { def: value_sets }),
+        codes: (!codes.is_empty()).then_some(LibraryCodes { def: codes }),
+        concepts: (!concepts.is_empty()).then_some(LibraryConcepts { def: concepts }),
         contexts: None,
         statements: (!statements.is_empty()).then_some(LibraryStatements { def: statements }),
         info_defs: None,
@@ -165,8 +190,101 @@ impl Lowerer<'_> {
         }
     }
 
-    fn definition(&mut self, def: &CheckedDef) -> Result<ExpressionDef, Box<Diagnostic>> {
+    /// Lowers one declaration into its section.
+    fn declaration(
+        &mut self,
+        def: &CheckedDef,
+        sections: &mut Sections,
+    ) -> Result<(), Box<Diagnostic>> {
         let local_id = Some(self.ids.next());
+        let locator = Some(self.locator.locate(def.range));
+        let access_level = Some(access(def.access));
+        match &def.kind {
+            CheckedKind::Expression(tree) => sections.statements.push(
+                AnyExpressionDef::ExpressionDef(self.expression_def(local_id, def, tree)?),
+            ),
+            CheckedKind::Parameter { type_spec, default } => {
+                let parameter = self.parameter(local_id, def, type_spec.as_ref(), default.as_ref());
+                sections.parameters.push(parameter?);
+            }
+            CheckedKind::CodeSystem { id, version } => sections.code_systems.push(CodeSystemDef {
+                local_id,
+                locator,
+                result_type_name: Some(self.type_name(def.ty, def.range)?),
+                name: def.name.clone(),
+                id: id.clone(),
+                version: version.clone(),
+                access_level,
+                annotation: Vec::new(),
+                result_type_specifier: None,
+            }),
+            CheckedKind::ValueSet {
+                id,
+                version,
+                code_systems,
+            } => sections.value_sets.push(ValueSetDef {
+                local_id,
+                locator,
+                result_type_name: Some(self.type_name(def.ty, def.range)?),
+                name: Some(def.name.clone()),
+                id: id.clone(),
+                version: version.clone(),
+                access_level,
+                annotation: Vec::new(),
+                result_type_specifier: None,
+                code_system: code_systems
+                    .iter()
+                    .map(|reference| self.code_system_ref(reference))
+                    .collect(),
+            }),
+            CheckedKind::Code {
+                id,
+                display,
+                code_system,
+            } => sections.codes.push(CodeDef {
+                local_id,
+                locator,
+                result_type_name: Some(self.type_name(def.ty, def.range)?),
+                name: def.name.clone(),
+                id: id.clone(),
+                display: display.clone(),
+                access_level,
+                annotation: Vec::new(),
+                result_type_specifier: None,
+                code_system: Some(self.code_system_ref(code_system)),
+            }),
+            CheckedKind::Concept { display, codes } => sections.concepts.push(ConceptDef {
+                local_id,
+                locator,
+                result_type_name: Some(self.type_name(def.ty, def.range)?),
+                name: def.name.clone(),
+                display: display.clone(),
+                access_level,
+                annotation: Vec::new(),
+                result_type_specifier: None,
+                code: codes
+                    .iter()
+                    .map(|reference| CodeRef {
+                        local_id: Some(self.ids.next()),
+                        locator: Some(self.locator.locate(reference.range)),
+                        result_type_name: Some(QName::new(SYSTEM_URI, "Code")),
+                        name: Some(reference.name.clone()),
+                        library_name: None,
+                        annotation: Vec::new(),
+                        result_type_specifier: None,
+                    })
+                    .collect(),
+            }),
+        }
+        Ok(())
+    }
+
+    fn expression_def(
+        &mut self,
+        local_id: Option<String>,
+        def: &CheckedDef,
+        tree: &Tree,
+    ) -> Result<ExpressionDef, Box<Diagnostic>> {
         let (result_type_name, result_type_specifier) =
             self.result_type(def.result_type(), def.range)?;
         Ok(ExpressionDef {
@@ -175,14 +293,74 @@ impl Lowerer<'_> {
             result_type_name,
             name: Some(def.name.clone()),
             context: Some(UNFILTERED.to_owned()),
-            access_level: Some(match def.access {
-                Access::Public => AccessModifier::Public,
-                Access::Private => AccessModifier::Private,
-            }),
+            access_level: Some(access(def.access)),
             annotation: Vec::new(),
             result_type_specifier,
-            expression: Some(self.tree(&def.tree)?),
+            expression: Some(self.tree(tree)?),
         })
+    }
+
+    fn parameter(
+        &mut self,
+        local_id: Option<String>,
+        def: &CheckedDef,
+        type_spec: Option<&CheckedTypeSpec>,
+        default: Option<&Tree>,
+    ) -> Result<ParameterDef, Box<Diagnostic>> {
+        let (result_type_name, result_type_specifier) = self.result_type(def.ty, def.range)?;
+        Ok(ParameterDef {
+            local_id,
+            locator: Some(self.locator.locate(def.range)),
+            result_type_name,
+            name: Some(def.name.clone()),
+            parameter_type: None,
+            access_level: Some(access(def.access)),
+            annotation: Vec::new(),
+            result_type_specifier,
+            default: default.map(|tree| self.tree(tree)).transpose()?,
+            parameter_type_specifier: type_spec.map(|spec| self.declared_type(spec)).transpose()?,
+        })
+    }
+
+    /// A type specifier written in the source, such as a parameter's type: it has a locator,
+    /// and its result type, as the translator writes it.
+    fn declared_type(&mut self, spec: &CheckedTypeSpec) -> Result<TypeSpecifier, Box<Diagnostic>> {
+        let local_id = Some(self.ids.next());
+        let locator = Some(self.locator.locate(spec.range));
+        if let Some(element) = &spec.element {
+            let result_type_specifier = Some(Box::new(self.type_specifier(spec.ty, spec.range)?));
+            let element_type = Box::new(self.declared_type(element)?);
+            Ok(TypeSpecifier::ListTypeSpecifier(ListTypeSpecifier {
+                local_id,
+                locator,
+                result_type_name: None,
+                annotation: Vec::new(),
+                result_type_specifier,
+                element_type,
+            }))
+        } else {
+            let name = self.type_name(spec.ty, spec.range)?;
+            Ok(TypeSpecifier::NamedTypeSpecifier(NamedTypeSpecifier {
+                local_id,
+                locator,
+                result_type_name: Some(name.clone()),
+                name,
+                annotation: Vec::new(),
+                result_type_specifier: None,
+            }))
+        }
+    }
+
+    fn code_system_ref(&mut self, reference: &TermRef) -> CodeSystemRef {
+        CodeSystemRef {
+            local_id: Some(self.ids.next()),
+            locator: Some(self.locator.locate(reference.range)),
+            result_type_name: Some(QName::new(SYSTEM_URI, "CodeSystem")),
+            name: Some(reference.name.clone()),
+            library_name: None,
+            annotation: Vec::new(),
+            result_type_specifier: None,
+        }
     }
 
     /// Lowers a Checked Tree without recursion: its arena is in post-order, so every node's
@@ -272,15 +450,7 @@ impl Lowerer<'_> {
                     })
                 }
             }
-            NodeKind::ExpressionRef(name) => Expression::ExpressionRef(ExpressionRef {
-                local_id: meta.local_id,
-                locator: meta.locator,
-                result_type_name: meta.result_type_name,
-                name: Some(name.clone()),
-                library_name: None,
-                annotation: Vec::new(),
-                result_type_specifier: meta.result_type_specifier,
-            }),
+            NodeKind::Ref { kind, name } => reference(*kind, name.clone(), None, meta),
             NodeKind::List(elements) => Expression::List(List {
                 element: elements
                     .iter()
@@ -621,7 +791,56 @@ impl Lowerer<'_> {
                 second,
                 millisecond
             }),
+            OperatorName::Message => selector!(Message {
+                source,
+                condition,
+                code,
+                severity,
+                message
+            }),
         })
+    }
+}
+
+fn access(access: Access) -> AccessModifier {
+    match access {
+        Access::Public => AccessModifier::Public,
+        Access::Private => AccessModifier::Private,
+    }
+}
+
+/// The ELM reference node for a declaration of `kind`.
+fn reference(kind: RefKind, name: String, library_name: Option<String>, meta: Meta) -> Expression {
+    let Meta {
+        local_id,
+        locator,
+        result_type_name,
+        result_type_specifier,
+    } = meta;
+    let name = Some(name);
+    let annotation = Vec::new();
+    macro_rules! reference {
+        ($node:ident $(, $extra:ident: $value:expr)*) => {
+            Expression::$node($node {
+                local_id,
+                locator,
+                result_type_name,
+                name,
+                library_name,
+                annotation,
+                result_type_specifier,
+                $($extra: $value,)*
+            })
+        };
+    }
+    match kind {
+        RefKind::Expression => reference!(ExpressionRef),
+        RefKind::Parameter => reference!(ParameterRef),
+        RefKind::CodeSystem => reference!(CodeSystemRef),
+        // The translator preserves value set references since CQL 1.5.
+        RefKind::ValueSet => reference!(ValueSetRef, preserve: Some(true)),
+        RefKind::Code => reference!(CodeRef),
+        RefKind::Concept => reference!(ConceptRef),
     }
 }
 

@@ -19,6 +19,12 @@
 //! `x >= a and x <= b` with a copy of `x`'s tree in each comparison, as the translator spells
 //! them.
 //!
+//! A parameter takes its declared type, and its default is converted to it; without one, the
+//! default's type. A default must be computable at compile time, so it may not refer to any
+//! Library-level declaration. Terminology declarations refer only to earlier ones of the right
+//! kind, as the translator requires; the spec allows forward references only to expressions and
+//! functions.
+//!
 //! Everything this slice cannot compile yet is reported as [`Code::Unsupported`], so a Library is
 //! never silently half-compiled.
 
@@ -31,6 +37,20 @@ use crate::syntax::NESTING_LIMIT;
 use crate::syntax::ast::{
     self, Access, BinaryOp, DefinitionKind, Expr, LiteralKind, TestKind, UnaryOp,
 };
+
+impl RefKind {
+    /// The kind with its article, for Diagnostics.
+    fn describe(self) -> &'static str {
+        match self {
+            Self::Expression => "an expression",
+            Self::Parameter => "a parameter",
+            Self::CodeSystem => "a code system",
+            Self::ValueSet => "a value set",
+            Self::Code => "a code",
+            Self::Concept => "a concept",
+        }
+    }
+}
 use crate::types::{TypeId, Types};
 
 /// A checked Library: everything lowering needs, with every decision made.
@@ -38,25 +58,83 @@ use crate::types::{TypeId, Types};
 pub(crate) struct CheckedLibrary {
     pub(crate) name: String,
     pub(crate) version: Option<String>,
-    /// Expression definitions, in source order.
+    /// Every declaration that checked, in source order.
     pub(crate) definitions: Vec<CheckedDef>,
     /// The composite types the trees use.
     pub(crate) types: Types,
 }
 
+/// One checked Library-level declaration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CheckedDef {
     pub(crate) name: String,
     pub(crate) access: Access,
-    /// From `define` to the end of the body.
+    /// The whole declaration.
     pub(crate) range: TextRange,
-    pub(crate) tree: Tree,
+    /// The declaration's type: an expression's result type, a parameter's type, or the System
+    /// type of a terminology declaration.
+    pub(crate) ty: TypeId,
+    pub(crate) kind: CheckedKind,
 }
 
 impl CheckedDef {
     pub(crate) fn result_type(&self) -> TypeId {
-        self.tree.root().ty
+        self.ty
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum CheckedKind {
+    Expression(Tree),
+    Parameter {
+        type_spec: Option<CheckedTypeSpec>,
+        default: Option<Tree>,
+    },
+    CodeSystem {
+        id: String,
+        version: Option<String>,
+    },
+    ValueSet {
+        id: String,
+        version: Option<String>,
+        code_systems: Vec<TermRef>,
+    },
+    Code {
+        id: String,
+        display: Option<String>,
+        code_system: TermRef,
+    },
+    Concept {
+        display: Option<String>,
+        codes: Vec<TermRef>,
+    },
+}
+
+/// A type specifier as written, with the type it names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CheckedTypeSpec {
+    pub(crate) ty: TypeId,
+    pub(crate) range: TextRange,
+    /// The element specifier of a `List<…>`.
+    pub(crate) element: Option<Box<CheckedTypeSpec>>,
+}
+
+/// A resolved reference from one terminology declaration to another.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct TermRef {
+    pub(crate) name: String,
+    pub(crate) range: TextRange,
+}
+
+/// What a reference to a Library-level declaration is to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RefKind {
+    Expression,
+    Parameter,
+    CodeSystem,
+    ValueSet,
+    Code,
+    Concept,
 }
 
 /// One definition's Checked Tree: an arena of nodes, so dropping it never recurses.
@@ -113,7 +191,11 @@ pub(crate) enum NodeKind {
     Null,
     /// A Time literal: the hour and each later component present, as Integer text.
     Time(Vec<String>),
-    ExpressionRef(String),
+    /// A reference to a Library-level declaration by name.
+    Ref {
+        kind: RefKind,
+        name: String,
+    },
     /// A list selector; this node's type is the list type.
     List(Vec<NodeId>),
     If {
@@ -216,34 +298,43 @@ pub(crate) fn check(
         source,
         diagnostics,
         states: vec![State::NotStarted; library.definitions.len()],
-        trees: vec![None; library.definitions.len()],
+        checked: vec![None; library.definitions.len()],
         types: Types::default(),
         nodes: Vec::new(),
         in_progress: Vec::new(),
         on_demand_depth: 0,
+        constant: false,
     };
     for index in post_order(&bound.references) {
         if checker.states[index] == State::NotStarted {
             checker.check_definition(index, None);
         }
     }
-    let trees = checker.trees;
-    let types = checker.types;
+    let Checker {
+        checked,
+        states,
+        types,
+        ..
+    } = checker;
 
     let errors_after = diagnostics.iter().filter(|d| d.is_error()).count();
     let header = header.filter(|_| errors_after == errors_before)?;
     let definitions = library
         .definitions
         .iter()
-        .zip(trees)
-        .filter_map(|(definition, tree)| match &definition.kind {
-            DefinitionKind::Expression(def) => Some(CheckedDef {
+        .zip(checked)
+        .zip(states)
+        .filter_map(|((definition, kind), state)| {
+            let State::Done(ty) = state else {
+                return None;
+            };
+            Some(CheckedDef {
                 name: definition.name.value.clone(),
-                access: def.access,
-                range: def.range,
-                tree: tree?,
-            }),
-            DefinitionKind::Failed => None,
+                access: definition.kind.access(),
+                range: definition.kind.range(),
+                ty,
+                kind: kind?,
+            })
         })
         .collect();
     Some(CheckedLibrary {
@@ -321,14 +412,18 @@ struct Checker<'a> {
     source: &'a SourceId,
     diagnostics: &'a mut Vec<Diagnostic>,
     states: Vec<State>,
-    trees: Vec<Option<Tree>>,
+    /// Each declaration's checked form, once it has checked without errors of its own.
+    checked: Vec<Option<CheckedKind>>,
     types: Types,
-    /// The arena of the definition being checked.
+    /// The arena of the tree being built.
     nodes: Vec<Node>,
     /// The definitions being checked, outermost first, each with the reference that started it
     /// on demand.
     in_progress: Vec<(usize, Option<TextRange>)>,
     on_demand_depth: u32,
+    /// Whether the expression being checked is a parameter default, which must be computable at
+    /// compile time.
+    constant: bool,
 }
 
 impl Checker<'_> {
@@ -336,24 +431,277 @@ impl Checker<'_> {
         let Some(definition) = self.library.definitions.get(index) else {
             return TypeId::ERROR;
         };
-        let DefinitionKind::Expression(def) = &definition.kind else {
-            self.states[index] = State::Done(TypeId::ERROR);
-            return TypeId::ERROR;
-        };
         self.states[index] = State::InProgress;
         self.in_progress.push((index, entered_by));
-        // A definition checked on demand builds its own arena; the caller's resumes after.
-        let outer = std::mem::take(&mut self.nodes);
-        let root = self.expression(&def.body);
-        let tree = Tree {
-            nodes: std::mem::replace(&mut self.nodes, outer),
-            root,
+        // Only expressions recurse back here through references, so the other kinds are
+        // checked out of line, keeping this frame small for long on-demand chains (ADR 0009).
+        let ty = if let DefinitionKind::Expression(def) = &definition.kind {
+            let tree = self.tree(&def.body, None);
+            let ty = tree.root().ty;
+            self.checked[index] = Some(CheckedKind::Expression(tree));
+            ty
+        } else {
+            self.declaration(index, &definition.kind)
         };
         self.in_progress.pop();
-        let ty = tree.root().ty;
         self.states[index] = State::Done(ty);
-        self.trees[index] = Some(tree);
         ty
+    }
+
+    /// Checks the declaration at `index`, other than an expression definition, and returns its
+    /// type. A terminology declaration that failed fails its references silently.
+    #[inline(never)]
+    fn declaration(&mut self, index: usize, kind: &DefinitionKind) -> TypeId {
+        let (ty, checked) = self.declaration_kind(kind);
+        let ty = if checked.is_none() && !matches!(kind, DefinitionKind::Parameter(_)) {
+            TypeId::ERROR
+        } else {
+            ty
+        };
+        self.checked[index] = checked;
+        ty
+    }
+
+    fn declaration_kind(&mut self, kind: &DefinitionKind) -> (TypeId, Option<CheckedKind>) {
+        match kind {
+            DefinitionKind::Expression(def) => {
+                let tree = self.tree(&def.body, None);
+                (tree.root().ty, Some(CheckedKind::Expression(tree)))
+            }
+            DefinitionKind::Parameter(def) => self.parameter(def),
+            DefinitionKind::CodeSystem(def) => (
+                TypeId::CODE_SYSTEM,
+                Some(CheckedKind::CodeSystem {
+                    id: def.id.value.clone(),
+                    version: def.version.as_ref().map(|v| v.value.clone()),
+                }),
+            ),
+            DefinitionKind::ValueSet(def) => {
+                let code_systems: Option<Vec<TermRef>> = def
+                    .code_systems
+                    .iter()
+                    .map(|name| self.term_ref(name, RefKind::CodeSystem))
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .collect();
+                let checked = code_systems.map(|code_systems| CheckedKind::ValueSet {
+                    id: def.id.value.clone(),
+                    version: def.version.as_ref().map(|v| v.value.clone()),
+                    code_systems,
+                });
+                (TypeId::VALUE_SET, checked)
+            }
+            DefinitionKind::Code(def) => {
+                let checked =
+                    self.term_ref(&def.code_system, RefKind::CodeSystem)
+                        .map(|code_system| CheckedKind::Code {
+                            id: def.id.value.clone(),
+                            display: def.display.as_ref().map(|d| d.value.clone()),
+                            code_system,
+                        });
+                (TypeId::CODE, checked)
+            }
+            DefinitionKind::Concept(def) => {
+                let codes: Option<Vec<TermRef>> = def
+                    .codes
+                    .iter()
+                    .map(|name| self.term_ref(name, RefKind::Code))
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .collect();
+                let checked = codes.map(|codes| CheckedKind::Concept {
+                    display: def.display.as_ref().map(|d| d.value.clone()),
+                    codes,
+                });
+                (TypeId::CONCEPT, checked)
+            }
+            DefinitionKind::Failed => (TypeId::ERROR, None),
+        }
+    }
+
+    /// Builds the Checked Tree of `expr` in an arena of its own; the caller's arena resumes
+    /// after. With a `target` type, the root is implicitly converted to it, or reported.
+    fn tree(&mut self, expr: &Expr, target: Option<(TypeId, &str)>) -> Tree {
+        let outer = std::mem::take(&mut self.nodes);
+        let mut root = self.expression(expr);
+        if let Some((target, what)) = target {
+            root = self.converted(root, target, what);
+        }
+        Tree {
+            nodes: std::mem::replace(&mut self.nodes, outer),
+            root,
+        }
+    }
+
+    /// `operand` implicitly converted to `target`. A type that does not convert is reported, and
+    /// the result is the error type.
+    fn converted(&mut self, operand: NodeId, target: TypeId, what: &str) -> NodeId {
+        let ty = self.ty(operand);
+        if ty == TypeId::ERROR {
+            return operand;
+        }
+        if let Some(conversion) = resolve::implicit(&SYSTEM, &self.types, ty, target) {
+            return self.convert(operand, conversion, target);
+        }
+        let range = self.nodes[operand.index()].range;
+        if self.types.element(ty).is_some() && self.types.element(target).is_some() {
+            self.unsupported(range, "converting the elements of a list");
+        } else {
+            self.diagnostics.push(Diagnostic::error(
+                Code::TypeMismatch,
+                range.in_source(self.source),
+                format!(
+                    "{what} is {}, which does not convert to {}",
+                    self.display(ty),
+                    self.display(target)
+                ),
+            ));
+        }
+        self.push(NodeKind::Error, TypeId::ERROR, range)
+    }
+
+    /// A parameter: its declared type, else the type of its default, which must be computable
+    /// at compile time.
+    fn parameter(&mut self, def: &ast::ParameterDef) -> (TypeId, Option<CheckedKind>) {
+        let type_spec = def.type_spec.as_ref().map(|spec| self.type_spec(spec));
+        let declared = match &type_spec {
+            Some(Some(spec)) => Some(spec.ty),
+            Some(None) => return (TypeId::ERROR, None),
+            None => None,
+        };
+        let default = def.default.as_ref().map(|default| {
+            self.constant = true;
+            let tree = self.tree(default, declared.map(|ty| (ty, "the parameter's default")));
+            self.constant = false;
+            tree
+        });
+        let ty = match (declared, &default) {
+            (Some(ty), _) => ty,
+            (None, Some(default)) => default.root().ty,
+            (None, None) => {
+                self.diagnostics.push(
+                    Diagnostic::error(
+                        Code::MissingType,
+                        def.range.in_source(self.source),
+                        "a parameter without a default must declare its type",
+                    )
+                    .with_note("add a type, such as `parameter P Integer`, or a default"),
+                );
+                return (TypeId::ERROR, None);
+            }
+        };
+        if default
+            .as_ref()
+            .is_some_and(|d| d.root().ty == TypeId::ERROR)
+        {
+            return (ty, None);
+        }
+        (
+            ty,
+            Some(CheckedKind::Parameter {
+                type_spec: type_spec.flatten(),
+                default,
+            }),
+        )
+    }
+
+    /// The type a type specifier names; `None` once reported.
+    fn type_spec(&mut self, spec: &ast::TypeSpec) -> Option<CheckedTypeSpec> {
+        match spec {
+            ast::TypeSpec::Named(name) => Some(CheckedTypeSpec {
+                ty: self.system_type(name)?,
+                range: name.range,
+                element: None,
+            }),
+            ast::TypeSpec::List(element, range) => {
+                let element = self.type_spec(element)?;
+                Some(CheckedTypeSpec {
+                    ty: self.types.list(element.ty),
+                    range: *range,
+                    element: Some(Box::new(element)),
+                })
+            }
+        }
+    }
+
+    /// A terminology declaration's reference to a code system or code; `None` once reported, or
+    /// when the target failed.
+    fn term_ref(&mut self, name: &ast::QualifiedName, expected: RefKind) -> Option<TermRef> {
+        if !name.qualifiers.is_empty() {
+            self.unsupported(name.range, "references to another Library's terminology");
+            return None;
+        }
+        let what = match expected {
+            RefKind::Code => "code",
+            _ => "code system",
+        };
+        let text = &name.name;
+        let found = match self.bound.lookup(&text.value) {
+            Some(Binding::Failed) => return None,
+            Some(Binding::Definition(target)) => Some(target),
+            None => None,
+        };
+        let target = found.filter(|&target| self.ref_kind(target) == Some(expected));
+        let Some(target) = target else {
+            let mut diagnostic = Diagnostic::error(
+                Code::UnresolvedName,
+                text.range.in_source(self.source),
+                format!(
+                    "no {what} named `{}` is declared in this Library",
+                    text.value
+                ),
+            );
+            if let Some(other) = found.and_then(|target| self.ref_kind(target)) {
+                diagnostic = diagnostic.with_note(format!(
+                    "`{}` is {}, not a {what}",
+                    text.value,
+                    other.describe()
+                ));
+            }
+            self.diagnostics.push(diagnostic);
+            return None;
+        };
+        // Only expressions and functions may be declared after their use (03-developersguide#
+        // identifier-resolution); the translator rejects terminology used before it is declared.
+        if let Some(&(current, _)) = self.in_progress.last()
+            && target > current
+        {
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::UnresolvedName,
+                    text.range.in_source(self.source),
+                    format!("the {what} `{}` is declared after it is used", text.value),
+                )
+                .with_label(
+                    self.library.definitions[target]
+                        .name
+                        .range
+                        .in_source(self.source),
+                    "declared here",
+                )
+                .with_note(format!(
+                    "declare the {what} before the declarations that use it"
+                )),
+            );
+            return None;
+        }
+        (self.definition_type(target, text.range) != TypeId::ERROR).then(|| TermRef {
+            name: text.value.clone(),
+            range: text.range,
+        })
+    }
+
+    /// What kind of reference a declaration takes.
+    fn ref_kind(&self, index: usize) -> Option<RefKind> {
+        Some(match self.library.definitions.get(index)?.kind {
+            DefinitionKind::Expression(_) => RefKind::Expression,
+            DefinitionKind::Parameter(_) => RefKind::Parameter,
+            DefinitionKind::CodeSystem(_) => RefKind::CodeSystem,
+            DefinitionKind::ValueSet(_) => RefKind::ValueSet,
+            DefinitionKind::Code(_) => RefKind::Code,
+            DefinitionKind::Concept(_) => RefKind::Concept,
+            DefinitionKind::Failed => return None,
+        })
     }
 
     fn push(&mut self, kind: NodeKind, ty: TypeId, range: TextRange) -> NodeId {
@@ -548,7 +896,7 @@ impl Checker<'_> {
                 leaf @ (NodeKind::Literal(_)
                 | NodeKind::Null
                 | NodeKind::Time(_)
-                | NodeKind::ExpressionRef(_)
+                | NodeKind::Ref { .. }
                 | NodeKind::Extent { .. }
                 | NodeKind::Error) => leaf,
             };
@@ -952,44 +1300,94 @@ impl Checker<'_> {
     fn reference(&mut self, name: &ast::Text) -> (NodeKind, TypeId) {
         let error = (NodeKind::Error, TypeId::ERROR);
         let target = match self.bound.lookup(&name.value) {
-            Some(Binding::Expression(target)) => target,
+            Some(Binding::Definition(target)) => target,
             Some(Binding::Failed) => return error,
             None => {
-                self.diagnostics.push(Diagnostic::error(
-                    Code::UnresolvedName,
-                    name.range.in_source(self.source),
-                    format!("nothing named `{}` is declared in this Library", name.value),
-                ));
+                self.report_unresolved(name);
                 return error;
             }
         };
-        let ty = match self.states[target] {
+        let Some(kind) = self.ref_kind(target) else {
+            return error;
+        };
+        if self.constant {
+            self.report_non_constant(name, kind);
+            return error;
+        }
+        let ty = self.definition_type(target, name.range);
+        if ty == TypeId::ERROR {
+            return error;
+        }
+        (
+            NodeKind::Ref {
+                kind,
+                name: name.value.clone(),
+            },
+            ty,
+        )
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn report_unresolved(&mut self, name: &ast::Text) {
+        self.diagnostics.push(Diagnostic::error(
+            Code::UnresolvedName,
+            name.range.in_source(self.source),
+            format!("nothing named `{}` is declared in this Library", name.value),
+        ));
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn report_non_constant(&mut self, name: &ast::Text, kind: RefKind) {
+        self.diagnostics.push(
+            Diagnostic::error(
+                Code::NonConstantDefault,
+                name.range.in_source(self.source),
+                format!("a parameter default cannot refer to `{}`", name.value),
+            )
+            .with_note(format!(
+                "`{}` is {}, and a parameter default must be computable when the Library \
+                 compiles",
+                name.value,
+                kind.describe()
+            )),
+        );
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn report_too_deep(&mut self, range: TextRange) {
+        self.diagnostics.push(Diagnostic::error(
+            Code::NestingTooDeep,
+            range.in_source(self.source),
+            format!("definitions may depend on each other at most {NESTING_LIMIT} levels deep"),
+        ));
+    }
+
+    /// The type of the declaration at `target`, checking it on demand if it is not done yet. A
+    /// reference back to one still in progress, at `range`, closes a cycle.
+    fn definition_type(&mut self, target: usize, range: TextRange) -> TypeId {
+        match self.states[target] {
             State::Done(ty) => ty,
             State::InProgress => {
-                self.report_cycle(target, name.range);
+                self.report_cycle(target, range);
                 TypeId::ERROR
             }
             State::NotStarted if self.on_demand_depth >= NESTING_LIMIT => {
-                self.diagnostics.push(Diagnostic::error(
-                    Code::NestingTooDeep,
-                    name.range.in_source(self.source),
-                    format!(
-                        "definitions may depend on each other at most {NESTING_LIMIT} levels deep"
-                    ),
-                ));
+                self.report_too_deep(range);
                 TypeId::ERROR
             }
             State::NotStarted => {
                 self.on_demand_depth += 1;
-                let ty = self.check_definition(target, Some(name.range));
+                // A definition checked on demand is never in a constant context of its own.
+                let constant = std::mem::replace(&mut self.constant, false);
+                let ty = self.check_definition(target, Some(range));
+                self.constant = constant;
                 self.on_demand_depth -= 1;
                 ty
             }
-        };
-        if ty == TypeId::ERROR {
-            return error;
         }
-        (NodeKind::ExpressionRef(name.value.clone()), ty)
     }
 
     /// Reports the cycle that the reference at `closing` to `target` completes.

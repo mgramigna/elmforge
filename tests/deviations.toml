@@ -108,3 +108,17 @@ Library, keeping line and column numbers as if it were absent (ADR 0002, issue #
 translator lexes it as a character and reports a syntax error at 1:0.\
 """
 expected = "accept"
+
+[[deviation]]
+id = "message-error-severity-marked-invalid"
+kind = "rejects-valid"
+departs_from = ["conformance-suite"]
+spec = "09-b-cqlreference#message (https://cql.hl7.org/09-b-cqlreference.html#message)"
+reason = """
+`Message(3 + 1, true, '400', 'Error', 'This is an error!')` is a well-typed call: Message takes \
+any source and four Booleans and Strings. An `Error` severity "produces a run-time error", so the \
+call compiles and stops evaluation when it runs. The suite marks the test `invalid="true"` \
+(must not compile) where its own `EXPECT` comment describes that run-time error, which is what \
+`invalid="semantic"` means. The translator accepts it.\
+"""
+expected = "accept"

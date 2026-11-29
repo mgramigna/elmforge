@@ -1,5 +1,5 @@
 //! The spanned syntax tree (ADR 0002). It covers the Library header, `using` and `include`
-//! declarations, and expression definitions over literals, references, parentheses, function
+//! declarations, parameter and terminology declarations, and expression definitions over literals, references, parentheses, function
 //! calls, list selectors, `if` and `case`, the logical, nullological, comparison, and arithmetic
 //! operators, `between`, `predecessor of` and `successor of`, `minimum` and `maximum`, and `as`
 //! casts to named types.
@@ -50,9 +50,47 @@ pub(crate) struct Definition {
 pub(crate) enum DefinitionKind {
     /// `define [access] <name>: <expression>`.
     Expression(ExpressionDef),
+    /// `[access] parameter <name> [<type>] [default <expression>]`.
+    Parameter(ParameterDef),
+    /// `[access] codesystem <name>: '<id>' [version '<version>']`.
+    CodeSystem(CodeSystemDef),
+    /// `[access] valueset <name>: '<id>' [version '<version>'] [codesystems { … }]`.
+    ValueSet(ValueSetDef),
+    /// `[access] code <name>: '<id>' from <codesystem> [display '<display>']`.
+    Code(CodeDef),
+    /// `[access] concept <name>: { <code>, … } [display '<display>']`.
+    Concept(ConceptDef),
     /// A declaration Elmforge registers by name but cannot compile yet, or one whose body
     /// failed. Either way it has already been reported, and references to it fail silently.
     Failed,
+}
+
+impl DefinitionKind {
+    /// The declared access level; public for a failed declaration.
+    pub(crate) fn access(&self) -> Access {
+        match self {
+            Self::Expression(def) => def.access,
+            Self::Parameter(def) => def.access,
+            Self::CodeSystem(def) => def.access,
+            Self::ValueSet(def) => def.access,
+            Self::Code(def) => def.access,
+            Self::Concept(def) => def.access,
+            Self::Failed => Access::Public,
+        }
+    }
+
+    /// The whole declaration; empty for a failed one.
+    pub(crate) fn range(&self) -> TextRange {
+        match self {
+            Self::Expression(def) => def.range,
+            Self::Parameter(def) => def.range,
+            Self::CodeSystem(def) => def.range,
+            Self::ValueSet(def) => def.range,
+            Self::Code(def) => def.range,
+            Self::Concept(def) => def.range,
+            Self::Failed => TextRange::default(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +99,59 @@ pub(crate) struct ExpressionDef {
     pub(crate) body: Expr,
     /// From `define` to the end of the body.
     pub(crate) range: TextRange,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ParameterDef {
+    pub(crate) access: Access,
+    pub(crate) type_spec: Option<TypeSpec>,
+    pub(crate) default: Option<Expr>,
+    /// The whole declaration, access modifier included.
+    pub(crate) range: TextRange,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CodeSystemDef {
+    pub(crate) access: Access,
+    pub(crate) id: Text,
+    pub(crate) version: Option<Text>,
+    pub(crate) range: TextRange,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ValueSetDef {
+    pub(crate) access: Access,
+    pub(crate) id: Text,
+    pub(crate) version: Option<Text>,
+    /// The `codesystems` names, each optionally qualified by a Library alias.
+    pub(crate) code_systems: Vec<QualifiedName>,
+    pub(crate) range: TextRange,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CodeDef {
+    pub(crate) access: Access,
+    pub(crate) id: Text,
+    /// The `from` code system, optionally qualified by a Library alias.
+    pub(crate) code_system: QualifiedName,
+    pub(crate) display: Option<Text>,
+    pub(crate) range: TextRange,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ConceptDef {
+    pub(crate) access: Access,
+    /// The codes, each optionally qualified by a Library alias.
+    pub(crate) codes: Vec<QualifiedName>,
+    pub(crate) display: Option<Text>,
+    pub(crate) range: TextRange,
+}
+
+/// A type specifier: a named type or `List<…>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum TypeSpec {
+    Named(QualifiedName),
+    List(Box<TypeSpec>, TextRange),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

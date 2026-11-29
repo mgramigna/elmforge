@@ -14,8 +14,9 @@ use crate::syntax::ast::{self, DefinitionKind, Expr};
 /// What a Library-level name refers to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Binding {
-    /// The expression definition at this index of [`ast::Library::definitions`].
-    Expression(usize),
+    /// The declaration at this index of [`ast::Library::definitions`]: an expression, a
+    /// parameter, or a terminology declaration.
+    Definition(usize),
     /// A declaration that has already been reported.
     Failed,
 }
@@ -53,8 +54,8 @@ pub(crate) fn bind<'a>(
             continue;
         }
         let binding = match definition.kind {
-            DefinitionKind::Expression(_) => Binding::Expression(index),
             DefinitionKind::Failed => Binding::Failed,
+            _ => Binding::Definition(index),
         };
         names.insert(&name.value, (binding, name));
     }
@@ -65,24 +66,35 @@ pub(crate) fn bind<'a>(
     let references = library
         .definitions
         .iter()
-        .map(|definition| match &definition.kind {
-            DefinitionKind::Expression(def) => referenced_names(&def.body)
+        .map(|definition| {
+            referenced_names(&definition.kind)
                 .filter_map(|name| match names.get(name) {
-                    Some(&Binding::Expression(target)) => Some(target),
+                    Some(&Binding::Definition(target)) => Some(target),
                     _ => None,
                 })
-                .collect(),
-            DefinitionKind::Failed => Vec::new(),
+                .collect()
         })
         .collect();
     Bound { names, references }
 }
 
-/// Every unqualified name in `expr`, in source order. Nothing shadows a Library-level name yet,
-/// so this over-approximation is exact.
-fn referenced_names(expr: &Expr) -> impl Iterator<Item = &str> {
-    let mut stack = vec![expr];
-    std::iter::from_fn(move || {
+/// Every unqualified name a declaration might refer to, in source order. Nothing shadows a
+/// Library-level name yet, so this over-approximation is exact.
+fn referenced_names(kind: &DefinitionKind) -> impl Iterator<Item = &str> {
+    let (expr, terminology): (Option<&Expr>, Vec<&ast::QualifiedName>) = match kind {
+        DefinitionKind::Expression(def) => (Some(&def.body), Vec::new()),
+        DefinitionKind::Parameter(def) => (def.default.as_ref(), Vec::new()),
+        DefinitionKind::ValueSet(def) => (None, def.code_systems.iter().collect()),
+        DefinitionKind::Code(def) => (None, vec![&def.code_system]),
+        DefinitionKind::Concept(def) => (None, def.codes.iter().collect()),
+        DefinitionKind::CodeSystem(_) | DefinitionKind::Failed => (None, Vec::new()),
+    };
+    let terminology = terminology
+        .into_iter()
+        .filter(|name| name.qualifiers.is_empty())
+        .map(|name| name.name.value.as_str());
+    let mut stack: Vec<&Expr> = expr.into_iter().collect();
+    terminology.chain(std::iter::from_fn(move || {
         while let Some(expr) = stack.pop() {
             match expr {
                 Expr::Name(name) => return Some(name.value.as_str()),
@@ -91,5 +103,5 @@ fn referenced_names(expr: &Expr) -> impl Iterator<Item = &str> {
             }
         }
         None
-    })
+    }))
 }

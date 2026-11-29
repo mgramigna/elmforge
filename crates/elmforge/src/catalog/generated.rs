@@ -12,9 +12,14 @@ impl TypeId {
     pub(crate) const DATE: Self = Self::named(5);
     pub(crate) const DATE_TIME: Self = Self::named(6);
     pub(crate) const TIME: Self = Self::named(7);
+    pub(crate) const VOCABULARY: Self = Self::named(8);
+    pub(crate) const CODE_SYSTEM: Self = Self::named(9);
+    pub(crate) const VALUE_SET: Self = Self::named(10);
+    pub(crate) const CODE: Self = Self::named(11);
+    pub(crate) const CONCEPT: Self = Self::named(12);
 }
 
-pub(super) static NAMED_TYPES: [NamedType; 8] = [
+pub(super) static NAMED_TYPES: [NamedType; 13] = [
     NamedType {
         name: "Any",
         kind: Kind::Simple,
@@ -53,6 +58,31 @@ pub(super) static NAMED_TYPES: [NamedType; 8] = [
     NamedType {
         name: "Time",
         kind: Kind::Simple,
+        base: Some(TypeId::ANY),
+    },
+    NamedType {
+        name: "Vocabulary",
+        kind: Kind::Class,
+        base: Some(TypeId::ANY),
+    },
+    NamedType {
+        name: "CodeSystem",
+        kind: Kind::Class,
+        base: Some(TypeId::VOCABULARY),
+    },
+    NamedType {
+        name: "ValueSet",
+        kind: Kind::Class,
+        base: Some(TypeId::VOCABULARY),
+    },
+    NamedType {
+        name: "Code",
+        kind: Kind::Class,
+        base: Some(TypeId::ANY),
+    },
+    NamedType {
+        name: "Concept",
+        kind: Kind::Class,
         base: Some(TypeId::ANY),
     },
 ];
@@ -100,6 +130,7 @@ pub(crate) enum OperatorName {
     Date,
     DateTime,
     Time,
+    Message,
 }
 
 impl OperatorName {
@@ -145,12 +176,13 @@ impl OperatorName {
             Self::Date => "Date",
             Self::DateTime => "DateTime",
             Self::Time => "Time",
+            Self::Message => "Message",
         }
     }
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 116] = [
+pub(super) static OPERATORS: [Operator; 117] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -916,6 +948,18 @@ pub(super) static OPERATORS: [Operator; 116] = [
             Param::Type(TypeId::INTEGER),
         ],
         result: Param::Type(TypeId::TIME),
+    },
+    Operator {
+        name: OperatorName::Message,
+        generic: Generic::Symmetric,
+        params: &[
+            Param::T,
+            Param::Type(TypeId::BOOLEAN),
+            Param::Type(TypeId::STRING),
+            Param::Type(TypeId::STRING),
+            Param::Type(TypeId::STRING),
+        ],
+        result: Param::T,
     },
 ];
 
