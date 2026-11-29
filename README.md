@@ -16,6 +16,7 @@ This repository is a scaffold; compilation is not implemented yet. The first tar
 ```sh
 tools/check.sh   # every CI gate, including the wasm32 build
 node tools/spec/lookup.ts "function resolution"
+node tools/e2e/run.ts   # run Elmforge's ELM on the translator's engine (ADR 0006)
 ```
 
-Rust builds need only Cargo and the Rust toolchain. Spec lookup requires Node.js 24 or later and, on a fresh machine, access to the pinned upstream sources. See [spec/README.md](spec/README.md) for details.
+Rust builds need only Cargo and the Rust toolchain. Spec lookup and the end-to-end run require Node.js 24 or later and, on a fresh machine, access to the pinned upstream sources. See [spec/README.md](spec/README.md) for details.

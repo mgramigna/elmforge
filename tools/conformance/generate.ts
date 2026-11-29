@@ -4,8 +4,7 @@
  *   node tools/conformance/generate.ts           # rewrite tests/corpus/conformance/
  *   node tools/conformance/generate.ts --check   # fail if the committed cases are stale
  *
- * The suite is cqframework/cql-tests at the commit pinned in `tools/spec/sources.json`, fetched shallowly into
- * `.cache/conformance/cql-tests` on first use. Every `<test>` in `tests/cql/*.xml` becomes a case directory
+ * The suite is read by `suite.ts` from the pinned cql-tests commit. Every `<test>` becomes a case directory
  *
  *   tests/corpus/conformance/<File>/<Test>/<Test>.cql   library <Test>, with one define "<Group>.<Test>"
  *   tests/corpus/conformance/<File>/<Test>/case.toml    where it came from, its version tags, and `invalid`
@@ -17,70 +16,13 @@
  * `case.toml` is generated from its `[conformance]` table down; lines above that table are kept, so a hand-written
  * field such as a Deviation citation survives regeneration. Directories for tests that no longer exist are deleted.
  */
-import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { parseXml, type XmlElement } from "../elm-gen/xml.ts";
+import { loadSuite, SUITE_COMMIT, type Test } from "./suite.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const SOURCES = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/spec/sources.json"), "utf8")) as {
-  cqlTests: { repo: string; commit: string };
-};
-const SUITE_CHECKOUT = path.join(ROOT, ".cache/conformance/cql-tests");
 const OUT = path.join(ROOT, "tests/corpus/conformance");
 const TABLE = "[conformance]";
-
-/** A checkout of exactly the pinned commit, fetched shallowly when missing or at another commit. */
-function suiteDir(): string {
-  const git = (...args: string[]) =>
-    execFileSync("git", ["-C", SUITE_CHECKOUT, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
-  const head = fs.existsSync(path.join(SUITE_CHECKOUT, ".git")) ? git("rev-parse", "HEAD").trim() : null;
-  if (head !== SOURCES.cqlTests.commit) {
-    fs.mkdirSync(SUITE_CHECKOUT, { recursive: true });
-    git("init", "-q");
-    git("fetch", "-q", "--depth", "1", SOURCES.cqlTests.repo, SOURCES.cqlTests.commit);
-    git("-c", "advice.detachedHead=false", "checkout", "-q", "FETCH_HEAD");
-  }
-  return path.join(SUITE_CHECKOUT, "tests/cql");
-}
-
-interface Test {
-  file: string;
-  group: string;
-  name: string;
-  /** Every version tag on the file, group, and test, outermost first. */
-  versions: string[];
-  versionsTo: string[];
-  invalid: string | null;
-  expression: string;
-}
-
-function child(element: XmlElement, name: string): XmlElement | undefined {
-  return element.children.find((c) => c.name === name);
-}
-
-function tests(file: string, xml: XmlElement): Test[] {
-  const tagged = (element: XmlElement, attr: string) => (element.attrs[attr] ? [element.attrs[attr]] : []);
-  return xml.children
-    .filter((group) => group.name === "group")
-    .flatMap((group) =>
-      group.children
-        .filter((test) => test.name === "test")
-        .map((test) => {
-          const expression = child(test, "expression");
-          if (!expression) throw new Error(`${file}: test ${test.attrs.name} has no <expression>`);
-          return {
-            file,
-            group: group.attrs.name,
-            name: test.attrs.name,
-            versions: [xml, group, test].flatMap((e) => tagged(e, "version")),
-            versionsTo: [xml, group, test].flatMap((e) => tagged(e, "versionTo")),
-            invalid: expression.attrs.invalid ?? null,
-            expression: expression.text.trim(),
-          };
-        }),
-    );
-}
 
 const quoted = (name: string) => `"${name.replace(/[\\"]/g, (c) => `\\${c}`)}"`;
 const libraryName = (name: string) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : quoted(name));
@@ -111,18 +53,7 @@ function caseToml(test: Test, existing: string | null): string {
 
 function main(): void {
   const check = process.argv.includes("--check");
-  const dir = suiteDir();
-  const all = fs
-    .readdirSync(dir)
-    .filter((name) => name.endsWith(".xml"))
-    .sort()
-    .flatMap((name) => tests(path.basename(name, ".xml"), parseXml(fs.readFileSync(path.join(dir, name), "utf8"), name)));
-
-  const seen = new Set<string>();
-  for (const test of all) {
-    if (seen.has(test.name)) throw new Error(`test name ${test.name} is not unique across the suite`);
-    seen.add(test.name);
-  }
+  const all = loadSuite();
 
   // Every file the cases should have, keyed by path relative to OUT.
   const expected = new Map<string, string>();
@@ -163,7 +94,7 @@ function main(): void {
     fs.writeFileSync(path.join(OUT, file), content);
   }
   process.stdout.write(
-    `Wrote ${all.length} Conformance cases from cql-tests@${SOURCES.cqlTests.commit.slice(0, 12)} ` +
+    `Wrote ${all.length} Conformance cases from cql-tests@${SUITE_COMMIT.slice(0, 12)} ` +
       `(${changed.length} changed, ${stale.length} removed)\n`,
   );
 }

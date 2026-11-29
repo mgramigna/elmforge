@@ -46,3 +46,19 @@ jobs:
           git status --short
           git diff --exit-code
           test -z "$(git status --porcelain)"
+
+  # Required: Elmforge's ELM, run on the translator's own engine, must pass every Conformance Suite test the
+  # translator's ELM passes there (ADR 0006). Covers the cases marked `pass` in tests/ratchet.txt.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tools/oracle/package-lock.json
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci --prefix tools/oracle --no-audit --no-fund
+      - run: node tools/e2e/run.ts --verbose
