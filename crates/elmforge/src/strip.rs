@@ -102,15 +102,31 @@ pub(crate) fn strip(library: &mut Library, options: &Options) -> Result<(), &'st
         .iter_mut()
         .flat_map(|statements| &mut statements.def)
     {
-        let AnyExpressionDef::ExpressionDef(def) = statement else {
-            return Err("FunctionDef");
-        };
-        metadata!(def).strip(options);
-        if let Some(specifier) = &mut def.result_type_specifier {
-            strip_specifier(specifier, options);
-        }
-        if let Some(expression) = &mut def.expression {
-            strip_expression(expression, options)?;
+        match statement {
+            AnyExpressionDef::ExpressionDef(def) => {
+                metadata!(def).strip(options);
+                if let Some(specifier) = &mut def.result_type_specifier {
+                    strip_specifier(specifier, options);
+                }
+                if let Some(expression) = &mut def.expression {
+                    strip_expression(expression, options)?;
+                }
+            }
+            AnyExpressionDef::FunctionDef(def) => {
+                metadata!(def).strip(options);
+                if let Some(specifier) = &mut def.result_type_specifier {
+                    strip_specifier(specifier, options);
+                }
+                for operand in &mut def.operand {
+                    metadata!(operand).strip(options);
+                    if let Some(specifier) = &mut operand.operand_type_specifier {
+                        strip_specifier(specifier, options);
+                    }
+                }
+                if let Some(expression) = &mut def.expression {
+                    strip_expression(expression, options)?;
+                }
+            }
         }
     }
     Ok(())
@@ -181,6 +197,10 @@ fn strip_node<'a>(
         Expression::ParameterRef(node) => {
             node!(node);
         }
+        Expression::OperandRef(node) => {
+            node!(node);
+        }
+        Expression::FunctionRef(node) => invocation!(node, many),
         Expression::CodeSystemRef(node) => {
             node!(node);
         }

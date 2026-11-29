@@ -10,14 +10,14 @@
 use elmforge_elm::{
     Abs, AccessModifier, Add, And, AnyExpressionDef, As, Case, CaseItem, Ceiling, Coalesce,
     CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, ConceptDef, ConceptRef, Date, DateTime, Divide,
-    Equal, Equivalent, Exp, Expression, ExpressionDef, ExpressionRef, Floor, Greater,
-    GreaterOrEqual, HighBoundary, If, Implies, IsFalse, IsNull, IsTrue, Less, LessOrEqual, Library,
-    LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryParameters, LibraryStatements,
-    LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log, LowBoundary,
-    MaxValue, Message, MinValue, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Null, Or,
-    ParameterDef, ParameterRef, Power, Precision, Predecessor, QName, Round, Subtract, Successor,
-    Time, ToDecimal, Truncate, TruncatedDivide, TypeSpecifier, UsingDef, ValueSetDef, ValueSetRef,
-    VersionedIdentifier, Xor,
+    Equal, Equivalent, Exp, Expression, ExpressionDef, ExpressionRef, Floor, FunctionDef,
+    FunctionRef, Greater, GreaterOrEqual, HighBoundary, If, Implies, IsFalse, IsNull, IsTrue, Less,
+    LessOrEqual, Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryParameters,
+    LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log,
+    LowBoundary, MaxValue, Message, MinValue, Modulo, Multiply, NamedTypeSpecifier, Negate, Not,
+    Null, OperandDef, OperandRef, Or, ParameterDef, ParameterRef, Power, Precision, Predecessor,
+    QName, Round, Subtract, Successor, Time, ToDecimal, Truncate, TruncatedDivide, TypeSpecifier,
+    UsingDef, ValueSetDef, ValueSetRef, VersionedIdentifier, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
@@ -253,6 +253,17 @@ impl Lowerer<'_> {
                 result_type_specifier: None,
                 code_system: Some(self.code_system_ref(code_system)),
             }),
+            CheckedKind::Function {
+                operands,
+                fluent,
+                body,
+            } => {
+                let function =
+                    self.function_def(local_id, locator, def, operands, *fluent, body.as_ref());
+                sections
+                    .statements
+                    .push(AnyExpressionDef::FunctionDef(function?));
+            }
             CheckedKind::Concept { display, codes } => sections.concepts.push(ConceptDef {
                 local_id,
                 locator,
@@ -277,6 +288,47 @@ impl Lowerer<'_> {
             }),
         }
         Ok(())
+    }
+
+    fn function_def(
+        &mut self,
+        local_id: Option<String>,
+        locator: Option<String>,
+        def: &CheckedDef,
+        operands: &[(String, CheckedTypeSpec)],
+        fluent: bool,
+        body: Option<&Tree>,
+    ) -> Result<FunctionDef, Box<Diagnostic>> {
+        let (result_type_name, result_type_specifier) = self.result_type(def.ty, def.range)?;
+        let operand = operands
+            .iter()
+            .map(|(name, spec)| {
+                Ok(OperandDef {
+                    local_id: Some(self.ids.next()),
+                    locator: None,
+                    result_type_name: None,
+                    name: Some(name.clone()),
+                    operand_type: None,
+                    annotation: Vec::new(),
+                    result_type_specifier: None,
+                    operand_type_specifier: Some(self.declared_type(spec)?),
+                })
+            })
+            .collect::<Result<Vec<_>, Box<Diagnostic>>>()?;
+        Ok(FunctionDef {
+            local_id,
+            locator,
+            result_type_name,
+            name: Some(def.name.clone()),
+            context: Some(UNFILTERED.to_owned()),
+            access_level: Some(access(def.access)),
+            external: body.is_none().then_some(true),
+            fluent: fluent.then_some(true),
+            annotation: Vec::new(),
+            result_type_specifier,
+            expression: body.map(|tree| self.tree(tree)).transpose()?,
+            operand,
+        })
     }
 
     fn expression_def(
@@ -451,6 +503,35 @@ impl Lowerer<'_> {
                 }
             }
             NodeKind::Ref { kind, name } => reference(*kind, name.clone(), None, meta),
+            NodeKind::OperandRef(name) => Expression::OperandRef(OperandRef {
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                name: Some(name.clone()),
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+            }),
+            NodeKind::FunctionRef {
+                name,
+                operands,
+                signature,
+            } => {
+                let operand = operands
+                    .iter()
+                    .map(|&id| operand(id))
+                    .collect::<Result<Vec<_>, _>>()?;
+                Expression::FunctionRef(FunctionRef {
+                    local_id: meta.local_id,
+                    locator: meta.locator,
+                    result_type_name: meta.result_type_name,
+                    name: Some(name.clone()),
+                    library_name: None,
+                    annotation: Vec::new(),
+                    result_type_specifier: meta.result_type_specifier,
+                    signature: self.signature(signature, node.range)?,
+                    operand,
+                })
+            }
             NodeKind::List(elements) => Expression::List(List {
                 element: elements
                     .iter()

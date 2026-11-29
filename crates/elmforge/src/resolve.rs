@@ -40,6 +40,8 @@ pub(crate) struct Resolution {
     pub(crate) result: TypeId,
     /// One per argument.
     pub(crate) conversions: Vec<Conversion>,
+    /// The summed conversion cost, lower is better.
+    pub(crate) score: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -139,6 +141,7 @@ fn candidate(
             params,
             result: instantiate(types, operator.result, bound)?,
             conversions,
+            score,
         },
     ))
 }
@@ -149,6 +152,76 @@ enum Binds {
     To(TypeId),
     /// Nothing: the parameter has no `T`, or the argument is `Any`, which converts to anything.
     Nothing,
+}
+
+/// The user-defined overload a call chose, by its position among the candidates.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Chosen {
+    pub(crate) index: usize,
+    /// One per argument.
+    pub(crate) conversions: Vec<Conversion>,
+    pub(crate) score: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Choice {
+    Resolved(Chosen),
+    NoMatch,
+    /// Several candidates tie; their positions.
+    Ambiguous(Vec<usize>),
+}
+
+/// Resolves a call with arguments of type `args` among user-defined overloads with the given
+/// parameter types, scored exactly as System operators are. No argument may be the error type.
+pub(crate) fn resolve_signatures(
+    catalog: &Catalog,
+    types: &Types,
+    candidates: &[&[TypeId]],
+    args: &[TypeId],
+) -> Choice {
+    let mut best: Vec<(u32, u32, Chosen)> = Vec::new();
+    for (index, params) in candidates.iter().enumerate() {
+        if params.len() != args.len() {
+            continue;
+        }
+        let mut score = 0;
+        let mut conversions = Vec::with_capacity(args.len());
+        let mut matches = true;
+        for (&arg, &param) in args.iter().zip(params.iter()) {
+            let Some((cost, conversion)) = convert(catalog, types, arg, param) else {
+                matches = false;
+                break;
+            };
+            score += cost;
+            conversions.push(conversion);
+        }
+        if !matches {
+            continue;
+        }
+        let precedence = params.iter().map(|&p| types.precedence(catalog, p)).sum();
+        let chosen = Chosen {
+            index,
+            conversions,
+            score,
+        };
+        match best.first() {
+            Some(&(lowest, lowest_precedence, _))
+                if (score, precedence) > (lowest, lowest_precedence) => {}
+            Some(&(lowest, lowest_precedence, _))
+                if (score, precedence) == (lowest, lowest_precedence) =>
+            {
+                best.push((score, precedence, chosen));
+            }
+            _ => best = vec![(score, precedence, chosen)],
+        }
+    }
+    match best.len() {
+        0 => Choice::NoMatch,
+        1 => best
+            .pop()
+            .map_or(Choice::NoMatch, |(_, _, chosen)| Choice::Resolved(chosen)),
+        _ => Choice::Ambiguous(best.into_iter().map(|(_, _, c)| c.index).collect()),
+    }
 }
 
 /// What `arg` binds `T` to through `param`, or `None` when its shape can never match.

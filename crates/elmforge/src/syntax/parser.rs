@@ -27,11 +27,11 @@
 
 use super::ast::{
     Access, AsType, Between, Binary, BinaryOp, Call, Case, CaseItem, CodeDef, CodeSystemDef,
-    ConceptDef, Definition, DefinitionKind, Expr, ExpressionDef, If, Include, Library,
-    LibraryHeader, ListSelector, Literal, LiteralKind, ParameterDef, Paren, QualifiedName, Test,
-    TestKind, Text, TypeExtent, TypeSpec, Unary, UnaryOp, Using, ValueSetDef,
+    ConceptDef, Definition, DefinitionKind, Expr, ExpressionDef, FunctionDef, If, Include, Library,
+    LibraryHeader, ListSelector, Literal, LiteralKind, Member, OperandDef, ParameterDef, Paren,
+    QualifiedName, Test, TestKind, Text, TypeExtent, TypeSpec, Unary, UnaryOp, Using, ValueSetDef,
 };
-use super::keywords::Keyword;
+use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
 use crate::LanguageVersion;
 use crate::diagnostic::{Code, Diagnostic, Suggestion};
@@ -139,6 +139,7 @@ fn is_term(expr: &Expr) -> bool {
         | Expr::List(_)
         | Expr::If(_)
         | Expr::Case(_)
+        | Expr::Member(_)
         | Expr::Extent(_) => true,
         Expr::Binary(binary) => matches!(
             binary.op,
@@ -177,6 +178,14 @@ fn time_components(text: &str) -> Option<Vec<String>> {
         components.push(digits.parse::<u32>().ok()?.to_string());
     }
     Some(components)
+}
+
+/// What [`Parser::suffix`] did to the expression so far.
+enum Step {
+    /// Nothing applies; the expression is complete.
+    Stop(Expr),
+    /// A suffix or operator applied, with the height of its other operands.
+    Applied(Expr, u32),
 }
 
 /// A syntax error has been reported; the caller should resynchronize.
@@ -643,13 +652,7 @@ impl Parser<'_> {
             Access::Public
         };
         if self.at(Keyword::Fluent) || self.at(Keyword::Function) {
-            let range = self.current().map_or(self.eof, |t| t.range);
-            self.diagnostics.push(Diagnostic::error(
-                Code::Unsupported,
-                start.cover(range).in_source(self.source),
-                "Elmforge cannot compile function definitions yet",
-            ));
-            self.skip_declaration();
+            self.function(library, access, start);
             return;
         }
         let Ok(name) = self.identifier("a definition name") else {
@@ -671,6 +674,146 @@ impl Parser<'_> {
             DefinitionKind::Failed
         };
         library.definitions.push(Definition { name, kind });
+    }
+
+    /// `[fluent] function <name>(<operands>) [returns <type>]: (<body> | external)`, after
+    /// `define [access]`.
+    fn function(&mut self, library: &mut Library, access: Access, start: TextRange) {
+        let fluent = self.at(Keyword::Fluent);
+        if fluent {
+            self.pos += 1;
+        }
+        if !self.at(Keyword::Function) {
+            self.unexpected("`function`");
+            self.resync();
+            return;
+        }
+        self.pos += 1;
+        let Ok(name) = self.function_name("a function name") else {
+            self.resync();
+            return;
+        };
+        let parsed = self.function_rest(access, fluent, start);
+        let kind = if let Ok(def) = parsed.and_then(|def| self.end_of_definition().map(|()| def)) {
+            DefinitionKind::Function(def)
+        } else {
+            self.resync();
+            DefinitionKind::FailedFunction
+        };
+        library.definitions.push(Definition { name, kind });
+    }
+
+    fn function_rest(
+        &mut self,
+        access: Access,
+        fluent: bool,
+        start: TextRange,
+    ) -> Result<FunctionDef, Reported> {
+        self.expect(Punct::LParen, "`(`")?;
+        let mut operands = Vec::new();
+        if !self.at_punct(Punct::RParen) {
+            loop {
+                let name = self.referential_name("an operand name")?;
+                let type_spec = self.type_spec()?;
+                operands.push(OperandDef { name, type_spec });
+                if self.at_punct(Punct::Comma) {
+                    self.pos += 1;
+                } else if self.at_punct(Punct::RParen) {
+                    break;
+                } else {
+                    return Err(self.unexpected("`,` or `)`"));
+                }
+            }
+        }
+        self.pos += 1;
+        let returns = if self.at(Keyword::Returns) {
+            self.pos += 1;
+            Some(self.type_spec()?)
+        } else {
+            None
+        };
+        self.expect(Punct::Colon, "`:`")?;
+        let body = if self.at(Keyword::External) {
+            self.pos += 1;
+            None
+        } else {
+            Some(self.expression()?)
+        };
+        Ok(FunctionDef {
+            access,
+            fluent,
+            operands,
+            returns,
+            body,
+            range: self.since(start),
+        })
+    }
+
+    /// `identifierOrFunctionIdentifier`: an identifier, or any keyword the grammar allows as a
+    /// function name.
+    fn function_name(&mut self, expected: &str) -> Result<Text, Reported> {
+        match self.current() {
+            Some(
+                token @ Token {
+                    kind: TokenKind::Keyword(keyword),
+                    ..
+                },
+            ) if keyword.tier() != Tier::Never => {
+                self.pos += 1;
+                Ok(self.text_of(token))
+            }
+            _ => self.identifier(expected),
+        }
+    }
+
+    /// `referentialIdentifier`: an identifier or a keyword identifier.
+    fn referential_name(&mut self, expected: &str) -> Result<Text, Reported> {
+        match self.current() {
+            Some(
+                token @ Token {
+                    kind: TokenKind::Keyword(keyword),
+                    ..
+                },
+            ) if keyword.is_referential() => {
+                self.pos += 1;
+                Ok(self.text_of(token))
+            }
+            _ => self.identifier(expected),
+        }
+    }
+
+    /// `.<name>` or `.<name>(<args>)` suffixes after a term, which bind tighter than any
+    /// operator.
+    fn members(
+        &mut self,
+        (mut receiver, mut height): (Expr, u32),
+    ) -> Result<(Expr, u32), Reported> {
+        while self.at_punct(Punct::Dot) {
+            let dot = self.bump_range();
+            if self.depth + height >= NESTING_LIMIT {
+                return Err(self.too_deep(dot));
+            }
+            let name = if self.peek_kind(1) == Some(TokenKind::Punct(Punct::LParen)) {
+                self.function_name("a member name")?
+            } else {
+                self.referential_name("a member name")?
+            };
+            let (args, end, args_height) = if self.at_punct(Punct::LParen) {
+                self.pos += 1;
+                let (args, args_height, close) = self.comma_list(Punct::RParen, "`,` or `)`")?;
+                (Some(args), close, args_height)
+            } else {
+                (None, name.range, 0)
+            };
+            height = height.max(args_height) + 1;
+            receiver = Expr::Member(Box::new(Member {
+                range: receiver.range().cover(end),
+                receiver,
+                name,
+                args,
+            }));
+        }
+        Ok((receiver, height))
     }
 
     /// After a definition body: the next declaration or the end of the Library.
@@ -705,50 +848,70 @@ impl Parser<'_> {
 
     fn operators(&mut self, min_power: u8) -> Result<(Expr, u32), Reported> {
         let (mut left, mut height) = if self.at(Keyword::Not) && min_power < TERM_POWER {
-            let start = self.bump_range();
-            let (operand, height) = self.nested(NOT_POWER)?;
-            let range = start.cover(operand.range());
-            let unary = Unary {
-                op: UnaryOp::Not,
-                operand,
-                range,
-            };
-            (Expr::Unary(Box::new(unary)), height + 1)
+            self.not()?
         } else {
-            self.term()?
+            // Member suffixes are read here rather than in `term`, which would add a frame
+            // to every level of nesting.
+            let term = self.term()?;
+            self.members(term)?
         };
         while let Some(token) = self.current() {
-            if token.kind == TokenKind::Keyword(Keyword::Is) && IS_POWER >= min_power {
-                left = self.is_suffix(left)?;
-            } else if token.kind == TokenKind::Keyword(Keyword::As) && AS_POWER >= min_power {
-                left = self.as_suffix(left)?;
-            } else if self.at_between() && BETWEEN_POWER >= min_power {
-                let (between, bounds_height) = self.between_suffix(left)?;
-                left = between;
-                height = height.max(bounds_height);
-            } else if let Some((op, left_power, right_power)) = binary_operator(token.kind)
-                && left_power >= min_power
-                && (left_power < TERM_POWER || is_term(&left))
-            {
-                self.pos += 1;
-                let (right, right_height) = self.nested(right_power)?;
-                height = height.max(right_height);
-                let range = left.range().cover(right.range());
-                left = Expr::Binary(Box::new(Binary {
-                    op,
-                    left,
-                    right,
-                    range,
-                }));
-            } else {
-                break;
+            match self.suffix(left, token, min_power)? {
+                Step::Stop(expr) => return Ok((expr, height)),
+                Step::Applied(expr, other_height) => {
+                    left = expr;
+                    height = height.max(other_height) + 1;
+                }
             }
-            height += 1;
             if self.depth - 1 + height > NESTING_LIMIT {
                 return Err(self.too_deep(token.range));
             }
         }
         Ok((left, height))
+    }
+
+    /// A prefix `not` and its operand.
+    #[inline(never)]
+    fn not(&mut self) -> Result<(Expr, u32), Reported> {
+        let start = self.bump_range();
+        let (operand, height) = self.nested(NOT_POWER)?;
+        let range = start.cover(operand.range());
+        let unary = Unary {
+            op: UnaryOp::Not,
+            operand,
+            range,
+        };
+        Ok((Expr::Unary(Box::new(unary)), height + 1))
+    }
+
+    /// Applies the suffix or binary operator at `token` to `left`, if one binds at least as
+    /// tightly as `min_power`. Out of line, so the recursion through `operators` stays small.
+    #[inline(never)]
+    fn suffix(&mut self, left: Expr, token: Token, min_power: u8) -> Result<Step, Reported> {
+        if token.kind == TokenKind::Keyword(Keyword::Is) && IS_POWER >= min_power {
+            Ok(Step::Applied(self.is_suffix(left)?, 0))
+        } else if token.kind == TokenKind::Keyword(Keyword::As) && AS_POWER >= min_power {
+            Ok(Step::Applied(self.as_suffix(left)?, 0))
+        } else if self.at_between() && BETWEEN_POWER >= min_power {
+            let (between, bounds_height) = self.between_suffix(left)?;
+            Ok(Step::Applied(between, bounds_height))
+        } else if let Some((op, left_power, right_power)) = binary_operator(token.kind)
+            && left_power >= min_power
+            && (left_power < TERM_POWER || is_term(&left))
+        {
+            self.pos += 1;
+            let (right, right_height) = self.nested(right_power)?;
+            let range = left.range().cover(right.range());
+            let binary = Expr::Binary(Box::new(Binary {
+                op,
+                left,
+                right,
+                range,
+            }));
+            Ok(Step::Applied(binary, right_height))
+        } else {
+            Ok(Step::Stop(left))
+        }
     }
 
     /// `<operand> is [not] (null | true | false)`; `is <type>` is not compiled yet.
@@ -837,7 +1000,7 @@ impl Parser<'_> {
         Reported
     }
 
-    /// A term, with its height in levels.
+    /// A term without its member suffixes, with its height in levels.
     fn term(&mut self) -> Result<(Expr, u32), Reported> {
         let Some(token) = self.current() else {
             return Err(self.unexpected("an expression"));
@@ -1542,7 +1705,8 @@ mod tests {
                 ),
                 DefinitionKind::Concept(c) => format!("concept {}", c.codes.len()),
                 DefinitionKind::Expression(_) => "define".to_owned(),
-                DefinitionKind::Failed => "failed".to_owned(),
+                DefinitionKind::Function(_) => "function".to_owned(),
+                DefinitionKind::Failed | DefinitionKind::FailedFunction => "failed".to_owned(),
             })
             .collect();
         assert_eq!(
@@ -1561,6 +1725,49 @@ mod tests {
             unreachable!()
         };
         assert_eq!(p.range, TextRange::new(10, 60));
+    }
+
+    #[test]
+    fn member_suffixes_bind_tighter_than_any_operator() {
+        assert_eq!(
+            shape("library A define B: -2.f(1) + x.y"),
+            "((Negate 2.f(1)) Add x.y)"
+        );
+        assert_eq!(
+            shape("library A define B: (1 + 2).f().g"),
+            "(1 Add 2).f().g"
+        );
+        assert_eq!(shape("library A define B: not x.f()"), "(Not x.f())");
+    }
+
+    #[test]
+    fn reads_function_definitions() {
+        let parsed = parsed(
+            "library A\ndefine private fluent function \"f\"(x Integer, \"y\" List<String>) \
+             returns Integer: x\ndefine function E() returns Boolean: external\n\
+             define function Bad(x): 1\ndefine C: 1",
+        );
+        assert_eq!(
+            parsed
+                .diagnostics
+                .iter()
+                .map(|d| d.code)
+                .collect::<Vec<_>>(),
+            [Code::UnexpectedToken]
+        );
+        let defs = &parsed.library.definitions;
+        let DefinitionKind::Function(f) = &defs[0].kind else {
+            unreachable!("{:?}", defs[0])
+        };
+        assert!(f.fluent && f.returns.is_some() && f.body.is_some());
+        assert_eq!(f.operands.len(), 2);
+        let DefinitionKind::Function(e) = &defs[1].kind else {
+            unreachable!("{:?}", defs[1])
+        };
+        assert!(e.body.is_none());
+        assert!(matches!(defs[2].kind, DefinitionKind::FailedFunction));
+        assert_eq!(defs[2].name.value, "Bad");
+        assert!(matches!(defs[3].kind, DefinitionKind::Expression(_)));
     }
 
     #[test]
@@ -1630,6 +1837,15 @@ mod tests {
                     call.name.value,
                     call.args.iter().map(write).collect::<Vec<_>>().join(", ")
                 ),
+                Expr::Member(member) => match &member.args {
+                    Some(args) => format!(
+                        "{}.{}({})",
+                        write(&member.receiver),
+                        member.name.value,
+                        args.iter().map(write).collect::<Vec<_>>().join(", ")
+                    ),
+                    None => format!("{}.{}", write(&member.receiver), member.name.value),
+                },
                 Expr::List(list) => format!(
                     "{{{}}}",
                     list.elements

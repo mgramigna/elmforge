@@ -60,6 +60,12 @@ pub(crate) enum DefinitionKind {
     Code(CodeDef),
     /// `[access] concept <name>: { <code>, … } [display '<display>']`.
     Concept(ConceptDef),
+    /// `define [access] [fluent] function <name>(<operands>) [returns <type>]: <body>`. Its
+    /// name joins its overload set, not the Library's namespace.
+    Function(FunctionDef),
+    /// A function definition whose header or body failed, already reported. Calls to its name
+    /// fail silently.
+    FailedFunction,
     /// A declaration Elmforge registers by name but cannot compile yet, or one whose body
     /// failed. Either way it has already been reported, and references to it fail silently.
     Failed,
@@ -75,7 +81,8 @@ impl DefinitionKind {
             Self::ValueSet(def) => def.access,
             Self::Code(def) => def.access,
             Self::Concept(def) => def.access,
-            Self::Failed => Access::Public,
+            Self::Function(def) => def.access,
+            Self::Failed | Self::FailedFunction => Access::Public,
         }
     }
 
@@ -88,7 +95,8 @@ impl DefinitionKind {
             Self::ValueSet(def) => def.range,
             Self::Code(def) => def.range,
             Self::Concept(def) => def.range,
-            Self::Failed => TextRange::default(),
+            Self::Function(def) => def.range,
+            Self::Failed | Self::FailedFunction => TextRange::default(),
         }
     }
 }
@@ -147,6 +155,25 @@ pub(crate) struct ConceptDef {
     pub(crate) range: TextRange,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FunctionDef {
+    pub(crate) access: Access,
+    pub(crate) fluent: bool,
+    pub(crate) operands: Vec<OperandDef>,
+    pub(crate) returns: Option<TypeSpec>,
+    /// The body, or `None` for `external`.
+    pub(crate) body: Option<Expr>,
+    /// From `define` to the end of the body.
+    pub(crate) range: TextRange,
+}
+
+/// `<name> <type>`, one function operand.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct OperandDef {
+    pub(crate) name: Text,
+    pub(crate) type_spec: TypeSpec,
+}
+
 /// A type specifier: a named type or `List<…>`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TypeSpec {
@@ -176,6 +203,8 @@ pub(crate) enum Expr {
     As(Box<AsType>),
     Extent(Box<TypeExtent>),
     Between(Box<Between>),
+    /// `<receiver>.<name>` or `<receiver>.<name>(<args>)`.
+    Member(Box<Member>),
 }
 
 impl Expr {
@@ -194,6 +223,7 @@ impl Expr {
             Self::As(node) => node.range,
             Self::Extent(node) => node.range,
             Self::Between(node) => node.range,
+            Self::Member(node) => node.range,
         }
     }
 
@@ -216,6 +246,9 @@ impl Expr {
             Self::Test(test) => vec![&test.operand],
             Self::As(node) => vec![&node.operand],
             Self::Between(node) => vec![&node.operand, &node.low, &node.high],
+            Self::Member(node) => std::iter::once(&node.receiver)
+                .chain(node.args.iter().flatten())
+                .collect(),
         }
     }
 }
@@ -310,6 +343,15 @@ pub(crate) struct Binary {
 pub(crate) struct Call {
     pub(crate) name: Text,
     pub(crate) args: Vec<Expr>,
+    pub(crate) range: TextRange,
+}
+
+/// `<receiver>.<name>`, with `( <args> )` for an invocation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Member {
+    pub(crate) receiver: Expr,
+    pub(crate) name: Text,
+    pub(crate) args: Option<Vec<Expr>>,
     pub(crate) range: TextRange,
 }
 

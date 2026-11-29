@@ -3,11 +3,11 @@
 use std::fmt::Write as _;
 
 use elmforge::{
-    Cache, Code, EmptyResolver, LibraryDependency, ModelDependency, Options, Severity, Source,
-    compile, scan_dependencies, to_json,
+    Cache, Code, Compilation, EmptyResolver, LibraryDependency, ModelDependency, Options, Severity,
+    Source, compile, scan_dependencies, to_json,
 };
 
-fn compile_with(options: Options, text: &str) -> elmforge::Compilation {
+fn compile_with(options: Options, text: &str) -> Compilation {
     compile(
         &Source::new("Test.cql", text),
         &EmptyResolver,
@@ -121,7 +121,7 @@ fn scans_using_and_include_declarations() {
 }
 
 #[cfg(test)]
-fn found(compilation: &elmforge::Compilation) -> Vec<(Code, u32, u32)> {
+fn found(compilation: &Compilation) -> Vec<(Code, u32, u32)> {
     compilation
         .diagnostics
         .iter()
@@ -138,7 +138,7 @@ fn at(text: &str, needle: &str, nth: usize) -> (u32, u32) {
 }
 
 #[cfg(test)]
-fn json(compilation: &elmforge::Compilation) -> serde_json::Value {
+fn json(compilation: &Compilation) -> serde_json::Value {
     assert!(
         compilation.diagnostics.is_empty(),
         "{:?}",
@@ -704,4 +704,128 @@ fn message_takes_the_type_of_its_source() {
     assert_eq!(message["type"], "Message");
     assert_eq!(message["resultTypeSpecifier"]["type"], "ListTypeSpecifier");
     assert_eq!(message["severity"]["value"], "Trace");
+}
+
+#[test]
+fn functions_emit_function_defs_and_refs() {
+    let text = "library Foo\ndefine function F(x Integer): x + 1\n\
+                define fluent function G(x Decimal) returns Decimal: x\n\
+                define function E(s String) returns Boolean: external\n\
+                define A: F(1)\ndefine B: 1.G()\ndefine C: E('s')";
+    let library = json(&compile_with(Options::default(), text));
+    let defs = &library["library"]["statements"]["def"];
+    assert_eq!(defs[0]["type"], "FunctionDef");
+    assert_eq!(defs[0]["operand"][0]["name"], "x");
+    assert_eq!(defs[0]["expression"]["operand"][0]["type"], "OperandRef");
+    assert_eq!(defs[1]["fluent"], true);
+    assert_eq!(defs[2]["external"], true);
+    assert!(defs[2].get("expression").is_none());
+    assert_eq!(defs[3]["expression"]["type"], "FunctionRef");
+    // The fluent receiver is the first operand, converted to the operand type.
+    let fluent = &defs[4]["expression"];
+    assert_eq!(fluent["name"], "G");
+    assert_eq!(fluent["operand"][0]["type"], "ToDecimal");
+    assert_eq!(
+        defs[5]["expression"]["resultTypeName"],
+        "{urn:hl7-org:elm-types:r1}Boolean"
+    );
+}
+
+#[test]
+fn function_errors_have_stable_codes_and_spans() {
+    let cases: [(&str, &str, usize, Code); 6] = [
+        (
+            "library Foo\ndefine function F(x Integer): 1\ndefine function F(y Integer): 2",
+            "F",
+            2,
+            Code::DuplicateSignature,
+        ),
+        (
+            "library Foo\ndefine function F(x Integer): 1\ndefine X: 1.F()",
+            "F",
+            2,
+            Code::NotFluent,
+        ),
+        (
+            "library Foo\ndefine function F(n Integer) returns Integer: F(n)",
+            "F",
+            2,
+            Code::CircularReference,
+        ),
+        (
+            "library Foo\ndefine function F(): external",
+            "define function F(): external",
+            0,
+            Code::MissingType,
+        ),
+        (
+            "library Foo\ndefine function F() returns Integer: 1.5",
+            "1.5",
+            0,
+            Code::TypeMismatch,
+        ),
+        (
+            "library Foo\ndefine function F(x Integer): x\ndefine function F(x Decimal): x\n\
+             define X: F(null)",
+            "F",
+            3,
+            Code::AmbiguousCall,
+        ),
+    ];
+    for (text, needle, nth, code) in cases {
+        let compilation = compile_with(Options::default(), text);
+        let (start, end) = at(text, needle, nth);
+        assert_eq!(found(&compilation), [(code, start, end)], "{text}");
+    }
+    assert_eq!(
+        Code::DuplicateSignature.as_str(),
+        "name/duplicate-signature"
+    );
+    assert_eq!(Code::NotFluent.as_str(), "name/not-fluent");
+}
+
+#[test]
+fn hiding_and_shadowing_are_warnings() {
+    let text = "library Foo\ndefine X: 1\ndefine function F(X Integer): X\n\
+                define function Abs(d Decimal): d\ndefine A: Abs(1)\ndefine B: F(X)";
+    let compilation = compile_with(Options::default(), text);
+    assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
+    let operand = at(text, "X", 1);
+    let call = at(text, "Abs", 1);
+    assert_eq!(
+        found(&compilation),
+        [
+            (Code::HidesName, operand.0, operand.1),
+            (Code::ShadowsSystem, call.0, call.1),
+        ]
+    );
+    assert!(
+        compilation
+            .diagnostics
+            .iter()
+            .all(|d| d.severity == Severity::Warning)
+    );
+    let library = json(&Compilation {
+        diagnostics: Vec::new(),
+        ..compilation
+    });
+    let defs = &library["library"]["statements"]["def"];
+    assert_eq!(defs[1]["expression"]["type"], "OperandRef");
+    assert_eq!(defs[3]["expression"]["type"], "FunctionRef");
+}
+
+#[test]
+fn a_long_function_cycle_is_a_diagnostic_on_a_small_stack() {
+    let mut text = "library Chain\ndefine function F0(): F1999()\n".to_owned();
+    for i in 1..2000 {
+        writeln!(text, "define function F{i}(): F{}()", i - 1).unwrap();
+    }
+    let compilation = on_small_stack(move || compile_with(Options::default(), &text));
+    assert!(compilation.elm.is_none());
+    assert_eq!(
+        compilation.diagnostics.len(),
+        1,
+        "{:?}",
+        compilation.diagnostics
+    );
 }

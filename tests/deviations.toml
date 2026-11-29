@@ -122,3 +122,35 @@ call compiles and stops evaluation when it runs. The suite marks the test `inval
 `invalid="semantic"` means. The translator accepts it.\
 """
 expected = "accept"
+
+[[deviation]]
+id = "function-duplicate-signature"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#function-resolution (https://cql.hl7.org/03-developersguide.html#function-resolution); \
+04-logicalspecification#functiondef (https://cql.hl7.org/04-logicalspecification.html#functiondef)\
+"""
+reason = """
+Overloads of a function are told apart only by their operand types, so two definitions with the \
+same name and operand types leave every matching call with two equally good signatures, which \
+function resolution must report as ambiguous. The translator accepts both definitions and binds \
+calls to the first one silently. Elmforge reports the second definition, whatever its operand \
+names or body.\
+"""
+expected = "reject"
+diagnostic = "name/duplicate-signature"
+
+[[deviation]]
+id = "fluent-function-called-normally"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = "03-developersguide#fluent-functions (https://cql.hl7.org/03-developersguide.html#fluent-functions)"
+reason = """
+A fluent function "can be invoked using dot-notation", and the spec says a fluent invocation \
+gives "the same as if the functions had been invoked normally", writing the normal call out, so \
+a fluent function is still an ordinary function. The translator rejects a normal call to one \
+("can only be invoked with fluent syntax"). Elmforge accepts it and emits the same `FunctionRef` \
+as the dot form.\
+"""
+expected = "accept"
