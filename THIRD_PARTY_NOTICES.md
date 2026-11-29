@@ -23,3 +23,18 @@ the Reference Translator's output for those Libraries.
 `6ce7dfc524554ecdc5d80a6b8bb14927e3de6ca8`, `schemas/elm/`), licensed under the Apache License 2.0; a copy of the
 license is in `tools/elm-gen/xsd/LICENSE`. The generated `crates/elmforge-elm/src/generated.rs` is derived from them
 and includes their documentation text.
+
+## UCUM
+
+The Unified Code for Units of Measure (UCUM) is copyright © 1999-2024 Regenstrief Institute, Inc., all rights
+reserved, and is used under the UCUM Copyright Notice and License, version 1.1
+(https://github.com/ucum-org/ucum/blob/ef214f6da4e060690f1dca21873d535c35cd9793/LICENSE.md).
+`crates/elmforge/src/unit/generated.rs` is a table of UCUM's prefix and unit codes, with each unit's metric,
+special, and arbitrary flags. `tools/ucum-gen/generate.ts` writes it from `ucum-essence.xml`, UCUM version 2.2
+(revision date 2024-06-17, ucum-org/ucum commit `ef214f6da4e060690f1dca21873d535c35cd9793`). The tool downloads the
+file into the gitignored `.cache/ucum/`, and it is not redistributed here. Elmforge uses the table only to check that
+units are valid UCUM (ADR 0011).
+
+The UCUM functional tests (`UcumFunctionalTests.xml`, copyright © 2008-2009 Grahame Grieve and contributors, under
+the Eclipse Public License 1.0) are downloaded the same way, from FHIR/Ucum-java commit
+`151d11b34bba82ab4071f4c32c64494caf853d8c`, and only read by tests.
