@@ -829,3 +829,200 @@ fn a_long_function_cycle_is_a_diagnostic_on_a_small_stack() {
         compilation.diagnostics
     );
 }
+
+/// A Resolver over named in-memory Libraries, `<Name>` or `<Name>-<version>`, that counts its
+/// lookups.
+#[cfg(test)]
+struct Libraries {
+    sources: Vec<(&'static str, &'static str)>,
+    lookups: std::cell::Cell<usize>,
+}
+
+#[cfg(test)]
+impl Libraries {
+    fn new(sources: &[(&'static str, &'static str)]) -> Self {
+        Self {
+            sources: sources.to_vec(),
+            lookups: std::cell::Cell::new(0),
+        }
+    }
+}
+
+#[cfg(test)]
+impl elmforge::Resolver for Libraries {
+    fn model_info(&self, _request: &elmforge::ModelInfoRequest<'_>) -> Option<Source> {
+        None
+    }
+
+    fn library(&self, request: &elmforge::LibraryRequest<'_>) -> Option<Source> {
+        self.lookups.set(self.lookups.get() + 1);
+        let versioned = request.version.map(|v| format!("{}-{v}", request.name));
+        let names = versioned.into_iter().chain([request.name.to_owned()]);
+        names.into_iter().find_map(|name| {
+            let (id, text) = self.sources.iter().find(|(id, _)| *id == name)?;
+            Some(Source::new(format!("{id}.cql"), *text))
+        })
+    }
+}
+
+#[cfg(test)]
+fn compile_root(text: &str, libraries: &Libraries, cache: &Cache) -> Compilation {
+    compile(&Source::new("Root.cql", text), libraries, cache)
+}
+
+#[cfg(test)]
+fn found_in(compilation: &Compilation) -> Vec<(&str, Code, u32, u32)> {
+    compilation
+        .diagnostics
+        .iter()
+        .map(|d| (d.span.source.as_str(), d.code, d.span.start, d.span.end))
+        .collect()
+}
+
+#[test]
+fn qualified_references_reach_public_members_of_an_included_library() {
+    let libraries = Libraries::new(&[(
+        "Lib-1",
+        "library Lib version '1'\ncodesystem CS: 'urn:cs'\nparameter P Integer default 1\n\
+         define X: 2\ndefine function F(i Integer): i\ndefine fluent function g(i Integer): i",
+    )]);
+    let text = "library Root\ninclude Lib version '1' called L\ncode C: 'c' from L.CS\n\
+                define A: L.X + L.P\ndefine B: L.F(1)\ndefine D: 1.g()\ndefine E: L.CS";
+    let compilation = compile_root(text, &libraries, &Cache::default());
+    let library = json(&compilation);
+    let library = &library["library"];
+    assert_eq!(library["includes"]["def"][0]["localIdentifier"], "L");
+    assert_eq!(library["codes"]["def"][0]["codeSystem"]["libraryName"], "L");
+    let defs = &library["statements"]["def"];
+    let add = &defs[0]["expression"]["operand"];
+    assert_eq!(add[0]["type"], "ExpressionRef");
+    assert_eq!(add[0]["libraryName"], "L");
+    assert_eq!(add[1]["type"], "ParameterRef");
+    assert_eq!(defs[1]["expression"]["libraryName"], "L");
+    // An unqualified fluent call falls back to the include's fluent functions.
+    assert_eq!(defs[2]["expression"]["name"], "g");
+    assert_eq!(defs[2]["expression"]["libraryName"], "L");
+    assert_eq!(defs[3]["expression"]["type"], "CodeSystemRef");
+}
+
+#[test]
+fn include_errors_have_stable_codes_and_spans() {
+    let libraries = Libraries::new(&[
+        (
+            "Lib",
+            "library Lib\ndefine private Hidden: 1\ndefine private function H(): 1",
+        ),
+        ("V", "library V version '3'"),
+        ("Plain", "library Plain"),
+        ("Renamed", "library Other"),
+    ]);
+    let cases: [(&str, &str, usize, Code); 7] = [
+        (
+            "include Lib\ndefine A: Lib.Hidden",
+            "Hidden",
+            0,
+            Code::PrivateAccess,
+        ),
+        (
+            "include Lib\ndefine A: Lib.H()",
+            "H()",
+            0,
+            Code::PrivateAccess,
+        ),
+        ("include Lib\ndefine A: Lib", "Lib", 1, Code::LibraryAsValue),
+        ("include Gone", "include Gone", 0, Code::LibraryNotFound),
+        (
+            "include V version '4'",
+            "include V version '4'",
+            0,
+            Code::LibraryVersionMismatch,
+        ),
+        (
+            "include Plain version '1'",
+            "include Plain version '1'",
+            0,
+            Code::LibraryVersionMismatch,
+        ),
+        (
+            "include Renamed",
+            "include Renamed",
+            0,
+            Code::LibraryNameMismatch,
+        ),
+    ];
+    for (body, needle, nth, code) in cases {
+        let text = format!("library Root\n{body}");
+        let compilation = compile_root(&text, &libraries, &Cache::default());
+        let (start, mut end) = at(&text, needle, nth);
+        if needle == "H()" {
+            end -= 2;
+        }
+        assert_eq!(
+            found_in(&compilation),
+            [("Root.cql", code, start, end)],
+            "{body}"
+        );
+    }
+    assert_eq!(Code::PrivateAccess.as_str(), "name/private");
+    assert_eq!(Code::IncludeCycle.as_str(), "library/include-cycle");
+}
+
+#[test]
+fn an_include_cycle_is_reported_at_the_include_that_closes_it() {
+    let libraries = Libraries::new(&[
+        ("A", "library A\ninclude B\ndefine X: 1"),
+        ("B", "library B\ninclude C"),
+        ("C", "library C\ninclude A"),
+    ]);
+    let text = "library A\ninclude B\ndefine X: 1";
+    let compilation = compile_root(text, &libraries, &Cache::default());
+    let closing = "library C\ninclude A";
+    let (start, end) = at(closing, "include A", 0);
+    assert_eq!(
+        found_in(&compilation),
+        [("C.cql", Code::IncludeCycle, start, end)]
+    );
+    let labels: Vec<&str> = compilation.diagnostics[0]
+        .labels
+        .iter()
+        .map(|label| label.span.source.as_str())
+        .collect();
+    assert_eq!(labels, ["Root.cql", "B.cql"]);
+
+    let selfish = compile_root("library S\ninclude S", &libraries, &Cache::default());
+    assert_eq!(
+        found_in(&selfish),
+        [("Root.cql", Code::IncludeCycle, 10, 19)]
+    );
+}
+
+#[test]
+fn an_included_librarys_errors_fail_the_root_and_are_reported_again_from_the_cache() {
+    let broken = "library Broken\ndefine Bad: 1 + 'a'\ndefine Good: 2";
+    let libraries = Libraries::new(&[("Broken", broken)]);
+    let cache = Cache::default();
+    let text = "library Root\ninclude Broken\ndefine A: Broken.Good\ndefine B: Broken.Bad";
+    let (start, end) = at(broken, "1 + 'a'", 0);
+    let expected = [("Broken.cql", Code::NoMatchingOverload, start, end)];
+    let first = compile_root(text, &libraries, &cache);
+    assert!(first.elm.is_none());
+    // `Broken.Bad` failed in its own Library, so the reference to it is silent.
+    assert_eq!(found_in(&first), expected);
+    let second = compile_root(text, &libraries, &cache);
+    assert_eq!(found_in(&second), expected);
+    // The second compile found Broken in the cache.
+    assert_eq!(libraries.lookups.get(), 1);
+}
+
+#[test]
+fn a_diamond_include_checks_the_shared_library_once() {
+    let libraries = Libraries::new(&[
+        ("Left", "library Left\ninclude Base\ndefine L: Base.X"),
+        ("Right", "library Right\ninclude Base\ndefine R: Base.X"),
+        ("Base", "library Base\ndefine X: 1"),
+    ]);
+    let text = "library Root\ninclude Left\ninclude Right\ndefine A: Left.L + Right.R";
+    let compilation = compile_root(text, &libraries, &Cache::default());
+    assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
+    assert_eq!(libraries.lookups.get(), 3);
+}

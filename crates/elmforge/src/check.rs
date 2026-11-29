@@ -32,6 +32,10 @@
 //! hide Library-level names with a warning, and a call back into a function still being checked
 //! is a cycle, even with a declared return type.
 //!
+//! Included Libraries are checked first, and the checker sees only their interfaces. `L.x` and
+//! `L.f(…)` reach `L`'s public declarations; a private one is an error. A fluent call that no
+//! local function takes falls back to each include's public fluent functions in order.
+//!
 //! Everything this slice cannot compile yet is reported as [`Code::Unsupported`], so a Library is
 //! never silently half-compiled.
 
@@ -58,6 +62,9 @@ impl RefKind {
         }
     }
 }
+use std::sync::Arc;
+
+use crate::interface::{FunctionSig, Interface, Member};
 use crate::types::{TypeId, Types};
 
 /// A checked Library: everything lowering needs, with every decision made.
@@ -65,10 +72,27 @@ use crate::types::{TypeId, Types};
 pub(crate) struct CheckedLibrary {
     pub(crate) name: String,
     pub(crate) version: Option<String>,
+    /// Each `include`, in source order.
+    pub(crate) includes: Vec<CheckedInclude>,
     /// Every declaration that checked, in source order.
     pub(crate) definitions: Vec<CheckedDef>,
-    /// The composite types the trees use.
-    pub(crate) types: Types,
+}
+
+/// One `include`, as the ELM `IncludeDef` names it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CheckedInclude {
+    pub(crate) local_name: String,
+    pub(crate) path: String,
+    pub(crate) version: Option<String>,
+    pub(crate) range: TextRange,
+}
+
+/// What checking a Library produced: the Checked Library when it has no errors, and its
+/// interface, which an includer checks against even when it has errors.
+#[derive(Debug)]
+pub(crate) struct Checked {
+    pub(crate) library: Option<CheckedLibrary>,
+    pub(crate) interface: Interface,
 }
 
 /// One checked Library-level declaration.
@@ -150,6 +174,8 @@ pub(crate) struct CheckedTypeSpec {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TermRef {
     pub(crate) name: String,
+    /// The local name of the included Library it is in, if any.
+    pub(crate) library: Option<String>,
     pub(crate) range: TextRange,
 }
 
@@ -223,6 +249,8 @@ pub(crate) enum NodeKind {
     /// A call to a user-defined function; `signature` holds the overload's operand types.
     FunctionRef {
         name: String,
+        /// The local name of the included Library it is in, if any.
+        library: Option<String>,
         operands: Vec<NodeId>,
         signature: Vec<TypeId>,
     },
@@ -230,6 +258,8 @@ pub(crate) enum NodeKind {
     Ref {
         kind: RefKind,
         name: String,
+        /// The local name of the included Library it is in, if any.
+        library: Option<String>,
     },
     /// A list selector; this node's type is the list type.
     List(Vec<NodeId>),
@@ -286,13 +316,17 @@ pub(crate) enum ConvertKind {
     Operator(OperatorName),
 }
 
-/// Checks `library`. Returns `None` when it has errors, which are added to `diagnostics`.
+/// Checks `library` against the interfaces of its includes, one per `include` in source order,
+/// `None` for one that failed and has been reported. The Checked Library is present only when
+/// there are no errors, which are added to `diagnostics`.
 pub(crate) fn check(
     library: &ast::Library,
     bound: &Bound<'_>,
     source: &SourceId,
+    types: &Types,
+    includes: &[Option<Arc<Interface>>],
     diagnostics: &mut Vec<Diagnostic>,
-) -> Option<CheckedLibrary> {
+) -> Checked {
     let errors_before = diagnostics.iter().filter(|d| d.is_error()).count();
     let unsupported = |range: TextRange, what: &str| {
         Diagnostic::error(
@@ -305,7 +339,12 @@ pub(crate) fn check(
         diagnostics.push(unsupported(using.range, "`using` declarations"));
     }
     for include in &library.includes {
-        diagnostics.push(unsupported(include.range, "`include` declarations"));
+        if !include.library.qualifiers.is_empty() {
+            diagnostics.push(unsupported(
+                include.library.range,
+                "namespace-qualified Library names",
+            ));
+        }
     }
     let header = match &library.header {
         Some(header) if header.name.qualifiers.is_empty() => Some(header),
@@ -334,7 +373,8 @@ pub(crate) fn check(
         diagnostics,
         states: vec![State::NotStarted; library.definitions.len()],
         checked: vec![None; library.definitions.len()],
-        types: Types::default(),
+        types,
+        includes,
         nodes: Vec::new(),
         in_progress: Vec::new(),
         on_demand_depth: 0,
@@ -348,15 +388,31 @@ pub(crate) fn check(
             checker.check_definition(index, None);
         }
     }
+    let interface = checker.interface();
     let Checker {
-        checked,
-        states,
-        types,
-        ..
+        checked, states, ..
     } = checker;
 
     let errors_after = diagnostics.iter().filter(|d| d.is_error()).count();
-    let header = header.filter(|_| errors_after == errors_before)?;
+    let Some(header) = header.filter(|_| errors_after == errors_before) else {
+        return Checked {
+            library: None,
+            interface,
+        };
+    };
+    Checked {
+        library: Some(assemble(library, header, checked, states)),
+        interface,
+    }
+}
+
+/// The Checked Library of a Library that checked without errors.
+fn assemble(
+    library: &ast::Library,
+    header: &ast::LibraryHeader,
+    checked: Vec<Option<CheckedKind>>,
+    states: Vec<State>,
+) -> CheckedLibrary {
     let definitions = library
         .definitions
         .iter()
@@ -375,12 +431,22 @@ pub(crate) fn check(
             })
         })
         .collect();
-    Some(CheckedLibrary {
+    let includes = library
+        .includes
+        .iter()
+        .map(|include| CheckedInclude {
+            local_name: include.local_name().value.clone(),
+            path: include.library.name.value.clone(),
+            version: include.version.as_ref().map(|v| v.value.clone()),
+            range: include.range,
+        })
+        .collect();
+    CheckedLibrary {
         name: header.name.name.value.clone(),
         version: header.version.as_ref().map(|v| v.value.clone()),
+        includes,
         definitions,
-        types,
-    })
+    }
 }
 
 /// The names the translator reads as `FHIRPath` methods before any fluent function
@@ -533,7 +599,9 @@ struct Checker<'a> {
     states: Vec<State>,
     /// Each declaration's checked form, once it has checked without errors of its own.
     checked: Vec<Option<CheckedKind>>,
-    types: Types,
+    types: &'a Types,
+    /// The interface of each `include`, `None` for one that failed.
+    includes: &'a [Option<Arc<Interface>>],
     /// The arena of the tree being built.
     nodes: Vec<Node>,
     /// The definitions being checked, outermost first, each with the reference that started it
@@ -645,6 +713,45 @@ impl Checker<'_> {
             | DefinitionKind::FailedFunction
             | DefinitionKind::Failed => (TypeId::ERROR, None),
         }
+    }
+
+    /// The Library's interface, once every declaration is checked.
+    fn interface(&self) -> Interface {
+        let mut interface = Interface::default();
+        for (index, definition) in self.library.definitions.iter().enumerate() {
+            let name = definition.name.value.as_str();
+            let ty = match self.states[index] {
+                State::Done(ty) => ty,
+                _ => TypeId::ERROR,
+            };
+            match &definition.kind {
+                DefinitionKind::Function(def) => match &self.headers[index] {
+                    Some(header) => interface.declare_function(
+                        name,
+                        FunctionSig {
+                            params: header.params.clone(),
+                            result: ty,
+                            fluent: header.fluent,
+                            access: def.access,
+                        },
+                    ),
+                    None => interface.fail_function(name),
+                },
+                DefinitionKind::FailedFunction => interface.fail_function(name),
+                kind => match self.ref_kind(index) {
+                    Some(ref_kind) => interface.declare(
+                        name,
+                        Member::Declared {
+                            kind: ref_kind,
+                            ty,
+                            access: kind.access(),
+                        },
+                    ),
+                    None => interface.declare(name, Member::Failed),
+                },
+            }
+        }
+        interface
     }
 
     /// Resolves every function's signature, before any body is checked. An overload whose
@@ -838,7 +945,7 @@ impl Checker<'_> {
         if ty == TypeId::ERROR {
             return operand;
         }
-        if let Some(conversion) = resolve::implicit(&SYSTEM, &self.types, ty, target) {
+        if let Some(conversion) = resolve::implicit(&SYSTEM, self.types, ty, target) {
             return self.convert(operand, conversion, target);
         }
         let range = self.nodes[operand.index()].range;
@@ -925,19 +1032,25 @@ impl Checker<'_> {
     /// A terminology declaration's reference to a code system or code; `None` once reported, or
     /// when the target failed.
     fn term_ref(&mut self, name: &ast::QualifiedName, expected: RefKind) -> Option<TermRef> {
-        if !name.qualifiers.is_empty() {
-            self.unsupported(name.range, "references to another Library's terminology");
-            return None;
-        }
         let what = match expected {
             RefKind::Code => "code",
             _ => "code system",
         };
+        if let [library] = name.qualifiers.as_slice() {
+            let (alias, interface) = self.included(library)?;
+            let ty =
+                self.qualified_member(&alias, &interface, &name.name, Some((expected, what)))?;
+            return (ty != TypeId::ERROR).then(|| TermRef {
+                name: name.name.value.clone(),
+                library: Some(alias),
+                range: name.range,
+            });
+        }
         let text = &name.name;
         let found = match self.bound.lookup(&text.value) {
             Some(Binding::Failed) => return None,
             Some(Binding::Definition(target)) => Some(target),
-            None => None,
+            Some(Binding::Library(_)) | None => None,
         };
         let target = found.filter(|&target| self.ref_kind(target) == Some(expected));
         let Some(target) = target else {
@@ -985,6 +1098,7 @@ impl Checker<'_> {
         }
         (self.definition_type(target, text.range) != TypeId::ERROR).then(|| TermRef {
             name: text.value.clone(),
+            library: None,
             range: text.range,
         })
     }
@@ -1208,10 +1322,12 @@ impl Checker<'_> {
                 },
                 NodeKind::FunctionRef {
                     name,
+                    library,
                     operands,
                     signature,
                 } => NodeKind::FunctionRef {
                     name,
+                    library,
                     operands: operands.into_iter().map(shift).collect(),
                     signature,
                 },
@@ -1390,6 +1506,12 @@ impl Checker<'_> {
     /// argument. `FHIRPath` method names resolve to System operators first, as the translator
     /// has it, which is not compiled yet; so is a member without arguments.
     fn member(&mut self, member: &ast::Member) -> (NodeKind, TypeId) {
+        if let Expr::Name(receiver) = &member.receiver
+            && !self.operands.iter().any(|(n, _)| *n == receiver.value)
+            && let Some(Binding::Library(_)) = self.bound.lookup(&receiver.value)
+        {
+            return self.qualified(receiver, member);
+        }
         let Some(args) = &member.args else {
             return self.unsupported(member.range, "property access");
         };
@@ -1404,13 +1526,279 @@ impl Checker<'_> {
         if let Some(resolved) = self.user_call(local, operands.clone(), name, true) {
             return resolved;
         }
-        if self.bound.has_failed_function(&name.value) {
+        // A fluent call cannot name a Library, so it falls back to each include's public fluent
+        // functions in turn, as the translator has it.
+        let mut failed = self.bound.has_failed_function(&name.value);
+        for include in 0..self.includes.len() {
+            let Some(interface) = self.includes[include].clone() else {
+                continue;
+            };
+            failed |= interface.has_failed_function(&name.value);
+            let alias = self.library.includes[include].local_name().value.clone();
+            let public: Vec<FunctionSig> = interface
+                .functions(&name.value)
+                .iter()
+                .filter(|sig| sig.access == Access::Public)
+                .cloned()
+                .collect();
+            if let Some(resolved) = self.library_call(&alias, &public, operands.clone(), name, true)
+            {
+                return resolved;
+            }
+        }
+        if failed {
         } else if local.is_empty() {
             self.report_no_function(name, "fluent function");
         } else {
             self.report_no_overload(local, &operands, name);
         }
         (NodeKind::Error, TypeId::ERROR)
+    }
+
+    /// `L.name` or `L.name(…)`, where `L` is an included Library.
+    #[inline(never)]
+    fn qualified(&mut self, library: &ast::Text, member: &ast::Member) -> (NodeKind, TypeId) {
+        let error = (NodeKind::Error, TypeId::ERROR);
+        let Some((alias, interface)) = self.included(library) else {
+            return error;
+        };
+        let name = &member.name;
+        if self.constant {
+            self.diagnostics.push(Diagnostic::error(
+                Code::NonConstantDefault,
+                member.range.in_source(self.source),
+                "a parameter default cannot refer to an included Library",
+            ));
+            return error;
+        }
+        let Some(args) = &member.args else {
+            let Some(Member::Declared { kind, .. }) = interface.member(&name.value) else {
+                self.qualified_member(&alias, &interface, name, None);
+                return error;
+            };
+            return match self.qualified_member(&alias, &interface, name, None) {
+                Some(ty) if ty != TypeId::ERROR => (
+                    NodeKind::Ref {
+                        kind,
+                        name: name.value.clone(),
+                        library: Some(alias),
+                    },
+                    ty,
+                ),
+                _ => error,
+            };
+        };
+        let Some(operands) = self.arguments(args) else {
+            return error;
+        };
+        let overloads = interface.functions(&name.value);
+        if let Some(resolved) = self.library_call(&alias, overloads, operands.clone(), name, false)
+        {
+            return resolved;
+        }
+        if !interface.has_failed_function(&name.value) {
+            let args: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
+            let mut diagnostic = if overloads.is_empty() {
+                Diagnostic::error(
+                    Code::UnresolvedName,
+                    name.range.in_source(self.source),
+                    format!(
+                        "no function named `{}` is declared in `{alias}`",
+                        name.value
+                    ),
+                )
+            } else {
+                Diagnostic::error(
+                    Code::NoMatchingOverload,
+                    name.range.in_source(self.source),
+                    format!(
+                        "no overload of `{alias}.{}` takes ({})",
+                        name.value,
+                        self.shown(&args)
+                    ),
+                )
+            };
+            for overload in overloads {
+                diagnostic = diagnostic.with_note(format!(
+                    "`{}({})` is a candidate",
+                    name.value,
+                    self.shown(&overload.params)
+                ));
+            }
+            self.diagnostics.push(diagnostic);
+        }
+        error
+    }
+
+    /// The local name and interface of the included Library `library` names; `None` when it
+    /// names none, reported, or when that include failed.
+    fn included(&mut self, library: &ast::Text) -> Option<(String, Arc<Interface>)> {
+        match self.bound.lookup(&library.value) {
+            Some(Binding::Library(index)) => {
+                Some((library.value.clone(), self.includes.get(index)?.clone()?))
+            }
+            Some(Binding::Failed) => None,
+            _ => {
+                self.diagnostics.push(Diagnostic::error(
+                    Code::UnresolvedName,
+                    library.range.in_source(self.source),
+                    format!("no Library is included as `{}`", library.value),
+                ));
+                None
+            }
+        }
+    }
+
+    /// The type of the public declaration `name` in the included Library `alias`, which must
+    /// be of the `expected` kind if one is given; `None` once reported, and the error type when
+    /// the declaration failed.
+    fn qualified_member(
+        &mut self,
+        alias: &str,
+        interface: &Interface,
+        name: &ast::Text,
+        expected: Option<(RefKind, &str)>,
+    ) -> Option<TypeId> {
+        let span = name.range.in_source(self.source);
+        match interface.member(&name.value) {
+            Some(Member::Failed) => Some(TypeId::ERROR),
+            Some(Member::Declared { kind, ty, access }) => {
+                if let Some((expected, what)) = expected
+                    && kind != expected
+                {
+                    self.diagnostics.push(
+                        Diagnostic::error(
+                            Code::UnresolvedName,
+                            span,
+                            format!("no {what} named `{}` is declared in `{alias}`", name.value),
+                        )
+                        .with_note(format!(
+                            "`{}` is {}",
+                            name.value,
+                            kind.describe()
+                        )),
+                    );
+                    return None;
+                }
+                if access == Access::Private {
+                    self.report_private(alias, name);
+                    return None;
+                }
+                Some(ty)
+            }
+            None => {
+                let what = expected.map_or("declaration", |(_, what)| what);
+                let mut diagnostic = Diagnostic::error(
+                    Code::UnresolvedName,
+                    span,
+                    format!("no {what} named `{}` is declared in `{alias}`", name.value),
+                );
+                if !interface.functions(&name.value).is_empty() {
+                    diagnostic = diagnostic.with_note(format!(
+                        "`{}` is a function; call it with `{alias}.{}(…)`",
+                        name.value, name.value
+                    ));
+                }
+                self.diagnostics.push(diagnostic);
+                None
+            }
+        }
+    }
+
+    fn report_private(&mut self, alias: &str, name: &ast::Text) {
+        self.diagnostics.push(
+            Diagnostic::error(
+                Code::PrivateAccess,
+                name.range.in_source(self.source),
+                format!("`{}` is private to `{alias}`", name.value),
+            )
+            .with_note("only public declarations are visible to including Libraries"),
+        );
+    }
+
+    /// Resolves a call among `overloads` of an included Library, `fluent` when it uses dot
+    /// syntax. Like [`Self::user_call`], `None` when none matches and nothing is reported.
+    fn library_call(
+        &mut self,
+        alias: &str,
+        overloads: &[FunctionSig],
+        mut operands: Vec<NodeId>,
+        name: &ast::Text,
+        fluent: bool,
+    ) -> Option<(NodeKind, TypeId)> {
+        let error = Some((NodeKind::Error, TypeId::ERROR));
+        let args: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
+        let signatures: Vec<&[TypeId]> = overloads.iter().map(|o| o.params.as_slice()).collect();
+        let chosen = match resolve::resolve_signatures(&SYSTEM, self.types, &signatures, &args) {
+            Choice::Resolved(chosen) => chosen,
+            Choice::NoMatch => return None,
+            Choice::Ambiguous(positions) => {
+                let mut diagnostic = Diagnostic::error(
+                    Code::AmbiguousCall,
+                    name.range.in_source(self.source),
+                    format!(
+                        "the call to `{alias}.{}` with ({}) is ambiguous",
+                        name.value,
+                        self.shown(&args)
+                    ),
+                );
+                for position in positions {
+                    diagnostic = diagnostic.with_note(format!(
+                        "`{}({})` matches",
+                        name.value,
+                        self.shown(&overloads[position].params)
+                    ));
+                }
+                self.diagnostics.push(diagnostic);
+                return error;
+            }
+        };
+        let overload = &overloads[chosen.index];
+        if self.constant {
+            self.diagnostics.push(Diagnostic::error(
+                Code::NonConstantDefault,
+                name.range.in_source(self.source),
+                format!(
+                    "a parameter default cannot call the function `{}`",
+                    name.value
+                ),
+            ));
+            return error;
+        }
+        if overload.access == Access::Private {
+            self.report_private(alias, name);
+            return error;
+        }
+        if fluent && !overload.fluent {
+            self.diagnostics.push(Diagnostic::error(
+                Code::NotFluent,
+                name.range.in_source(self.source),
+                format!(
+                    "`{alias}.{}` is not a fluent function, so it cannot be called with `.`",
+                    name.value
+                ),
+            ));
+            return error;
+        }
+        if overload.result == TypeId::ERROR {
+            return error;
+        }
+        for ((operand, &conversion), &param) in operands
+            .iter_mut()
+            .zip(&chosen.conversions)
+            .zip(&overload.params)
+        {
+            *operand = self.convert(*operand, conversion, param);
+        }
+        Some((
+            NodeKind::FunctionRef {
+                name: name.value.clone(),
+                library: Some(alias.to_owned()),
+                operands,
+                signature: overload.params.clone(),
+            },
+            overload.result,
+        ))
     }
 
     /// Resolves a call among the user-defined overloads at `candidates`, `fluent` when it uses
@@ -1455,6 +1843,7 @@ impl Checker<'_> {
         (
             NodeKind::FunctionRef {
                 name: name.value.clone(),
+                library: None,
                 operands,
                 signature: params,
             },
@@ -1479,7 +1868,7 @@ impl Checker<'_> {
             .filter_map(|&index| Some((index, self.headers[index].clone()?)))
             .collect();
         let signatures: Vec<&[TypeId]> = headers.iter().map(|(_, h)| h.params.as_slice()).collect();
-        let chosen = match resolve::resolve_signatures(&SYSTEM, &self.types, &signatures, &args) {
+        let chosen = match resolve::resolve_signatures(&SYSTEM, self.types, &signatures, &args) {
             Choice::Resolved(chosen) => chosen,
             // An overload whose signature failed might have matched.
             Choice::NoMatch if headers.len() < candidates.len() => return Some(Err(())),
@@ -1555,8 +1944,7 @@ impl Checker<'_> {
         score: u32,
         name: &ast::Text,
     ) {
-        if let Outcome::Resolved(system) =
-            resolve::resolve(&SYSTEM, &mut self.types, operator, args)
+        if let Outcome::Resolved(system) = resolve::resolve(&SYSTEM, self.types, operator, args)
             && system.score < score
         {
             self.diagnostics.push(
@@ -1745,7 +2133,7 @@ impl Checker<'_> {
         if ty == TypeId::ERROR {
             return None;
         }
-        if let Some(conversion) = resolve::implicit(&SYSTEM, &self.types, ty, TypeId::BOOLEAN) {
+        if let Some(conversion) = resolve::implicit(&SYSTEM, self.types, ty, TypeId::BOOLEAN) {
             return Some(self.convert(operand, conversion, TypeId::BOOLEAN));
         }
         let range = self.nodes[operand.index()].range;
@@ -1764,10 +2152,10 @@ impl Checker<'_> {
         if types.contains(&TypeId::ERROR) {
             return Some((operands, TypeId::ERROR));
         }
-        let common = resolve::common_type(&SYSTEM, &self.types, &types)?;
+        let common = resolve::common_type(&SYSTEM, self.types, &types)?;
         let mut converted = Vec::with_capacity(operands.len());
         for (operand, ty) in operands.into_iter().zip(types) {
-            let conversion = resolve::implicit(&SYSTEM, &self.types, ty, common)?;
+            let conversion = resolve::implicit(&SYSTEM, self.types, ty, common)?;
             converted.push(self.convert(operand, conversion, common));
         }
         Some((converted, common))
@@ -1808,7 +2196,7 @@ impl Checker<'_> {
                 .collect::<Vec<_>>()
                 .join(", ")
         };
-        let resolution = match resolve::resolve(&SYSTEM, &mut self.types, name, &args) {
+        let resolution = match resolve::resolve(&SYSTEM, self.types, name, &args) {
             Outcome::Resolved(resolution) => resolution,
             Outcome::NoMatch => {
                 let mut diagnostic = Diagnostic::error(
@@ -1895,6 +2283,10 @@ impl Checker<'_> {
         let target = match self.bound.lookup(&name.value) {
             Some(Binding::Definition(target)) => target,
             Some(Binding::Failed) => return error,
+            Some(Binding::Library(_)) => {
+                self.report_library_as_value(name);
+                return error;
+            }
             None => {
                 self.report_unresolved(name);
                 return error;
@@ -1915,6 +2307,7 @@ impl Checker<'_> {
             NodeKind::Ref {
                 kind,
                 name: name.value.clone(),
+                library: None,
             },
             ty,
         )
@@ -1928,6 +2321,22 @@ impl Checker<'_> {
             name.range.in_source(self.source),
             format!("nothing named `{}` is declared in this Library", name.value),
         ));
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn report_library_as_value(&mut self, name: &ast::Text) {
+        self.diagnostics.push(
+            Diagnostic::error(
+                Code::LibraryAsValue,
+                name.range.in_source(self.source),
+                format!("`{}` is an included Library, not a value", name.value),
+            )
+            .with_note(format!(
+                "refer to one of its declarations, such as `{}.Name`",
+                name.value
+            )),
+        );
     }
 
     #[cold]

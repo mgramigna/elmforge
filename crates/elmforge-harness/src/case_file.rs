@@ -2,6 +2,8 @@
 //!
 //! ```toml
 //! deviation = "some-deviation-id"   # optional: the Deviation this case cites
+//! deviation_cases = ["Root"]        # optional: the stems that cite it, when not every case
+//!                                   # in the directory does (an included Library, say)
 //!
 //! [conformance]                     # only for Conformance Suite cases; generated
 //! file = "CqlLogicalOperatorsTest"
@@ -25,6 +27,8 @@ use serde::Deserialize;
 pub struct CaseFile {
     /// The id of the Deviation registry entry this case cites.
     pub deviation: Option<String>,
+    /// The stems of the cases in the directory that cite `deviation`; every case when absent.
+    pub deviation_cases: Option<Vec<String>>,
     pub conformance: Option<Conformance>,
 }
 
@@ -53,6 +57,20 @@ pub enum Invalid {
 }
 
 impl CaseFile {
+    /// The case file as it applies to the case with this stem: without the Deviation when
+    /// `deviation_cases` leaves the stem out.
+    #[must_use]
+    pub fn for_stem(&self, stem: &str) -> Self {
+        let mut file = self.clone();
+        if let Some(cases) = &self.deviation_cases
+            && !cases.iter().any(|case| case == stem)
+        {
+            file.deviation = None;
+        }
+        file.deviation_cases = None;
+        file
+    }
+
     /// Reads `dir/case.toml`, or the empty default when there is none.
     pub fn load(dir: &Path) -> Result<Self, String> {
         let path = dir.join("case.toml");
@@ -130,6 +148,16 @@ mod tests {
         assert_eq!(conformance.invalid, Some(Invalid::Semantic));
         assert!(conformance.expects_acceptance());
         assert!(toml::from_str::<CaseFile>("surprise = 1").is_err());
+    }
+
+    #[test]
+    fn deviation_cases_limit_the_citation() {
+        let file: CaseFile =
+            toml::from_str("deviation = \"x\"\ndeviation_cases = [\"Root\"]\n").unwrap();
+        assert_eq!(file.for_stem("Root").deviation.as_deref(), Some("x"));
+        assert_eq!(file.for_stem("Included").deviation, None);
+        let every: CaseFile = toml::from_str("deviation = \"x\"\n").unwrap();
+        assert_eq!(every.for_stem("Any").deviation.as_deref(), Some("x"));
     }
 
     #[test]

@@ -248,3 +248,46 @@ fn deps_on_a_missing_file_fails() {
     assert_eq!(output.status.code(), Some(1));
     assert!(stderr(&output).contains("Nope.cql"), "{}", stderr(&output));
 }
+
+#[test]
+fn lib_path_finds_included_libraries() {
+    let dir = corpus(&[
+        (
+            "Root.cql",
+            "library Root version '1'\ninclude Helpers version '2' called H\n\
+             define X: H.Twice(3)\n",
+        ),
+        ("Helpers-2.cql", HELPERS),
+    ]);
+    fs::create_dir(dir.path().join("lib")).unwrap();
+    fs::rename(
+        dir.path().join("Helpers-2.cql"),
+        dir.path().join("lib/Helpers-2.cql"),
+    )
+    .unwrap();
+    let output = elmforge(dir.path(), &["compile", "Root.cql", "--lib-path", "lib"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let root = read_json(&dir.path().join("Root-1.json"));
+    assert_eq!(
+        root["library"]["includes"]["def"][0],
+        json!({"localId": root["library"]["includes"]["def"][0]["localId"],
+               "locator": "2:1-2:36", "localIdentifier": "H", "path": "Helpers",
+               "version": "2", "annotation": []})
+    );
+    let call = &root["library"]["statements"]["def"][0]["expression"];
+    assert_eq!(call["type"], "FunctionRef");
+    assert_eq!(call["libraryName"], "H");
+    // Only the root is written: included Libraries are checked, not lowered.
+    assert!(!dir.path().join("Helpers-2.json").exists());
+
+    // Without the lib path the include is not found.
+    let output = elmforge(dir.path(), &["compile", "Root.cql"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("library/not-found"),
+        "{}",
+        stderr(&output)
+    );
+}
+
+const HELPERS: &str = "library Helpers version '2'\ndefine function Twice(i Integer): i * 2\n";
