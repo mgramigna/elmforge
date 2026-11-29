@@ -85,9 +85,9 @@ fn lexical_errors_are_diagnostics() {
 
 #[test]
 fn syntax_not_yet_compiled_is_unsupported_not_a_syntax_error() {
-    let compilation = compile_with(Options::default(), "library Foo\ndefine X: 1 & 2");
+    let compilation = compile_with(Options::default(), "library Foo\ndefine X: 1 in {1}");
     assert!(compilation.elm.is_none());
-    assert_eq!(found(&compilation), [(Code::Unsupported, 24, 25)]);
+    assert_eq!(found(&compilation), [(Code::Unsupported, 24, 26)]);
 }
 
 #[test]
@@ -1025,4 +1025,43 @@ fn a_diamond_include_checks_the_shared_library_once() {
     let compilation = compile_root(text, &libraries, &Cache::default());
     assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
     assert_eq!(libraries.lookups.get(), 3);
+}
+
+#[test]
+fn ampersand_converts_each_operand_to_string_before_coalescing() {
+    // The same shape whichever operand is null, so it never depends on what came before.
+    for (text, null_operand) in [("null & 'a'", 0), ("'a' & null", 1)] {
+        let source = format!("library Foo\ndefine A: {text}");
+        let library = &json(&compile_with(Options::default(), &source))["library"];
+        let concatenate = &library["statements"]["def"][0]["expression"];
+        assert_eq!(concatenate["type"], "Concatenate", "{text}");
+        let coalesce = &concatenate["operand"][null_operand];
+        assert_eq!(coalesce["type"], "Coalesce", "{text}");
+        assert_eq!(coalesce["operand"][0]["type"], "As", "{text}");
+        assert_eq!(coalesce["operand"][0]["operand"]["type"], "Null", "{text}");
+        assert_eq!(coalesce["operand"][1]["value"], "", "{text}");
+        assert_eq!(
+            coalesce["resultTypeName"], "{urn:hl7-org:elm-types:r1}String",
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn string_addition_is_concatenate_without_a_signature() {
+    let library = &json(&compile_with(
+        Options::default(),
+        "library Foo\ndefine A: 'a' + 'b'",
+    ))["library"];
+    let expression = &library["statements"]["def"][0]["expression"];
+    assert_eq!(expression["type"], "Concatenate");
+    assert_eq!(expression["signature"], serde_json::json!([]));
+}
+
+#[test]
+fn a_mistyped_ampersand_operand_is_a_located_mismatch() {
+    let text = "library Foo\ndefine A: 'a' & 1";
+    let compilation = compile_with(Options::default(), text);
+    let (start, end) = at(text, "1", 0);
+    assert_eq!(found(&compilation), [(Code::TypeMismatch, start, end)]);
 }

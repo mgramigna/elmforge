@@ -1,7 +1,7 @@
 //! The spanned syntax tree (ADR 0002). It covers the Library header, `using` and `include`
 //! declarations, parameter and terminology declarations, and expression definitions over literals, references, parentheses, function
-//! calls, list selectors, `if` and `case`, the logical, nullological, comparison, and arithmetic
-//! operators, `between`, `predecessor of` and `successor of`, `minimum` and `maximum`, and `as`
+//! calls, member and indexer suffixes, list selectors, `if` and `case`, the logical, nullological, comparison, arithmetic, and
+//! concatenation operators, `between`, `predecessor of` and `successor of`, `minimum` and `maximum`, and `as`
 //! casts to named types.
 
 use crate::source::TextRange;
@@ -212,6 +212,8 @@ pub(crate) enum Expr {
     Between(Box<Between>),
     /// `<receiver>.<name>` or `<receiver>.<name>(<args>)`.
     Member(Box<Member>),
+    /// `<operand>[<index>]`.
+    Indexed(Box<Indexed>),
 }
 
 impl Expr {
@@ -231,6 +233,7 @@ impl Expr {
             Self::Extent(node) => node.range,
             Self::Between(node) => node.range,
             Self::Member(node) => node.range,
+            Self::Indexed(node) => node.range,
         }
     }
 
@@ -256,6 +259,7 @@ impl Expr {
             Self::Member(node) => std::iter::once(&node.receiver)
                 .chain(node.args.iter().flatten())
                 .collect(),
+            Self::Indexed(node) => vec![&node.operand, &node.index],
         }
     }
 }
@@ -334,6 +338,8 @@ pub(crate) enum BinaryOp {
     Modulo,
     /// `^`.
     Power,
+    /// `&`, which treats a null operand as the empty string.
+    Concatenate,
 }
 
 /// `<left> <op> <right>`.
@@ -359,6 +365,14 @@ pub(crate) struct Member {
     pub(crate) receiver: Expr,
     pub(crate) name: Text,
     pub(crate) args: Option<Vec<Expr>>,
+    pub(crate) range: TextRange,
+}
+
+/// `<operand>[<index>]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Indexed {
+    pub(crate) operand: Expr,
+    pub(crate) index: Expr,
     pub(crate) range: TextRange,
 }
 
