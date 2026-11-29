@@ -105,8 +105,12 @@ pub enum Code {
     SourceTooLarge,
     /// Expressions nested deeper than the compiler-wide limit of 256 levels.
     NestingTooDeep,
+    /// An expression whose compiled form would be too large, such as deeply nested `between`.
+    ExpressionTooLarge,
     /// Two Library-level declarations with the same name.
     DuplicateName,
+    /// A literal whose value its type cannot represent, such as an Integer above 2147483647.
+    LiteralOutOfRange,
     /// A name that refers to nothing in scope.
     UnresolvedName,
     /// A definition that refers to itself, directly or through others.
@@ -134,7 +138,9 @@ impl Code {
             Self::InvalidCharacter => "syntax/invalid-character",
             Self::SourceTooLarge => "limit/source-too-large",
             Self::NestingTooDeep => "limit/nesting-depth",
+            Self::ExpressionTooLarge => "limit/expression-size",
             Self::DuplicateName => "name/duplicate",
+            Self::LiteralOutOfRange => "literal/out-of-range",
             Self::UnresolvedName => "name/unresolved",
             Self::CircularReference => "name/circular-reference",
             Self::NoMatchingOverload => "type/no-matching-overload",

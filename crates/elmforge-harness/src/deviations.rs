@@ -6,9 +6,10 @@
 //! every source the entry departs from must still disagree with it, so an upstream fix fails
 //! the case until the entry is removed.
 //!
-//! This registry records acceptance only. A Deviation whose expected result is ELM the
-//! translator cannot produce needs a hand-written expected ELM file, which it does not support
-//! yet.
+//! This registry records acceptance only. A rejecting entry also names the Diagnostic code
+//! Elmforge must report, so the case fails if Elmforge rejects for another reason. A Deviation
+//! whose expected result is ELM the translator cannot produce needs a hand-written expected ELM
+//! file, which it does not support yet.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -34,6 +35,9 @@ pub struct Deviation {
     pub reason: String,
     /// What Elmforge does.
     pub expected: Expected,
+    /// The code of the error Elmforge reports, such as `literal/out-of-range`. Required when
+    /// `expected` is `reject`, and not allowed otherwise.
+    pub diagnostic: Option<String>,
 }
 
 /// What the departed-from source gets wrong (ADR 0001).
@@ -105,6 +109,21 @@ impl Registry {
             if deviation.departs_from.is_empty() {
                 return Err(format!("Deviation {} departs from nothing", deviation.id));
             }
+            match (deviation.expected, &deviation.diagnostic) {
+                (Expected::Reject, None) => {
+                    return Err(format!(
+                        "Deviation {} rejects without naming its `diagnostic` code",
+                        deviation.id
+                    ));
+                }
+                (Expected::Accept, Some(_)) => {
+                    return Err(format!(
+                        "Deviation {} accepts, so it can have no `diagnostic` code",
+                        deviation.id
+                    ));
+                }
+                _ => {}
+            }
             if let Some(previous) = entries.insert(deviation.id.clone(), deviation) {
                 return Err(format!("Deviation {} is listed twice", previous.id));
             }
@@ -142,7 +161,7 @@ mod tests {
 
     const ENTRY: &str = "[[deviation]]\nid = \"a\"\nkind = \"accepts-invalid\"\n\
                          departs_from = [\"conformance-suite\"]\nspec = \"s\"\nreason = \"r\"\n\
-                         expected = \"reject\"\n";
+                         expected = \"reject\"\ndiagnostic = \"type/no-matching-overload\"\n";
 
     #[test]
     fn reads_entries() {
@@ -152,6 +171,14 @@ mod tests {
         assert_eq!(entry.departs_from, [Reference::ConformanceSuite]);
         assert!(Registry::parse(&format!("{ENTRY}{ENTRY}")).is_err());
         assert!(Registry::parse(&ENTRY.replace("\"conformance-suite\"", "")).is_err());
+        assert_eq!(
+            entry.diagnostic.as_deref(),
+            Some("type/no-matching-overload")
+        );
+        // A rejecting entry names its code; an accepting one has none.
+        let without_code = ENTRY.replace("diagnostic = \"type/no-matching-overload\"\n", "");
+        assert!(Registry::parse(&without_code).is_err());
+        assert!(Registry::parse(&ENTRY.replace("\"reject\"", "\"accept\"")).is_err());
     }
 
     #[test]

@@ -5,7 +5,8 @@
 #
 # Fields: `id`; `kind` (`accepts-invalid`, `rejects-valid`, or `spec-silent`: what the departed-from
 # source gets wrong); `departs_from` (`translator`, `conformance-suite`); `spec`, the deciding spec
-# text; optional `upstream`; `reason`; and `expected` (`accept` or `reject`).
+# text; optional `upstream`; `reason`; `expected` (`accept` or `reject`); and, for `reject`,
+# `diagnostic`, the code of the error Elmforge must report.
 
 [[deviation]]
 id = "coalesce-more-than-five-arguments"
@@ -20,3 +21,56 @@ With no matching overload the call is a compile-time error. The suite marks the 
 no-matching-overload reason. The translator rejects it too.\
 """
 expected = "reject"
+diagnostic = "type/no-matching-overload"
+
+[[deviation]]
+id = "integer-literal-out-of-range"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+09-b-cqlreference#integer-1 (https://cql.hl7.org/09-b-cqlreference.html#integer-1); \
+03-developersguide#system-defined-types (https://cql.hl7.org/03-developersguide.html#system-defined-types)\
+"""
+reason = """
+CQL Integers range from -2^31 to 2^31 - 1, so an Integer literal above 2147483647 denotes no \
+Integer value and cannot compile; the suite marks these tests `invalid="true"`. The translator \
+accepts the literal and leaves the overflow to the engine. ADR 0001 makes out-of-range literals \
+compile-time errors. `-2147483648` stays valid: the literal there is the direct operand of a \
+negation, which the translator emits as `Negate(Literal "2147483648")`.\
+"""
+expected = "reject"
+diagnostic = "literal/out-of-range"
+
+[[deviation]]
+id = "integer-literal-out-of-range-marked-semantic"
+kind = "accepts-invalid"
+departs_from = ["translator", "conformance-suite"]
+spec = """\
+09-b-cqlreference#integer-1 (https://cql.hl7.org/09-b-cqlreference.html#integer-1); \
+03-developersguide#system-defined-types (https://cql.hl7.org/03-developersguide.html#system-defined-types)\
+"""
+reason = """
+The same out-of-range Integer literal as `integer-literal-out-of-range`, passed to `Ceiling` or \
+`Floor`. The suite marks these tests `invalid="semantic"` (compiles, fails at run time) although \
+it marks the bare literal `invalid="true"`; the literal is invalid wherever it appears, so \
+Elmforge rejects it at compile time here too. The translator accepts it.\
+"""
+expected = "reject"
+diagnostic = "literal/out-of-range"
+
+[[deviation]]
+id = "type-extent-of-unordered-type"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+09-b-cqlreference#minimum (https://cql.hl7.org/09-b-cqlreference.html#minimum); \
+09-b-cqlreference#maximum (https://cql.hl7.org/09-b-cqlreference.html#maximum)\
+"""
+reason = """
+`minimum` and `maximum` are defined for Integer, Long, Decimal, Quantity, Date, DateTime, and \
+Time, and invoking them for any other type is an error. The type is written in the source, so \
+the error is static; the suite marks `minimum Boolean` and `maximum Boolean` `invalid="true"`. \
+The translator accepts them and emits `MinValue` and `MaxValue` of Boolean.\
+"""
+expected = "reject"
+diagnostic = "type/mismatch"

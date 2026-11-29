@@ -239,6 +239,17 @@ pub fn run_case(case: &Case, cache: &Cache, registry: &Registry) -> Result<(), S
             describe(&compilation),
         ));
     }
+    if let Some(code) = deviation.and_then(|deviation| deviation.diagnostic.as_deref())
+        && !compilation
+            .diagnostics
+            .iter()
+            .any(|d| d.is_error() && d.code.as_str() == code)
+    {
+        return Err(format!(
+            "{decided_by} expects a {code} error, but Elmforge reported: {}",
+            describe(&compilation),
+        ));
+    }
 
     match (&compilation.elm, &oracle.elm) {
         (Some(_), _) if departs(Reference::Translator) => Err(format!(

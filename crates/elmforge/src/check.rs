@@ -13,6 +13,12 @@
 //! conditions must be Boolean. A call with no matching overload gets one Diagnostic and the error
 //! type, and nothing that depends on it reports again.
 //!
+//! An Integer literal outside the 32-bit range is an error, although the translator accepts it
+//! (ADR 0001); `-2147483648` is valid because the literal is the direct operand of a negation.
+//! `!=` and `!~` become `Not` around `Equal` and `Equivalent`, and `x between a and b` becomes
+//! `x >= a and x <= b` with a copy of `x`'s tree in each comparison, as the translator spells
+//! them.
+//!
 //! Everything this slice cannot compile yet is reported as [`Code::Unsupported`], so a Library is
 //! never silently half-compiled.
 
@@ -125,6 +131,10 @@ pub(crate) enum NodeKind {
     Cast {
         operand: NodeId,
         type_range: TextRange,
+    },
+    /// `minimum` or `maximum` of this node's type.
+    Extent {
+        maximum: bool,
     },
     /// A resolved System operator. `signature` holds the overload's parameter types.
     Operator {
@@ -244,6 +254,31 @@ pub(crate) fn check(
     })
 }
 
+/// The types `minimum` and `maximum` are defined for that the catalog has (09-b#minimum).
+const EXTENT_TYPES: [TypeId; 5] = [
+    TypeId::INTEGER,
+    TypeId::DECIMAL,
+    TypeId::DATE,
+    TypeId::DATE_TIME,
+    TypeId::TIME,
+];
+
+/// The System types `minimum` and `maximum` are defined for that the catalog lacks so far.
+const PENDING_EXTENT_TYPES: [&str; 2] = ["Long", "Quantity"];
+
+/// The most Checked Tree nodes `between` copies. Each nested `between` doubles its operand, so
+/// without a cap a short Library could need exponential memory.
+const MAX_COPIED_NODES: usize = 1 << 16;
+
+/// Whether `name` is unqualified or qualified by `System`, the only model so far.
+fn is_system(name: &ast::QualifiedName) -> bool {
+    match name.qualifiers.as_slice() {
+        [] => true,
+        [model] => model.value == "System",
+        _ => false,
+    }
+}
+
 /// Definition indices in post-order of `references`, visiting roots and edges in source order.
 /// Iterative, so a long chain costs heap rather than stack.
 fn post_order(references: &[Vec<usize>]) -> Vec<usize> {
@@ -332,54 +367,64 @@ impl Checker<'_> {
     }
 
     fn expression(&mut self, expr: &Expr) -> NodeId {
-        // Parentheses produce no node; the node inside takes their range, as the translator's
-        // locators do.
+        // Parentheses and a prefix `+` produce no node; the node inside takes their range, as
+        // the translator's locators do.
         let range = expr.range();
         let mut inner = expr;
-        while let Expr::Paren(paren) = inner {
-            inner = &paren.inner;
+        loop {
+            match inner {
+                Expr::Paren(paren) => inner = &paren.inner,
+                Expr::Unary(unary) if unary.op == UnaryOp::Plus => inner = &unary.operand,
+                _ => break,
+            }
         }
         let (kind, ty) = match inner {
-            Expr::Literal(literal) => match &literal.kind {
-                LiteralKind::Null => (NodeKind::Null, TypeId::ANY),
-                LiteralKind::Boolean(value) => {
-                    (NodeKind::Literal(value.to_string()), TypeId::BOOLEAN)
-                }
-                LiteralKind::Integer(digits) => {
-                    (NodeKind::Literal(digits.clone()), TypeId::INTEGER)
-                }
-                LiteralKind::Decimal(digits) => {
-                    (NodeKind::Literal(digits.clone()), TypeId::DECIMAL)
-                }
-                LiteralKind::String(value) => (NodeKind::Literal(value.clone()), TypeId::STRING),
-                LiteralKind::Time(components) => (NodeKind::Time(components.clone()), TypeId::TIME),
-            },
+            Expr::Literal(literal) => self.literal(literal, false),
             Expr::Name(name) => self.reference(name),
             Expr::Unary(unary) => {
-                let operand = self.expression(&unary.operand);
+                let operand = match &unary.operand {
+                    // `-2147483648` is in range: the literal is the negation's direct operand.
+                    Expr::Literal(literal) if unary.op == UnaryOp::Negate => {
+                        let (kind, ty) = self.literal(literal, true);
+                        self.push(kind, ty, literal.range)
+                    }
+                    operand => self.expression(operand),
+                };
                 let name = match unary.op {
                     UnaryOp::Not => OperatorName::Not,
+                    UnaryOp::Negate => OperatorName::Negate,
+                    UnaryOp::Predecessor => OperatorName::Predecessor,
+                    UnaryOp::Successor => OperatorName::Successor,
+                    UnaryOp::Plus => return operand,
                 };
                 self.operator(name, vec![operand], range)
             }
             Expr::Binary(binary) => {
                 let left = self.expression(&binary.left);
                 let right = self.expression(&binary.right);
-                let name = match binary.op {
-                    BinaryOp::And => OperatorName::And,
-                    BinaryOp::Or => OperatorName::Or,
-                    BinaryOp::Xor => OperatorName::Xor,
-                    BinaryOp::Implies => OperatorName::Implies,
-                    BinaryOp::Equal => OperatorName::Equal,
-                    BinaryOp::Equivalent => OperatorName::Equivalent,
-                    BinaryOp::Less => OperatorName::Less,
-                    BinaryOp::LessOrEqual => OperatorName::LessOrEqual,
-                    BinaryOp::Greater => OperatorName::Greater,
-                    BinaryOp::GreaterOrEqual => OperatorName::GreaterOrEqual,
-                    BinaryOp::Add => OperatorName::Add,
-                    BinaryOp::Subtract => OperatorName::Subtract,
+                let (name, negated) = match binary.op {
+                    BinaryOp::And => (OperatorName::And, false),
+                    BinaryOp::Or => (OperatorName::Or, false),
+                    BinaryOp::Xor => (OperatorName::Xor, false),
+                    BinaryOp::Implies => (OperatorName::Implies, false),
+                    BinaryOp::Equal => (OperatorName::Equal, false),
+                    BinaryOp::NotEqual => (OperatorName::Equal, true),
+                    BinaryOp::Equivalent => (OperatorName::Equivalent, false),
+                    BinaryOp::NotEquivalent => (OperatorName::Equivalent, true),
+                    BinaryOp::Less => (OperatorName::Less, false),
+                    BinaryOp::LessOrEqual => (OperatorName::LessOrEqual, false),
+                    BinaryOp::Greater => (OperatorName::Greater, false),
+                    BinaryOp::GreaterOrEqual => (OperatorName::GreaterOrEqual, false),
+                    BinaryOp::Add => (OperatorName::Add, false),
+                    BinaryOp::Subtract => (OperatorName::Subtract, false),
+                    BinaryOp::Multiply => (OperatorName::Multiply, false),
+                    BinaryOp::Divide => (OperatorName::Divide, false),
+                    BinaryOp::TruncatedDivide => (OperatorName::TruncatedDivide, false),
+                    BinaryOp::Modulo => (OperatorName::Modulo, false),
+                    BinaryOp::Power => (OperatorName::Power, false),
                 };
-                self.operator(name, vec![left, right], range)
+                let compared = self.operator(name, vec![left, right], range);
+                self.negated(compared, negated, range)
             }
             Expr::Call(call) => self.call(call),
             Expr::List(list) => self.list(list),
@@ -393,18 +438,216 @@ impl Checker<'_> {
                     TestKind::False => OperatorName::IsFalse,
                 };
                 let tested = self.operator(name, vec![operand], range);
-                if test.negated && tested.1 != TypeId::ERROR {
-                    let (kind, ty) = tested;
-                    let inner = self.push(kind, ty, range);
-                    self.operator(OperatorName::Not, vec![inner], range)
-                } else {
-                    tested
-                }
+                self.negated(tested, test.negated, range)
             }
             Expr::As(node) => self.cast(node),
+            Expr::Extent(node) => self.extent(node),
+            Expr::Between(node) => self.between(node, range),
             Expr::Paren(_) => (NodeKind::Error, TypeId::ERROR),
         };
         self.push(kind, ty, range)
+    }
+
+    /// `x [properly] between low and high`: `x >= low and x <= high`, or with `>` and `<`.
+    /// Each comparison resolves on its own, so each copy of `x` gets its own conversions.
+    fn between(&mut self, node: &ast::Between, range: TextRange) -> (NodeKind, TypeId) {
+        let (lower, upper) = if node.proper {
+            (OperatorName::Greater, OperatorName::Less)
+        } else {
+            (OperatorName::GreaterOrEqual, OperatorName::LessOrEqual)
+        };
+        let start = self.nodes.len();
+        let operand = self.expression(&node.operand);
+        let end = self.nodes.len();
+        let low = self.expression(&node.low);
+        let high = self.expression(&node.high);
+        if self.ty(operand) == TypeId::ERROR {
+            return (NodeKind::Error, TypeId::ERROR);
+        }
+        if end - start > MAX_COPIED_NODES {
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::ExpressionTooLarge,
+                    node.operand.range().in_source(self.source),
+                    "the operand of `between` is too large to copy into both comparisons",
+                )
+                .with_note("move the operand into its own definition and refer to it"),
+            );
+            return (NodeKind::Error, TypeId::ERROR);
+        }
+        let copy = self.copy_subtree(start, operand);
+        let (kind, ty) = self.operator(lower, vec![operand, low], range);
+        let lower = self.push(kind, ty, range);
+        let (kind, ty) = self.operator(upper, vec![copy, high], range);
+        let upper = self.push(kind, ty, range);
+        self.operator(OperatorName::And, vec![lower, upper], range)
+    }
+
+    /// Appends a copy of the subtree rooted at `root`, whose nodes are exactly those from
+    /// `start` up to and including `root`, and returns the copy's root.
+    fn copy_subtree(&mut self, start: usize, root: NodeId) -> NodeId {
+        let end = root.index() + 1;
+        let offset = u32::try_from(self.nodes.len() - start).unwrap_or(u32::MAX);
+        let shift = |id: NodeId| NodeId(id.0 + offset);
+        for index in start..end {
+            let Node { kind, ty, range } = self.nodes[index].clone();
+            let kind = match kind {
+                NodeKind::List(elements) => {
+                    NodeKind::List(elements.into_iter().map(shift).collect())
+                }
+                NodeKind::If {
+                    condition,
+                    then,
+                    otherwise,
+                } => NodeKind::If {
+                    condition: shift(condition),
+                    then: shift(then),
+                    otherwise: shift(otherwise),
+                },
+                NodeKind::Case {
+                    comparand,
+                    items,
+                    otherwise,
+                } => NodeKind::Case {
+                    comparand: comparand.map(shift),
+                    items: items
+                        .into_iter()
+                        .map(|item| CaseItem {
+                            when: shift(item.when),
+                            then: shift(item.then),
+                            range: item.range,
+                        })
+                        .collect(),
+                    otherwise: shift(otherwise),
+                },
+                NodeKind::Cast {
+                    operand,
+                    type_range,
+                } => NodeKind::Cast {
+                    operand: shift(operand),
+                    type_range,
+                },
+                NodeKind::Operator {
+                    name,
+                    operands,
+                    signature,
+                } => NodeKind::Operator {
+                    name,
+                    operands: operands.into_iter().map(shift).collect(),
+                    signature,
+                },
+                NodeKind::Convert {
+                    conversion,
+                    operand,
+                    implicit,
+                } => NodeKind::Convert {
+                    conversion,
+                    operand: shift(operand),
+                    implicit,
+                },
+                leaf @ (NodeKind::Literal(_)
+                | NodeKind::Null
+                | NodeKind::Time(_)
+                | NodeKind::ExpressionRef(_)
+                | NodeKind::Extent { .. }
+                | NodeKind::Error) => leaf,
+            };
+            self.push(kind, ty, range);
+        }
+        shift(root)
+    }
+
+    /// `checked` wrapped in `Not` when `negated`, as `!=`, `!~`, and `is not` are spelled.
+    fn negated(
+        &mut self,
+        checked: (NodeKind, TypeId),
+        negated: bool,
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
+        if !negated || checked.1 == TypeId::ERROR {
+            return checked;
+        }
+        let (kind, ty) = checked;
+        let inner = self.push(kind, ty, range);
+        self.operator(OperatorName::Not, vec![inner], range)
+    }
+
+    /// A literal. An Integer literal must be in the 32-bit range, which reaches one further,
+    /// to 2147483648, when the literal is `negated`.
+    fn literal(&mut self, literal: &ast::Literal, negated: bool) -> (NodeKind, TypeId) {
+        match &literal.kind {
+            LiteralKind::Null => (NodeKind::Null, TypeId::ANY),
+            LiteralKind::Boolean(value) => (NodeKind::Literal(value.to_string()), TypeId::BOOLEAN),
+            LiteralKind::Integer(digits) => {
+                let limit = if negated { 1 << 31 } else { (1 << 31) - 1 };
+                if digits.parse::<u64>().is_ok_and(|value| value <= limit) {
+                    return (NodeKind::Literal(digits.clone()), TypeId::INTEGER);
+                }
+                let shown = if negated {
+                    format!("-{digits}")
+                } else {
+                    digits.clone()
+                };
+                self.diagnostics.push(
+                    Diagnostic::error(
+                        Code::LiteralOutOfRange,
+                        literal.range.in_source(self.source),
+                        format!("`{shown}` is outside the Integer range"),
+                    )
+                    .with_note("an Integer is from -2147483648 to 2147483647"),
+                );
+                (NodeKind::Error, TypeId::ERROR)
+            }
+            LiteralKind::Decimal(digits) => (NodeKind::Literal(digits.clone()), TypeId::DECIMAL),
+            LiteralKind::String(value) => (NodeKind::Literal(value.clone()), TypeId::STRING),
+            LiteralKind::Time(components) => (NodeKind::Time(components.clone()), TypeId::TIME),
+        }
+    }
+
+    /// `minimum <type>` or `maximum <type>`, defined for the ordered types with a finite range.
+    fn extent(&mut self, node: &ast::TypeExtent) -> (NodeKind, TypeId) {
+        let keyword = if node.maximum { "maximum" } else { "minimum" };
+        let name = &node.type_name;
+        if PENDING_EXTENT_TYPES.contains(&name.name.value.as_str()) && is_system(name) {
+            return self.unsupported(node.range, &format!("`{keyword}` of this type"));
+        }
+        let Some(ty) = self.system_type(name) else {
+            return (NodeKind::Error, TypeId::ERROR);
+        };
+        if !EXTENT_TYPES.contains(&ty) {
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::TypeMismatch,
+                    name.range.in_source(self.source),
+                    format!("`{keyword}` is not defined for {}", self.display(ty)),
+                )
+                .with_note(
+                    "it is defined for Integer, Long, Decimal, Quantity, Date, DateTime, and Time",
+                ),
+            );
+            return (NodeKind::Error, TypeId::ERROR);
+        }
+        (
+            NodeKind::Extent {
+                maximum: node.maximum,
+            },
+            ty,
+        )
+    }
+
+    /// The System type `name` names; `None` once reported.
+    fn system_type(&mut self, name: &ast::QualifiedName) -> Option<TypeId> {
+        let found = SYSTEM
+            .type_named(&name.name.value)
+            .filter(|_| is_system(name));
+        if found.is_none() {
+            self.diagnostics.push(Diagnostic::error(
+                Code::UnresolvedName,
+                name.range.in_source(self.source),
+                format!("no type named `{}` is declared", name.name.value),
+            ));
+        }
+        found
     }
 
     fn unsupported(&mut self, range: TextRange, what: &str) -> (NodeKind, TypeId) {
@@ -536,17 +779,7 @@ impl Checker<'_> {
     fn cast(&mut self, node: &ast::AsType) -> (NodeKind, TypeId) {
         let operand = self.expression(&node.operand);
         let name = &node.type_name;
-        let system = match name.qualifiers.as_slice() {
-            [] => true,
-            [model] => model.value == "System",
-            _ => false,
-        };
-        let Some(target) = SYSTEM.type_named(&name.name.value).filter(|_| system) else {
-            self.diagnostics.push(Diagnostic::error(
-                Code::UnresolvedName,
-                name.range.in_source(self.source),
-                format!("no type named `{}` is declared", name.name.value),
-            ));
+        let Some(target) = self.system_type(name) else {
             return (NodeKind::Error, TypeId::ERROR);
         };
         let from = self.ty(operand);

@@ -85,7 +85,7 @@ fn lexical_errors_are_diagnostics() {
 
 #[test]
 fn syntax_not_yet_compiled_is_unsupported_not_a_syntax_error() {
-    let compilation = compile_with(Options::default(), "library Foo\ndefine X: 1 * 2");
+    let compilation = compile_with(Options::default(), "library Foo\ndefine X: 1 & 2");
     assert!(compilation.elm.is_none());
     assert_eq!(found(&compilation), [(Code::Unsupported, 24, 25)]);
 }
@@ -510,4 +510,96 @@ fn a_257_deep_operator_chain_is_a_diagnostic() {
     let (last, end) = at(&text, "and", 255);
     let compilation = on_small_stack(move || compile_with(Options::default(), &text));
     assert_eq!(found(&compilation), [(Code::NestingTooDeep, last, end)]);
+}
+
+#[test]
+fn an_integer_literal_outside_32_bits_is_an_error() {
+    for literal in ["2147483648", "+2147483648", "-2147483649", "-(2147483648)"] {
+        let text = format!("library Foo\ndefine A: {literal}\ndefine B: 1");
+        let compilation = compile_with(Options::default(), &text);
+        assert!(compilation.elm.is_none(), "{literal}");
+        let digits = literal
+            .trim_start_matches(['+', '-', '('])
+            .trim_end_matches(')');
+        let (start, end) = at(&text, digits, 0);
+        assert_eq!(
+            found(&compilation),
+            [(Code::LiteralOutOfRange, start, end)],
+            "{literal}"
+        );
+    }
+}
+
+#[test]
+fn the_most_negative_integer_is_a_negated_literal() {
+    let text = "library Foo\ndefine A: -2147483648\ndefine B: 2147483647";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let negate = &library["statements"]["def"][0]["expression"];
+    assert_eq!(negate["type"], "Negate");
+    assert_eq!(negate["operand"]["value"], "2147483648");
+}
+
+#[test]
+fn mixed_integer_and_decimal_operands_convert_the_integer() {
+    let text = "library Foo\ndefine A: 1 + 2.0\ndefine B: Ceiling(1)\ndefine C: 1.0 != 1";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    let add = &defs[0]["expression"];
+    assert_eq!(add["type"], "Add");
+    assert_eq!(add["operand"][0]["type"], "ToDecimal");
+    assert_eq!(add["operand"][0]["operand"]["value"], "1");
+    assert_eq!(add["operand"][1]["type"], "Literal");
+    assert_eq!(add["resultTypeName"], "{urn:hl7-org:elm-types:r1}Decimal");
+    let ceiling = &defs[1]["expression"];
+    assert_eq!(ceiling["operand"]["type"], "ToDecimal");
+    assert_eq!(
+        ceiling["resultTypeName"],
+        "{urn:hl7-org:elm-types:r1}Integer"
+    );
+    // `!=` is `Not(Equal)`, with the conversion inside.
+    let not = &defs[2]["expression"];
+    assert_eq!(not["type"], "Not");
+    assert_eq!(not["operand"]["type"], "Equal");
+    assert_eq!(not["operand"]["operand"][1]["type"], "ToDecimal");
+}
+
+#[test]
+fn between_compares_a_copy_of_its_operand_with_each_bound() {
+    let text = "library Foo\ndefine A: 1 between 0.5 and 2";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let and = &library["statements"]["def"][0]["expression"];
+    assert_eq!(and["type"], "And");
+    let (lower, upper) = (&and["operand"][0], &and["operand"][1]);
+    assert_eq!(lower["type"], "GreaterOrEqual");
+    assert_eq!(upper["type"], "LessOrEqual");
+    // Each comparison resolves on its own: only the Decimal bound converts the operand.
+    assert_eq!(lower["operand"][0]["type"], "ToDecimal");
+    assert_eq!(upper["operand"][0]["type"], "Literal");
+}
+
+#[test]
+fn nested_between_cannot_grow_without_bound() {
+    let mut body = "1".to_owned();
+    for _ in 0..24 {
+        body = format!("if ({body}) between 0 and 2 then 1 else 0");
+    }
+    let text = format!("library Foo\ndefine A: {body}");
+    let compilation = compile_with(Options::default(), &text);
+    let codes: Vec<_> = compilation.diagnostics.iter().map(|d| d.code).collect();
+    assert_eq!(codes, [Code::ExpressionTooLarge]);
+}
+
+#[test]
+fn minimum_and_maximum_need_a_type_with_a_range() {
+    let text = "library Foo\ndefine A: minimum Integer\ndefine B: maximum Boolean";
+    let compilation = compile_with(Options::default(), text);
+    let (start, end) = at(text, "Boolean", 0);
+    assert_eq!(found(&compilation), [(Code::TypeMismatch, start, end)]);
+    let library = &json(&compile_with(
+        Options::default(),
+        "library Foo\ndefine A: maximum System.Time",
+    ))["library"];
+    let max = &library["statements"]["def"][0]["expression"];
+    assert_eq!(max["type"], "MaxValue");
+    assert_eq!(max["valueType"], "{urn:hl7-org:elm-types:r1}Time");
 }

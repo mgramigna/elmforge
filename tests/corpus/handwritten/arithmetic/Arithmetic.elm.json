@@ -1,0 +1,3411 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "587",
+          "s": [
+            {
+              "value": [
+                "",
+                "library Arithmetic version '1'"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "Arithmetic",
+      "version": "1"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Precedence",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "r": "211",
+                            "value": [
+                              "1",
+                              " + "
+                            ]
+                          },
+                          {
+                            "r": "212",
+                            "s": [
+                              {
+                                "r": "213",
+                                "value": [
+                                  "2",
+                                  " * "
+                                ]
+                              },
+                              {
+                                "r": "214",
+                                "s": [
+                                  {
+                                    "r": "215",
+                                    "value": [
+                                      "3",
+                                      " ^ ",
+                                      "2"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " - "
+                        ]
+                      },
+                      {
+                        "r": "223",
+                        "s": [
+                          {
+                            "r": "224",
+                            "s": [
+                              {
+                                "r": "225",
+                                "s": [
+                                  {
+                                    "r": "226",
+                                    "value": [
+                                      "10",
+                                      " div ",
+                                      "3"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "r": "230",
+                                "value": [
+                                  " mod ",
+                                  "2"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "r": "233",
+                            "value": [
+                              " / ",
+                              "4"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "3:20-3:53",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "243",
+                "operand": {
+                  "annotation": [],
+                  "localId": "210",
+                  "locator": "3:20-3:32",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "localId": "211",
+                      "locator": "3:20",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "212",
+                      "locator": "3:24-3:32",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "localId": "213",
+                          "locator": "3:24",
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "Literal",
+                          "value": "2",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "214",
+                          "locator": "3:28-3:32",
+                          "operand": [
+                            {
+                              "annotation": [],
+                              "localId": "215",
+                              "locator": "3:28",
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                              "type": "Literal",
+                              "value": "3",
+                              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                            },
+                            {
+                              "annotation": [],
+                              "localId": "216",
+                              "locator": "3:32",
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                              "type": "Literal",
+                              "value": "2",
+                              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                            }
+                          ],
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "localId": "217",
+                              "name": "{urn:hl7-org:elm-types:r1}Integer",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "localId": "218",
+                              "name": "{urn:hl7-org:elm-types:r1}Integer",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "Power"
+                        }
+                      ],
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "219",
+                          "name": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "220",
+                          "name": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "Multiply"
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "221",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "222",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Add"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "244",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDecimal"
+              },
+              {
+                "annotation": [],
+                "localId": "223",
+                "locator": "3:36-3:53",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "235",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "224",
+                      "locator": "3:36-3:49",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "localId": "225",
+                          "locator": "3:36-3:43",
+                          "operand": [
+                            {
+                              "annotation": [],
+                              "localId": "226",
+                              "locator": "3:36-3:37",
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                              "type": "Literal",
+                              "value": "10",
+                              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                            },
+                            {
+                              "annotation": [],
+                              "localId": "227",
+                              "locator": "3:43",
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                              "type": "Literal",
+                              "value": "3",
+                              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                            }
+                          ],
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "localId": "228",
+                              "name": "{urn:hl7-org:elm-types:r1}Integer",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "localId": "229",
+                              "name": "{urn:hl7-org:elm-types:r1}Integer",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "TruncatedDivide"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "230",
+                          "locator": "3:49",
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "Literal",
+                          "value": "2",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        }
+                      ],
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "231",
+                          "name": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "232",
+                          "name": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "Modulo"
+                    },
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "236",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "ToDecimal"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "238",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "233",
+                      "locator": "3:53",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "4",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "239",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "ToDecimal"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "240",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "241",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Divide"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "245",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "246",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Subtract"
+          },
+          "localId": "208",
+          "locator": "3:1-3:53",
+          "name": "Precedence",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "249",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Prefixes",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "250",
+                    "s": [
+                      {
+                        "r": "251",
+                        "s": [
+                          {
+                            "r": "252",
+                            "s": [
+                              {
+                                "r": "253",
+                                "s": [
+                                  {
+                                    "r": "254",
+                                    "value": [
+                                      "-",
+                                      "2"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "r": "256",
+                                "value": [
+                                  " ^ ",
+                                  "2"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " + "
+                            ]
+                          },
+                          {
+                            "r": "259",
+                            "s": [
+                              {
+                                "r": "259",
+                                "value": [
+                                  "+",
+                                  "3"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " - "
+                        ]
+                      },
+                      {
+                        "r": "262",
+                        "s": [
+                          {
+                            "value": [
+                              "-"
+                            ]
+                          },
+                          {
+                            "r": "263",
+                            "s": [
+                              {
+                                "r": "263",
+                                "value": [
+                                  "(",
+                                  "4",
+                                  ")"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "250",
+            "locator": "4:18-4:35",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "251",
+                "locator": "4:18-4:28",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "252",
+                    "locator": "4:18-4:23",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "localId": "253",
+                        "locator": "4:18-4:19",
+                        "operand": {
+                          "annotation": [],
+                          "localId": "254",
+                          "locator": "4:19",
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "Literal",
+                          "value": "2",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "255",
+                            "name": "{urn:hl7-org:elm-types:r1}Integer",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "Negate"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "256",
+                        "locator": "4:23",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "Literal",
+                        "value": "2",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      }
+                    ],
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "257",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "258",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "Power"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "259",
+                    "locator": "4:27-4:28",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "Literal",
+                    "value": "3",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "260",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "261",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Add"
+              },
+              {
+                "annotation": [],
+                "localId": "262",
+                "locator": "4:32-4:35",
+                "operand": {
+                  "annotation": [],
+                  "localId": "263",
+                  "locator": "4:33-4:35",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "4",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "264",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Negate"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "265",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "266",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Subtract"
+          },
+          "localId": "249",
+          "locator": "4:1-4:35",
+          "name": "Prefixes",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "269",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "MinInteger",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "270",
+                    "s": [
+                      {
+                        "r": "271",
+                        "value": [
+                          "-",
+                          "2147483648"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "270",
+            "locator": "5:20-5:30",
+            "operand": {
+              "annotation": [],
+              "localId": "271",
+              "locator": "5:21-5:30",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "Literal",
+              "value": "2147483648",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "272",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Negate"
+          },
+          "localId": "269",
+          "locator": "5:1-5:30",
+          "name": "MinInteger",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "275",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "MixedChain",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "276",
+                    "s": [
+                      {
+                        "r": "277",
+                        "s": [
+                          {
+                            "r": "278",
+                            "value": [
+                              "1",
+                              " + "
+                            ]
+                          },
+                          {
+                            "r": "279",
+                            "s": [
+                              {
+                                "r": "280",
+                                "value": [
+                                  "2.5",
+                                  " * ",
+                                  "3"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "292",
+                        "value": [
+                          " - ",
+                          "4"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "276",
+            "locator": "6:20-6:34",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "277",
+                "locator": "6:20-6:30",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "288",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "278",
+                      "locator": "6:20",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "289",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "ToDecimal"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "279",
+                    "locator": "6:24-6:30",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "localId": "280",
+                        "locator": "6:24-6:26",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                        "type": "Literal",
+                        "value": "2.5",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "283",
+                        "operand": {
+                          "annotation": [],
+                          "localId": "281",
+                          "locator": "6:30",
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "Literal",
+                          "value": "3",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "284",
+                            "name": "{urn:hl7-org:elm-types:r1}Integer",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "ToDecimal"
+                      }
+                    ],
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "285",
+                        "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "286",
+                        "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "Multiply"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "290",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "291",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Add"
+              },
+              {
+                "annotation": [],
+                "localId": "294",
+                "operand": {
+                  "annotation": [],
+                  "localId": "292",
+                  "locator": "6:34",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "4",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "295",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDecimal"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "296",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "297",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Subtract"
+          },
+          "localId": "275",
+          "locator": "6:1-6:34",
+          "name": "MixedChain",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "300",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "MixedComparison",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "301",
+                    "s": [
+                      {
+                        "r": "302",
+                        "s": [
+                          {
+                            "r": "303",
+                            "s": [
+                              {
+                                "r": "304",
+                                "s": [
+                                  {
+                                    "r": "305",
+                                    "value": [
+                                      "1",
+                                      " ",
+                                      "<",
+                                      " ",
+                                      "1.5"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " and "
+                                ]
+                              },
+                              {
+                                "r": "312",
+                                "s": [
+                                  {
+                                    "r": "313",
+                                    "value": [
+                                      "2.0",
+                                      " ",
+                                      ">=",
+                                      " ",
+                                      "2"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " and "
+                            ]
+                          },
+                          {
+                            "r": "330",
+                            "s": [
+                              {
+                                "r": "323",
+                                "value": [
+                                  "3",
+                                  " ",
+                                  "!=",
+                                  " ",
+                                  "3.0"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " and "
+                        ]
+                      },
+                      {
+                        "r": "342",
+                        "s": [
+                          {
+                            "r": "335",
+                            "value": [
+                              "4",
+                              " ",
+                              "!~",
+                              " ",
+                              "4.5"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "301",
+            "locator": "7:25-7:70",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "302",
+                "locator": "7:25-7:57",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "303",
+                    "locator": "7:25-7:44",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "localId": "304",
+                        "locator": "7:25-7:31",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "localId": "308",
+                            "operand": {
+                              "annotation": [],
+                              "localId": "305",
+                              "locator": "7:25",
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                              "type": "Literal",
+                              "value": "1",
+                              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                            },
+                            "signature": [
+                              {
+                                "annotation": [],
+                                "localId": "309",
+                                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "ToDecimal"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "306",
+                            "locator": "7:29-7:31",
+                            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                            "type": "Literal",
+                            "value": "1.5",
+                            "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                          }
+                        ],
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "310",
+                            "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "311",
+                            "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "Less"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "312",
+                        "locator": "7:37-7:44",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "localId": "313",
+                            "locator": "7:37-7:39",
+                            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                            "type": "Literal",
+                            "value": "2.0",
+                            "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "316",
+                            "operand": {
+                              "annotation": [],
+                              "localId": "314",
+                              "locator": "7:44",
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                              "type": "Literal",
+                              "value": "2",
+                              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                            },
+                            "signature": [
+                              {
+                                "annotation": [],
+                                "localId": "317",
+                                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "ToDecimal"
+                          }
+                        ],
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "318",
+                            "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "319",
+                            "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "GreaterOrEqual"
+                      }
+                    ],
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "320",
+                        "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "321",
+                        "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "And"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "330",
+                    "locator": "7:50-7:57",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "322",
+                      "locator": "7:50-7:57",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "localId": "326",
+                          "operand": {
+                            "annotation": [],
+                            "localId": "323",
+                            "locator": "7:50",
+                            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                            "type": "Literal",
+                            "value": "3",
+                            "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                          },
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "localId": "327",
+                              "name": "{urn:hl7-org:elm-types:r1}Integer",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "ToDecimal"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "324",
+                          "locator": "7:55-7:57",
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                          "type": "Literal",
+                          "value": "3.0",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                        }
+                      ],
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "328",
+                          "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "329",
+                          "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "Equal"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "331",
+                        "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "Not"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "332",
+                    "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "333",
+                    "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "And"
+              },
+              {
+                "annotation": [],
+                "localId": "342",
+                "locator": "7:63-7:70",
+                "operand": {
+                  "annotation": [],
+                  "localId": "334",
+                  "locator": "7:63-7:70",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "localId": "338",
+                      "operand": {
+                        "annotation": [],
+                        "localId": "335",
+                        "locator": "7:63",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "Literal",
+                        "value": "4",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      },
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "339",
+                          "name": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "ToDecimal"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "336",
+                      "locator": "7:68-7:70",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                      "type": "Literal",
+                      "value": "4.5",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "340",
+                      "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "341",
+                      "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Equivalent"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "343",
+                    "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Not"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "344",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "345",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "And"
+          },
+          "localId": "300",
+          "locator": "7:1-7:70",
+          "name": "MixedComparison",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "348",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "ProperlyBetween",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "352",
+                    "s": [
+                      {
+                        "r": "349",
+                        "value": [
+                          "2",
+                          " properly between ",
+                          "1",
+                          " and ",
+                          "2.5"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "352",
+            "locator": "8:25-8:52",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "353",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "349",
+                    "locator": "8:25",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "Literal",
+                    "value": "2",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "350",
+                    "locator": "8:44",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "Literal",
+                    "value": "1",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "355",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "356",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Greater"
+              },
+              {
+                "annotation": [],
+                "localId": "354",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "358",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "349",
+                      "locator": "8:25",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "2",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "359",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "ToDecimal"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "351",
+                    "locator": "8:50-8:52",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "Literal",
+                    "value": "2.5",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "360",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "361",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Less"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "362",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "363",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "And"
+          },
+          "localId": "348",
+          "locator": "8:1-8:52",
+          "name": "ProperlyBetween",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "366",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "BetweenReference",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "370",
+                    "s": [
+                      {
+                        "r": "367",
+                        "s": [
+                          {
+                            "value": [
+                              "MixedChain"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "368",
+                        "value": [
+                          " between ",
+                          "0",
+                          " and ",
+                          "10"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "370",
+            "locator": "9:26-9:52",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "371",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "367",
+                    "locator": "9:26-9:35",
+                    "name": "MixedChain",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "ExpressionRef"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "374",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "368",
+                      "locator": "9:45",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "375",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "ToDecimal"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "376",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "377",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "GreaterOrEqual"
+              },
+              {
+                "annotation": [],
+                "localId": "372",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "367",
+                    "locator": "9:26-9:35",
+                    "name": "MixedChain",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "ExpressionRef"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "379",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "369",
+                      "locator": "9:51-9:52",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "10",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "380",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "ToDecimal"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "381",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "382",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "LessOrEqual"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "383",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "384",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "And"
+          },
+          "localId": "366",
+          "locator": "9:1-9:52",
+          "name": "BetweenReference",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "387",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Successors",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "388",
+                    "s": [
+                      {
+                        "r": "390",
+                        "s": [
+                          {
+                            "r": "389",
+                            "value": [
+                              "predecessor of ",
+                              "1.5"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " + "
+                        ]
+                      },
+                      {
+                        "r": "397",
+                        "s": [
+                          {
+                            "value": [
+                              "successor of "
+                            ]
+                          },
+                          {
+                            "r": "392",
+                            "s": [
+                              {
+                                "value": [
+                                  "("
+                                ]
+                              },
+                              {
+                                "r": "392",
+                                "s": [
+                                  {
+                                    "r": "393",
+                                    "value": [
+                                      "2",
+                                      " * ",
+                                      "3"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ")"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "388",
+            "locator": "10:20-10:60",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "390",
+                "locator": "10:20-10:37",
+                "operand": {
+                  "annotation": [],
+                  "localId": "389",
+                  "locator": "10:35-10:37",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                  "type": "Literal",
+                  "value": "1.5",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "391",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Predecessor"
+              },
+              {
+                "annotation": [],
+                "localId": "400",
+                "operand": {
+                  "annotation": [],
+                  "localId": "397",
+                  "locator": "10:41-10:60",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "392",
+                    "locator": "10:54-10:60",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "localId": "393",
+                        "locator": "10:55",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "Literal",
+                        "value": "2",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "394",
+                        "locator": "10:59",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "Literal",
+                        "value": "3",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      }
+                    ],
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "395",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "396",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "Multiply"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "398",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Successor"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "401",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDecimal"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "402",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "403",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Add"
+          },
+          "localId": "387",
+          "locator": "10:1-10:60",
+          "name": "Successors",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "406",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Functions",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "407",
+                    "s": [
+                      {
+                        "r": "439",
+                        "s": [
+                          {
+                            "value": [
+                              "Round",
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "408",
+                            "s": [
+                              {
+                                "r": "415",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Abs",
+                                      "("
+                                    ]
+                                  },
+                                  {
+                                    "r": "409",
+                                    "s": [
+                                      {
+                                        "r": "410",
+                                        "value": [
+                                          "-",
+                                          "2.567"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      ")"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " + "
+                                ]
+                              },
+                              {
+                                "r": "424",
+                                "s": [
+                                  {
+                                    "r": "417",
+                                    "value": [
+                                      "Floor",
+                                      "(",
+                                      "3",
+                                      ")"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "r": "434",
+                            "value": [
+                              ", ",
+                              "2",
+                              ")"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " + "
+                        ]
+                      },
+                      {
+                        "r": "460",
+                        "s": [
+                          {
+                            "value": [
+                              "Truncate",
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "451",
+                            "s": [
+                              {
+                                "r": "442",
+                                "value": [
+                                  "Power",
+                                  "(",
+                                  "2",
+                                  ", ",
+                                  "0.5",
+                                  ")"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "407",
+            "locator": "11:19-11:76",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "439",
+                "locator": "11:19-11:50",
+                "operand": {
+                  "annotation": [],
+                  "localId": "408",
+                  "locator": "11:25-11:46",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "localId": "415",
+                      "locator": "11:25-11:35",
+                      "operand": {
+                        "annotation": [],
+                        "localId": "409",
+                        "locator": "11:29-11:34",
+                        "operand": {
+                          "annotation": [],
+                          "localId": "410",
+                          "locator": "11:30-11:34",
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                          "type": "Literal",
+                          "value": "2.567",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                        },
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "411",
+                            "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "Negate"
+                      },
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "416",
+                          "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "Abs"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "430",
+                      "operand": {
+                        "annotation": [],
+                        "localId": "424",
+                        "locator": "11:39-11:46",
+                        "operand": {
+                          "annotation": [],
+                          "localId": "426",
+                          "operand": {
+                            "annotation": [],
+                            "localId": "417",
+                            "locator": "11:45",
+                            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                            "type": "Literal",
+                            "value": "3",
+                            "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                          },
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "localId": "427",
+                              "name": "{urn:hl7-org:elm-types:r1}Integer",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "ToDecimal"
+                        },
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "428",
+                            "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "Floor"
+                      },
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "431",
+                          "name": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "ToDecimal"
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "432",
+                      "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "433",
+                      "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Add"
+                },
+                "precision": {
+                  "annotation": [],
+                  "localId": "434",
+                  "locator": "11:49",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "2",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "440",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "441",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Round"
+              },
+              {
+                "annotation": [],
+                "localId": "463",
+                "operand": {
+                  "annotation": [],
+                  "localId": "460",
+                  "locator": "11:54-11:76",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "451",
+                    "locator": "11:63-11:75",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "localId": "453",
+                        "operand": {
+                          "annotation": [],
+                          "localId": "442",
+                          "locator": "11:69",
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "Literal",
+                          "value": "2",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "454",
+                            "name": "{urn:hl7-org:elm-types:r1}Integer",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "ToDecimal"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "443",
+                        "locator": "11:72-11:74",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                        "type": "Literal",
+                        "value": "0.5",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                      }
+                    ],
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "455",
+                        "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "456",
+                        "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "Power"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "461",
+                      "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Truncate"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "464",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDecimal"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "465",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "466",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Add"
+          },
+          "localId": "406",
+          "locator": "11:1-11:76",
+          "name": "Functions",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "469",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Logarithms",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "470",
+                    "s": [
+                      {
+                        "r": "499",
+                        "s": [
+                          {
+                            "value": [
+                              "Log",
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "478",
+                            "s": [
+                              {
+                                "r": "471",
+                                "value": [
+                                  "Exp",
+                                  "(",
+                                  "1",
+                                  ")"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "r": "490",
+                            "s": [
+                              {
+                                "r": "483",
+                                "value": [
+                                  "Ln",
+                                  "(",
+                                  "10",
+                                  ")"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ")"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " + "
+                        ]
+                      },
+                      {
+                        "r": "506",
+                        "s": [
+                          {
+                            "r": "502",
+                            "value": [
+                              "Precision",
+                              "(",
+                              "1.50",
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "470",
+            "locator": "12:20-12:56",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "499",
+                "locator": "12:20-12:38",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "478",
+                    "locator": "12:24-12:29",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "480",
+                      "operand": {
+                        "annotation": [],
+                        "localId": "471",
+                        "locator": "12:28",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "Literal",
+                        "value": "1",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      },
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "481",
+                          "name": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "ToDecimal"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "482",
+                        "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "Exp"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "490",
+                    "locator": "12:32-12:37",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "492",
+                      "operand": {
+                        "annotation": [],
+                        "localId": "483",
+                        "locator": "12:35-12:36",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "Literal",
+                        "value": "10",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      },
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "493",
+                          "name": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "ToDecimal"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "494",
+                        "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "Ln"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "500",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "501",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Log"
+              },
+              {
+                "annotation": [],
+                "localId": "509",
+                "operand": {
+                  "annotation": [],
+                  "localId": "506",
+                  "locator": "12:42-12:56",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "502",
+                    "locator": "12:52-12:55",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "Literal",
+                    "value": "1.50",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "507",
+                      "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Precision"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "510",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDecimal"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "511",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "512",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Add"
+          },
+          "localId": "469",
+          "locator": "12:1-12:56",
+          "name": "Logarithms",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "515",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Extents",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "516",
+                    "s": [
+                      {
+                        "r": "518",
+                        "s": [
+                          {
+                            "value": [
+                              "maximum",
+                              " "
+                            ]
+                          },
+                          {
+                            "r": "517",
+                            "s": [
+                              {
+                                "value": [
+                                  "Integer"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " - "
+                        ]
+                      },
+                      {
+                        "r": "520",
+                        "s": [
+                          {
+                            "value": [
+                              "minimum",
+                              " "
+                            ]
+                          },
+                          {
+                            "r": "519",
+                            "s": [
+                              {
+                                "value": [
+                                  "Integer"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "516",
+            "locator": "13:17-13:49",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "518",
+                "locator": "13:17-13:31",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "MaxValue",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              {
+                "annotation": [],
+                "localId": "520",
+                "locator": "13:35-13:49",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "MinValue",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "521",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "522",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Subtract"
+          },
+          "localId": "515",
+          "locator": "13:1-13:49",
+          "name": "Extents",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "525",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "DecimalExtent",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "526",
+                    "s": [
+                      {
+                        "r": "528",
+                        "s": [
+                          {
+                            "value": [
+                              "maximum",
+                              " "
+                            ]
+                          },
+                          {
+                            "r": "527",
+                            "s": [
+                              {
+                                "value": [
+                                  "Decimal"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          ">",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "530",
+                        "s": [
+                          {
+                            "value": [
+                              "minimum",
+                              " "
+                            ]
+                          },
+                          {
+                            "r": "529",
+                            "s": [
+                              {
+                                "value": [
+                                  "Decimal"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "526",
+            "locator": "14:23-14:55",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "528",
+                "locator": "14:23-14:37",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "MaxValue",
+                "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+              },
+              {
+                "annotation": [],
+                "localId": "530",
+                "locator": "14:41-14:55",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "MinValue",
+                "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "531",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "532",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Greater"
+          },
+          "localId": "525",
+          "locator": "14:1-14:55",
+          "name": "DecimalExtent",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "535",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Branches",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "536",
+                    "s": [
+                      {
+                        "value": [
+                          "if "
+                        ]
+                      },
+                      {
+                        "r": "537",
+                        "s": [
+                          {
+                            "r": "538",
+                            "value": [
+                              "1",
+                              " ",
+                              ">",
+                              " ",
+                              "0"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "542",
+                        "value": [
+                          " then ",
+                          "1",
+                          " else ",
+                          "2.0"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "condition": {
+              "annotation": [],
+              "localId": "537",
+              "locator": "15:21-15:25",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "538",
+                  "locator": "15:21",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                {
+                  "annotation": [],
+                  "localId": "539",
+                  "locator": "15:25",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              ],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "540",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "541",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "Greater"
+            },
+            "else": {
+              "annotation": [],
+              "localId": "543",
+              "locator": "15:39-15:41",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+              "type": "Literal",
+              "value": "2.0",
+              "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+            },
+            "localId": "536",
+            "locator": "15:18-15:41",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "then": {
+              "annotation": [],
+              "localId": "545",
+              "operand": {
+                "annotation": [],
+                "localId": "542",
+                "locator": "15:32",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "546",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ToDecimal"
+            },
+            "type": "If"
+          },
+          "localId": "535",
+          "locator": "15:1-15:41",
+          "name": "Branches",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "549",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Conversions",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "550",
+                    "s": [
+                      {
+                        "r": "551",
+                        "value": [
+                          "{ ",
+                          "1",
+                          ", ",
+                          "2.0",
+                          ", "
+                        ]
+                      },
+                      {
+                        "r": "553",
+                        "s": [
+                          {
+                            "r": "554",
+                            "value": [
+                              "-",
+                              "3"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "element": [
+              {
+                "annotation": [],
+                "localId": "557",
+                "operand": {
+                  "annotation": [],
+                  "localId": "551",
+                  "locator": "16:23",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "558",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDecimal"
+              },
+              {
+                "annotation": [],
+                "localId": "552",
+                "locator": "16:26-16:28",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "Literal",
+                "value": "2.0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+              },
+              {
+                "annotation": [],
+                "localId": "560",
+                "operand": {
+                  "annotation": [],
+                  "localId": "553",
+                  "locator": "16:31-16:32",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "554",
+                    "locator": "16:32",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "Literal",
+                    "value": "3",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "555",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Negate"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "561",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDecimal"
+              }
+            ],
+            "localId": "550",
+            "locator": "16:21-16:34",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "563",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "562",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "List"
+          },
+          "localId": "549",
+          "locator": "16:1-16:34",
+          "name": "Conversions",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "565",
+              "name": "{urn:hl7-org:elm-types:r1}Decimal",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "564",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "568",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Explicit",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "569",
+                    "s": [
+                      {
+                        "r": "574",
+                        "s": [
+                          {
+                            "r": "570",
+                            "value": [
+                              "ToDecimal",
+                              "(",
+                              "1",
+                              ")"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " + "
+                        ]
+                      },
+                      {
+                        "r": "581",
+                        "s": [
+                          {
+                            "value": [
+                              "ToDecimal",
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "576",
+                            "s": [
+                              {
+                                "value": [
+                                  "'2.5'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "569",
+            "locator": "17:18-17:48",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "574",
+                "locator": "17:18-17:29",
+                "operand": {
+                  "annotation": [],
+                  "localId": "570",
+                  "locator": "17:28",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "575",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDecimal"
+              },
+              {
+                "annotation": [],
+                "localId": "581",
+                "locator": "17:33-17:48",
+                "operand": {
+                  "annotation": [],
+                  "localId": "576",
+                  "locator": "17:43-17:47",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "2.5",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "582",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDecimal"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "583",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "584",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Add"
+          },
+          "localId": "568",
+          "locator": "17:1-17:48",
+          "name": "Explicit",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "587",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Boundaries",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "588",
+                    "s": [
+                      {
+                        "r": "595",
+                        "s": [
+                          {
+                            "r": "589",
+                            "value": [
+                              "LowBoundary",
+                              "(",
+                              "1.5",
+                              ", ",
+                              "2",
+                              ")"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " + "
+                        ]
+                      },
+                      {
+                        "r": "604",
+                        "s": [
+                          {
+                            "r": "598",
+                            "value": [
+                              "HighBoundary",
+                              "(",
+                              "1.5",
+                              ", ",
+                              "2",
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "588",
+            "locator": "18:20-18:61",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "595",
+                "locator": "18:20-18:38",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "589",
+                    "locator": "18:32-18:34",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "Literal",
+                    "value": "1.5",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "590",
+                    "locator": "18:37",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "Literal",
+                    "value": "2",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "596",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "597",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "LowBoundary"
+              },
+              {
+                "annotation": [],
+                "localId": "604",
+                "locator": "18:42-18:61",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "598",
+                    "locator": "18:55-18:57",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "Literal",
+                    "value": "1.5",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "599",
+                    "locator": "18:60",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "Literal",
+                    "value": "2",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "605",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "606",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "HighBoundary"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "607",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "608",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Add"
+          },
+          "localId": "587",
+          "locator": "18:1-18:61",
+          "name": "Boundaries",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

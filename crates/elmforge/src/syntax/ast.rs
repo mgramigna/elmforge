@@ -1,7 +1,8 @@
 //! The spanned syntax tree (ADR 0002). It covers the Library header, `using` and `include`
 //! declarations, and expression definitions over literals, references, parentheses, function
-//! calls, list selectors, `if` and `case`, the logical, nullological, comparison, and additive
-//! operators, and `as` casts to named types.
+//! calls, list selectors, `if` and `case`, the logical, nullological, comparison, and arithmetic
+//! operators, `between`, `predecessor of` and `successor of`, `minimum` and `maximum`, and `as`
+//! casts to named types.
 
 use crate::source::TextRange;
 
@@ -82,6 +83,8 @@ pub(crate) enum Expr {
     Case(Box<Case>),
     Test(Box<Test>),
     As(Box<AsType>),
+    Extent(Box<TypeExtent>),
+    Between(Box<Between>),
 }
 
 impl Expr {
@@ -98,13 +101,15 @@ impl Expr {
             Self::Case(node) => node.range,
             Self::Test(test) => test.range,
             Self::As(node) => node.range,
+            Self::Extent(node) => node.range,
+            Self::Between(node) => node.range,
         }
     }
 
     /// The expressions directly inside this one, in source order.
     pub(crate) fn children(&self) -> Vec<&Expr> {
         match self {
-            Self::Literal(_) | Self::Name(_) => Vec::new(),
+            Self::Literal(_) | Self::Name(_) | Self::Extent(_) => Vec::new(),
             Self::Paren(paren) => vec![&paren.inner],
             Self::Unary(unary) => vec![&unary.operand],
             Self::Binary(binary) => vec![&binary.left, &binary.right],
@@ -119,6 +124,7 @@ impl Expr {
                 .collect(),
             Self::Test(test) => vec![&test.operand],
             Self::As(node) => vec![&node.operand],
+            Self::Between(node) => vec![&node.operand, &node.low, &node.high],
         }
     }
 }
@@ -153,6 +159,14 @@ pub(crate) struct Paren {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum UnaryOp {
     Not,
+    /// Prefix `+`, which leaves its operand as it is.
+    Plus,
+    /// Prefix `-`.
+    Negate,
+    /// `predecessor of`.
+    Predecessor,
+    /// `successor of`.
+    Successor,
 }
 
 /// `<op> <operand>`.
@@ -170,13 +184,25 @@ pub(crate) enum BinaryOp {
     Xor,
     Implies,
     Equal,
+    /// `!=`.
+    NotEqual,
     Equivalent,
+    /// `!~`.
+    NotEquivalent,
     Less,
     LessOrEqual,
     Greater,
     GreaterOrEqual,
     Add,
     Subtract,
+    Multiply,
+    Divide,
+    /// `div`.
+    TruncatedDivide,
+    /// `mod`.
+    Modulo,
+    /// `^`.
+    Power,
 }
 
 /// `<left> <op> <right>`.
@@ -250,6 +276,25 @@ pub(crate) struct Test {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct AsType {
     pub(crate) operand: Expr,
+    pub(crate) type_name: QualifiedName,
+    pub(crate) range: TextRange,
+}
+
+/// `<operand> [properly] between <low> and <high>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Between {
+    pub(crate) operand: Expr,
+    pub(crate) low: Expr,
+    pub(crate) high: Expr,
+    /// `properly between`, which excludes both bounds.
+    pub(crate) proper: bool,
+    pub(crate) range: TextRange,
+}
+
+/// `minimum <type>` or `maximum <type>`, with a named type.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct TypeExtent {
+    pub(crate) maximum: bool,
     pub(crate) type_name: QualifiedName,
     pub(crate) range: TextRange,
 }
