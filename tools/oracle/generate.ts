@@ -19,27 +19,12 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { PROFILE, TRANSLATOR_VERSION } from "./pin.ts";
+import { checkInstalledPin, PROFILE, TRANSLATOR_VERSION } from "./pin.ts";
 import { translate } from "./translate.ts";
 
-const TOOL_DIR = import.meta.dirname;
-const ROOT = path.resolve(TOOL_DIR, "../..");
+const ROOT = path.resolve(import.meta.dirname, "../..");
 const CORPUS = path.join(ROOT, "tests/corpus");
 const OUTPUT_SUFFIXES = [".status.json", ".elm.json"];
-
-function checkPin(): void {
-  const declared = JSON.parse(fs.readFileSync(path.join(TOOL_DIR, "package.json"), "utf8")).dependencies?.[
-    "@cqframework/cql"
-  ];
-  const installedPath = path.join(TOOL_DIR, "node_modules/@cqframework/cql/package.json");
-  const installed = fs.existsSync(installedPath) ? JSON.parse(fs.readFileSync(installedPath, "utf8")).version : null;
-  if (declared !== TRANSLATOR_VERSION || installed !== TRANSLATOR_VERSION) {
-    throw new Error(
-      `translator pin mismatch: pin.ts ${TRANSLATOR_VERSION}, package.json ${declared}, installed ${installed}` +
-        " (run `npm ci --prefix tools/oracle`)",
-    );
-  }
-}
 
 /** Every directory under the corpus, depth-first in byte order of names. */
 function directories(dir: string): string[] {
@@ -114,7 +99,7 @@ function oracleFiles(cqlPath: string): Map<string, string> {
 }
 
 function main(): void {
-  checkPin();
+  checkInstalledPin();
   if (!fs.existsSync(CORPUS)) throw new Error(`no corpus at ${path.relative(ROOT, CORPUS)}`);
   const counts = { accepted: 0, rejected: 0, crashed: 0 };
   for (const dir of directories(CORPUS)) {
