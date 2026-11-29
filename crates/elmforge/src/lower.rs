@@ -8,11 +8,13 @@
 //! translator writes them. Neither do the components of a Time literal get locators.
 
 use elmforge_elm::{
-    AccessModifier, Add, And, AnyExpressionDef, As, Case, CaseItem, Coalesce, Date, DateTime,
-    Equal, Equivalent, Expression, ExpressionDef, ExpressionRef, Greater, GreaterOrEqual, If,
-    Implies, IsFalse, IsNull, IsTrue, Less, LessOrEqual, Library, LibraryStatements, LibraryUsings,
-    List, ListTypeSpecifier, Literal, NamedTypeSpecifier, Not, Null, Or, QName, Subtract, Time,
-    TypeSpecifier, UsingDef, VersionedIdentifier, Xor,
+    Abs, AccessModifier, Add, And, AnyExpressionDef, As, Case, CaseItem, Ceiling, Coalesce, Date,
+    DateTime, Divide, Equal, Equivalent, Exp, Expression, ExpressionDef, ExpressionRef, Floor,
+    Greater, GreaterOrEqual, HighBoundary, If, Implies, IsFalse, IsNull, IsTrue, Less, LessOrEqual,
+    Library, LibraryStatements, LibraryUsings, List, ListTypeSpecifier, Literal, Ln, Log,
+    LowBoundary, MaxValue, MinValue, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Null, Or,
+    Power, Precision, Predecessor, QName, Round, Subtract, Successor, Time, ToDecimal, Truncate,
+    TruncatedDivide, TypeSpecifier, UsingDef, VersionedIdentifier, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
@@ -248,6 +250,28 @@ impl Lowerer<'_> {
                 result_type_specifier: meta.result_type_specifier,
             }),
             NodeKind::Time(components) => self.time_literal(meta, components, node.range)?,
+            NodeKind::Extent { maximum } => {
+                let value_type = self.type_name(node.ty, node.range)?;
+                if *maximum {
+                    Expression::MaxValue(MaxValue {
+                        local_id: meta.local_id,
+                        locator: meta.locator,
+                        result_type_name: meta.result_type_name,
+                        value_type,
+                        annotation: Vec::new(),
+                        result_type_specifier: meta.result_type_specifier,
+                    })
+                } else {
+                    Expression::MinValue(MinValue {
+                        local_id: meta.local_id,
+                        locator: meta.locator,
+                        result_type_name: meta.result_type_name,
+                        value_type,
+                        annotation: Vec::new(),
+                        result_type_specifier: meta.result_type_specifier,
+                    })
+                }
+            }
             NodeKind::ExpressionRef(name) => Expression::ExpressionRef(ExpressionRef {
                 local_id: meta.local_id,
                 locator: meta.locator,
@@ -540,8 +564,46 @@ impl Lowerer<'_> {
             OperatorName::LessOrEqual => binary!(LessOrEqual),
             OperatorName::Greater => binary!(Greater),
             OperatorName::GreaterOrEqual => binary!(GreaterOrEqual),
+            OperatorName::Abs => unary!(Abs),
             OperatorName::Add => binary!(Add),
+            OperatorName::Ceiling => unary!(Ceiling),
+            OperatorName::Divide => binary!(Divide),
+            OperatorName::Exp => unary!(Exp),
+            OperatorName::Floor => unary!(Floor),
+            OperatorName::HighBoundary => binary!(HighBoundary),
+            OperatorName::Log => binary!(Log),
+            OperatorName::LowBoundary => binary!(LowBoundary),
+            OperatorName::Ln => unary!(Ln),
+            OperatorName::Modulo => binary!(Modulo),
+            OperatorName::Multiply => binary!(Multiply),
+            OperatorName::Negate => unary!(Negate),
+            OperatorName::Precision => unary!(Precision),
+            OperatorName::Predecessor => unary!(Predecessor),
+            OperatorName::Power => binary!(Power),
+            // `Round` names its optional second operand `precision`.
+            OperatorName::Round => {
+                let mut operands = operands.into_iter().map(Box::new);
+                let operand = operands.next().ok_or_else(arity)?;
+                let precision = operands.next();
+                if operands.next().is_some() {
+                    return Err(arity());
+                }
+                Expression::Round(Round {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    operand,
+                    precision,
+                })
+            }
             OperatorName::Subtract => binary!(Subtract),
+            OperatorName::Successor => unary!(Successor),
+            OperatorName::Truncate => unary!(Truncate),
+            OperatorName::TruncatedDivide => binary!(TruncatedDivide),
+            OperatorName::ToDecimal => unary!(ToDecimal),
             OperatorName::Date => selector!(Date { year, month, day }),
             OperatorName::DateTime => selector!(DateTime {
                 year,

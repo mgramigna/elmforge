@@ -88,10 +88,60 @@ operator GreaterOrEqual(DateTime, DateTime) Boolean
 operator GreaterOrEqual(Time, Time) Boolean
 
 # Arithmetic Operators
+operator Abs(Integer) Integer
+operator Abs(Decimal) Decimal
 operator Add(Integer, Integer) Integer
 operator Add(Decimal, Decimal) Decimal
+operator Ceiling(Decimal) Integer
+operator Divide(Decimal, Decimal) Decimal
+operator Exp(Decimal) Decimal
+operator Floor(Decimal) Integer
+operator HighBoundary(Decimal, Integer) Decimal
+operator HighBoundary(Date, Integer) Date
+operator HighBoundary(DateTime, Integer) DateTime
+operator HighBoundary(Time, Integer) Time
+operator Log(Decimal, Decimal) Decimal
+operator LowBoundary(Decimal, Integer) Decimal
+operator LowBoundary(Date, Integer) Date
+operator LowBoundary(DateTime, Integer) DateTime
+operator LowBoundary(Time, Integer) Time
+operator Ln(Decimal) Decimal
+operator Modulo(Integer, Integer) Integer
+operator Modulo(Decimal, Decimal) Decimal
+operator Multiply(Integer, Integer) Integer
+operator Multiply(Decimal, Decimal) Decimal
+operator Negate(Integer) Integer
+operator Negate(Decimal) Decimal
+operator Precision(Decimal) Integer
+operator Precision(Date) Integer
+operator Precision(DateTime) Integer
+operator Precision(Time) Integer
+operator Predecessor(Integer) Integer
+operator Predecessor(Decimal) Decimal
+operator Predecessor(Date) Date
+operator Predecessor(DateTime) DateTime
+operator Predecessor(Time) Time
+operator Power(Integer, Integer) Integer
+operator Power(Decimal, Decimal) Decimal
+operator Round(Decimal) Decimal
+operator Round(Decimal, Integer) Decimal
 operator Subtract(Integer, Integer) Integer
 operator Subtract(Decimal, Decimal) Decimal
+operator Successor(Integer) Integer
+operator Successor(Decimal) Decimal
+operator Successor(Date) Date
+operator Successor(DateTime) DateTime
+operator Successor(Time) Time
+operator Truncate(Decimal) Integer
+operator TruncatedDivide(Integer, Integer) Integer
+operator TruncatedDivide(Decimal, Decimal) Decimal
+
+# Type Conversion Operators. Only the conversions to types in the catalog are here.
+operator ToDecimal(Boolean) Decimal
+operator ToDecimal(Integer) Decimal
+operator ToDecimal(String) Decimal
+# The translator's one implicit conversion between the types in the catalog so far.
+conversion ToDecimal(Integer) Decimal
 
 # Date and Time Operators: the selectors, one overload per number of components.
 operator Date(Integer) Date

@@ -2,8 +2,11 @@
 //!
 //! It parses the Library header, `using` and `include` declarations, and expression definitions
 //! whose bodies are literals (Time literals included), references, parentheses, function calls,
-//! list selectors, `if` and `case`, `is [not] null|true|false`, `as` with a named type, and the
-//! logical, comparison, equality, and additive operators. Valid CQL beyond that is reported as
+//! list selectors, `if` and `case`, `is [not] null|true|false`, `as` with a named type, the
+//! logical, comparison, equality, and arithmetic operators, `between`, prefix `+` and `-`,
+//! `predecessor of`
+//! and `successor of`, and `minimum` and `maximum` of a named type. Valid CQL beyond that is
+//! reported as
 //! [`Code::Unsupported`], never as a syntax error, and a declaration Elmforge cannot compile yet
 //! still registers its name so references to it fail silently.
 //!
@@ -12,7 +15,9 @@
 //! every binary operator is left-associative. Every `expressionTerm` operator binds tighter than
 //! every `expression` operator, and an `expression`-tier result can never be the left operand
 //! of a term-tier operator, nor can `not` start a term-tier operand. The operand of a prefix
-//! `not` takes only the suffixes `is …` and `as …` and term-tier operators. The trailing
+//! `not` takes only the suffixes `is …` and `as …` and term-tier operators. The operand of a
+//! prefix `+`, `-`, `predecessor of`, or `successor of` takes no binary operator at all, because
+//! the grammar ranks those alternatives above `^`, `*`, and `+`. The trailing
 //! expressions of `if` and `case` are full expressions, so they are greedy.
 //!
 //! A syntax error makes its definition syntax-failed and resynchronizes at the next top-level
@@ -20,9 +25,9 @@
 //! checked. Expression nesting is capped at [`NESTING_LIMIT`] levels (ADR 0009).
 
 use super::ast::{
-    Access, AsType, Binary, BinaryOp, Call, Case, CaseItem, Definition, DefinitionKind, Expr,
-    ExpressionDef, If, Include, Library, LibraryHeader, ListSelector, Literal, LiteralKind, Paren,
-    QualifiedName, Test, TestKind, Text, Unary, UnaryOp, Using,
+    Access, AsType, Between, Binary, BinaryOp, Call, Case, CaseItem, Definition, DefinitionKind,
+    Expr, ExpressionDef, If, Include, Library, LibraryHeader, ListSelector, Literal, LiteralKind,
+    Paren, QualifiedName, Test, TestKind, Text, TypeExtent, Unary, UnaryOp, Using,
 };
 use super::keywords::Keyword;
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -73,16 +78,25 @@ pub(crate) fn parse(text: &str, source: &SourceId, version: LanguageVersion) -> 
 /// How tightly the operand of a prefix `not` binds: it takes the `is` and `as` suffixes and
 /// term-tier operators, and no other `expression`-tier operator.
 const NOT_POWER: u8 = 18;
+/// The left binding power of `[properly] between` (`betweenExpression`), whose bounds are terms.
+const BETWEEN_POWER: u8 = 15;
 /// The left binding power of `as <type>` (the grammar's `typeExpression`).
 const AS_POWER: u8 = 19;
 /// The left binding power of `is [not] null|true|false` (`booleanExpression`).
 const IS_POWER: u8 = 20;
 /// The loosest term-tier binding power. A `not` cannot start an operand parsed at or above it.
 const TERM_POWER: u8 = 21;
+/// The left binding power of `*`, `/`, `div`, and `mod`.
+const MULTIPLY_POWER: u8 = 23;
+/// The left binding power of `^`.
+const POWER_POWER: u8 = 25;
+/// How tightly the operand of a prefix `+`, `-`, `predecessor of`, or `successor of` binds:
+/// above every binary operator.
+const PREFIX_POWER: u8 = 27;
 
 /// A binary operator's left and right binding powers; lower binds looser. The gaps are for
 /// the `expression`-tier operators Elmforge does not parse yet, in grammar order: membership,
-/// timing phrases, set operators, and `between`.
+/// timing phrases, and set operators.
 fn binary_operator(kind: TokenKind) -> Option<(BinaryOp, u8, u8)> {
     Some(match kind {
         TokenKind::Keyword(Keyword::Implies) => (BinaryOp::Implies, 1, 2),
@@ -91,12 +105,23 @@ fn binary_operator(kind: TokenKind) -> Option<(BinaryOp, u8, u8)> {
         TokenKind::Keyword(Keyword::And) => (BinaryOp::And, 5, 6),
         TokenKind::Punct(Punct::Equal) => (BinaryOp::Equal, 9, 10),
         TokenKind::Punct(Punct::Tilde) => (BinaryOp::Equivalent, 9, 10),
+        TokenKind::Punct(Punct::NotEqual) => (BinaryOp::NotEqual, 9, 10),
+        TokenKind::Punct(Punct::NotEquivalent) => (BinaryOp::NotEquivalent, 9, 10),
         TokenKind::Punct(Punct::Less) => (BinaryOp::Less, 13, 14),
         TokenKind::Punct(Punct::LessEqual) => (BinaryOp::LessOrEqual, 13, 14),
         TokenKind::Punct(Punct::Greater) => (BinaryOp::Greater, 13, 14),
         TokenKind::Punct(Punct::GreaterEqual) => (BinaryOp::GreaterOrEqual, 13, 14),
         TokenKind::Punct(Punct::Plus) => (BinaryOp::Add, TERM_POWER, TERM_POWER + 1),
         TokenKind::Punct(Punct::Minus) => (BinaryOp::Subtract, TERM_POWER, TERM_POWER + 1),
+        TokenKind::Punct(Punct::Star) => (BinaryOp::Multiply, MULTIPLY_POWER, MULTIPLY_POWER + 1),
+        TokenKind::Punct(Punct::Slash) => (BinaryOp::Divide, MULTIPLY_POWER, MULTIPLY_POWER + 1),
+        TokenKind::Keyword(Keyword::Div) => (
+            BinaryOp::TruncatedDivide,
+            MULTIPLY_POWER,
+            MULTIPLY_POWER + 1,
+        ),
+        TokenKind::Keyword(Keyword::Mod) => (BinaryOp::Modulo, MULTIPLY_POWER, MULTIPLY_POWER + 1),
+        TokenKind::Punct(Punct::Caret) => (BinaryOp::Power, POWER_POWER, POWER_POWER + 1),
         _ => return None,
     })
 }
@@ -111,9 +136,20 @@ fn is_term(expr: &Expr) -> bool {
         | Expr::Call(_)
         | Expr::List(_)
         | Expr::If(_)
-        | Expr::Case(_) => true,
-        Expr::Binary(binary) => matches!(binary.op, BinaryOp::Add | BinaryOp::Subtract),
-        Expr::Unary(_) | Expr::Test(_) | Expr::As(_) => false,
+        | Expr::Case(_)
+        | Expr::Extent(_) => true,
+        Expr::Binary(binary) => matches!(
+            binary.op,
+            BinaryOp::Add
+                | BinaryOp::Subtract
+                | BinaryOp::Multiply
+                | BinaryOp::Divide
+                | BinaryOp::TruncatedDivide
+                | BinaryOp::Modulo
+                | BinaryOp::Power
+        ),
+        Expr::Unary(unary) => unary.op != UnaryOp::Not,
+        Expr::Test(_) | Expr::As(_) | Expr::Between(_) => false,
     }
 }
 
@@ -398,6 +434,10 @@ impl Parser<'_> {
                 left = self.is_suffix(left)?;
             } else if token.kind == TokenKind::Keyword(Keyword::As) && AS_POWER >= min_power {
                 left = self.as_suffix(left)?;
+            } else if self.at_between() && BETWEEN_POWER >= min_power {
+                let (between, bounds_height) = self.between_suffix(left)?;
+                left = between;
+                height = height.max(bounds_height);
             } else if let Some((op, left_power, right_power)) = binary_operator(token.kind)
                 && left_power >= min_power
                 && (left_power < TERM_POWER || is_term(&left))
@@ -443,6 +483,36 @@ impl Parser<'_> {
             kind,
             negated,
         })))
+    }
+
+    /// Whether `between` or `properly between` comes next.
+    fn at_between(&self) -> bool {
+        self.at(Keyword::Between)
+            || (self.at(Keyword::Properly)
+                && self.peek_kind(1) == Some(TokenKind::Keyword(Keyword::Between)))
+    }
+
+    /// `<operand> [properly] between <low> and <high>`, with the bounds' greatest height.
+    fn between_suffix(&mut self, operand: Expr) -> Result<(Expr, u32), Reported> {
+        let proper = self.at(Keyword::Properly);
+        self.pos += if proper { 2 } else { 1 };
+        let (low, low_height) = self.nested(TERM_POWER)?;
+        if !self.at(Keyword::And) {
+            return Err(self.after_expression("`and`"));
+        }
+        self.pos += 1;
+        let (high, high_height) = self.nested(TERM_POWER)?;
+        let between = Between {
+            range: operand.range().cover(high.range()),
+            operand,
+            low,
+            high,
+            proper,
+        };
+        Ok((
+            Expr::Between(Box::new(between)),
+            low_height.max(high_height),
+        ))
     }
 
     /// `<operand> as <named type>`; other type specifiers are not compiled yet.
@@ -528,10 +598,12 @@ impl Parser<'_> {
                     keyword,
                     Keyword::Date | Keyword::Time | Keyword::Timezoneoffset
                 ) && next == Some(TokenKind::Keyword(Keyword::From));
-                if of || from {
-                    return Err(self.unsupported(token.range, "this expression"));
+                match keyword {
+                    Keyword::Predecessor if of => self.prefix(UnaryOp::Predecessor, 2),
+                    Keyword::Successor if of => self.prefix(UnaryOp::Successor, 2),
+                    _ if of || from => Err(self.unsupported(token.range, "this expression")),
+                    _ => self.name(),
                 }
-                self.name()
             }
             TokenKind::LongNumber => Err(self.unsupported(token.range, "Long literals")),
             TokenKind::Time => match time_components(text) {
@@ -544,20 +616,43 @@ impl Parser<'_> {
             TokenKind::Punct(Punct::LBrace) => self.list_selector(),
             TokenKind::Keyword(Keyword::If) => self.if_then_else(),
             TokenKind::Keyword(Keyword::Case) => self.case(),
+            TokenKind::Keyword(Keyword::Minimum) => self.type_extent(false),
+            TokenKind::Keyword(Keyword::Maximum) => self.type_extent(true),
+            TokenKind::Punct(Punct::Minus) => self.prefix(UnaryOp::Negate, 1),
+            TokenKind::Punct(Punct::Plus) => self.prefix(UnaryOp::Plus, 1),
             TokenKind::Keyword(keyword) if Self::starts_expression(keyword) => {
                 Err(self.unsupported(token.range, "this expression"))
             }
             TokenKind::Punct(
-                Punct::Minus
-                | Punct::Plus
-                | Punct::LBracket
-                | Punct::Percent
-                | Punct::This
-                | Punct::Index
-                | Punct::Total,
+                Punct::LBracket | Punct::Percent | Punct::This | Punct::Index | Punct::Total,
             ) => Err(self.unsupported(token.range, "this expression")),
             _ => Err(self.unexpected("an expression")),
         }
+    }
+
+    /// A prefix operator spelled with `tokens` tokens, then its operand.
+    fn prefix(&mut self, op: UnaryOp, tokens: usize) -> Result<(Expr, u32), Reported> {
+        let start = self.bump_range();
+        self.pos += tokens - 1;
+        let (operand, height) = self.nested(PREFIX_POWER)?;
+        let unary = Unary {
+            op,
+            range: start.cover(operand.range()),
+            operand,
+        };
+        Ok((Expr::Unary(Box::new(unary)), height + 1))
+    }
+
+    /// `minimum <named type>` or `maximum <named type>`.
+    fn type_extent(&mut self, maximum: bool) -> Result<(Expr, u32), Reported> {
+        let start = self.bump_range();
+        let type_name = self.qualified_name()?;
+        let extent = TypeExtent {
+            maximum,
+            range: start.cover(type_name.range),
+            type_name,
+        };
+        Ok((Expr::Extent(Box::new(extent)), 1))
     }
 
     /// Reserved words that can begin an expression term.
@@ -1086,17 +1181,16 @@ mod tests {
     #[test]
     fn valid_cql_beyond_the_slice_is_unsupported() {
         assert_eq!(
-            codes("library A define B: 1 * 2"),
+            codes("library A define B: 1 & 2"),
             [(Code::Unsupported, 22)]
         );
-        assert_eq!(codes("library A define B: -1"), [(Code::Unsupported, 20)]);
         assert_eq!(
-            codes("library A define B: F(1 * 2)"),
+            codes("library A define B: F(1 & 2)"),
             [(Code::Unsupported, 24)]
         );
         assert_eq!(
-            codes("library A define B: 1 != 2"),
-            [(Code::Unsupported, 22)]
+            codes("library A define B: width of X"),
+            [(Code::Unsupported, 20)]
         );
         assert_eq!(
             codes("library A define B: X is Integer"),
@@ -1159,7 +1253,7 @@ mod tests {
                 },
                 Expr::Name(name) => name.value.clone(),
                 Expr::Paren(paren) => write(&paren.inner),
-                Expr::Unary(unary) => format!("(not {})", write(&unary.operand)),
+                Expr::Unary(unary) => format!("({:?} {})", unary.op, write(&unary.operand)),
                 Expr::Binary(binary) => {
                     format!(
                         "({} {:?} {})",
@@ -1216,6 +1310,18 @@ mod tests {
                     write(&node.operand),
                     node.type_name.name.value
                 ),
+                Expr::Between(node) => format!(
+                    "({}{} between {} and {})",
+                    write(&node.operand),
+                    if node.proper { " properly" } else { "" },
+                    write(&node.low),
+                    write(&node.high)
+                ),
+                Expr::Extent(node) => format!(
+                    "({} {})",
+                    if node.maximum { "maximum" } else { "minimum" },
+                    node.type_name.name.value
+                ),
             }
         }
         let parsed = parsed(text);
@@ -1232,14 +1338,14 @@ mod tests {
             shape("library A define B: a and b and c"),
             "((a And b) And c)"
         );
-        assert_eq!(shape("library A define B: not a and b"), "((not a) And b)");
+        assert_eq!(shape("library A define B: not a and b"), "((Not a) And b)");
         assert_eq!(
             shape("library A define B: a or b and c implies d xor e"),
             "((a Or (b And c)) Implies (d Xor e))"
         );
         assert_eq!(
             shape("library A define B: a and not not (b or c)"),
-            "(a And (not (not (b Or c))))"
+            "(a And (Not (Not (b Or c))))"
         );
         // `xor` and `implies` are keyword identifiers, so they are names in operand position.
         assert_eq!(
@@ -1293,15 +1399,69 @@ mod tests {
             "(a Equal (b Less c))"
         );
         // `not` takes term-tier operators and `is`, but not comparisons.
-        assert_eq!(shape("library A define B: not a + b"), "(not (a Add b))");
+        assert_eq!(shape("library A define B: not a + b"), "(Not (a Add b))");
         assert_eq!(
             shape("library A define B: not a is null"),
-            "(not (a is Null))"
+            "(Not (a is Null))"
         );
-        assert_eq!(shape("library A define B: not a = b"), "((not a) Equal b)");
+        assert_eq!(shape("library A define B: not a = b"), "((Not a) Equal b)");
         assert_eq!(
             shape("library A define B: a is not true or null as Boolean"),
             "((a is not True) Or (null as Boolean))"
+        );
+    }
+
+    #[test]
+    fn multiplicative_operators_and_prefixes_bind_tighter_than_addition() {
+        assert_eq!(
+            shape("library A define B: 1 + 2 * 3 ^ 4 - 5 div 6 mod 7 / 8"),
+            "((1 Add (2 Multiply (3 Power 4))) Subtract (((5 TruncatedDivide 6) Modulo 7) \
+             Divide 8))"
+        );
+        // `^` is left-associative, as every binary operator in the grammar is.
+        assert_eq!(
+            shape("library A define B: 2 ^ 3 ^ 2"),
+            "((2 Power 3) Power 2)"
+        );
+        // A prefix operator takes no binary operator into its operand.
+        assert_eq!(
+            shape("library A define B: -2 ^ 2 * -x"),
+            "(((Negate 2) Power 2) Multiply (Negate x))"
+        );
+        assert_eq!(
+            shape("library A define B: predecessor of 1 + successor of -x"),
+            "((Predecessor 1) Add (Successor (Negate x)))"
+        );
+        assert_eq!(
+            shape("library A define B: +-1 is null"),
+            "((Plus (Negate 1)) is Null)"
+        );
+        assert_eq!(
+            shape("library A define B: a != b and c !~ d"),
+            "((a NotEqual b) And (c NotEquivalent d))"
+        );
+        assert_eq!(
+            shape("library A define B: maximum Integer - minimum System.Decimal"),
+            "((maximum Integer) Subtract (minimum Decimal))"
+        );
+        // `between` binds tighter than comparisons, and its bounds are terms.
+        assert_eq!(
+            shape("library A define B: x + 1 between 1 + 1 and 3 * 2 = true and y"),
+            "((((x Add 1) between (1 Add 1) and (3 Multiply 2)) Equal true) And y)"
+        );
+        assert_eq!(
+            shape("library A define B: not x properly between 1 and 2 < z"),
+            "(((Not x) properly between 1 and 2) Less z)"
+        );
+        // `div`, `mod`, `predecessor`, and `successor` are keyword identifiers.
+        assert_eq!(
+            shape("library A define B: div mod predecessor"),
+            "(div Modulo predecessor)"
+        );
+        // A prefix operator's operand cannot start with `not`.
+        assert_eq!(
+            codes("library A define B: -not a"),
+            [(Code::UnexpectedToken, 21)]
         );
     }
 

@@ -66,9 +66,26 @@ pub(crate) fn strip(library: &mut Library, options: &Options) -> Result<(), &'st
     Ok(())
 }
 
-/// Strips one expression and everything under it. Lowered ELM is at most about twice the AST
-/// nesting limit deep (ADR 0009), so recursion is bounded.
+/// Strips one expression and everything under it, without recursion: each node strips its own
+/// metadata and leaves its operands on a worklist.
 fn strip_expression(expression: &mut Expression, options: &Options) -> Result<(), &'static str> {
+    let mut pending = vec![expression];
+    while let Some(expression) = pending.pop() {
+        strip_node(expression, options, &mut pending)?;
+    }
+    Ok(())
+}
+
+/// Strips one node's own metadata and pushes the expressions directly under it onto `pending`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per ELM node kind lowering builds, each naming its operands"
+)]
+fn strip_node<'a>(
+    expression: &'a mut Expression,
+    options: &Options,
+    pending: &mut Vec<&'a mut Expression>,
+) -> Result<(), &'static str> {
     macro_rules! node {
         ($node:expr) => {{
             let node = $node;
@@ -83,23 +100,21 @@ fn strip_expression(expression: &mut Expression, options: &Options) -> Result<()
         ($node:expr, unary) => {{
             let node = node!($node);
             strip_signature(&mut node.signature, options);
-            strip_expression(&mut node.operand, options)?;
+            pending.push(&mut node.operand);
         }};
         ($node:expr, many) => {{
             let node = node!($node);
             strip_signature(&mut node.signature, options);
-            for operand in node.operand.iter_mut() {
-                strip_expression(operand, options)?;
-            }
+            pending.extend(node.operand.iter_mut());
         }};
     }
     macro_rules! selector {
         ($node:expr, $first:ident $(, $rest:ident)*) => {{
             let node = node!($node);
             strip_signature(&mut node.signature, options);
-            strip_expression(&mut node.$first, options)?;
+            pending.push(&mut node.$first);
             $(if let Some(component) = &mut node.$rest {
-                strip_expression(component, options)?;
+                pending.push(component);
             })*
         }};
     }
@@ -113,15 +128,40 @@ fn strip_expression(expression: &mut Expression, options: &Options) -> Result<()
         Expression::ExpressionRef(node) => {
             node!(node);
         }
+        Expression::MinValue(node) => {
+            node!(node);
+        }
+        Expression::MaxValue(node) => {
+            node!(node);
+        }
         Expression::Not(node) => invocation!(node, unary),
         Expression::IsNull(node) => invocation!(node, unary),
         Expression::IsTrue(node) => invocation!(node, unary),
         Expression::IsFalse(node) => invocation!(node, unary),
+        Expression::Negate(node) => invocation!(node, unary),
+        Expression::Abs(node) => invocation!(node, unary),
+        Expression::Ceiling(node) => invocation!(node, unary),
+        Expression::Floor(node) => invocation!(node, unary),
+        Expression::Truncate(node) => invocation!(node, unary),
+        Expression::Exp(node) => invocation!(node, unary),
+        Expression::Ln(node) => invocation!(node, unary),
+        Expression::Precision(node) => invocation!(node, unary),
+        Expression::Predecessor(node) => invocation!(node, unary),
+        Expression::Successor(node) => invocation!(node, unary),
+        Expression::ToDecimal(node) => invocation!(node, unary),
         Expression::As(node) => {
             if let Some(specifier) = &mut node.as_type_specifier {
                 strip_specifier(specifier, options);
             }
             invocation!(node, unary);
+        }
+        Expression::Round(node) => {
+            let node = node!(node);
+            strip_signature(&mut node.signature, options);
+            pending.push(&mut node.operand);
+            if let Some(precision) = &mut node.precision {
+                pending.push(precision);
+            }
         }
         Expression::And(node) => invocation!(node, many),
         Expression::Or(node) => invocation!(node, many),
@@ -135,6 +175,14 @@ fn strip_expression(expression: &mut Expression, options: &Options) -> Result<()
         Expression::GreaterOrEqual(node) => invocation!(node, many),
         Expression::Add(node) => invocation!(node, many),
         Expression::Subtract(node) => invocation!(node, many),
+        Expression::Multiply(node) => invocation!(node, many),
+        Expression::Divide(node) => invocation!(node, many),
+        Expression::TruncatedDivide(node) => invocation!(node, many),
+        Expression::Modulo(node) => invocation!(node, many),
+        Expression::Power(node) => invocation!(node, many),
+        Expression::Log(node) => invocation!(node, many),
+        Expression::LowBoundary(node) => invocation!(node, many),
+        Expression::HighBoundary(node) => invocation!(node, many),
         Expression::Coalesce(node) => invocation!(node, many),
         Expression::Date(node) => selector!(node, year, month, day),
         Expression::DateTime(node) => selector!(
@@ -149,47 +197,27 @@ fn strip_expression(expression: &mut Expression, options: &Options) -> Result<()
             timezone_offset
         ),
         Expression::Time(node) => selector!(node, hour, minute, second, millisecond),
-        other => strip_structured(other, options)?,
-    }
-    Ok(())
-}
-
-/// Strips a list selector, `if`, or `case`; `Err` for any other node kind.
-fn strip_structured(expression: &mut Expression, options: &Options) -> Result<(), &'static str> {
-    macro_rules! structured {
-        ($node:expr) => {{
-            let node = $node;
-            metadata!(node).strip(options);
-            if let Some(specifier) = &mut node.result_type_specifier {
-                strip_specifier(specifier, options);
-            }
-            node
-        }};
-    }
-    match expression {
         Expression::List(node) => {
-            let node = structured!(node);
-            for element in &mut node.element {
-                strip_expression(element, options)?;
-            }
+            let node = node!(node);
+            pending.extend(node.element.iter_mut());
         }
         Expression::If(node) => {
-            let node = structured!(node);
-            strip_expression(&mut node.condition, options)?;
-            strip_expression(&mut node.then, options)?;
-            strip_expression(&mut node.r#else, options)?;
+            let node = node!(node);
+            pending.push(&mut node.condition);
+            pending.push(&mut node.then);
+            pending.push(&mut node.r#else);
         }
         Expression::Case(node) => {
-            let node = structured!(node);
+            let node = node!(node);
             if let Some(comparand) = &mut node.comparand {
-                strip_expression(comparand, options)?;
+                pending.push(comparand);
             }
             for item in &mut node.case_item {
                 metadata!(item).strip(options);
-                strip_expression(&mut item.when, options)?;
-                strip_expression(&mut item.then, options)?;
+                pending.push(&mut item.when);
+                pending.push(&mut item.then);
             }
-            strip_expression(&mut node.r#else, options)?;
+            pending.push(&mut node.r#else);
         }
         _ => return Err("this expression"),
     }
