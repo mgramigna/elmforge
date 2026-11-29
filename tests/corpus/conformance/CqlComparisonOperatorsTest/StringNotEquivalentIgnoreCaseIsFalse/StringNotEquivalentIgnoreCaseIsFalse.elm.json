@@ -1,0 +1,163 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library StringNotEquivalentIgnoreCaseIsFalse"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "StringNotEquivalentIgnoreCaseIsFalse"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"NotEquivalent.StringNotEquivalentIgnoreCaseIsFalse\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "216",
+                    "s": [
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "value": [
+                              "'John Doe'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "!~",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "212",
+                        "s": [
+                          {
+                            "value": [
+                              "'john doe'"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "216",
+            "locator": "4:3-4:26",
+            "operand": {
+              "annotation": [],
+              "localId": "209",
+              "locator": "4:3-4:26",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "210",
+                  "locator": "4:3-4:12",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "John Doe",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                },
+                {
+                  "annotation": [],
+                  "localId": "212",
+                  "locator": "4:17-4:26",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "john doe",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              ],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "214",
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "215",
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "Equivalent"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "217",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Not"
+          },
+          "localId": "208",
+          "locator": "3:1-4:26",
+          "name": "NotEquivalent.StringNotEquivalentIgnoreCaseIsFalse",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

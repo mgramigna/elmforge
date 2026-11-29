@@ -1,0 +1,425 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library AggregateSumDistinct"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "AggregateSumDistinct"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"AggregateTests.AggregateSumDistinct\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "244",
+                    "s": [
+                      {
+                        "s": [
+                          {
+                            "r": "209",
+                            "s": [
+                              {
+                                "r": "210",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "("
+                                    ]
+                                  },
+                                  {
+                                    "r": "210",
+                                    "s": [
+                                      {
+                                        "r": "211",
+                                        "value": [
+                                          "{ ",
+                                          "1",
+                                          ", ",
+                                          "1",
+                                          ", ",
+                                          "2",
+                                          ", ",
+                                          "2",
+                                          ", ",
+                                          "2",
+                                          ", ",
+                                          "3",
+                                          ", ",
+                                          "4",
+                                          ", ",
+                                          "4",
+                                          ", ",
+                                          "5",
+                                          " }"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      ")"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " ",
+                                  "Num"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "\n  \t\t\t\t  "
+                        ]
+                      },
+                      {
+                        "r": "227",
+                        "s": [
+                          {
+                            "value": [
+                              "aggregate distinct ",
+                              "Result",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "230",
+                            "s": [
+                              {
+                                "r": "237",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Coalesce",
+                                      "("
+                                    ]
+                                  },
+                                  {
+                                    "r": "231",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "Result"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "r": "232",
+                                    "value": [
+                                      ", ",
+                                      "0",
+                                      ")"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " + "
+                                ]
+                              },
+                              {
+                                "r": "240",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Num"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "aggregate": {
+              "annotation": [],
+              "distinct": true,
+              "expression": {
+                "annotation": [],
+                "localId": "230",
+                "locator": "5:36-5:60",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "asType": "{urn:hl7-org:elm-types:r1}Integer",
+                    "localId": "241",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "237",
+                      "locator": "5:36-5:54",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "localId": "231",
+                          "locator": "5:45-5:50",
+                          "name": "Result",
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                          "type": "QueryLetRef"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "232",
+                          "locator": "5:53",
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "Literal",
+                          "value": "0",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        }
+                      ],
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "238",
+                          "name": "{urn:hl7-org:elm-types:r1}Any",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "239",
+                          "name": "{urn:hl7-org:elm-types:r1}Any",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "Coalesce"
+                    },
+                    "signature": [],
+                    "type": "As"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "240",
+                    "locator": "5:58-5:60",
+                    "name": "Num",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "AliasRef"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "242",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "243",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Add"
+              },
+              "identifier": "Result",
+              "localId": "227",
+              "locator": "5:9-5:60",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+              "starting": {
+                "annotation": [],
+                "localId": "228",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                "type": "Null"
+              }
+            },
+            "annotation": [],
+            "let": [],
+            "localId": "244",
+            "locator": "4:3-5:60",
+            "relationship": [],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "source": [
+              {
+                "alias": "Num",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "localId": "211",
+                      "locator": "4:6",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "212",
+                      "locator": "4:9",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "213",
+                      "locator": "4:12",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "2",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "214",
+                      "locator": "4:15",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "2",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "215",
+                      "locator": "4:18",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "2",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "216",
+                      "locator": "4:21",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "3",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "217",
+                      "locator": "4:24",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "4",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "218",
+                      "locator": "4:27",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "4",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "219",
+                      "locator": "4:30",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "5",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  ],
+                  "localId": "210",
+                  "locator": "4:3-4:33",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "223",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "222",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "List"
+                },
+                "localId": "209",
+                "locator": "4:3-4:37",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "225",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "224",
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query"
+          },
+          "localId": "208",
+          "locator": "3:1-5:60",
+          "name": "AggregateTests.AggregateSumDistinct",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library HighBoundaryTimeMillisecond"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "HighBoundaryTimeMillisecond"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"HighBoundary.HighBoundaryTimeMillisecond\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "217",
+                    "s": [
+                      {
+                        "r": "209",
+                        "value": [
+                          "HighBoundary",
+                          "(",
+                          "@T10:30",
+                          ", ",
+                          "9",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "217",
+            "locator": "4:3-4:26",
+            "operand": [
+              {
+                "annotation": [],
+                "hour": {
+                  "annotation": [],
+                  "localId": "210",
+                  "type": "Literal",
+                  "value": "10",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "209",
+                "locator": "4:16-4:22",
+                "minute": {
+                  "annotation": [],
+                  "localId": "211",
+                  "type": "Literal",
+                  "value": "30",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                "signature": [],
+                "type": "Time"
+              },
+              {
+                "annotation": [],
+                "localId": "212",
+                "locator": "4:25",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "Literal",
+                "value": "9",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "218",
+                "name": "{urn:hl7-org:elm-types:r1}Time",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "219",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "HighBoundary"
+          },
+          "localId": "208",
+          "locator": "3:1-4:26",
+          "name": "HighBoundary.HighBoundaryTimeMillisecond",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Time"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

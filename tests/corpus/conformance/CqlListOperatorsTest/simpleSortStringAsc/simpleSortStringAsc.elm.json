@@ -1,0 +1,375 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library simpleSortStringAsc"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "simpleSortStringAsc"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Sort.simpleSortStringAsc\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "239",
+                    "s": [
+                      {
+                        "s": [
+                          {
+                            "r": "209",
+                            "s": [
+                              {
+                                "r": "210",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "("
+                                    ]
+                                  },
+                                  {
+                                    "r": "210",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "{"
+                                        ]
+                                      },
+                                      {
+                                        "r": "211",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "'back'"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          ", "
+                                        ]
+                                      },
+                                      {
+                                        "r": "213",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "'aardvark'"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          ", "
+                                        ]
+                                      },
+                                      {
+                                        "r": "215",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "'alligator'"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          ", "
+                                        ]
+                                      },
+                                      {
+                                        "r": "217",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "'zebra'"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          ", "
+                                        ]
+                                      },
+                                      {
+                                        "r": "219",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "'iguana'"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          ", "
+                                        ]
+                                      },
+                                      {
+                                        "r": "221",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "'Wolf'"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          ", "
+                                        ]
+                                      },
+                                      {
+                                        "r": "223",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "'Armadillo'"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "}"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      ")"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " ",
+                                  "sls"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "232",
+                        "value": [
+                          " ",
+                          "sort asc"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "localId": "239",
+            "locator": "4:3-4:90",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "241",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "240",
+              "type": "ListTypeSpecifier"
+            },
+            "sort": {
+              "annotation": [],
+              "by": [
+                {
+                  "annotation": [],
+                  "direction": "asc",
+                  "localId": "233",
+                  "type": "ByDirection"
+                }
+              ],
+              "localId": "232",
+              "locator": "4:83-4:90"
+            },
+            "source": [
+              {
+                "alias": "sls",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "localId": "211",
+                      "locator": "4:5-4:10",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "Literal",
+                      "value": "back",
+                      "valueType": "{urn:hl7-org:elm-types:r1}String"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "213",
+                      "locator": "4:13-4:22",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "Literal",
+                      "value": "aardvark",
+                      "valueType": "{urn:hl7-org:elm-types:r1}String"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "215",
+                      "locator": "4:25-4:35",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "Literal",
+                      "value": "alligator",
+                      "valueType": "{urn:hl7-org:elm-types:r1}String"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "217",
+                      "locator": "4:38-4:44",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "Literal",
+                      "value": "zebra",
+                      "valueType": "{urn:hl7-org:elm-types:r1}String"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "219",
+                      "locator": "4:47-4:54",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "Literal",
+                      "value": "iguana",
+                      "valueType": "{urn:hl7-org:elm-types:r1}String"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "221",
+                      "locator": "4:57-4:62",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "Literal",
+                      "value": "Wolf",
+                      "valueType": "{urn:hl7-org:elm-types:r1}String"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "223",
+                      "locator": "4:65-4:75",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "Literal",
+                      "value": "Armadillo",
+                      "valueType": "{urn:hl7-org:elm-types:r1}String"
+                    }
+                  ],
+                  "localId": "210",
+                  "locator": "4:3-4:77",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "228",
+                      "name": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "227",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "List"
+                },
+                "localId": "209",
+                "locator": "4:3-4:81",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "230",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "229",
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query"
+          },
+          "localId": "208",
+          "locator": "3:1-4:90",
+          "name": "Sort.simpleSortStringAsc",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "243",
+              "name": "{urn:hl7-org:elm-types:r1}String",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "242",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

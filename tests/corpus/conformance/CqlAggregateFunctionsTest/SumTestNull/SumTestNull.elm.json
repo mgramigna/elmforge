@@ -1,0 +1,184 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library SumTestNull"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "SumTestNull"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Sum.SumTestNull\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "221",
+                    "s": [
+                      {
+                        "value": [
+                          "Sum",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "209",
+                        "s": [
+                          {
+                            "r": "210",
+                            "value": [
+                              "{ ",
+                              "null",
+                              ", ",
+                              "1",
+                              ", ",
+                              "null",
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "221",
+            "locator": "4:3-4:24",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "223",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "222",
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "source": {
+              "annotation": [],
+              "element": [
+                {
+                  "annotation": [],
+                  "asType": "{urn:hl7-org:elm-types:r1}Integer",
+                  "localId": "213",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "210",
+                    "locator": "4:9-4:12",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "Null"
+                  },
+                  "signature": [],
+                  "type": "As"
+                },
+                {
+                  "annotation": [],
+                  "localId": "211",
+                  "locator": "4:15",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                {
+                  "annotation": [],
+                  "asType": "{urn:hl7-org:elm-types:r1}Integer",
+                  "localId": "214",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "212",
+                    "locator": "4:18-4:21",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "Null"
+                  },
+                  "signature": [],
+                  "type": "As"
+                }
+              ],
+              "localId": "209",
+              "locator": "4:7-4:23",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "216",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "215",
+                "type": "ListTypeSpecifier"
+              },
+              "type": "List"
+            },
+            "type": "Sum"
+          },
+          "localId": "208",
+          "locator": "3:1-4:24",
+          "name": "Sum.SumTestNull",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

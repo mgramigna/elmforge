@@ -1,0 +1,133 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library ToDateTimeDate"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "ToDateTimeDate"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"ToDateTime.ToDateTimeDate\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "217",
+                    "s": [
+                      {
+                        "r": "213",
+                        "value": [
+                          "ToDateTime",
+                          "(",
+                          "@2014-01-01",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "217",
+            "locator": "4:3-4:25",
+            "operand": {
+              "annotation": [],
+              "day": {
+                "annotation": [],
+                "localId": "212",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "localId": "213",
+              "locator": "4:14-4:24",
+              "month": {
+                "annotation": [],
+                "localId": "211",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+              "signature": [],
+              "type": "Date",
+              "year": {
+                "annotation": [],
+                "localId": "210",
+                "type": "Literal",
+                "value": "2014",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              }
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "218",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "ToDateTime"
+          },
+          "localId": "208",
+          "locator": "3:1-4:25",
+          "name": "ToDateTime.ToDateTimeDate",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

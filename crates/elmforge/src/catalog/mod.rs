@@ -23,6 +23,11 @@ pub(crate) enum Kind {
 }
 
 impl Kind {
+    /// The translator's precedence for list types.
+    pub(crate) const LIST_PRECEDENCE: u32 = 5;
+    /// The translator's precedence for anything without a category.
+    pub(crate) const OTHER_PRECEDENCE: u32 = 7;
+
     pub(crate) fn precedence(self) -> u32 {
         match self {
             Self::Simple => 1,
@@ -45,13 +50,44 @@ pub(crate) enum Param {
     Type(TypeId),
     /// The operator's type parameter.
     T,
+    /// A list of the inner parameter.
+    List(&'static Param),
+}
+
+impl Param {
+    /// Whether the parameter mentions `T`.
+    pub(crate) fn mentions_t(self) -> bool {
+        match self {
+            Self::Type(_) => false,
+            Self::T => true,
+            Self::List(inner) => inner.mentions_t(),
+        }
+    }
+}
+
+/// How a generic overload binds its type parameter `T`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Generic {
+    /// Not generic.
+    No,
+    /// From every operand at once, independent of operand order (ADR 0008).
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "no symmetric generic System operator is in the catalog yet"
+        )
+    )]
+    Symmetric,
+    /// From the first operand alone, where the spec says so (`Coalesce`).
+    FirstOperand,
 }
 
 /// One overload.
 #[derive(Debug)]
 pub(crate) struct Operator {
     pub(crate) name: OperatorName,
-    pub(crate) generic: bool,
+    pub(crate) generic: Generic,
     pub(crate) params: &'static [Param],
     pub(crate) result: Param,
 }
@@ -81,7 +117,7 @@ pub(crate) static SYSTEM: Catalog = Catalog {
 
 impl Catalog {
     pub(crate) fn named(&self, ty: TypeId) -> Option<&NamedType> {
-        self.types.get(ty.index())
+        self.types.get(ty.named_index()?)
     }
 
     /// Every overload of `name`.
@@ -116,10 +152,29 @@ impl Catalog {
             .map(|conversion| conversion.to)
     }
 
-    /// The translator's type-precedence score for `ty`.
+    /// The translator's type-precedence score for named type `ty`.
     pub(crate) fn precedence(&self, ty: TypeId) -> u32 {
         self.named(ty)
-            .map_or(u32::MAX, |named| named.kind.precedence())
+            .map_or(Kind::OTHER_PRECEDENCE, |named| named.kind.precedence())
+    }
+
+    /// The System type name of named type `ty`.
+    pub(crate) fn type_name(&self, ty: TypeId) -> Option<&'static str> {
+        self.named(ty).map(|named| named.name)
+    }
+
+    /// The named type called `name`.
+    pub(crate) fn type_named(&self, name: &str) -> Option<TypeId> {
+        let index = self.types.iter().position(|named| named.name == name)?;
+        Some(TypeId::named(u32::try_from(index).ok()?))
+    }
+
+    /// Whether any overload is called `name`, and which operator that is.
+    pub(crate) fn operator_named(&self, name: &str) -> Option<OperatorName> {
+        self.operators
+            .iter()
+            .map(|op| op.name)
+            .find(|op| op.as_str() == name)
     }
 }
 
@@ -132,8 +187,13 @@ mod tests {
     fn every_type_but_any_has_a_base() {
         assert!(SYSTEM.types[0].base.is_none());
         assert!(SYSTEM.types[1..].iter().all(|named| named.base.is_some()));
-        assert_eq!(TypeId::ANY.system_name(), Some("Any"));
-        assert_eq!(TypeId::ERROR.system_name(), None);
+        assert_eq!(SYSTEM.type_name(TypeId::ANY), Some("Any"));
+        assert_eq!(SYSTEM.type_name(TypeId::ERROR), None);
+        assert_eq!(SYSTEM.type_named("Time"), Some(TypeId::TIME));
+        assert_eq!(
+            SYSTEM.operator_named("Coalesce"),
+            Some(super::OperatorName::Coalesce)
+        );
     }
 
     #[test]

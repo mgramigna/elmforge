@@ -7,6 +7,8 @@ publish = false
 
 [dependencies]
 elmforge = { path = "../elmforge" }
+serde = { version = "1", features = ["derive"] }
+toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
 
 [dev-dependencies]
 # Runs each corpus Library as its own named, filterable test.

@@ -1,0 +1,245 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library EqualNullEmptyList"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "EqualNullEmptyList"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Equal.EqualNullEmptyList\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "r": "210",
+                        "value": [
+                          "null",
+                          " ",
+                          "=",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "211",
+                        "s": [
+                          {
+                            "r": "212",
+                            "value": [
+                              "{}",
+                              " as "
+                            ]
+                          },
+                          {
+                            "r": "215",
+                            "s": [
+                              {
+                                "value": [
+                                  "List<"
+                                ]
+                              },
+                              {
+                                "r": "216",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "String"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ">"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "4:3-4:27",
+            "operand": [
+              {
+                "annotation": [],
+                "asTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "223",
+                    "name": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "222",
+                  "type": "ListTypeSpecifier"
+                },
+                "localId": "221",
+                "operand": {
+                  "annotation": [],
+                  "localId": "210",
+                  "locator": "4:3-4:6",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "Null"
+                },
+                "signature": [],
+                "type": "As"
+              },
+              {
+                "annotation": [],
+                "asTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "216",
+                    "locator": "4:21-4:26",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "215",
+                  "locator": "4:16-4:27",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "218",
+                      "name": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "217",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "ListTypeSpecifier"
+                },
+                "localId": "211",
+                "locator": "4:10-4:27",
+                "operand": {
+                  "annotation": [],
+                  "element": [],
+                  "localId": "212",
+                  "locator": "4:10-4:11",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "214",
+                      "name": "{urn:hl7-org:elm-types:r1}Any",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "213",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "List"
+                },
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "220",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "219",
+                  "type": "ListTypeSpecifier"
+                },
+                "signature": [],
+                "strict": false,
+                "type": "As"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "225",
+                  "name": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "224",
+                "type": "ListTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "227",
+                  "name": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "226",
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "type": "Equal"
+          },
+          "localId": "208",
+          "locator": "3:1-4:27",
+          "name": "Equal.EqualNullEmptyList",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

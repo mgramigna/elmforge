@@ -1,0 +1,524 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library QuantityIntervalCollapse"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "QuantityIntervalCollapse"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Collapse.QuantityIntervalCollapse\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "234",
+                    "s": [
+                      {
+                        "value": [
+                          "collapse "
+                        ]
+                      },
+                      {
+                        "r": "209",
+                        "s": [
+                          {
+                            "value": [
+                              "{ "
+                            ]
+                          },
+                          {
+                            "r": "212",
+                            "s": [
+                              {
+                                "value": [
+                                  "Interval["
+                                ]
+                              },
+                              {
+                                "r": "210",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "1.0 ",
+                                      "'g'"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ","
+                                ]
+                              },
+                              {
+                                "r": "211",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "5.0 ",
+                                      "'g'"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "]"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "r": "217",
+                            "s": [
+                              {
+                                "value": [
+                                  "Interval["
+                                ]
+                              },
+                              {
+                                "r": "215",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "3.0 ",
+                                      "'g'"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ","
+                                ]
+                              },
+                              {
+                                "r": "216",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "7.0 ",
+                                      "'g'"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "]"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "r": "222",
+                            "s": [
+                              {
+                                "value": [
+                                  "Interval["
+                                ]
+                              },
+                              {
+                                "r": "220",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "12.0 ",
+                                      "'g'"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ","
+                                ]
+                              },
+                              {
+                                "r": "221",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "19.0 ",
+                                      "'g'"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "]"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "r": "227",
+                            "s": [
+                              {
+                                "value": [
+                                  "Interval["
+                                ]
+                              },
+                              {
+                                "r": "225",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "7.0 ",
+                                      "'g'"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ","
+                                ]
+                              },
+                              {
+                                "r": "226",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "10.0 ",
+                                      "'g'"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "]"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "234",
+            "locator": "4:3-4:124",
+            "operand": [
+              {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "high": {
+                      "annotation": [],
+                      "localId": "211",
+                      "locator": "4:31-4:37",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "Quantity",
+                      "unit": "g",
+                      "value": 5.0
+                    },
+                    "highClosed": true,
+                    "localId": "212",
+                    "locator": "4:14-4:38",
+                    "low": {
+                      "annotation": [],
+                      "localId": "210",
+                      "locator": "4:23-4:29",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "Quantity",
+                      "unit": "g",
+                      "value": 1.0
+                    },
+                    "lowClosed": true,
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "localId": "213",
+                      "pointType": {
+                        "annotation": [],
+                        "localId": "214",
+                        "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    "type": "Interval"
+                  },
+                  {
+                    "annotation": [],
+                    "high": {
+                      "annotation": [],
+                      "localId": "216",
+                      "locator": "4:58-4:64",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "Quantity",
+                      "unit": "g",
+                      "value": 7.0
+                    },
+                    "highClosed": true,
+                    "localId": "217",
+                    "locator": "4:41-4:65",
+                    "low": {
+                      "annotation": [],
+                      "localId": "215",
+                      "locator": "4:50-4:56",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "Quantity",
+                      "unit": "g",
+                      "value": 3.0
+                    },
+                    "lowClosed": true,
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "localId": "218",
+                      "pointType": {
+                        "annotation": [],
+                        "localId": "219",
+                        "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    "type": "Interval"
+                  },
+                  {
+                    "annotation": [],
+                    "high": {
+                      "annotation": [],
+                      "localId": "221",
+                      "locator": "4:86-4:93",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "Quantity",
+                      "unit": "g",
+                      "value": 19.0
+                    },
+                    "highClosed": true,
+                    "localId": "222",
+                    "locator": "4:68-4:94",
+                    "low": {
+                      "annotation": [],
+                      "localId": "220",
+                      "locator": "4:77-4:84",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "Quantity",
+                      "unit": "g",
+                      "value": 12.0
+                    },
+                    "lowClosed": true,
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "localId": "223",
+                      "pointType": {
+                        "annotation": [],
+                        "localId": "224",
+                        "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    "type": "Interval"
+                  },
+                  {
+                    "annotation": [],
+                    "high": {
+                      "annotation": [],
+                      "localId": "226",
+                      "locator": "4:114-4:121",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "Quantity",
+                      "unit": "g",
+                      "value": 10.0
+                    },
+                    "highClosed": true,
+                    "localId": "227",
+                    "locator": "4:97-4:122",
+                    "low": {
+                      "annotation": [],
+                      "localId": "225",
+                      "locator": "4:106-4:112",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "Quantity",
+                      "unit": "g",
+                      "value": 7.0
+                    },
+                    "lowClosed": true,
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "localId": "228",
+                      "pointType": {
+                        "annotation": [],
+                        "localId": "229",
+                        "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    "type": "Interval"
+                  }
+                ],
+                "localId": "209",
+                "locator": "4:12-4:124",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "231",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "232",
+                      "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  "localId": "230",
+                  "type": "ListTypeSpecifier"
+                },
+                "type": "List"
+              },
+              {
+                "annotation": [],
+                "localId": "233",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Null"
+              }
+            ],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "240",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "241",
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              },
+              "localId": "239",
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "236",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "237",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "localId": "235",
+                "type": "ListTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "238",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Collapse"
+          },
+          "localId": "208",
+          "locator": "3:1-4:124",
+          "name": "Collapse.QuantityIntervalCollapse",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "243",
+              "pointType": {
+                "annotation": [],
+                "localId": "244",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "localId": "242",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

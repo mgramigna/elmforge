@@ -1,0 +1,175 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library Exp1"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "Exp1"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Exp.Exp1\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "226",
+                    "s": [
+                      {
+                        "value": [
+                          "Round",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "216",
+                        "s": [
+                          {
+                            "r": "209",
+                            "value": [
+                              "Exp",
+                              "(",
+                              "1",
+                              ")"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "221",
+                        "value": [
+                          ", ",
+                          "8",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "226",
+            "locator": "4:3-4:18",
+            "operand": {
+              "annotation": [],
+              "localId": "216",
+              "locator": "4:9-4:14",
+              "operand": {
+                "annotation": [],
+                "localId": "218",
+                "operand": {
+                  "annotation": [],
+                  "localId": "209",
+                  "locator": "4:13",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "219",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDecimal"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "220",
+                  "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "Exp"
+            },
+            "precision": {
+              "annotation": [],
+              "localId": "221",
+              "locator": "4:17",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "Literal",
+              "value": "8",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "227",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "228",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Round"
+          },
+          "localId": "208",
+          "locator": "3:1-4:18",
+          "name": "Exp.Exp1",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

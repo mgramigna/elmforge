@@ -1,0 +1,22 @@
+# The Deviation registry (ADR 0001, ADR 0006): every place Elmforge departs from the Reference
+# Translator or the Conformance Suite. A case cites an entry with `deviation = "<id>"` in its
+# `case.toml`. The case then asserts that Elmforge produces `expected`, and that every source in
+# `departs_from` still disagrees with it, so an upstream fix fails the case.
+#
+# Fields: `id`; `kind` (`accepts-invalid`, `rejects-valid`, or `spec-silent`: what the departed-from
+# source gets wrong); `departs_from` (`translator`, `conformance-suite`); `spec`, the deciding spec
+# text; optional `upstream`; `reason`; and `expected` (`accept` or `reject`).
+
+[[deviation]]
+id = "coalesce-more-than-five-arguments"
+kind = "accepts-invalid"
+departs_from = ["conformance-suite"]
+spec = "09-b-cqlreference#coalesce (https://cql.hl7.org/09-b-cqlreference.html#coalesce)"
+reason = """
+Coalesce has overloads of two to five arguments and one taking a List, and the spec's own example \
+calls `Coalesce(null, 15, null, null, null, null)` an error: more than five inputs must be a list. \
+With no matching overload the call is a compile-time error. The suite marks the test \
+`invalid="semantic"` (compiles, fails at run time), although its comment gives the same \
+no-matching-overload reason. The translator rejects it too.\
+"""
+expected = "reject"

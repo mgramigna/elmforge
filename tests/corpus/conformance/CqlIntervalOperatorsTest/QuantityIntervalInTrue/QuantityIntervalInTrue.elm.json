@@ -1,0 +1,212 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library QuantityIntervalInTrue"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "QuantityIntervalInTrue"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"In.QuantityIntervalInTrue\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "215",
+                    "s": [
+                      {
+                        "r": "209",
+                        "s": [
+                          {
+                            "value": [
+                              "1.0 ",
+                              "'g'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " in "
+                        ]
+                      },
+                      {
+                        "r": "212",
+                        "s": [
+                          {
+                            "value": [
+                              "Interval["
+                            ]
+                          },
+                          {
+                            "r": "210",
+                            "s": [
+                              {
+                                "value": [
+                                  "1.0 ",
+                                  "'g'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "r": "211",
+                            "s": [
+                              {
+                                "value": [
+                                  "10.0 ",
+                                  "'g'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "]"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "215",
+            "locator": "4:3-4:40",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "209",
+                "locator": "4:3-4:9",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "g",
+                "value": 1.0
+              },
+              {
+                "annotation": [],
+                "high": {
+                  "annotation": [],
+                  "localId": "211",
+                  "locator": "4:32-4:39",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "g",
+                  "value": 10.0
+                },
+                "highClosed": true,
+                "localId": "212",
+                "locator": "4:14-4:40",
+                "low": {
+                  "annotation": [],
+                  "localId": "210",
+                  "locator": "4:23-4:29",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "g",
+                  "value": 1.0
+                },
+                "lowClosed": true,
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "localId": "213",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "214",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "type": "Interval"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "216",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "217",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "218",
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              }
+            ],
+            "type": "In"
+          },
+          "localId": "208",
+          "locator": "3:1-4:40",
+          "name": "In.QuantityIntervalInTrue",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

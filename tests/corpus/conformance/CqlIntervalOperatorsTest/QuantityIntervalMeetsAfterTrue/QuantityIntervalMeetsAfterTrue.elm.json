@@ -1,0 +1,279 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library QuantityIntervalMeetsAfterTrue"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "QuantityIntervalMeetsAfterTrue"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"MeetsAfter.QuantityIntervalMeetsAfterTrue\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "219",
+                    "s": [
+                      {
+                        "r": "211",
+                        "s": [
+                          {
+                            "value": [
+                              "Interval["
+                            ]
+                          },
+                          {
+                            "r": "209",
+                            "s": [
+                              {
+                                "value": [
+                                  "55.00000123 ",
+                                  "'g'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "r": "210",
+                            "s": [
+                              {
+                                "value": [
+                                  "128.032156 ",
+                                  "'g'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "]"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "219",
+                        "value": [
+                          " ",
+                          "meets after",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "216",
+                        "s": [
+                          {
+                            "value": [
+                              "Interval["
+                            ]
+                          },
+                          {
+                            "r": "214",
+                            "s": [
+                              {
+                                "value": [
+                                  "12.00258 ",
+                                  "'g'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "r": "215",
+                            "s": [
+                              {
+                                "value": [
+                                  "55.00000122 ",
+                                  "'g'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "]"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "219",
+            "locator": "4:3-4:95",
+            "operand": [
+              {
+                "annotation": [],
+                "high": {
+                  "annotation": [],
+                  "localId": "210",
+                  "locator": "4:29-4:42",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "g",
+                  "value": 128.032156
+                },
+                "highClosed": true,
+                "localId": "211",
+                "locator": "4:3-4:43",
+                "low": {
+                  "annotation": [],
+                  "localId": "209",
+                  "locator": "4:12-4:26",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "g",
+                  "value": 55.00000123
+                },
+                "lowClosed": true,
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "localId": "212",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "213",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "type": "Interval"
+              },
+              {
+                "annotation": [],
+                "high": {
+                  "annotation": [],
+                  "localId": "215",
+                  "locator": "4:80-4:94",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "g",
+                  "value": 55.00000122
+                },
+                "highClosed": true,
+                "localId": "216",
+                "locator": "4:57-4:95",
+                "low": {
+                  "annotation": [],
+                  "localId": "214",
+                  "locator": "4:66-4:77",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "g",
+                  "value": 12.00258
+                },
+                "lowClosed": true,
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "localId": "217",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "218",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "type": "Interval"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "220",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "221",
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "222",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "223",
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              }
+            ],
+            "type": "MeetsAfter"
+          },
+          "localId": "208",
+          "locator": "3:1-4:95",
+          "name": "MeetsAfter.QuantityIntervalMeetsAfterTrue",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

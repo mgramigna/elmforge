@@ -1,0 +1,210 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library ExpandPerMinuteIntervalOverload"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "ExpandPerMinuteIntervalOverload"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Expand.ExpandPerMinuteIntervalOverload\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "218",
+                    "s": [
+                      {
+                        "value": [
+                          "expand "
+                        ]
+                      },
+                      {
+                        "r": "213",
+                        "s": [
+                          {
+                            "r": "209",
+                            "value": [
+                              "Interval[",
+                              "@T10",
+                              ", ",
+                              "@T10",
+                              "]"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " per ",
+                          "minute"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "218",
+            "locator": "4:3-4:40",
+            "operand": [
+              {
+                "annotation": [],
+                "high": {
+                  "annotation": [],
+                  "hour": {
+                    "annotation": [],
+                    "localId": "212",
+                    "type": "Literal",
+                    "value": "10",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  "localId": "211",
+                  "locator": "4:25-4:28",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                  "signature": [],
+                  "type": "Time"
+                },
+                "highClosed": true,
+                "localId": "213",
+                "locator": "4:10-4:29",
+                "low": {
+                  "annotation": [],
+                  "hour": {
+                    "annotation": [],
+                    "localId": "210",
+                    "type": "Literal",
+                    "value": "10",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  "localId": "209",
+                  "locator": "4:19-4:22",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                  "signature": [],
+                  "type": "Time"
+                },
+                "lowClosed": true,
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "localId": "214",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "215",
+                    "name": "{urn:hl7-org:elm-types:r1}Time",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "type": "Interval"
+              },
+              {
+                "annotation": [],
+                "localId": "217",
+                "type": "Quantity",
+                "unit": "minute",
+                "value": 1.0
+              }
+            ],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "223",
+                "name": "{urn:hl7-org:elm-types:r1}Time",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "222",
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "219",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "220",
+                  "name": "{urn:hl7-org:elm-types:r1}Time",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "221",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Expand"
+          },
+          "localId": "208",
+          "locator": "3:1-4:40",
+          "name": "Expand.ExpandPerMinuteIntervalOverload",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "225",
+              "name": "{urn:hl7-org:elm-types:r1}Time",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "224",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

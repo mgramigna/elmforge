@@ -1,0 +1,208 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library IntervalTestWidthNull"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "IntervalTestWidthNull"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Width.IntervalTestWidthNull\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "value": [
+                          "width of "
+                        ]
+                      },
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "value": [
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "210",
+                            "s": [
+                              {
+                                "r": "211",
+                                "value": [
+                                  "null",
+                                  " as "
+                                ]
+                              },
+                              {
+                                "r": "212",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Interval<"
+                                    ]
+                                  },
+                                  {
+                                    "r": "213",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "Any"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      ">"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "4:3-4:34",
+            "operand": {
+              "annotation": [],
+              "asTypeSpecifier": {
+                "annotation": [],
+                "localId": "212",
+                "locator": "4:21-4:33",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "213",
+                  "locator": "4:30-4:32",
+                  "name": "{urn:hl7-org:elm-types:r1}Any",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "NamedTypeSpecifier"
+                },
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "localId": "214",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "215",
+                    "name": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              },
+              "localId": "210",
+              "locator": "4:12-4:34",
+              "operand": {
+                "annotation": [],
+                "localId": "211",
+                "locator": "4:13-4:16",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                "type": "Null"
+              },
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "localId": "218",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "219",
+                  "name": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              },
+              "signature": [],
+              "strict": false,
+              "type": "As"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "220",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "221",
+                  "name": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              }
+            ],
+            "type": "Width"
+          },
+          "localId": "208",
+          "locator": "3:1-4:34",
+          "name": "Width.IntervalTestWidthNull",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Any"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

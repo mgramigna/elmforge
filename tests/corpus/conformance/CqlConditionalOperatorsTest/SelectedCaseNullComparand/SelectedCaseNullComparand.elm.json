@@ -1,0 +1,256 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library SelectedCaseNullComparand"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "SelectedCaseNullComparand"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"selected case.SelectedCaseNullComparand\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "value": [
+                          "case "
+                        ]
+                      },
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "value": [
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "210",
+                            "s": [
+                              {
+                                "r": "211",
+                                "value": [
+                                  "null",
+                                  " as "
+                                ]
+                              },
+                              {
+                                "r": "212",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Integer"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ")"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "213",
+                        "s": [
+                          {
+                            "r": "214",
+                            "value": [
+                              "when ",
+                              "5",
+                              " then ",
+                              "12"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "216",
+                        "s": [
+                          {
+                            "r": "217",
+                            "value": [
+                              "when ",
+                              "10",
+                              " then ",
+                              "15"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "219",
+                        "value": [
+                          " else ",
+                          "0",
+                          " end"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "caseItem": [
+              {
+                "annotation": [],
+                "localId": "213",
+                "locator": "4:26-4:39",
+                "then": {
+                  "annotation": [],
+                  "localId": "215",
+                  "locator": "4:38-4:39",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "12",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "when": {
+                  "annotation": [],
+                  "localId": "214",
+                  "locator": "4:31",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "5",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "localId": "216",
+                "locator": "4:41-4:55",
+                "then": {
+                  "annotation": [],
+                  "localId": "218",
+                  "locator": "4:54-4:55",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "15",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "when": {
+                  "annotation": [],
+                  "localId": "217",
+                  "locator": "4:46-4:47",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "10",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "comparand": {
+              "annotation": [],
+              "asTypeSpecifier": {
+                "annotation": [],
+                "localId": "212",
+                "locator": "4:17-4:23",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "210",
+              "locator": "4:8-4:24",
+              "operand": {
+                "annotation": [],
+                "localId": "211",
+                "locator": "4:9-4:12",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                "type": "Null"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+              "signature": [],
+              "strict": false,
+              "type": "As"
+            },
+            "else": {
+              "annotation": [],
+              "localId": "219",
+              "locator": "4:62",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "Literal",
+              "value": "0",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "localId": "209",
+            "locator": "4:3-4:66",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "type": "Case"
+          },
+          "localId": "208",
+          "locator": "3:1-4:66",
+          "name": "selected case.SelectedCaseNullComparand",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

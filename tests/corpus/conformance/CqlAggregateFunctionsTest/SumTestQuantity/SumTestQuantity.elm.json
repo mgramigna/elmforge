@@ -1,0 +1,265 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library SumTestQuantity"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "SumTestQuantity"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Sum.SumTestQuantity\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "221",
+                    "s": [
+                      {
+                        "value": [
+                          "Sum",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "209",
+                        "s": [
+                          {
+                            "value": [
+                              "{"
+                            ]
+                          },
+                          {
+                            "r": "210",
+                            "s": [
+                              {
+                                "value": [
+                                  "1 ",
+                                  "'ml'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ","
+                            ]
+                          },
+                          {
+                            "r": "211",
+                            "s": [
+                              {
+                                "value": [
+                                  "2 ",
+                                  "'ml'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ","
+                            ]
+                          },
+                          {
+                            "r": "212",
+                            "s": [
+                              {
+                                "value": [
+                                  "3 ",
+                                  "'ml'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ","
+                            ]
+                          },
+                          {
+                            "r": "213",
+                            "s": [
+                              {
+                                "value": [
+                                  "4 ",
+                                  "'ml'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ","
+                            ]
+                          },
+                          {
+                            "r": "214",
+                            "s": [
+                              {
+                                "value": [
+                                  "5 ",
+                                  "'ml'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "}"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "221",
+            "locator": "4:3-4:43",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "223",
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "222",
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "source": {
+              "annotation": [],
+              "element": [
+                {
+                  "annotation": [],
+                  "localId": "210",
+                  "locator": "4:8-4:13",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "ml",
+                  "value": 1
+                },
+                {
+                  "annotation": [],
+                  "localId": "211",
+                  "locator": "4:15-4:20",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "ml",
+                  "value": 2
+                },
+                {
+                  "annotation": [],
+                  "localId": "212",
+                  "locator": "4:22-4:27",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "ml",
+                  "value": 3
+                },
+                {
+                  "annotation": [],
+                  "localId": "213",
+                  "locator": "4:29-4:34",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "ml",
+                  "value": 4
+                },
+                {
+                  "annotation": [],
+                  "localId": "214",
+                  "locator": "4:36-4:41",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "ml",
+                  "value": 5
+                }
+              ],
+              "localId": "209",
+              "locator": "4:7-4:42",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "216",
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "215",
+                "type": "ListTypeSpecifier"
+              },
+              "type": "List"
+            },
+            "type": "Sum"
+          },
+          "localId": "208",
+          "locator": "3:1-4:43",
+          "name": "Sum.SumTestQuantity",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

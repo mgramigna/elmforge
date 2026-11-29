@@ -1,0 +1,220 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library RatioNotEqualDiffNumerator"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "RatioNotEqualDiffNumerator"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Equal.RatioNotEqualDiffNumerator\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "r": "212",
+                        "s": [
+                          {
+                            "r": "210",
+                            "s": [
+                              {
+                                "value": [
+                                  "1",
+                                  "'cm'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ":"
+                            ]
+                          },
+                          {
+                            "r": "211",
+                            "s": [
+                              {
+                                "value": [
+                                  "2",
+                                  "'cm'"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "=",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "215",
+                        "s": [
+                          {
+                            "r": "213",
+                            "s": [
+                              {
+                                "value": [
+                                  "1.1",
+                                  "'cm'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ":"
+                            ]
+                          },
+                          {
+                            "r": "214",
+                            "s": [
+                              {
+                                "value": [
+                                  "2",
+                                  "'cm'"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "4:3-4:29",
+            "operand": [
+              {
+                "annotation": [],
+                "denominator": {
+                  "annotation": [],
+                  "localId": "211",
+                  "locator": "4:9-4:13",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "unit": "cm",
+                  "value": 2
+                },
+                "localId": "212",
+                "locator": "4:3-4:13",
+                "numerator": {
+                  "annotation": [],
+                  "localId": "210",
+                  "locator": "4:3-4:7",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "unit": "cm",
+                  "value": 1
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio",
+                "type": "Ratio"
+              },
+              {
+                "annotation": [],
+                "denominator": {
+                  "annotation": [],
+                  "localId": "214",
+                  "locator": "4:25-4:29",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "unit": "cm",
+                  "value": 2
+                },
+                "localId": "215",
+                "locator": "4:17-4:29",
+                "numerator": {
+                  "annotation": [],
+                  "localId": "213",
+                  "locator": "4:17-4:23",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "unit": "cm",
+                  "value": 1.1
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio",
+                "type": "Ratio"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "216",
+                "name": "{urn:hl7-org:elm-types:r1}Ratio",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "217",
+                "name": "{urn:hl7-org:elm-types:r1}Ratio",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Equal"
+          },
+          "localId": "208",
+          "locator": "3:1-4:29",
+          "name": "Equal.RatioNotEqualDiffNumerator",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

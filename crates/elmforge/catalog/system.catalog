@@ -11,9 +11,11 @@
 #       A System named type. `Any` is the root and has no base. The kind is the translator's
 #       type-precedence category, used to break ties between equally scored overloads.
 #
-#   operator <Name>[<T>](<Param>, ...) <Result>
+#   operator <Name>[<T>|<T first>](<Param>, ...) <Result>
 #       One overload. `<Name>` is the ELM node it lowers to. A `<T>` after the name makes the
-#       overload generic in `T`, which may then appear as a parameter or the result.
+#       overload generic in `T`, which may then appear as a parameter or the result, alone or as
+#       `List<T>`. `T` binds symmetrically over every operand (ADR 0008); `<T first>` binds it
+#       from the first operand alone, where the spec says so.
 #
 #   conversion <Operator>(<From>) <To>
 #       An implicit conversion, applied by invoking the named System operator.
@@ -23,6 +25,9 @@ type Boolean simple : Any
 type Integer simple : Any
 type Decimal simple : Any
 type String simple : Any
+type Date simple : Any
+type DateTime simple : Any
+type Time simple : Any
 
 # Logical Operators
 operator And(Boolean, Boolean) Boolean
@@ -30,3 +35,77 @@ operator Or(Boolean, Boolean) Boolean
 operator Xor(Boolean, Boolean) Boolean
 operator Not(Boolean) Boolean
 operator Implies(Boolean, Boolean) Boolean
+
+# Nullological Operators
+operator IsNull(Any) Boolean
+operator IsTrue(Boolean) Boolean
+operator IsFalse(Boolean) Boolean
+# "The static type of the first argument determines the type of the result" (09-b#coalesce).
+operator Coalesce<T first>(List<T>) T
+operator Coalesce<T first>(T, T) T
+operator Coalesce<T first>(T, T, T) T
+operator Coalesce<T first>(T, T, T, T) T
+operator Coalesce<T first>(T, T, T, T, T) T
+
+# Comparison Operators
+operator Equal(Boolean, Boolean) Boolean
+operator Equal(Integer, Integer) Boolean
+operator Equal(Decimal, Decimal) Boolean
+operator Equal(String, String) Boolean
+operator Equal(Date, Date) Boolean
+operator Equal(DateTime, DateTime) Boolean
+operator Equal(Time, Time) Boolean
+operator Equivalent(Boolean, Boolean) Boolean
+operator Equivalent(Integer, Integer) Boolean
+operator Equivalent(Decimal, Decimal) Boolean
+operator Equivalent(String, String) Boolean
+operator Equivalent(Date, Date) Boolean
+operator Equivalent(DateTime, DateTime) Boolean
+operator Equivalent(Time, Time) Boolean
+operator Less(Integer, Integer) Boolean
+operator Less(Decimal, Decimal) Boolean
+operator Less(String, String) Boolean
+operator Less(Date, Date) Boolean
+operator Less(DateTime, DateTime) Boolean
+operator Less(Time, Time) Boolean
+operator LessOrEqual(Integer, Integer) Boolean
+operator LessOrEqual(Decimal, Decimal) Boolean
+operator LessOrEqual(String, String) Boolean
+operator LessOrEqual(Date, Date) Boolean
+operator LessOrEqual(DateTime, DateTime) Boolean
+operator LessOrEqual(Time, Time) Boolean
+operator Greater(Integer, Integer) Boolean
+operator Greater(Decimal, Decimal) Boolean
+operator Greater(String, String) Boolean
+operator Greater(Date, Date) Boolean
+operator Greater(DateTime, DateTime) Boolean
+operator Greater(Time, Time) Boolean
+operator GreaterOrEqual(Integer, Integer) Boolean
+operator GreaterOrEqual(Decimal, Decimal) Boolean
+operator GreaterOrEqual(String, String) Boolean
+operator GreaterOrEqual(Date, Date) Boolean
+operator GreaterOrEqual(DateTime, DateTime) Boolean
+operator GreaterOrEqual(Time, Time) Boolean
+
+# Arithmetic Operators
+operator Add(Integer, Integer) Integer
+operator Add(Decimal, Decimal) Decimal
+operator Subtract(Integer, Integer) Integer
+operator Subtract(Decimal, Decimal) Decimal
+
+# Date and Time Operators: the selectors, one overload per number of components.
+operator Date(Integer) Date
+operator Date(Integer, Integer) Date
+operator Date(Integer, Integer, Integer) Date
+operator DateTime(Integer) DateTime
+operator DateTime(Integer, Integer) DateTime
+operator DateTime(Integer, Integer, Integer) DateTime
+operator DateTime(Integer, Integer, Integer, Integer) DateTime
+operator DateTime(Integer, Integer, Integer, Integer, Integer) DateTime
+operator DateTime(Integer, Integer, Integer, Integer, Integer, Integer) DateTime
+operator DateTime(Integer, Integer, Integer, Integer, Integer, Integer, Integer) DateTime
+operator DateTime(Integer, Integer, Integer, Integer, Integer, Integer, Integer, Decimal) DateTime
+operator Time(Integer) Time
+operator Time(Integer, Integer) Time
+operator Time(Integer, Integer, Integer) Time
+operator Time(Integer, Integer, Integer, Integer) Time

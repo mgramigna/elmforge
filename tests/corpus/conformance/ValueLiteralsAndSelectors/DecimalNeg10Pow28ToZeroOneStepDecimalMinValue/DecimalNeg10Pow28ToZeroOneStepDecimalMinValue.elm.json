@@ -1,0 +1,212 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library DecimalNeg10Pow28ToZeroOneStepDecimalMinValue"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "DecimalNeg10Pow28ToZeroOneStepDecimalMinValue"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Decimal.DecimalNeg10Pow28ToZeroOneStepDecimalMinValue\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "r": "211",
+                            "s": [
+                              {
+                                "r": "212",
+                                "value": [
+                                  "-",
+                                  "10"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "r": "214",
+                            "value": [
+                              "*",
+                              "1000000000000000000000000000.00000000"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "220",
+                        "value": [
+                          "+",
+                          "0.00000001"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "4:3-4:54",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "210",
+                "locator": "4:3-4:43",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "216",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "211",
+                      "locator": "4:3-4:5",
+                      "operand": {
+                        "annotation": [],
+                        "localId": "212",
+                        "locator": "4:4-4:5",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "Literal",
+                        "value": "10",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      },
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "213",
+                          "name": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "Negate"
+                    },
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "217",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "ToDecimal"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "214",
+                    "locator": "4:7-4:43",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "Literal",
+                    "value": "1000000000000000000000000000.00000000",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "218",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "219",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Multiply"
+              },
+              {
+                "annotation": [],
+                "localId": "220",
+                "locator": "4:45-4:54",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "Literal",
+                "value": "0.00000001",
+                "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "221",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "222",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Add"
+          },
+          "localId": "208",
+          "locator": "3:1-4:54",
+          "name": "Decimal.DecimalNeg10Pow28ToZeroOneStepDecimalMinValue",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

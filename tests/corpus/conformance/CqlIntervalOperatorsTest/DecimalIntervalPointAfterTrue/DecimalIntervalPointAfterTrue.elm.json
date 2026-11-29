@@ -1,0 +1,235 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library DecimalIntervalPointAfterTrue"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "DecimalIntervalPointAfterTrue"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"After.DecimalIntervalPointAfterTrue\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "215",
+                    "s": [
+                      {
+                        "r": "209",
+                        "value": [
+                          "12.0",
+                          " ",
+                          "after",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "212",
+                        "s": [
+                          {
+                            "r": "210",
+                            "value": [
+                              "Interval[",
+                              "1.0",
+                              ", ",
+                              "10.0",
+                              "]"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "215",
+            "locator": "4:3-4:32",
+            "operand": [
+              {
+                "annotation": [],
+                "condition": {
+                  "annotation": [],
+                  "localId": "217",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "209",
+                    "locator": "4:3-4:6",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "Literal",
+                    "value": "12.0",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                  },
+                  "signature": [],
+                  "type": "IsNull"
+                },
+                "else": {
+                  "annotation": [],
+                  "high": {
+                    "annotation": [],
+                    "localId": "209",
+                    "locator": "4:3-4:6",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "Literal",
+                    "value": "12.0",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                  },
+                  "highClosed": true,
+                  "localId": "221",
+                  "low": {
+                    "annotation": [],
+                    "localId": "209",
+                    "locator": "4:3-4:6",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "Literal",
+                    "value": "12.0",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                  },
+                  "lowClosed": true,
+                  "type": "Interval"
+                },
+                "localId": "216",
+                "then": {
+                  "annotation": [],
+                  "localId": "218",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "localId": "219",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "220",
+                      "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  "type": "Null"
+                },
+                "type": "If"
+              },
+              {
+                "annotation": [],
+                "high": {
+                  "annotation": [],
+                  "localId": "211",
+                  "locator": "4:28-4:31",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                  "type": "Literal",
+                  "value": "10.0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                },
+                "highClosed": true,
+                "localId": "212",
+                "locator": "4:14-4:32",
+                "low": {
+                  "annotation": [],
+                  "localId": "210",
+                  "locator": "4:23-4:25",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                  "type": "Literal",
+                  "value": "1.0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                },
+                "lowClosed": true,
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "localId": "213",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "214",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "type": "Interval"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "222",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "223",
+                  "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "224",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "225",
+                  "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              }
+            ],
+            "type": "After"
+          },
+          "localId": "208",
+          "locator": "3:1-4:32",
+          "name": "After.DecimalIntervalPointAfterTrue",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

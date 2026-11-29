@@ -1,0 +1,216 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library DateTimeNotEqTodayYesterday"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "DateTimeNotEqTodayYesterday"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Not Equal.DateTimeNotEqTodayYesterday\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "222",
+                    "s": [
+                      {
+                        "r": "212",
+                        "s": [
+                          {
+                            "value": [
+                              "Today",
+                              "()"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "!=",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "213",
+                        "s": [
+                          {
+                            "r": "216",
+                            "s": [
+                              {
+                                "value": [
+                                  "Today",
+                                  "()"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " - "
+                            ]
+                          },
+                          {
+                            "r": "217",
+                            "s": [
+                              {
+                                "value": [
+                                  "1 ",
+                                  "days"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "222",
+            "locator": "4:3-4:29",
+            "operand": {
+              "annotation": [],
+              "localId": "209",
+              "locator": "4:3-4:29",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "212",
+                  "locator": "4:3-4:9",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                  "signature": [],
+                  "type": "Today"
+                },
+                {
+                  "annotation": [],
+                  "localId": "213",
+                  "locator": "4:14-4:29",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "localId": "216",
+                      "locator": "4:14-4:20",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                      "signature": [],
+                      "type": "Today"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "217",
+                      "locator": "4:24-4:29",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "Quantity",
+                      "unit": "days",
+                      "value": 1
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "218",
+                      "name": "{urn:hl7-org:elm-types:r1}Date",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "219",
+                      "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Subtract"
+                }
+              ],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "220",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "221",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "Equal"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "223",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Not"
+          },
+          "localId": "208",
+          "locator": "3:1-4:29",
+          "name": "Not Equal.DateTimeNotEqTodayYesterday",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

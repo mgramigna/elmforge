@@ -1,0 +1,307 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library ConcatenateAndWithNull"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "ConcatenateAndWithNull"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Concatenate.ConcatenateAndWithNull\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "r": "211",
+                            "s": [
+                              {
+                                "value": [
+                                  "'John'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "r": "213",
+                            "value": [
+                              " & ",
+                              "null"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " & "
+                        ]
+                      },
+                      {
+                        "r": "234",
+                        "s": [
+                          {
+                            "value": [
+                              "' Doe'"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "4:3-4:24",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "241",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "210",
+                    "locator": "4:3-4:15",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "localId": "219",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "localId": "211",
+                            "locator": "4:3-4:8",
+                            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                            "type": "Literal",
+                            "value": "John",
+                            "valueType": "{urn:hl7-org:elm-types:r1}String"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "214",
+                            "type": "Literal",
+                            "value": "",
+                            "valueType": "{urn:hl7-org:elm-types:r1}String"
+                          }
+                        ],
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "220",
+                            "name": "{urn:hl7-org:elm-types:r1}String",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "221",
+                            "name": "{urn:hl7-org:elm-types:r1}String",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "Coalesce"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "228",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "asType": "{urn:hl7-org:elm-types:r1}String",
+                            "localId": "229",
+                            "operand": {
+                              "annotation": [],
+                              "localId": "213",
+                              "locator": "4:12-4:15",
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                              "type": "Null"
+                            },
+                            "signature": [],
+                            "type": "As"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "222",
+                            "type": "Literal",
+                            "value": "",
+                            "valueType": "{urn:hl7-org:elm-types:r1}String"
+                          }
+                        ],
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "230",
+                            "name": "{urn:hl7-org:elm-types:r1}String",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "231",
+                            "name": "{urn:hl7-org:elm-types:r1}String",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "Coalesce"
+                      }
+                    ],
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "232",
+                        "name": "{urn:hl7-org:elm-types:r1}String",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "233",
+                        "name": "{urn:hl7-org:elm-types:r1}String",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "Concatenate"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "236",
+                    "type": "Literal",
+                    "value": "",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "242",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "243",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Coalesce"
+              },
+              {
+                "annotation": [],
+                "localId": "249",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "234",
+                    "locator": "4:19-4:24",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "Literal",
+                    "value": " Doe",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "244",
+                    "type": "Literal",
+                    "value": "",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "250",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "251",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Coalesce"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "252",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "253",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Concatenate"
+          },
+          "localId": "208",
+          "locator": "3:1-4:24",
+          "name": "Concatenate.ConcatenateAndWithNull",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

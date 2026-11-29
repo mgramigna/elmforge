@@ -115,6 +115,9 @@ pub enum Code {
     NoMatchingOverload,
     /// A call that several overloads accept equally well.
     AmbiguousCall,
+    /// An expression whose type cannot be used where it appears, such as a non-Boolean
+    /// condition.
+    TypeMismatch,
     /// Valid CQL that Elmforge does not compile yet.
     Unsupported,
     /// A broken invariant inside Elmforge. Please report it.
@@ -136,6 +139,7 @@ impl Code {
             Self::CircularReference => "name/circular-reference",
             Self::NoMatchingOverload => "type/no-matching-overload",
             Self::AmbiguousCall => "type/ambiguous-call",
+            Self::TypeMismatch => "type/mismatch",
             Self::Unsupported => "unsupported",
             Self::Internal => "internal",
         }

@@ -1,0 +1,4 @@
+library ExpandPer2Days
+
+define "Expand.ExpandPer2Days":
+  expand { Interval[@2018-01-01, @2018-01-04] } per 2 days

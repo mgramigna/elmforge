@@ -1,23 +1,28 @@
 //! Recursive descent over the token stream (ADR 0002).
 //!
 //! It parses the Library header, `using` and `include` declarations, and expression definitions
-//! whose bodies are literals, references, parentheses, and the logical operators. Valid CQL
-//! beyond that is reported as
+//! whose bodies are literals (Time literals included), references, parentheses, function calls,
+//! list selectors, `if` and `case`, `is [not] null|true|false`, `as` with a named type, and the
+//! logical, comparison, equality, and additive operators. Valid CQL beyond that is reported as
 //! [`Code::Unsupported`], never as a syntax error, and a declaration Elmforge cannot compile yet
 //! still registers its name so references to it fail silently.
 //!
-//! Expressions use precedence climbing over the grammar's `expression` alternatives, which ANTLR
-//! ranks by their order: `and` binds tighter than `or` and `xor`, which bind tighter than
-//! `implies`, all left-associative, and the operand of a prefix `not` takes no binary operator
-//! of those.
+//! Expressions use precedence climbing over the grammar's two tiers, `expression` and
+//! `expressionTerm`, whose alternatives ANTLR ranks by their order: earlier binds tighter, and
+//! every binary operator is left-associative. Every `expressionTerm` operator binds tighter than
+//! every `expression` operator, and an `expression`-tier result can never be the left operand
+//! of a term-tier operator, nor can `not` start a term-tier operand. The operand of a prefix
+//! `not` takes only the suffixes `is …` and `as …` and term-tier operators. The trailing
+//! expressions of `if` and `case` are full expressions, so they are greedy.
 //!
 //! A syntax error makes its definition syntax-failed and resynchronizes at the next top-level
 //! declaration, so each definition reports at most one syntax error and the others are still
 //! checked. Expression nesting is capped at [`NESTING_LIMIT`] levels (ADR 0009).
 
 use super::ast::{
-    Access, Binary, BinaryOp, Definition, DefinitionKind, Expr, ExpressionDef, Include, Library,
-    LibraryHeader, Literal, LiteralKind, Paren, QualifiedName, Text, Unary, UnaryOp, Using,
+    Access, AsType, Binary, BinaryOp, Call, Case, CaseItem, Definition, DefinitionKind, Expr,
+    ExpressionDef, If, Include, Library, LibraryHeader, ListSelector, Literal, LiteralKind, Paren,
+    QualifiedName, Test, TestKind, Text, Unary, UnaryOp, Using,
 };
 use super::keywords::Keyword;
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -65,18 +70,75 @@ pub(crate) fn parse(text: &str, source: &SourceId, version: LanguageVersion) -> 
     }
 }
 
-/// How tightly the operand of a prefix `not` binds: tighter than every binary operator here.
-const NOT_POWER: u8 = 7;
+/// How tightly the operand of a prefix `not` binds: it takes the `is` and `as` suffixes and
+/// term-tier operators, and no other `expression`-tier operator.
+const NOT_POWER: u8 = 18;
+/// The left binding power of `as <type>` (the grammar's `typeExpression`).
+const AS_POWER: u8 = 19;
+/// The left binding power of `is [not] null|true|false` (`booleanExpression`).
+const IS_POWER: u8 = 20;
+/// The loosest term-tier binding power. A `not` cannot start an operand parsed at or above it.
+const TERM_POWER: u8 = 21;
 
-/// A binary operator's left and right binding powers; lower binds looser.
-fn binary_operator(keyword: Keyword) -> Option<(BinaryOp, u8, u8)> {
-    match keyword {
-        Keyword::Implies => Some((BinaryOp::Implies, 1, 2)),
-        Keyword::Or => Some((BinaryOp::Or, 3, 4)),
-        Keyword::Xor => Some((BinaryOp::Xor, 3, 4)),
-        Keyword::And => Some((BinaryOp::And, 5, 6)),
-        _ => None,
+/// A binary operator's left and right binding powers; lower binds looser. The gaps are for
+/// the `expression`-tier operators Elmforge does not parse yet, in grammar order: membership,
+/// timing phrases, set operators, and `between`.
+fn binary_operator(kind: TokenKind) -> Option<(BinaryOp, u8, u8)> {
+    Some(match kind {
+        TokenKind::Keyword(Keyword::Implies) => (BinaryOp::Implies, 1, 2),
+        TokenKind::Keyword(Keyword::Or) => (BinaryOp::Or, 3, 4),
+        TokenKind::Keyword(Keyword::Xor) => (BinaryOp::Xor, 3, 4),
+        TokenKind::Keyword(Keyword::And) => (BinaryOp::And, 5, 6),
+        TokenKind::Punct(Punct::Equal) => (BinaryOp::Equal, 9, 10),
+        TokenKind::Punct(Punct::Tilde) => (BinaryOp::Equivalent, 9, 10),
+        TokenKind::Punct(Punct::Less) => (BinaryOp::Less, 13, 14),
+        TokenKind::Punct(Punct::LessEqual) => (BinaryOp::LessOrEqual, 13, 14),
+        TokenKind::Punct(Punct::Greater) => (BinaryOp::Greater, 13, 14),
+        TokenKind::Punct(Punct::GreaterEqual) => (BinaryOp::GreaterOrEqual, 13, 14),
+        TokenKind::Punct(Punct::Plus) => (BinaryOp::Add, TERM_POWER, TERM_POWER + 1),
+        TokenKind::Punct(Punct::Minus) => (BinaryOp::Subtract, TERM_POWER, TERM_POWER + 1),
+        _ => return None,
+    })
+}
+
+/// Whether `expr` is an `expressionTerm`, which a term-tier operator may take as its left
+/// operand.
+fn is_term(expr: &Expr) -> bool {
+    match expr {
+        Expr::Literal(_)
+        | Expr::Name(_)
+        | Expr::Paren(_)
+        | Expr::Call(_)
+        | Expr::List(_)
+        | Expr::If(_)
+        | Expr::Case(_) => true,
+        Expr::Binary(binary) => matches!(binary.op, BinaryOp::Add | BinaryOp::Subtract),
+        Expr::Unary(_) | Expr::Test(_) | Expr::As(_) => false,
     }
+}
+
+/// The components of a Time literal such as `@T05:15:33.556`, as ELM Integer text, the way the
+/// translator reads them: leading zeros dropped, and the fraction cut or padded to three
+/// digits of milliseconds. `None` when a component is out of range.
+fn time_components(text: &str) -> Option<Vec<String>> {
+    let rest = text.strip_prefix("@T")?;
+    let (clock, fraction) = match rest.split_once('.') {
+        Some((clock, fraction)) => (clock, Some(fraction)),
+        None => (rest, None),
+    };
+    let mut components = Vec::new();
+    for (part, max) in clock.split(':').zip([23, 59, 59]) {
+        let value: u32 = part.parse().ok()?;
+        if value > max {
+            return None;
+        }
+        components.push(value.to_string());
+    }
+    if let Some(fraction) = fraction {
+        let digits: String = fraction.chars().chain("000".chars()).take(3).collect();
+        components.push(digits.parse::<u32>().ok()?.to_string());
+    }
+    Some(components)
 }
 
 /// A syntax error has been reported; the caller should resynchronize.
@@ -318,7 +380,7 @@ impl Parser<'_> {
     }
 
     fn operators(&mut self, min_power: u8) -> Result<(Expr, u32), Reported> {
-        let (mut left, mut height) = if self.at(Keyword::Not) {
+        let (mut left, mut height) = if self.at(Keyword::Not) && min_power < TERM_POWER {
             let start = self.bump_range();
             let (operand, height) = self.nested(NOT_POWER)?;
             let range = start.cover(operand.range());
@@ -331,25 +393,78 @@ impl Parser<'_> {
         } else {
             self.term()?
         };
-        while let Some(TokenKind::Keyword(keyword)) = self.peek_kind(0)
-            && let Some((op, left_power, right_power)) = binary_operator(keyword)
-            && left_power >= min_power
-        {
-            let operator = self.bump_range();
-            let (right, right_height) = self.nested(right_power)?;
-            height = height.max(right_height) + 1;
-            if self.depth - 1 + height > NESTING_LIMIT {
-                return Err(self.too_deep(operator));
+        while let Some(token) = self.current() {
+            if token.kind == TokenKind::Keyword(Keyword::Is) && IS_POWER >= min_power {
+                left = self.is_suffix(left)?;
+            } else if token.kind == TokenKind::Keyword(Keyword::As) && AS_POWER >= min_power {
+                left = self.as_suffix(left)?;
+            } else if let Some((op, left_power, right_power)) = binary_operator(token.kind)
+                && left_power >= min_power
+                && (left_power < TERM_POWER || is_term(&left))
+            {
+                self.pos += 1;
+                let (right, right_height) = self.nested(right_power)?;
+                height = height.max(right_height);
+                let range = left.range().cover(right.range());
+                left = Expr::Binary(Box::new(Binary {
+                    op,
+                    left,
+                    right,
+                    range,
+                }));
+            } else {
+                break;
             }
-            let range = left.range().cover(right.range());
-            left = Expr::Binary(Box::new(Binary {
-                op,
-                left,
-                right,
-                range,
-            }));
+            height += 1;
+            if self.depth - 1 + height > NESTING_LIMIT {
+                return Err(self.too_deep(token.range));
+            }
         }
         Ok((left, height))
+    }
+
+    /// `<operand> is [not] (null | true | false)`; `is <type>` is not compiled yet.
+    fn is_suffix(&mut self, operand: Expr) -> Result<Expr, Reported> {
+        let is = self.bump_range();
+        let negated = self.at(Keyword::Not);
+        if negated {
+            self.pos += 1;
+        }
+        let kind = match self.peek_kind(0) {
+            Some(TokenKind::Keyword(Keyword::Null)) => TestKind::Null,
+            Some(TokenKind::Keyword(Keyword::True)) => TestKind::True,
+            Some(TokenKind::Keyword(Keyword::False)) => TestKind::False,
+            _ => return Err(self.unsupported(is, "`is` type tests")),
+        };
+        let end = self.bump_range();
+        Ok(Expr::Test(Box::new(Test {
+            range: operand.range().cover(end),
+            operand,
+            kind,
+            negated,
+        })))
+    }
+
+    /// `<operand> as <named type>`; other type specifiers are not compiled yet.
+    fn as_suffix(&mut self, operand: Expr) -> Result<Expr, Reported> {
+        let as_range = self.bump_range();
+        if !matches!(
+            self.peek_kind(0),
+            Some(
+                TokenKind::Identifier
+                    | TokenKind::QuotedIdentifier
+                    | TokenKind::DelimitedIdentifier
+            )
+        ) {
+            let range = self.current().map_or(as_range, |t| t.range);
+            return Err(self.unsupported(range, "this type specifier"));
+        }
+        let type_name = self.qualified_name()?;
+        Ok(Expr::As(Box::new(AsType {
+            range: operand.range().cover(type_name.range),
+            operand,
+            type_name,
+        })))
     }
 
     fn too_deep(&mut self, range: TextRange) -> Reported {
@@ -395,7 +510,7 @@ impl Parser<'_> {
             TokenKind::Punct(Punct::LParen) => self.paren(),
             TokenKind::Identifier
             | TokenKind::QuotedIdentifier
-            | TokenKind::DelimitedIdentifier => self.name().map(|name| (name, 1)),
+            | TokenKind::DelimitedIdentifier => self.name(),
             TokenKind::Keyword(keyword) if keyword.is_referential() => {
                 if Self::starts_declaration(keyword) && !self.reference_ends_definition() {
                     return Err(self.unexpected("an expression"));
@@ -416,12 +531,19 @@ impl Parser<'_> {
                 if of || from {
                     return Err(self.unsupported(token.range, "this expression"));
                 }
-                self.name().map(|name| (name, 1))
+                self.name()
             }
             TokenKind::LongNumber => Err(self.unsupported(token.range, "Long literals")),
-            TokenKind::Date | TokenKind::DateTime | TokenKind::Time => {
+            TokenKind::Time => match time_components(text) {
+                Some(components) => self.bump_then(literal(LiteralKind::Time(components))),
+                None => Err(self.unsupported(token.range, "Time literals out of range")),
+            },
+            TokenKind::Date | TokenKind::DateTime => {
                 Err(self.unsupported(token.range, "date and time literals"))
             }
+            TokenKind::Punct(Punct::LBrace) => self.list_selector(),
+            TokenKind::Keyword(Keyword::If) => self.if_then_else(),
+            TokenKind::Keyword(Keyword::Case) => self.case(),
             TokenKind::Keyword(keyword) if Self::starts_expression(keyword) => {
                 Err(self.unsupported(token.range, "this expression"))
             }
@@ -429,7 +551,6 @@ impl Parser<'_> {
                 Punct::Minus
                 | Punct::Plus
                 | Punct::LBracket
-                | Punct::LBrace
                 | Punct::Percent
                 | Punct::This
                 | Punct::Index
@@ -445,8 +566,6 @@ impl Parser<'_> {
         matches!(
             keyword,
             K::Exists
-                | K::If
-                | K::Case
                 | K::Distinct
                 | K::Flatten
                 | K::Expand
@@ -476,18 +595,127 @@ impl Parser<'_> {
         )
     }
 
-    /// A reference to a definition: `IDENTIFIER`, a quoted or delimited identifier, or a keyword
-    /// identifier.
-    fn name(&mut self) -> Result<Expr, Reported> {
+    /// A reference to a definition, or a function call: `IDENTIFIER`, a quoted or delimited
+    /// identifier, or a keyword identifier, then `( <args> )` for a call.
+    fn name(&mut self) -> Result<(Expr, u32), Reported> {
         let token = self.current().ok_or_else(|| self.unexpected("a name"))?;
         self.pos += 1;
-        if self.at_punct(Punct::LParen) {
-            let range = self
-                .current()
-                .map_or(token.range, |t| token.range.cover(t.range));
-            return Err(self.unsupported(range, "function calls"));
+        let name = self.text_of(token);
+        if !self.at_punct(Punct::LParen) {
+            return Ok((Expr::Name(name), 1));
         }
-        Ok(Expr::Name(self.text_of(token)))
+        self.pos += 1;
+        let (args, height, close) = self.comma_list(Punct::RParen, "`,` or `)`")?;
+        let call = Call {
+            range: token.range.cover(close),
+            name,
+            args,
+        };
+        Ok((Expr::Call(Box::new(call)), height + 1))
+    }
+
+    /// Expressions separated by `,` up to `close`, which is consumed: the expressions, their
+    /// greatest height, and the range of `close`.
+    fn comma_list(
+        &mut self,
+        close: Punct,
+        expected: &str,
+    ) -> Result<(Vec<Expr>, u32, TextRange), Reported> {
+        let mut items = Vec::new();
+        let mut height = 0;
+        if !self.at_punct(close) {
+            loop {
+                let (item, item_height) = self.nested(0)?;
+                items.push(item);
+                height = height.max(item_height);
+                if self.at_punct(Punct::Comma) {
+                    self.pos += 1;
+                } else if self.at_punct(close) {
+                    break;
+                } else {
+                    return Err(self.after_expression(expected));
+                }
+            }
+        }
+        Ok((items, height, self.bump_range()))
+    }
+
+    /// `{ <element>, ... }`.
+    fn list_selector(&mut self) -> Result<(Expr, u32), Reported> {
+        let open = self.bump_range();
+        let (elements, height, close) = self.comma_list(Punct::RBrace, "`,` or `}`")?;
+        let list = ListSelector {
+            elements,
+            range: open.cover(close),
+        };
+        Ok((Expr::List(Box::new(list)), height + 1))
+    }
+
+    /// The expression after a keyword such as `then`, which must come next.
+    fn keyword_then_expression(
+        &mut self,
+        keyword: Keyword,
+        expected: &str,
+    ) -> Result<(Expr, u32), Reported> {
+        if !self.at(keyword) {
+            return Err(self.after_expression(expected));
+        }
+        self.pos += 1;
+        self.nested(0)
+    }
+
+    /// `if <condition> then <then> else <otherwise>`, with a greedy `else` branch.
+    fn if_then_else(&mut self) -> Result<(Expr, u32), Reported> {
+        let start = self.bump_range();
+        let (condition, condition_height) = self.nested(0)?;
+        let (then, then_height) = self.keyword_then_expression(Keyword::Then, "`then`")?;
+        let (otherwise, else_height) = self.keyword_then_expression(Keyword::Else, "`else`")?;
+        let node = If {
+            range: start.cover(otherwise.range()),
+            condition,
+            then,
+            otherwise,
+        };
+        let height = condition_height.max(then_height).max(else_height);
+        Ok((Expr::If(Box::new(node)), height + 1))
+    }
+
+    /// `case [<comparand>] (when <when> then <then>)+ else <otherwise> end`.
+    fn case(&mut self) -> Result<(Expr, u32), Reported> {
+        let start = self.bump_range();
+        let mut height = 0;
+        let comparand = if self.at(Keyword::When) {
+            None
+        } else {
+            let (comparand, comparand_height) = self.nested(0)?;
+            height = comparand_height;
+            Some(comparand)
+        };
+        let mut items = Vec::new();
+        while self.at(Keyword::When) || items.is_empty() {
+            let when_start = self.current().map_or(self.eof, |t| t.range);
+            let (when, when_height) = self.keyword_then_expression(Keyword::When, "`when`")?;
+            let (then, then_height) = self.keyword_then_expression(Keyword::Then, "`then`")?;
+            height = height.max(when_height).max(then_height);
+            items.push(CaseItem {
+                range: when_start.cover(then.range()),
+                when,
+                then,
+            });
+        }
+        let (otherwise, else_height) =
+            self.keyword_then_expression(Keyword::Else, "`when` or `else`")?;
+        if !self.at(Keyword::End) {
+            return Err(self.after_expression("`end`"));
+        }
+        let end = self.bump_range();
+        let node = Case {
+            comparand,
+            items,
+            otherwise,
+            range: start.cover(end),
+        };
+        Ok((Expr::Case(Box::new(node)), height.max(else_height) + 1))
     }
 
     /// `( <expression> )`, with its height in levels.
@@ -858,11 +1086,22 @@ mod tests {
     #[test]
     fn valid_cql_beyond_the_slice_is_unsupported() {
         assert_eq!(
-            codes("library A define B: 1 + 2"),
+            codes("library A define B: 1 * 2"),
             [(Code::Unsupported, 22)]
         );
         assert_eq!(codes("library A define B: -1"), [(Code::Unsupported, 20)]);
-        assert_eq!(codes("library A define B: F(1)"), [(Code::Unsupported, 20)]);
+        assert_eq!(
+            codes("library A define B: F(1 * 2)"),
+            [(Code::Unsupported, 24)]
+        );
+        assert_eq!(
+            codes("library A define B: 1 != 2"),
+            [(Code::Unsupported, 22)]
+        );
+        assert_eq!(
+            codes("library A define B: X is Integer"),
+            [(Code::Unsupported, 22)]
+        );
         assert_eq!(
             codes("library A define B: 5 'mg'"),
             [(Code::Unsupported, 22)]
@@ -913,6 +1152,9 @@ mod tests {
             match expr {
                 Expr::Literal(literal) => match &literal.kind {
                     LiteralKind::Boolean(value) => value.to_string(),
+                    LiteralKind::Integer(digits) => digits.clone(),
+                    LiteralKind::Null => "null".to_owned(),
+                    LiteralKind::Time(components) => format!("@T{}", components.join(":")),
                     _ => "?".to_owned(),
                 },
                 Expr::Name(name) => name.value.clone(),
@@ -926,6 +1168,54 @@ mod tests {
                         write(&binary.right)
                     )
                 }
+                Expr::Call(call) => format!(
+                    "{}({})",
+                    call.name.value,
+                    call.args.iter().map(write).collect::<Vec<_>>().join(", ")
+                ),
+                Expr::List(list) => format!(
+                    "{{{}}}",
+                    list.elements
+                        .iter()
+                        .map(write)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+                Expr::If(node) => format!(
+                    "(if {} then {} else {})",
+                    write(&node.condition),
+                    write(&node.then),
+                    write(&node.otherwise)
+                ),
+                Expr::Case(node) => {
+                    let items: Vec<String> = node
+                        .items
+                        .iter()
+                        .map(|item| {
+                            format!(" when {} then {}", write(&item.when), write(&item.then))
+                        })
+                        .collect();
+                    let comparand = node
+                        .comparand
+                        .as_ref()
+                        .map_or_else(String::new, |c| format!(" {}", write(c)));
+                    format!(
+                        "(case{comparand}{} else {} end)",
+                        items.concat(),
+                        write(&node.otherwise)
+                    )
+                }
+                Expr::Test(test) => format!(
+                    "({} is{} {:?})",
+                    write(&test.operand),
+                    if test.negated { " not" } else { "" },
+                    test.kind
+                ),
+                Expr::As(node) => format!(
+                    "({} as {})",
+                    write(&node.operand),
+                    node.type_name.name.value
+                ),
             }
         }
         let parsed = parsed(text);
@@ -988,6 +1278,70 @@ mod tests {
         assert_eq!(
             codes("library A define B: 1 using C"),
             [(Code::UnexpectedToken, 22)]
+        );
+    }
+
+    #[test]
+    fn comparison_and_arithmetic_follow_the_grammar_precedence() {
+        assert_eq!(
+            shape("library A define B: 1 + 2 = 3 and 4 > 5 - 6"),
+            "(((1 Add 2) Equal 3) And (4 Greater (5 Subtract 6)))"
+        );
+        // Inequality binds tighter than equality.
+        assert_eq!(
+            shape("library A define B: a = b < c"),
+            "(a Equal (b Less c))"
+        );
+        // `not` takes term-tier operators and `is`, but not comparisons.
+        assert_eq!(shape("library A define B: not a + b"), "(not (a Add b))");
+        assert_eq!(
+            shape("library A define B: not a is null"),
+            "(not (a is Null))"
+        );
+        assert_eq!(shape("library A define B: not a = b"), "((not a) Equal b)");
+        assert_eq!(
+            shape("library A define B: a is not true or null as Boolean"),
+            "((a is not True) Or (null as Boolean))"
+        );
+    }
+
+    #[test]
+    fn an_expression_tier_result_is_no_term_operand() {
+        // `a is null + 1` cannot parse: `+` needs an expressionTerm on its left.
+        assert_eq!(
+            codes("library A define B: a is null + 1"),
+            [(Code::Unsupported, 30)]
+        );
+        // Nor can `not` start a term-tier operand.
+        assert_eq!(
+            codes("library A define B: 1 + not a"),
+            [(Code::UnexpectedToken, 24)]
+        );
+    }
+
+    #[test]
+    fn reads_calls_lists_and_conditionals() {
+        assert_eq!(
+            shape("library A define B: Coalesce({null, 1}, F())"),
+            "Coalesce({null, 1}, F())"
+        );
+        // The `else` branch is greedy.
+        assert_eq!(
+            shape("library A define B: if a then 1 else 2 + 3 = x"),
+            "(if a then 1 else ((2 Add 3) Equal x))"
+        );
+        assert_eq!(
+            shape("library A define B: case x when 1 then 2 else null end"),
+            "(case x when 1 then 2 else null end)"
+        );
+        assert_eq!(
+            shape("library A define B: case when a then 1 when b then 2 else 3 end"),
+            "(case when a then 1 when b then 2 else 3 end)"
+        );
+        assert_eq!(shape("library A define B: @T05:15:33.5"), "@T5:15:33:500");
+        assert_eq!(
+            codes("library A define B: @T24:00"),
+            [(Code::Unsupported, 20)]
         );
     }
 }

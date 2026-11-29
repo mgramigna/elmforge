@@ -1,0 +1,164 @@
+//! The Deviation registry, `tests/deviations.toml` (ADR 0001, ADR 0006).
+//!
+//! Each entry records one place where Elmforge departs from the Reference Translator or the
+//! Conformance Suite, and what Elmforge does instead. A case cites an entry from its `case.toml`.
+//! A citing case checks both directions: Elmforge must produce the entry's expected status, and
+//! every source the entry departs from must still disagree with it, so an upstream fix fails
+//! the case until the entry is removed.
+//!
+//! This registry records acceptance only. A Deviation whose expected result is ELM the
+//! translator cannot produce needs a hand-written expected ELM file, which it does not support
+//! yet.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+
+use serde::Deserialize;
+
+/// One registry entry.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Deviation {
+    /// Stable kebab-case id that cases cite.
+    pub id: String,
+    pub kind: Kind,
+    /// The sources Elmforge departs from. Every other source must agree with `expected`.
+    pub departs_from: Vec<Reference>,
+    /// The spec text that decides the case, as a section path or URL.
+    pub spec: String,
+    /// An upstream issue, if one exists. Findings are never reported upstream for the
+    /// maintainer.
+    pub upstream: Option<String>,
+    /// Why Elmforge's behaviour is right.
+    pub reason: String,
+    /// What Elmforge does.
+    pub expected: Expected,
+}
+
+/// What the departed-from source gets wrong (ADR 0001).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Kind {
+    /// It accepts CQL that the spec makes invalid.
+    AcceptsInvalid,
+    /// It rejects CQL that the spec makes valid.
+    RejectsValid,
+    /// The spec is silent, or there is no Oracle; Elmforge chose an answer.
+    SpecSilent,
+}
+
+/// A source of truth Elmforge can depart from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Reference {
+    /// The pinned Reference Translator, through the committed Oracle.
+    Translator,
+    /// The Conformance Suite's `invalid` attribute.
+    ConformanceSuite,
+}
+
+impl Reference {
+    pub fn describe(self) -> &'static str {
+        match self {
+            Self::Translator => "the Reference Translator",
+            Self::ConformanceSuite => "the Conformance Suite",
+        }
+    }
+}
+
+/// Whether Elmforge compiles the Library.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Expected {
+    Accept,
+    Reject,
+}
+
+/// The parsed registry, by id.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Registry {
+    pub entries: BTreeMap<String, Deviation>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct File {
+    #[serde(default)]
+    deviation: Vec<Deviation>,
+}
+
+impl Registry {
+    /// Reads the registry at `path`; a missing file is an empty registry.
+    pub fn load(path: &Path) -> Result<Self, String> {
+        match fs::read_to_string(path) {
+            Ok(text) => Self::parse(&text).map_err(|e| format!("{}: {e}", path.display())),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
+            Err(error) => Err(format!("{}: {error}", path.display())),
+        }
+    }
+
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let file: File = toml::from_str(text).map_err(|e| e.to_string())?;
+        let mut entries = BTreeMap::new();
+        for deviation in file.deviation {
+            if deviation.departs_from.is_empty() {
+                return Err(format!("Deviation {} departs from nothing", deviation.id));
+            }
+            if let Some(previous) = entries.insert(deviation.id.clone(), deviation) {
+                return Err(format!("Deviation {} is listed twice", previous.id));
+            }
+        }
+        Ok(Self { entries })
+    }
+
+    pub fn get(&self, id: &str) -> Option<&Deviation> {
+        self.entries.get(id)
+    }
+
+    /// Problems with the citations as a whole: a citation of a missing entry, or an entry no
+    /// case cites. `citations` holds each citing case's name and the id it cites.
+    pub fn check_citations(&self, citations: &[(&str, &str)]) -> Vec<String> {
+        let mut problems: Vec<String> = citations
+            .iter()
+            .filter(|(_, id)| !self.entries.contains_key(*id))
+            .map(|(case, id)| {
+                format!("{case} cites Deviation {id:?}, which is not in the registry")
+            })
+            .collect();
+        problems.extend(
+            self.entries
+                .keys()
+                .filter(|id| !citations.iter().any(|(_, cited)| cited == id))
+                .map(|id| format!("no case cites Deviation {id}")),
+        );
+        problems
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Expected, Reference, Registry};
+
+    const ENTRY: &str = "[[deviation]]\nid = \"a\"\nkind = \"accepts-invalid\"\n\
+                         departs_from = [\"conformance-suite\"]\nspec = \"s\"\nreason = \"r\"\n\
+                         expected = \"reject\"\n";
+
+    #[test]
+    fn reads_entries() {
+        let registry = Registry::parse(ENTRY).unwrap();
+        let entry = registry.get("a").unwrap();
+        assert_eq!(entry.expected, Expected::Reject);
+        assert_eq!(entry.departs_from, [Reference::ConformanceSuite]);
+        assert!(Registry::parse(&format!("{ENTRY}{ENTRY}")).is_err());
+        assert!(Registry::parse(&ENTRY.replace("\"conformance-suite\"", "")).is_err());
+    }
+
+    #[test]
+    fn every_entry_is_cited_and_every_citation_exists() {
+        let registry = Registry::parse(ENTRY).unwrap();
+        assert!(registry.check_citations(&[("c", "a")]).is_empty());
+        assert_eq!(registry.check_citations(&[]), ["no case cites Deviation a"]);
+        assert_eq!(registry.check_citations(&[("c", "a"), ("d", "b")]).len(), 1);
+    }
+}

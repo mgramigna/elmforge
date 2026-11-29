@@ -1,0 +1,393 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library TupleNotEqMatchingNamesWithNullIDs"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "TupleNotEqMatchingNamesWithNullIDs"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Not Equal.TupleNotEqMatchingNamesWithNullIDs\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "238",
+                    "s": [
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "value": [
+                              "Tuple{ "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "r": "211",
+                                "value": [
+                                  "Id",
+                                  " : ",
+                                  "null"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "Name",
+                                  " : "
+                                ]
+                              },
+                              {
+                                "r": "212",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "'John'"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "!=",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "219",
+                        "s": [
+                          {
+                            "value": [
+                              "Tuple{ "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "r": "220",
+                                "value": [
+                                  "Id",
+                                  " : ",
+                                  "null"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "Name",
+                                  " : "
+                                ]
+                              },
+                              {
+                                "r": "221",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "'John'"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "238",
+            "locator": "4:3-4:72",
+            "operand": {
+              "annotation": [],
+              "localId": "209",
+              "locator": "4:3-4:72",
+              "operand": [
+                {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "name": "Id",
+                      "value": {
+                        "annotation": [],
+                        "localId": "211",
+                        "locator": "4:15-4:18",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                        "type": "Null"
+                      }
+                    },
+                    {
+                      "name": "Name",
+                      "value": {
+                        "annotation": [],
+                        "localId": "212",
+                        "locator": "4:28-4:33",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                        "type": "Literal",
+                        "value": "John",
+                        "valueType": "{urn:hl7-org:elm-types:r1}String"
+                      }
+                    }
+                  ],
+                  "localId": "210",
+                  "locator": "4:3-4:35",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "element": [
+                      {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "216",
+                          "name": "{urn:hl7-org:elm-types:r1}Any",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "215",
+                        "name": "Id"
+                      },
+                      {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "218",
+                          "name": "{urn:hl7-org:elm-types:r1}String",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "217",
+                        "name": "Name"
+                      }
+                    ],
+                    "localId": "214",
+                    "type": "TupleTypeSpecifier"
+                  },
+                  "type": "Tuple"
+                },
+                {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "name": "Id",
+                      "value": {
+                        "annotation": [],
+                        "localId": "220",
+                        "locator": "4:52-4:55",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                        "type": "Null"
+                      }
+                    },
+                    {
+                      "name": "Name",
+                      "value": {
+                        "annotation": [],
+                        "localId": "221",
+                        "locator": "4:65-4:70",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                        "type": "Literal",
+                        "value": "John",
+                        "valueType": "{urn:hl7-org:elm-types:r1}String"
+                      }
+                    }
+                  ],
+                  "localId": "219",
+                  "locator": "4:40-4:72",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "element": [
+                      {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "225",
+                          "name": "{urn:hl7-org:elm-types:r1}Any",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "224",
+                        "name": "Id"
+                      },
+                      {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "227",
+                          "name": "{urn:hl7-org:elm-types:r1}String",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "226",
+                        "name": "Name"
+                      }
+                    ],
+                    "localId": "223",
+                    "type": "TupleTypeSpecifier"
+                  },
+                  "type": "Tuple"
+                }
+              ],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [
+                {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "230",
+                        "name": "{urn:hl7-org:elm-types:r1}Any",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "229",
+                      "name": "Id"
+                    },
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "232",
+                        "name": "{urn:hl7-org:elm-types:r1}String",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "231",
+                      "name": "Name"
+                    }
+                  ],
+                  "localId": "228",
+                  "type": "TupleTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "235",
+                        "name": "{urn:hl7-org:elm-types:r1}Any",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "234",
+                      "name": "Id"
+                    },
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "237",
+                        "name": "{urn:hl7-org:elm-types:r1}String",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "236",
+                      "name": "Name"
+                    }
+                  ],
+                  "localId": "233",
+                  "type": "TupleTypeSpecifier"
+                }
+              ],
+              "type": "Equal"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "239",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Not"
+          },
+          "localId": "208",
+          "locator": "3:1-4:72",
+          "name": "Not Equal.TupleNotEqMatchingNamesWithNullIDs",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

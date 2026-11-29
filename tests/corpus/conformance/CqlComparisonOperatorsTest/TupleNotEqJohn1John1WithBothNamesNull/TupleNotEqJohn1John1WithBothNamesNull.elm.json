@@ -1,0 +1,377 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library TupleNotEqJohn1John1WithBothNamesNull"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "TupleNotEqJohn1John1WithBothNamesNull"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Not Equal.TupleNotEqJohn1John1WithBothNamesNull\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "236",
+                    "s": [
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "value": [
+                              "Tuple{ "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "r": "211",
+                                "value": [
+                                  "Id",
+                                  " : ",
+                                  "1"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "r": "212",
+                                "value": [
+                                  "Name",
+                                  " : ",
+                                  "null"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "!=",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "218",
+                        "s": [
+                          {
+                            "value": [
+                              "Tuple{ "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "r": "219",
+                                "value": [
+                                  "Id",
+                                  " : ",
+                                  "1"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "r": "220",
+                                "value": [
+                                  "Name",
+                                  " : ",
+                                  "null"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "236",
+            "locator": "4:3-4:62",
+            "operand": {
+              "annotation": [],
+              "localId": "209",
+              "locator": "4:3-4:62",
+              "operand": [
+                {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "name": "Id",
+                      "value": {
+                        "annotation": [],
+                        "localId": "211",
+                        "locator": "4:15",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "Literal",
+                        "value": "1",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      }
+                    },
+                    {
+                      "name": "Name",
+                      "value": {
+                        "annotation": [],
+                        "localId": "212",
+                        "locator": "4:25-4:28",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                        "type": "Null"
+                      }
+                    }
+                  ],
+                  "localId": "210",
+                  "locator": "4:3-4:30",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "element": [
+                      {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "215",
+                          "name": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "214",
+                        "name": "Id"
+                      },
+                      {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "217",
+                          "name": "{urn:hl7-org:elm-types:r1}Any",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "216",
+                        "name": "Name"
+                      }
+                    ],
+                    "localId": "213",
+                    "type": "TupleTypeSpecifier"
+                  },
+                  "type": "Tuple"
+                },
+                {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "name": "Id",
+                      "value": {
+                        "annotation": [],
+                        "localId": "219",
+                        "locator": "4:47",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "Literal",
+                        "value": "1",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      }
+                    },
+                    {
+                      "name": "Name",
+                      "value": {
+                        "annotation": [],
+                        "localId": "220",
+                        "locator": "4:57-4:60",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                        "type": "Null"
+                      }
+                    }
+                  ],
+                  "localId": "218",
+                  "locator": "4:35-4:62",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "element": [
+                      {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "223",
+                          "name": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "222",
+                        "name": "Id"
+                      },
+                      {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "225",
+                          "name": "{urn:hl7-org:elm-types:r1}Any",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "224",
+                        "name": "Name"
+                      }
+                    ],
+                    "localId": "221",
+                    "type": "TupleTypeSpecifier"
+                  },
+                  "type": "Tuple"
+                }
+              ],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [
+                {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "228",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "227",
+                      "name": "Id"
+                    },
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "230",
+                        "name": "{urn:hl7-org:elm-types:r1}Any",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "229",
+                      "name": "Name"
+                    }
+                  ],
+                  "localId": "226",
+                  "type": "TupleTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "233",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "232",
+                      "name": "Id"
+                    },
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "235",
+                        "name": "{urn:hl7-org:elm-types:r1}Any",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "234",
+                      "name": "Name"
+                    }
+                  ],
+                  "localId": "231",
+                  "type": "TupleTypeSpecifier"
+                }
+              ],
+              "type": "Equal"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "237",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Not"
+          },
+          "localId": "208",
+          "locator": "3:1-4:62",
+          "name": "Not Equal.TupleNotEqJohn1John1WithBothNamesNull",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

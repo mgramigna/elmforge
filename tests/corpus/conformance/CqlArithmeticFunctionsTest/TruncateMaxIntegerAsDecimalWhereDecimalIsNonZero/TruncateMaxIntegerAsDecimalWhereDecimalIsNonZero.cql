@@ -1,0 +1,4 @@
+library TruncateMaxIntegerAsDecimalWhereDecimalIsNonZero
+
+define "Truncate.TruncateMaxIntegerAsDecimalWhereDecimalIsNonZero":
+  Truncate(2147483647.2)

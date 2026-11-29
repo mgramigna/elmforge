@@ -1,6 +1,7 @@
 //! The spanned syntax tree (ADR 0002). It covers the Library header, `using` and `include`
-//! declarations, and expression definitions over literals, references, parentheses, and the
-//! logical operators.
+//! declarations, and expression definitions over literals, references, parentheses, function
+//! calls, list selectors, `if` and `case`, the logical, nullological, comparison, and additive
+//! operators, and `as` casts to named types.
 
 use crate::source::TextRange;
 
@@ -75,6 +76,12 @@ pub(crate) enum Expr {
     Paren(Box<Paren>),
     Unary(Box<Unary>),
     Binary(Box<Binary>),
+    Call(Box<Call>),
+    List(Box<ListSelector>),
+    If(Box<If>),
+    Case(Box<Case>),
+    Test(Box<Test>),
+    As(Box<AsType>),
 }
 
 impl Expr {
@@ -85,6 +92,33 @@ impl Expr {
             Self::Paren(paren) => paren.range,
             Self::Unary(unary) => unary.range,
             Self::Binary(binary) => binary.range,
+            Self::Call(call) => call.range,
+            Self::List(list) => list.range,
+            Self::If(node) => node.range,
+            Self::Case(node) => node.range,
+            Self::Test(test) => test.range,
+            Self::As(node) => node.range,
+        }
+    }
+
+    /// The expressions directly inside this one, in source order.
+    pub(crate) fn children(&self) -> Vec<&Expr> {
+        match self {
+            Self::Literal(_) | Self::Name(_) => Vec::new(),
+            Self::Paren(paren) => vec![&paren.inner],
+            Self::Unary(unary) => vec![&unary.operand],
+            Self::Binary(binary) => vec![&binary.left, &binary.right],
+            Self::Call(call) => call.args.iter().collect(),
+            Self::List(list) => list.elements.iter().collect(),
+            Self::If(node) => vec![&node.condition, &node.then, &node.otherwise],
+            Self::Case(node) => node
+                .comparand
+                .iter()
+                .chain(node.items.iter().flat_map(|item| [&item.when, &item.then]))
+                .chain([&node.otherwise])
+                .collect(),
+            Self::Test(test) => vec![&test.operand],
+            Self::As(node) => vec![&node.operand],
         }
     }
 }
@@ -105,6 +139,8 @@ pub(crate) enum LiteralKind {
     Decimal(String),
     /// The value, with escapes applied.
     String(String),
+    /// `@T…`: the hour and each later component present, as ELM Integer text.
+    Time(Vec<String>),
 }
 
 /// `( <expression> )`.
@@ -133,6 +169,14 @@ pub(crate) enum BinaryOp {
     Or,
     Xor,
     Implies,
+    Equal,
+    Equivalent,
+    Less,
+    LessOrEqual,
+    Greater,
+    GreaterOrEqual,
+    Add,
+    Subtract,
 }
 
 /// `<left> <op> <right>`.
@@ -141,6 +185,72 @@ pub(crate) struct Binary {
     pub(crate) op: BinaryOp,
     pub(crate) left: Expr,
     pub(crate) right: Expr,
+    pub(crate) range: TextRange,
+}
+
+/// `<name>(<args>)`, an unqualified function call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Call {
+    pub(crate) name: Text,
+    pub(crate) args: Vec<Expr>,
+    pub(crate) range: TextRange,
+}
+
+/// `{ <element>, ... }`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ListSelector {
+    pub(crate) elements: Vec<Expr>,
+    pub(crate) range: TextRange,
+}
+
+/// `if <condition> then <then> else <otherwise>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct If {
+    pub(crate) condition: Expr,
+    pub(crate) then: Expr,
+    pub(crate) otherwise: Expr,
+    pub(crate) range: TextRange,
+}
+
+/// `case [<comparand>] (when <when> then <then>)+ else <otherwise> end`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Case {
+    pub(crate) comparand: Option<Expr>,
+    pub(crate) items: Vec<CaseItem>,
+    pub(crate) otherwise: Expr,
+    pub(crate) range: TextRange,
+}
+
+/// `when <when> then <then>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CaseItem {
+    pub(crate) when: Expr,
+    pub(crate) then: Expr,
+    pub(crate) range: TextRange,
+}
+
+/// What `is [not]` tests for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TestKind {
+    Null,
+    True,
+    False,
+}
+
+/// `<operand> is [not] (null | true | false)`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Test {
+    pub(crate) operand: Expr,
+    pub(crate) kind: TestKind,
+    pub(crate) negated: bool,
+    pub(crate) range: TextRange,
+}
+
+/// `<operand> as <type>`, with a named type.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct AsType {
+    pub(crate) operand: Expr,
+    pub(crate) type_name: QualifiedName,
     pub(crate) range: TextRange,
 }
 

@@ -1,0 +1,164 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library QuantityIntervalTest3"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "QuantityIntervalTest3"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Interval.QuantityIntervalTest3\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "211",
+                    "s": [
+                      {
+                        "value": [
+                          "Interval["
+                        ]
+                      },
+                      {
+                        "r": "209",
+                        "s": [
+                          {
+                            "value": [
+                              "5.0 ",
+                              "'g'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ", "
+                        ]
+                      },
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "value": [
+                              "10.0 ",
+                              "'g'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "high": {
+              "annotation": [],
+              "localId": "210",
+              "locator": "4:21-4:28",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "type": "Quantity",
+              "unit": "g",
+              "value": 10.0
+            },
+            "highClosed": true,
+            "localId": "211",
+            "locator": "4:3-4:29",
+            "low": {
+              "annotation": [],
+              "localId": "209",
+              "locator": "4:12-4:18",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "type": "Quantity",
+              "unit": "g",
+              "value": 5.0
+            },
+            "lowClosed": true,
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "localId": "212",
+              "pointType": {
+                "annotation": [],
+                "localId": "213",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "type": "Interval"
+          },
+          "localId": "208",
+          "locator": "3:1-4:29",
+          "name": "Interval.QuantityIntervalTest3",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "localId": "214",
+            "pointType": {
+              "annotation": [],
+              "localId": "215",
+              "name": "{urn:hl7-org:elm-types:r1}Quantity",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "IntervalTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

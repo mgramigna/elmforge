@@ -5,7 +5,7 @@ The CQL 1.5.3 spec contradicts itself on overload resolution: Function Resolutio
 ## Rules
 
 - **Reference for comparison:** the translator's output for the first such call in a fresh Library. Anything that still differs is a Deviation.
-- **Binding `T`:** an `Any`-typed operand, such as an untyped `null`, never binds `T` while another operand has a concrete type. `T` is the single type that every concrete operand reaches with the lowest score. `Any` operands get `As T`. `T` is `Any` only when no concrete operand exists. Type-parameter constraints (`class`, `tuple`, `choice`, `value`) are checked when `T` binds, and `value` rejects `Any`.
+- **Binding `T`:** an `Any`-typed operand, such as an untyped `null`, never binds `T` while another operand has a concrete type. `T` is the single type that every concrete operand reaches with the lowest score. `Any` operands get `As T`. `T` is `Any` only when no concrete operand exists. The one exception is `Coalesce`, whose spec entry says the static type of the first argument determines the result: it binds `T` from its first operand alone, so `Coalesce(null, 1)` is `Any`, as the translator and the Conformance Suite also have it. Type-parameter constraints (`class`, `tuple`, `choice`, `value`) are checked when `T` binds, and `value` rejects `Any`.
 - **Choice arguments:** if every member is a subtype of the parameter, the argument scores as Subtype and needs no node. If only some members equal or subtype the parameter, it scores as Cast and gets `As`. Two Cast-tier candidates that tie are ambiguous, never silently bound. `choice = choice` binds `Equal<H: choice>` to the flattened union of both choice types.
 - **Point or collection operators:** `includes`, `included in` and their `properly` variants, and the `in` and `contains` family, try both the point form and the collection form, then keep the lower score, then the lower type precedence. A remaining tie is an error.
 - **Promotion:** list promotion and demotion are never candidates. Interval promotion is forced only for `same or before` and `same or after`, as the spec says. The translator also forces promotion for `before`/`after`; Elmforge does not.
@@ -16,7 +16,7 @@ The CQL 1.5.3 spec contradicts itself on overload resolution: Function Resolutio
 
 - **Literal "fewest conversions":** this makes the spec's own `Interval[1, null] properly includes null` example ambiguous, and it has no oracle.
 - **Lexicographic comparison, worst conversion first:** cleaner, but it disagrees with the translator with no spec basis, so every case where they differ would be a Deviation.
-- **Copying the translator's instantiation cache and first-operand binding:** this makes ELM and static result types depend on definition order and operand order (#1856, #1137, `Coalesce(null, 1)`), which [ADR 0001](0001-divergence-from-reference-translator.md) forbids.
+- **Copying the translator's instantiation cache and first-operand binding:** this makes ELM and static result types depend on definition order and operand order (#1856, #1137, `Coalesce(null, 1)`), which [ADR 0001](0001-divergence-from-reference-translator.md) forbids. `Coalesce` keeps first-operand binding only because its spec entry requires it.
 
 ## Consequences
 

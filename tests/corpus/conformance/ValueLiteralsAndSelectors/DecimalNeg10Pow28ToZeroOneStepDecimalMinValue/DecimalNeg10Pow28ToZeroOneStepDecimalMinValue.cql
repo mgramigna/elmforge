@@ -1,0 +1,4 @@
+library DecimalNeg10Pow28ToZeroOneStepDecimalMinValue
+
+define "Decimal.DecimalNeg10Pow28ToZeroOneStepDecimalMinValue":
+  -10*1000000000000000000000000000.00000000+0.00000001
