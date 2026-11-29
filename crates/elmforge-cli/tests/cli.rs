@@ -1,0 +1,250 @@
+//! Runs the `elmforge` binary on temporary corpus directories.
+#![expect(
+    clippy::unwrap_used,
+    reason = "test helpers outside `#[test]` fns should fail the test on setup errors"
+)]
+
+use std::fs;
+use std::path::Path;
+use std::process::{Command, Output};
+
+use serde_json::{Value, json};
+
+fn elmforge(dir: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_elmforge"))
+        .current_dir(dir)
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+fn corpus(files: &[(&str, &str)]) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    for (name, text) in files {
+        fs::write(dir.path().join(name), text).unwrap();
+    }
+    dir
+}
+
+fn stderr(output: &Output) -> String {
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
+
+fn read_json(path: &Path) -> Value {
+    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
+}
+
+const GOOD: &str = "library Good version '1.0'\ndefine X: 1 + 2\n";
+const OTHER: &str = "library Other\ndefine Y: true\n";
+const BAD: &str = "library Bad version '1'\ndefine X: Missing\n";
+
+#[test]
+fn compiles_a_corpus_into_name_version_files() {
+    let dir = corpus(&[("Good.cql", GOOD), ("other.cql", OTHER)]);
+    let output = elmforge(
+        dir.path(),
+        &["compile", "Good.cql", "other.cql", "--out-dir", "out"],
+    );
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(stderr(&output), "");
+
+    let good = read_json(&dir.path().join("out/Good-1.0.json"));
+    assert_eq!(
+        good["library"]["identifier"],
+        json!({"id": "Good", "version": "1.0"})
+    );
+    let statements = &good["library"]["statements"]["def"];
+    assert_eq!(statements[0]["name"], "X");
+    assert_eq!(statements[0]["expression"]["type"], "Add");
+    // An unversioned Library is written as `<Name>.json`.
+    let other = read_json(&dir.path().join("out/Other.json"));
+    assert_eq!(other["library"]["identifier"], json!({"id": "Other"}));
+    let mut written: Vec<_> = fs::read_dir(dir.path().join("out"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    written.sort();
+    assert_eq!(written, ["Good-1.0.json", "Other.json"]);
+}
+
+#[test]
+fn any_failing_library_fails_the_run_but_the_rest_still_compile() {
+    let dir = corpus(&[("Good.cql", GOOD), ("Bad.cql", BAD)]);
+    let output = elmforge(dir.path(), &["compile", "Bad.cql", "Good.cql"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(dir.path().join("Good-1.0.json").is_file());
+    assert!(!dir.path().join("Bad-1.json").exists());
+}
+
+#[test]
+fn metadata_flags_drop_their_fields() {
+    let dir = corpus(&[("Good.cql", GOOD)]);
+    let full = elmforge(dir.path(), &["compile", "Good.cql", "--out-dir", "full"]);
+    assert!(full.status.success(), "{}", stderr(&full));
+    let text = fs::read_to_string(dir.path().join("full/Good-1.0.json")).unwrap();
+    for field in [
+        "\"localId\"",
+        "\"locator\"",
+        "\"resultTypeName\"",
+        "\"signature\":[{",
+    ] {
+        assert!(text.contains(field), "{field} missing from {text}");
+    }
+
+    let bare = elmforge(
+        dir.path(),
+        &[
+            "compile",
+            "Good.cql",
+            "--out-dir",
+            "bare",
+            "--no-result-types",
+            "--no-locators",
+            "--no-local-ids",
+            "--no-signatures",
+            "--language-version",
+            "1.5",
+        ],
+    );
+    assert!(bare.status.success(), "{}", stderr(&bare));
+    let text = fs::read_to_string(dir.path().join("bare/Good-1.0.json")).unwrap();
+    for field in [
+        "\"localId\"",
+        "\"locator\"",
+        "\"resultTypeName\"",
+        "\"signature\":[{",
+    ] {
+        assert!(!text.contains(field), "{field} kept in {text}");
+    }
+}
+
+#[test]
+fn human_diagnostics_quote_the_source() {
+    let dir = corpus(&[("Bad.cql", BAD)]);
+    let output = elmforge(dir.path(), &["compile", "Bad.cql"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    let text = stderr(&output);
+    assert!(text.contains("error[name/unresolved]"), "{text}");
+    assert!(text.contains("Bad.cql:2:11"), "{text}");
+    assert!(text.contains("define X: Missing"), "{text}");
+}
+
+#[test]
+fn json_diagnostics_have_a_stable_shape() {
+    let dir = corpus(&[("Good.cql", GOOD), ("Bad.cql", BAD)]);
+    let output = elmforge(
+        dir.path(),
+        &[
+            "compile",
+            "Good.cql",
+            "Bad.cql",
+            "Missing.cql",
+            "--diagnostics",
+            "json",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(stderr(&output), "");
+    let mut document: Value = serde_json::from_slice(&output.stdout).unwrap();
+    // Message wording is not part of the contract.
+    for library in document["libraries"].as_array_mut().unwrap() {
+        for diagnostic in library["diagnostics"].as_array_mut().unwrap() {
+            diagnostic["message"] = json!("<message>");
+        }
+    }
+    assert_eq!(
+        document,
+        json!({
+            "format": 1,
+            "success": false,
+            "libraries": [
+                {
+                    "input": "Good.cql",
+                    "library": {"name": "Good", "version": "1.0"},
+                    "output": "./Good-1.0.json",
+                    "success": true,
+                    "diagnostics": [],
+                },
+                {
+                    "input": "Bad.cql",
+                    "library": null,
+                    "output": null,
+                    "success": false,
+                    "diagnostics": [{
+                        "code": "name/unresolved",
+                        "severity": "error",
+                        "message": "<message>",
+                        "span": {
+                            "source": "Bad.cql",
+                            "start": 34,
+                            "end": 41,
+                            "startPosition": {"line": 2, "column": 11},
+                            "endPosition": {"line": 2, "column": 18},
+                        },
+                        "labels": [],
+                        "notes": [],
+                        "suggestions": [],
+                    }],
+                },
+                {
+                    "input": "Missing.cql",
+                    "library": null,
+                    "output": null,
+                    "success": false,
+                    "diagnostics": [{
+                        "code": "cli/read-failed",
+                        "severity": "error",
+                        "message": "<message>",
+                        "span": null,
+                        "labels": [],
+                        "notes": [],
+                        "suggestions": [],
+                    }],
+                },
+            ],
+        })
+    );
+}
+
+#[test]
+fn two_inputs_for_one_output_file_fail() {
+    let dir = corpus(&[("a.cql", GOOD), ("b.cql", GOOD)]);
+    let output = elmforge(dir.path(), &["compile", "a.cql", "b.cql"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("cli/duplicate-output"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(dir.path().join("Good-1.0.json").is_file());
+}
+
+#[test]
+fn deps_prints_the_dependency_scan() {
+    let dir = corpus(&[(
+        "Measure.cql",
+        "library Measure version '1'\n\
+         using FHIR version '4.0.1'\n\
+         using QDM\n\
+         include Common.Helpers version '2' called H\n\
+         include FHIRHelpers\n",
+    )]);
+    let output = elmforge(dir.path(), &["deps", "Measure.cql"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        "using FHIR version '4.0.1'\n\
+         using QDM\n\
+         include Common.Helpers version '2'\n\
+         include FHIRHelpers\n"
+    );
+}
+
+#[test]
+fn deps_on_a_missing_file_fails() {
+    let dir = corpus(&[]);
+    let output = elmforge(dir.path(), &["deps", "Nope.cql"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stderr(&output).contains("Nope.cql"), "{}", stderr(&output));
+}
