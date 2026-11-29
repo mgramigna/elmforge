@@ -154,3 +154,31 @@ a fluent function is still an ordinary function. The translator rejects a normal
 as the dot form.\
 """
 expected = "accept"
+
+[[deviation]]
+id = "include-cycle"
+kind = "spec-silent"
+departs_from = ["translator"]
+spec = "03-developersguide#libraries (https://cql.hl7.org/03-developersguide.html#libraries)"
+reason = """
+"Circular library references are not allowed." The translator has no cycle detection: it loads \
+each included Library recursively and overflows its stack ("Maximum call stack size exceeded"). \
+Elmforge resolves the include graph before checking and reports the `include` that closes the \
+cycle, naming the chain, as decided on issue #15.\
+"""
+expected = "reject"
+diagnostic = "library/include-cycle"
+
+[[deviation]]
+id = "include-version-of-unversioned-library"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = "03-developersguide#libraries (https://cql.hl7.org/03-developersguide.html#libraries)"
+reason = """
+"It is an error to reference a specific version of a library if the library does not have a \
+version specifier." The translator accepts `include Plain version '1'` when the source it finds \
+declares no version, although it rejects one that declares a different version. Elmforge \
+requires the declared version to equal the requested one exactly (ADR 0003).\
+"""
+expected = "reject"
+diagnostic = "library/version-mismatch"

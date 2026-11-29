@@ -39,6 +39,13 @@ pub(crate) struct Include {
     pub(crate) range: TextRange,
 }
 
+impl Include {
+    /// The name the including Library uses: the `called` alias, else the Library's own name.
+    pub(crate) fn local_name(&self) -> &Text {
+        self.alias.as_ref().unwrap_or(&self.library.name)
+    }
+}
+
 /// A Library-level declaration whose name parsed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Definition {

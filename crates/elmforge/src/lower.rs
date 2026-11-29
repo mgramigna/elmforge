@@ -11,13 +11,14 @@ use elmforge_elm::{
     Abs, AccessModifier, Add, And, AnyExpressionDef, As, Case, CaseItem, Ceiling, Coalesce,
     CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, ConceptDef, ConceptRef, Date, DateTime, Divide,
     Equal, Equivalent, Exp, Expression, ExpressionDef, ExpressionRef, Floor, FunctionDef,
-    FunctionRef, Greater, GreaterOrEqual, HighBoundary, If, Implies, IsFalse, IsNull, IsTrue, Less,
-    LessOrEqual, Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryParameters,
-    LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log,
-    LowBoundary, MaxValue, Message, MinValue, Modulo, Multiply, NamedTypeSpecifier, Negate, Not,
-    Null, OperandDef, OperandRef, Or, ParameterDef, ParameterRef, Power, Precision, Predecessor,
-    QName, Round, Subtract, Successor, Time, ToDecimal, Truncate, TruncatedDivide, TypeSpecifier,
-    UsingDef, ValueSetDef, ValueSetRef, VersionedIdentifier, Xor,
+    FunctionRef, Greater, GreaterOrEqual, HighBoundary, If, Implies, IncludeDef, IsFalse, IsNull,
+    IsTrue, Less, LessOrEqual, Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts,
+    LibraryIncludes, LibraryParameters, LibraryStatements, LibraryUsings, LibraryValueSets, List,
+    ListTypeSpecifier, Literal, Ln, Log, LowBoundary, MaxValue, Message, MinValue, Modulo,
+    Multiply, NamedTypeSpecifier, Negate, Not, Null, OperandDef, OperandRef, Or, ParameterDef,
+    ParameterRef, Power, Precision, Predecessor, QName, Round, Subtract, Successor, Time,
+    ToDecimal, Truncate, TruncatedDivide, TypeSpecifier, UsingDef, ValueSetDef, ValueSetRef,
+    VersionedIdentifier, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
@@ -68,6 +69,7 @@ struct Lowerer<'a> {
 /// `internal` Diagnostic.
 pub(crate) fn lower(
     library: &CheckedLibrary,
+    types: &Types,
     locator: &Locator<'_>,
     source: &SourceId,
 ) -> Result<Library, Box<Diagnostic>> {
@@ -75,7 +77,7 @@ pub(crate) fn lower(
         ids: LocalIds::default(),
         locator,
         source,
-        types: &library.types,
+        types,
     };
     let local_id = Some(lowerer.ids.next());
     let system = UsingDef {
@@ -89,6 +91,22 @@ pub(crate) fn lower(
         annotation: Vec::new(),
         result_type_specifier: None,
     };
+    let includes: Vec<IncludeDef> = library
+        .includes
+        .iter()
+        .map(|include| IncludeDef {
+            local_id: Some(lowerer.ids.next()),
+            locator: Some(lowerer.locator.locate(include.range)),
+            result_type_name: None,
+            local_identifier: include.local_name.clone(),
+            media_type: None,
+            path: include.path.clone(),
+            version: include.version.clone(),
+            annotation: Vec::new(),
+            result_type_specifier: None,
+            bind: None,
+        })
+        .collect();
     let mut sections = Sections::default();
     for def in &library.definitions {
         lowerer.declaration(def, &mut sections)?;
@@ -119,7 +137,7 @@ pub(crate) fn lower(
         },
         directives: None,
         usings: Some(LibraryUsings { def: vec![system] }),
-        includes: None,
+        includes: (!includes.is_empty()).then_some(LibraryIncludes { def: includes }),
         parameters: (!parameters.is_empty()).then_some(LibraryParameters { def: parameters }),
         code_systems: (!code_systems.is_empty())
             .then_some(LibraryCodeSystems { def: code_systems }),
@@ -280,7 +298,7 @@ impl Lowerer<'_> {
                         locator: Some(self.locator.locate(reference.range)),
                         result_type_name: Some(QName::new(SYSTEM_URI, "Code")),
                         name: Some(reference.name.clone()),
-                        library_name: None,
+                        library_name: reference.library.clone(),
                         annotation: Vec::new(),
                         result_type_specifier: None,
                     })
@@ -409,7 +427,7 @@ impl Lowerer<'_> {
             locator: Some(self.locator.locate(reference.range)),
             result_type_name: Some(QName::new(SYSTEM_URI, "CodeSystem")),
             name: Some(reference.name.clone()),
-            library_name: None,
+            library_name: reference.library.clone(),
             annotation: Vec::new(),
             result_type_specifier: None,
         }
@@ -502,7 +520,11 @@ impl Lowerer<'_> {
                     })
                 }
             }
-            NodeKind::Ref { kind, name } => reference(*kind, name.clone(), None, meta),
+            NodeKind::Ref {
+                kind,
+                name,
+                library,
+            } => reference(*kind, name.clone(), library.clone(), meta),
             NodeKind::OperandRef(name) => Expression::OperandRef(OperandRef {
                 local_id: meta.local_id,
                 locator: meta.locator,
@@ -513,6 +535,7 @@ impl Lowerer<'_> {
             }),
             NodeKind::FunctionRef {
                 name,
+                library,
                 operands,
                 signature,
             } => {
@@ -525,7 +548,7 @@ impl Lowerer<'_> {
                     locator: meta.locator,
                     result_type_name: meta.result_type_name,
                     name: Some(name.clone()),
-                    library_name: None,
+                    library_name: library.clone(),
                     annotation: Vec::new(),
                     result_type_specifier: meta.result_type_specifier,
                     signature: self.signature(signature, node.range)?,

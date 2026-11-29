@@ -7,4 +7,4 @@ mod locate;
 mod parser;
 
 pub(crate) use locate::Locator;
-pub(crate) use parser::{NESTING_LIMIT, parse};
+pub(crate) use parser::{NESTING_LIMIT, Parse, parse};

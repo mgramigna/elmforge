@@ -22,6 +22,7 @@ mod check;
 mod compile;
 mod deps;
 mod diagnostic;
+mod interface;
 mod lower;
 mod options;
 mod resolve;

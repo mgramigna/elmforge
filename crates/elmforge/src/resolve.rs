@@ -56,7 +56,7 @@ pub(crate) enum Outcome {
 /// Resolves a call to `name` with arguments of type `args`. No argument may be the error type.
 pub(crate) fn resolve(
     catalog: &'static Catalog,
-    types: &mut Types,
+    types: &Types,
     name: OperatorName,
     args: &[TypeId],
 ) -> Outcome {
@@ -93,7 +93,7 @@ pub(crate) fn resolve(
 /// Scores `operator` against `args`, or `None` when some argument cannot reach its parameter.
 fn candidate(
     catalog: &Catalog,
-    types: &mut Types,
+    types: &Types,
     operator: &'static Operator,
     args: &[TypeId],
 ) -> Option<(u32, Resolution)> {
@@ -235,7 +235,7 @@ fn binds(types: &Types, param: Param, arg: TypeId) -> Option<Binds> {
 }
 
 /// `param` with `T` replaced by `bound`.
-fn instantiate(types: &mut Types, param: Param, bound: Option<TypeId>) -> Option<TypeId> {
+fn instantiate(types: &Types, param: Param, bound: Option<TypeId>) -> Option<TypeId> {
     match param {
         Param::Type(ty) => Some(ty),
         Param::T => bound,
@@ -333,7 +333,7 @@ mod tests {
     const STRING: TypeId = TypeId::STRING;
 
     fn resolve(catalog: &'static Catalog, name: OperatorName, args: &[TypeId]) -> Outcome {
-        super::resolve(catalog, &mut Types::default(), name, args)
+        super::resolve(catalog, &Types::default(), name, args)
     }
 
     fn resolved(
@@ -521,10 +521,10 @@ mod tests {
 
     #[test]
     fn a_list_parameter_binds_t_to_the_element_type() {
-        let mut types = Types::default();
+        let types = Types::default();
         let strings = types.list(STRING);
         let Outcome::Resolved(resolution) =
-            super::resolve(&SYSTEM, &mut types, OperatorName::Coalesce, &[strings])
+            super::resolve(&SYSTEM, &types, OperatorName::Coalesce, &[strings])
         else {
             unreachable!("Coalesce(List<String>) resolves")
         };
@@ -533,7 +533,7 @@ mod tests {
         // A list of lists as the first of three operands binds `T` to the list type.
         let Outcome::Resolved(resolution) = super::resolve(
             &SYSTEM,
-            &mut types,
+            &types,
             OperatorName::Coalesce,
             &[strings, ANY, ANY],
         ) else {

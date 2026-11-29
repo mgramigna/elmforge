@@ -47,6 +47,13 @@ pub(crate) fn strip(library: &mut Library, options: &Options) -> Result<(), &'st
     for using in library.usings.iter_mut().flat_map(|usings| &mut usings.def) {
         metadata!(using).strip(options);
     }
+    for include in library
+        .includes
+        .iter_mut()
+        .flat_map(|includes| &mut includes.def)
+    {
+        metadata!(include).strip(options);
+    }
     for parameter in library
         .parameters
         .iter_mut()

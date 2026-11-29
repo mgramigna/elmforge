@@ -1,7 +1,12 @@
 //! Types (ADR 0008). Every type is a [`TypeId`]. The System Catalog's named types take the first
 //! ids, in catalog order, so they are the same in every compile. Composite types are interned
-//! per compile in a [`Types`] table, above [`COMPOSITE_BASE`], so a named id never needs the
-//! table to be read.
+//! in a [`Types`] table, above [`COMPOSITE_BASE`], so a named id never needs the table to be
+//! read. The table lives in the [`Cache`](crate::Cache), append-only, so a composite id means
+//! the same in every compile that shares it, and an included Library's cached interface can
+//! keep its ids (ADR 0009).
+
+use std::collections::HashMap;
+use std::sync::{PoisonError, RwLock};
 
 use crate::catalog::{Catalog, Kind};
 
@@ -39,26 +44,45 @@ pub(crate) enum Shape {
     List(TypeId),
 }
 
-/// One compile's composite types. Interning makes equal types equal ids.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// The composite types of every compile sharing one cache. Interning makes equal types equal
+/// ids. The table only grows, so an id, once handed out, never changes meaning.
+#[derive(Debug, Default)]
 pub(crate) struct Types {
+    lists: RwLock<Lists>,
+}
+
+#[derive(Debug, Default)]
+struct Lists {
     /// The element type of each list type, by composite index.
-    lists: Vec<TypeId>,
+    elements: Vec<TypeId>,
+    /// Each element type's list type.
+    ids: HashMap<TypeId, TypeId>,
 }
 
 impl Types {
     /// `List<element>`. A list of the error type is the error type.
-    pub(crate) fn list(&mut self, element: TypeId) -> TypeId {
+    pub(crate) fn list(&self, element: TypeId) -> TypeId {
         if element == TypeId::ERROR {
             return TypeId::ERROR;
         }
-        let index = if let Some(index) = self.lists.iter().position(|&e| e == element) {
-            index
-        } else {
-            self.lists.push(element);
-            self.lists.len() - 1
-        };
-        TypeId(COMPOSITE_BASE + u32::try_from(index).unwrap_or(u32::MAX - COMPOSITE_BASE - 1))
+        if let Some(&id) = self
+            .lists
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .ids
+            .get(&element)
+        {
+            return id;
+        }
+        let mut lists = self.lists.write().unwrap_or_else(PoisonError::into_inner);
+        if let Some(&id) = lists.ids.get(&element) {
+            return id;
+        }
+        let index = u32::try_from(lists.elements.len()).unwrap_or(u32::MAX - COMPOSITE_BASE - 1);
+        let id = TypeId(COMPOSITE_BASE + index);
+        lists.elements.push(element);
+        lists.ids.insert(element, id);
+        id
     }
 
     /// The shape of `ty`, or `None` for the error type.
@@ -70,6 +94,9 @@ impl Types {
             Some(_) => Some(Shape::Named(ty)),
             None => self
                 .lists
+                .read()
+                .unwrap_or_else(PoisonError::into_inner)
+                .elements
                 .get((ty.0 - COMPOSITE_BASE) as usize)
                 .map(|&element| Shape::List(element)),
         }
@@ -127,7 +154,7 @@ mod tests {
 
     #[test]
     fn lists_are_interned_and_covariant() {
-        let mut types = Types::default();
+        let types = Types::default();
         let strings = types.list(TypeId::STRING);
         assert_eq!(types.list(TypeId::STRING), strings);
         let anys = types.list(TypeId::ANY);

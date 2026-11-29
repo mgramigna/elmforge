@@ -21,6 +21,8 @@ pub(crate) enum Binding {
     /// The declaration at this index of [`ast::Library::definitions`]: an expression, a
     /// parameter, or a terminology declaration.
     Definition(usize),
+    /// The included Library at this index of [`ast::Library::includes`], by its local name.
+    Library(usize),
     /// A declaration that has already been reported.
     Failed,
 }
@@ -60,6 +62,21 @@ pub(crate) fn bind<'a>(
     let mut names: HashMap<&str, (Binding, &ast::Text)> = HashMap::new();
     let mut functions: HashMap<&str, Vec<usize>> = HashMap::new();
     let mut failed_functions = HashSet::new();
+    for (index, include) in library.includes.iter().enumerate() {
+        let name = include.local_name();
+        if let Some((_, first)) = names.get(name.value.as_str()) {
+            diagnostics.push(
+                Diagnostic::error(
+                    Code::DuplicateName,
+                    name.range.in_source(source),
+                    format!("`{}` is already declared in this Library", name.value),
+                )
+                .with_label(first.range.in_source(source), "first declared here"),
+            );
+            continue;
+        }
+        names.insert(&name.value, (Binding::Library(index), name));
+    }
     for (index, definition) in library.definitions.iter().enumerate() {
         let name = &definition.name;
         match definition.kind {

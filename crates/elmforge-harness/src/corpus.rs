@@ -77,10 +77,14 @@ pub fn discover(root: &Path) -> Result<Vec<Case>, String> {
                 {
                     parts.pop();
                 }
+                let stem = path
+                    .file_stem()
+                    .map(|stem| stem.to_string_lossy().into_owned())
+                    .unwrap_or_default();
                 cases.push(Case {
                     name: parts.join("/"),
+                    file: file.for_stem(&stem),
                     path,
-                    file: file.clone(),
                 });
             }
         }

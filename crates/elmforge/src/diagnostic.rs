@@ -130,6 +130,19 @@ pub enum Code {
     /// An expression whose type cannot be used where it appears, such as a non-Boolean
     /// condition.
     TypeMismatch,
+    /// An included Library used as a value, as in `define X: L`.
+    LibraryAsValue,
+    /// A reference to a private declaration of an included Library.
+    PrivateAccess,
+    /// An `include` the Resolver has no source for.
+    LibraryNotFound,
+    /// An included Library whose `library` declaration names a different Library.
+    LibraryNameMismatch,
+    /// An included Library whose version differs from the one the `include` asks for, or that
+    /// declares none.
+    LibraryVersionMismatch,
+    /// An `include` that leads back to a Library that includes it.
+    IncludeCycle,
     /// Two overloads of one function with the same operand types.
     DuplicateSignature,
     /// A dot-syntax call to a function not declared `fluent`.
@@ -169,6 +182,12 @@ impl Code {
             Self::NoMatchingOverload => "type/no-matching-overload",
             Self::AmbiguousCall => "type/ambiguous-call",
             Self::TypeMismatch => "type/mismatch",
+            Self::LibraryAsValue => "name/library-as-value",
+            Self::PrivateAccess => "name/private",
+            Self::LibraryNotFound => "library/not-found",
+            Self::LibraryNameMismatch => "library/name-mismatch",
+            Self::LibraryVersionMismatch => "library/version-mismatch",
+            Self::IncludeCycle => "library/include-cycle",
             Self::DuplicateSignature => "name/duplicate-signature",
             Self::NotFluent => "name/not-fluent",
             Self::HidesName => "name/hides",
