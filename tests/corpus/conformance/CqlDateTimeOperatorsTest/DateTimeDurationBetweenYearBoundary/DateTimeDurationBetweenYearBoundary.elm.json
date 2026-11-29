@@ -1,0 +1,171 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library DateTimeDurationBetweenYearBoundary"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "DateTimeDurationBetweenYearBoundary"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Duration.DateTimeDurationBetweenYearBoundary\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "r": "214",
+                        "value": [
+                          "years between ",
+                          "@2011-12-31",
+                          " and ",
+                          "@2012-01-01"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "4:3-4:43",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "213",
+                  "type": "Literal",
+                  "value": "31",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "214",
+                "locator": "4:17-4:27",
+                "month": {
+                  "annotation": [],
+                  "localId": "212",
+                  "type": "Literal",
+                  "value": "12",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "211",
+                  "type": "Literal",
+                  "value": "2011",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "218",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "219",
+                "locator": "4:33-4:43",
+                "month": {
+                  "annotation": [],
+                  "localId": "217",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "216",
+                  "type": "Literal",
+                  "value": "2012",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "220",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "221",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "DurationBetween"
+          },
+          "localId": "208",
+          "locator": "3:1-4:43",
+          "name": "Duration.DateTimeDurationBetweenYearBoundary",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

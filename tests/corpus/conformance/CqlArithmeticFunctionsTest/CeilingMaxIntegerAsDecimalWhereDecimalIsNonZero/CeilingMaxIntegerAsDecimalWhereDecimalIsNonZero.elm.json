@@ -1,0 +1,113 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library CeilingMaxIntegerAsDecimalWhereDecimalIsNonZero"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "CeilingMaxIntegerAsDecimalWhereDecimalIsNonZero"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Ceiling.CeilingMaxIntegerAsDecimalWhereDecimalIsNonZero\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "213",
+                    "s": [
+                      {
+                        "r": "209",
+                        "value": [
+                          "Ceiling",
+                          "(",
+                          "2147483647.2",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "213",
+            "locator": "4:3-4:23",
+            "operand": {
+              "annotation": [],
+              "localId": "209",
+              "locator": "4:11-4:22",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+              "type": "Literal",
+              "value": "2147483647.2",
+              "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "214",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Ceiling"
+          },
+          "localId": "208",
+          "locator": "3:1-4:23",
+          "name": "Ceiling.CeilingMaxIntegerAsDecimalWhereDecimalIsNonZero",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

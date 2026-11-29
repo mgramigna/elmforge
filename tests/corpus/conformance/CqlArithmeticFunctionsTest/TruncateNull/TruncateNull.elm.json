@@ -1,0 +1,152 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library TruncateNull"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "TruncateNull"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Truncate.TruncateNull\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "215",
+                    "s": [
+                      {
+                        "value": [
+                          "Truncate",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "209",
+                        "s": [
+                          {
+                            "r": "210",
+                            "value": [
+                              "null",
+                              " as "
+                            ]
+                          },
+                          {
+                            "r": "211",
+                            "s": [
+                              {
+                                "value": [
+                                  "Decimal"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "215",
+            "locator": "4:3-4:27",
+            "operand": {
+              "annotation": [],
+              "asTypeSpecifier": {
+                "annotation": [],
+                "localId": "211",
+                "locator": "4:20-4:26",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "209",
+              "locator": "4:12-4:26",
+              "operand": {
+                "annotation": [],
+                "localId": "210",
+                "locator": "4:12-4:15",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                "type": "Null"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+              "signature": [],
+              "strict": false,
+              "type": "As"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "216",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Truncate"
+          },
+          "localId": "208",
+          "locator": "3:1-4:27",
+          "name": "Truncate.TruncateNull",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

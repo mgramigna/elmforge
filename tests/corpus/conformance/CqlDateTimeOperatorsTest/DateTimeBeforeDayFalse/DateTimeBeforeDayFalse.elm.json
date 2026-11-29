@@ -1,0 +1,256 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library DateTimeBeforeDayFalse"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "DateTimeBeforeDayFalse"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Before.DateTimeBeforeDayFalse\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "233",
+                    "s": [
+                      {
+                        "r": "217",
+                        "s": [
+                          {
+                            "r": "209",
+                            "value": [
+                              "DateTime",
+                              "(",
+                              "2004",
+                              ", ",
+                              "10",
+                              ", ",
+                              "11",
+                              ")"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "233",
+                        "value": [
+                          " ",
+                          "before day of",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "229",
+                        "s": [
+                          {
+                            "r": "221",
+                            "value": [
+                              "DateTime",
+                              "(",
+                              "2004",
+                              ", ",
+                              "10",
+                              ", ",
+                              "10",
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "233",
+            "locator": "4:3-4:61",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "211",
+                  "locator": "4:22-4:23",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "11",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "217",
+                "locator": "4:3-4:24",
+                "month": {
+                  "annotation": [],
+                  "localId": "210",
+                  "locator": "4:18-4:19",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "10",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "218",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "219",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "220",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "209",
+                  "locator": "4:12-4:15",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "2004",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "223",
+                  "locator": "4:59-4:60",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "10",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "229",
+                "locator": "4:40-4:61",
+                "month": {
+                  "annotation": [],
+                  "localId": "222",
+                  "locator": "4:55-4:56",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "10",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "230",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "231",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "232",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "221",
+                  "locator": "4:49-4:52",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "2004",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Day",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "234",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "235",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Before"
+          },
+          "localId": "208",
+          "locator": "3:1-4:61",
+          "name": "Before.DateTimeBeforeDayFalse",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

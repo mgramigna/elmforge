@@ -1,0 +1,216 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library ExceptNullRight"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "ExceptNullRight"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Except.ExceptNullRight\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "215",
+                    "s": [
+                      {
+                        "r": "209",
+                        "s": [
+                          {
+                            "r": "210",
+                            "value": [
+                              "{ ",
+                              "1",
+                              ", ",
+                              "4",
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "214",
+                        "value": [
+                          " except ",
+                          "null"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "215",
+            "locator": "4:3-4:22",
+            "operand": [
+              {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "localId": "210",
+                    "locator": "4:5",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "Literal",
+                    "value": "1",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "211",
+                    "locator": "4:8",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "Literal",
+                    "value": "4",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  }
+                ],
+                "localId": "209",
+                "locator": "4:3-4:10",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "213",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "212",
+                  "type": "ListTypeSpecifier"
+                },
+                "type": "List"
+              },
+              {
+                "annotation": [],
+                "asTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "218",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "217",
+                  "type": "ListTypeSpecifier"
+                },
+                "localId": "216",
+                "operand": {
+                  "annotation": [],
+                  "localId": "214",
+                  "locator": "4:19-4:22",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "Null"
+                },
+                "signature": [],
+                "type": "As"
+              }
+            ],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "224",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "223",
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "220",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "219",
+                "type": "ListTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "222",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "221",
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "type": "Except"
+          },
+          "localId": "208",
+          "locator": "3:1-4:22",
+          "name": "Except.ExceptNullRight",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "226",
+              "name": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "225",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

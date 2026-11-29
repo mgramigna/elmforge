@@ -1,0 +1,229 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library ProperIn10"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "ProperIn10"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"ProperIn.ProperIn10\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "221",
+                    "s": [
+                      {
+                        "r": "209",
+                        "s": [
+                          {
+                            "value": [
+                              "'a'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "221",
+                        "value": [
+                          " ",
+                          "properly included in",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "211",
+                        "s": [
+                          {
+                            "value": [
+                              "{ "
+                            ]
+                          },
+                          {
+                            "r": "212",
+                            "s": [
+                              {
+                                "value": [
+                                  "'a'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "r": "214",
+                            "s": [
+                              {
+                                "value": [
+                                  "'b'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "r": "216",
+                            "value": [
+                              ", ",
+                              "null",
+                              " }"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "221",
+            "locator": "4:3-4:45",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "209",
+                "locator": "4:3-4:5",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                "type": "Literal",
+                "value": "a",
+                "valueType": "{urn:hl7-org:elm-types:r1}String"
+              },
+              {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "localId": "212",
+                    "locator": "4:30-4:32",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "Literal",
+                    "value": "a",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "214",
+                    "locator": "4:35-4:37",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "Literal",
+                    "value": "b",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  },
+                  {
+                    "annotation": [],
+                    "asType": "{urn:hl7-org:elm-types:r1}String",
+                    "localId": "217",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "216",
+                      "locator": "4:40-4:43",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                      "type": "Null"
+                    },
+                    "signature": [],
+                    "type": "As"
+                  }
+                ],
+                "localId": "211",
+                "locator": "4:28-4:45",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "219",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "218",
+                  "type": "ListTypeSpecifier"
+                },
+                "type": "List"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "222",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "224",
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "223",
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "type": "ProperIn"
+          },
+          "localId": "208",
+          "locator": "3:1-4:45",
+          "name": "ProperIn.ProperIn10",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

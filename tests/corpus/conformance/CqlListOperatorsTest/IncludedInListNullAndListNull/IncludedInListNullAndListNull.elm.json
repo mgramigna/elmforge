@@ -1,0 +1,199 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library IncludedInListNullAndListNull"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "IncludedInListNullAndListNull"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"IncludedIn.IncludedInListNullAndListNull\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "217",
+                    "s": [
+                      {
+                        "r": "209",
+                        "s": [
+                          {
+                            "r": "210",
+                            "value": [
+                              "{ ",
+                              "null",
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "217",
+                        "value": [
+                          " ",
+                          "included in",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "213",
+                        "s": [
+                          {
+                            "r": "214",
+                            "value": [
+                              "{ ",
+                              "null",
+                              " }"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "217",
+            "locator": "4:3-4:31",
+            "operand": [
+              {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "localId": "210",
+                    "locator": "4:5-4:8",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "Null"
+                  }
+                ],
+                "localId": "209",
+                "locator": "4:3-4:10",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "212",
+                    "name": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "211",
+                  "type": "ListTypeSpecifier"
+                },
+                "type": "List"
+              },
+              {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "localId": "214",
+                    "locator": "4:26-4:29",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "Null"
+                  }
+                ],
+                "localId": "213",
+                "locator": "4:24-4:31",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "216",
+                    "name": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "215",
+                  "type": "ListTypeSpecifier"
+                },
+                "type": "List"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "219",
+                  "name": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "218",
+                "type": "ListTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "221",
+                  "name": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "220",
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "type": "IncludedIn"
+          },
+          "localId": "208",
+          "locator": "3:1-4:31",
+          "name": "IncludedIn.IncludedInListNullAndListNull",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library PrecisionTimeMinutes"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "PrecisionTimeMinutes"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Precision.PrecisionTimeMinutes\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "215",
+                    "s": [
+                      {
+                        "r": "209",
+                        "value": [
+                          "Precision",
+                          "(",
+                          "@T10:30",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "215",
+            "locator": "4:3-4:20",
+            "operand": {
+              "annotation": [],
+              "hour": {
+                "annotation": [],
+                "localId": "210",
+                "type": "Literal",
+                "value": "10",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "localId": "209",
+              "locator": "4:13-4:19",
+              "minute": {
+                "annotation": [],
+                "localId": "211",
+                "type": "Literal",
+                "value": "30",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+              "signature": [],
+              "type": "Time"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "216",
+                "name": "{urn:hl7-org:elm-types:r1}Time",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Precision"
+          },
+          "localId": "208",
+          "locator": "3:1-4:20",
+          "name": "Precision.PrecisionTimeMinutes",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

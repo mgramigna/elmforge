@@ -7,9 +7,11 @@
 //! still in progress closes a cycle: it gets one Diagnostic, with the chain as labels, and every
 //! definition on the cycle gets the error type silently.
 //!
-//! Operators resolve against the System Catalog (ADR 0008). An implicit conversion becomes an
-//! explicit [`NodeKind::Convert`] node around the operand it converts. A call with no matching
-//! overload gets one Diagnostic and the error type, and nothing that depends on it reports again.
+//! Operators and function calls resolve against the System Catalog (ADR 0008). An implicit
+//! conversion becomes an explicit [`NodeKind::Convert`] node around the operand it converts.
+//! List selectors and the branches of `if` and `case` take the common type of their parts, and
+//! conditions must be Boolean. A call with no matching overload gets one Diagnostic and the error
+//! type, and nothing that depends on it reports again.
 //!
 //! Everything this slice cannot compile yet is reported as [`Code::Unsupported`], so a Library is
 //! never silently half-compiled.
@@ -20,8 +22,10 @@ use crate::diagnostic::{Code, Diagnostic};
 use crate::resolve::{self, Conversion, Outcome};
 use crate::source::{SourceId, TextRange};
 use crate::syntax::NESTING_LIMIT;
-use crate::syntax::ast::{self, Access, BinaryOp, DefinitionKind, Expr, LiteralKind, UnaryOp};
-use crate::types::TypeId;
+use crate::syntax::ast::{
+    self, Access, BinaryOp, DefinitionKind, Expr, LiteralKind, TestKind, UnaryOp,
+};
+use crate::types::{TypeId, Types};
 
 /// A checked Library: everything lowering needs, with every decision made.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,6 +34,8 @@ pub(crate) struct CheckedLibrary {
     pub(crate) version: Option<String>,
     /// Expression definitions, in source order.
     pub(crate) definitions: Vec<CheckedDef>,
+    /// The composite types the trees use.
+    pub(crate) types: Types,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -99,7 +105,27 @@ pub(crate) enum NodeKind {
     /// A Boolean, Integer, Decimal, or String literal, with its ELM value text.
     Literal(String),
     Null,
+    /// A Time literal: the hour and each later component present, as Integer text.
+    Time(Vec<String>),
     ExpressionRef(String),
+    /// A list selector; this node's type is the list type.
+    List(Vec<NodeId>),
+    If {
+        condition: NodeId,
+        then: NodeId,
+        otherwise: NodeId,
+    },
+    /// A `case`, with a comparand when it is a selected case.
+    Case {
+        comparand: Option<NodeId>,
+        items: Vec<CaseItem>,
+        otherwise: NodeId,
+    },
+    /// An explicit `as` to this node's type, written at `type_range`.
+    Cast {
+        operand: NodeId,
+        type_range: TextRange,
+    },
     /// A resolved System operator. `signature` holds the overload's parameter types.
     Operator {
         name: OperatorName,
@@ -115,6 +141,14 @@ pub(crate) enum NodeKind {
     },
     /// A failed expression, already reported.
     Error,
+}
+
+/// One `when … then …` of a `case`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct CaseItem {
+    pub(crate) when: NodeId,
+    pub(crate) then: NodeId,
+    pub(crate) range: TextRange,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -173,6 +207,7 @@ pub(crate) fn check(
         diagnostics,
         states: vec![State::NotStarted; library.definitions.len()],
         trees: vec![None; library.definitions.len()],
+        types: Types::default(),
         nodes: Vec::new(),
         in_progress: Vec::new(),
         on_demand_depth: 0,
@@ -183,6 +218,7 @@ pub(crate) fn check(
         }
     }
     let trees = checker.trees;
+    let types = checker.types;
 
     let errors_after = diagnostics.iter().filter(|d| d.is_error()).count();
     let header = header.filter(|_| errors_after == errors_before)?;
@@ -204,6 +240,7 @@ pub(crate) fn check(
         name: header.name.name.value.clone(),
         version: header.version.as_ref().map(|v| v.value.clone()),
         definitions,
+        types,
     })
 }
 
@@ -250,6 +287,7 @@ struct Checker<'a> {
     diagnostics: &'a mut Vec<Diagnostic>,
     states: Vec<State>,
     trees: Vec<Option<Tree>>,
+    types: Types,
     /// The arena of the definition being checked.
     nodes: Vec<Node>,
     /// The definitions being checked, outermost first, each with the reference that started it
@@ -290,7 +328,7 @@ impl Checker<'_> {
     }
 
     fn ty(&self, id: NodeId) -> TypeId {
-        self.nodes[id.0 as usize].ty
+        self.nodes[id.index()].ty
     }
 
     fn expression(&mut self, expr: &Expr) -> NodeId {
@@ -314,6 +352,7 @@ impl Checker<'_> {
                     (NodeKind::Literal(digits.clone()), TypeId::DECIMAL)
                 }
                 LiteralKind::String(value) => (NodeKind::Literal(value.clone()), TypeId::STRING),
+                LiteralKind::Time(components) => (NodeKind::Time(components.clone()), TypeId::TIME),
             },
             Expr::Name(name) => self.reference(name),
             Expr::Unary(unary) => {
@@ -331,12 +370,253 @@ impl Checker<'_> {
                     BinaryOp::Or => OperatorName::Or,
                     BinaryOp::Xor => OperatorName::Xor,
                     BinaryOp::Implies => OperatorName::Implies,
+                    BinaryOp::Equal => OperatorName::Equal,
+                    BinaryOp::Equivalent => OperatorName::Equivalent,
+                    BinaryOp::Less => OperatorName::Less,
+                    BinaryOp::LessOrEqual => OperatorName::LessOrEqual,
+                    BinaryOp::Greater => OperatorName::Greater,
+                    BinaryOp::GreaterOrEqual => OperatorName::GreaterOrEqual,
+                    BinaryOp::Add => OperatorName::Add,
+                    BinaryOp::Subtract => OperatorName::Subtract,
                 };
                 self.operator(name, vec![left, right], range)
             }
+            Expr::Call(call) => self.call(call),
+            Expr::List(list) => self.list(list),
+            Expr::If(node) => self.if_then_else(node),
+            Expr::Case(node) => self.case(node),
+            Expr::Test(test) => {
+                let operand = self.expression(&test.operand);
+                let name = match test.kind {
+                    TestKind::Null => OperatorName::IsNull,
+                    TestKind::True => OperatorName::IsTrue,
+                    TestKind::False => OperatorName::IsFalse,
+                };
+                let tested = self.operator(name, vec![operand], range);
+                if test.negated && tested.1 != TypeId::ERROR {
+                    let (kind, ty) = tested;
+                    let inner = self.push(kind, ty, range);
+                    self.operator(OperatorName::Not, vec![inner], range)
+                } else {
+                    tested
+                }
+            }
+            Expr::As(node) => self.cast(node),
             Expr::Paren(_) => (NodeKind::Error, TypeId::ERROR),
         };
         self.push(kind, ty, range)
+    }
+
+    fn unsupported(&mut self, range: TextRange, what: &str) -> (NodeKind, TypeId) {
+        self.diagnostics.push(Diagnostic::error(
+            Code::Unsupported,
+            range.in_source(self.source),
+            format!("Elmforge cannot compile {what} yet"),
+        ));
+        (NodeKind::Error, TypeId::ERROR)
+    }
+
+    fn display(&self, ty: TypeId) -> String {
+        self.types.display(&SYSTEM, ty)
+    }
+
+    /// A call to a System function by name. Elmforge has no user-defined functions yet.
+    fn call(&mut self, call: &ast::Call) -> (NodeKind, TypeId) {
+        let args: Vec<NodeId> = call.args.iter().map(|arg| self.expression(arg)).collect();
+        let Some(name) = SYSTEM.operator_named(&call.name.value) else {
+            self.diagnostics.push(Diagnostic::error(
+                Code::UnresolvedName,
+                call.name.range.in_source(self.source),
+                format!("no function named `{}` is declared", call.name.value),
+            ));
+            return (NodeKind::Error, TypeId::ERROR);
+        };
+        self.operator(name, args, call.range)
+    }
+
+    /// A list selector: its elements, converted to their common type.
+    fn list(&mut self, list: &ast::ListSelector) -> (NodeKind, TypeId) {
+        let elements: Vec<NodeId> = list.elements.iter().map(|e| self.expression(e)).collect();
+        let Some((elements, element_type)) = self.unify(elements) else {
+            return self.unsupported(
+                list.range,
+                "list selectors whose elements have no common type",
+            );
+        };
+        if element_type == TypeId::ERROR {
+            return (NodeKind::Error, TypeId::ERROR);
+        }
+        let ty = self.types.list(element_type);
+        (NodeKind::List(elements), ty)
+    }
+
+    fn if_then_else(&mut self, node: &ast::If) -> (NodeKind, TypeId) {
+        let condition = self.expression(&node.condition);
+        let condition = self.condition(condition);
+        let then = self.expression(&node.then);
+        let otherwise = self.expression(&node.otherwise);
+        let Some((branches, ty)) = self.unify(vec![then, otherwise]) else {
+            return self.unsupported(node.range, "`if` branches with no common type");
+        };
+        match (condition, branches.as_slice()) {
+            (Some(condition), &[then, otherwise]) if ty != TypeId::ERROR => (
+                NodeKind::If {
+                    condition,
+                    then,
+                    otherwise,
+                },
+                ty,
+            ),
+            _ => (NodeKind::Error, TypeId::ERROR),
+        }
+    }
+
+    fn case(&mut self, node: &ast::Case) -> (NodeKind, TypeId) {
+        let mut comparand = node.comparand.as_ref().map(|c| self.expression(c));
+        let mut whens: Vec<NodeId> = node
+            .items
+            .iter()
+            .map(|i| self.expression(&i.when))
+            .collect();
+        let mut failed = false;
+        if let Some(selected) = comparand {
+            // A selected case compares the comparand with each `when`: they share one type.
+            let mut compared = vec![selected];
+            compared.extend(&whens);
+            let Some((compared, ty)) = self.unify(compared) else {
+                return self.unsupported(node.range, "`case` comparisons with no common type");
+            };
+            failed |= ty == TypeId::ERROR;
+            comparand = compared.first().copied();
+            whens = compared[1..].to_vec();
+        } else {
+            for when in &mut whens {
+                match self.condition(*when) {
+                    Some(condition) => *when = condition,
+                    None => failed = true,
+                }
+            }
+        }
+        let mut results: Vec<NodeId> = node
+            .items
+            .iter()
+            .map(|i| self.expression(&i.then))
+            .collect();
+        results.push(self.expression(&node.otherwise));
+        let Some((mut results, ty)) = self.unify(results) else {
+            return self.unsupported(node.range, "`case` branches with no common type");
+        };
+        let otherwise = results.pop();
+        match otherwise {
+            Some(otherwise) if !failed && ty != TypeId::ERROR => {
+                let items = whens
+                    .into_iter()
+                    .zip(results)
+                    .zip(&node.items)
+                    .map(|((when, then), item)| CaseItem {
+                        when,
+                        then,
+                        range: item.range,
+                    })
+                    .collect();
+                (
+                    NodeKind::Case {
+                        comparand,
+                        items,
+                        otherwise,
+                    },
+                    ty,
+                )
+            }
+            _ => (NodeKind::Error, TypeId::ERROR),
+        }
+    }
+
+    /// An explicit `as` to a named System type.
+    fn cast(&mut self, node: &ast::AsType) -> (NodeKind, TypeId) {
+        let operand = self.expression(&node.operand);
+        let name = &node.type_name;
+        let system = match name.qualifiers.as_slice() {
+            [] => true,
+            [model] => model.value == "System",
+            _ => false,
+        };
+        let Some(target) = SYSTEM.type_named(&name.name.value).filter(|_| system) else {
+            self.diagnostics.push(Diagnostic::error(
+                Code::UnresolvedName,
+                name.range.in_source(self.source),
+                format!("no type named `{}` is declared", name.name.value),
+            ));
+            return (NodeKind::Error, TypeId::ERROR);
+        };
+        let from = self.ty(operand);
+        if from == TypeId::ERROR {
+            return (NodeKind::Error, TypeId::ERROR);
+        }
+        let related = from == TypeId::ANY
+            || self.types.is_subtype(&SYSTEM, from, target)
+            || self.types.is_subtype(&SYSTEM, target, from);
+        if !related {
+            return self.unsupported(node.range, "casts between unrelated types");
+        }
+        (
+            NodeKind::Cast {
+                operand,
+                type_range: name.range,
+            },
+            target,
+        )
+    }
+
+    /// `operand` as a Boolean condition, converted implicitly if it needs to be; `None` once
+    /// reported, or when it already failed.
+    fn condition(&mut self, operand: NodeId) -> Option<NodeId> {
+        let ty = self.ty(operand);
+        if ty == TypeId::ERROR {
+            return None;
+        }
+        if let Some(conversion) = resolve::implicit(&SYSTEM, &self.types, ty, TypeId::BOOLEAN) {
+            return Some(self.convert(operand, conversion, TypeId::BOOLEAN));
+        }
+        let range = self.nodes[operand.index()].range;
+        self.diagnostics.push(Diagnostic::error(
+            Code::TypeMismatch,
+            range.in_source(self.source),
+            format!("expected a Boolean condition, found {}", self.display(ty)),
+        ));
+        None
+    }
+
+    /// Converts `operands` to their common type (ADR 0008). The type is the error type when an
+    /// operand failed; `None` when they have no common type.
+    fn unify(&mut self, operands: Vec<NodeId>) -> Option<(Vec<NodeId>, TypeId)> {
+        let types: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
+        if types.contains(&TypeId::ERROR) {
+            return Some((operands, TypeId::ERROR));
+        }
+        let common = resolve::common_type(&SYSTEM, &self.types, &types)?;
+        let mut converted = Vec::with_capacity(operands.len());
+        for (operand, ty) in operands.into_iter().zip(types) {
+            let conversion = resolve::implicit(&SYSTEM, &self.types, ty, common)?;
+            converted.push(self.convert(operand, conversion, common));
+        }
+        Some((converted, common))
+    }
+
+    /// Wraps `operand` in an implicit conversion to `to`, unless it needs none.
+    fn convert(&mut self, operand: NodeId, conversion: Conversion, to: TypeId) -> NodeId {
+        let conversion = match conversion {
+            Conversion::None => return operand,
+            Conversion::As => ConvertKind::As,
+            Conversion::Operator(operator) => ConvertKind::Operator(operator),
+        };
+        let range = self.nodes[operand.index()].range;
+        let kind = NodeKind::Convert {
+            conversion,
+            operand,
+            implicit: true,
+        };
+        self.push(kind, to, range)
     }
 
     /// Resolves a call to `name` and wraps each operand in the conversion it needs.
@@ -351,34 +631,39 @@ impl Checker<'_> {
         if args.contains(&TypeId::ERROR) {
             return error;
         }
-        let shown = |types: &[TypeId]| {
+        let shown = |checker: &Self, types: &[TypeId]| {
             types
                 .iter()
-                .map(|ty| ty.display())
+                .map(|&ty| checker.display(ty))
                 .collect::<Vec<_>>()
                 .join(", ")
         };
-        let resolution = match resolve::resolve(&SYSTEM, name, &args) {
+        let resolution = match resolve::resolve(&SYSTEM, &mut self.types, name, &args) {
             Outcome::Resolved(resolution) => resolution,
             Outcome::NoMatch => {
                 let mut diagnostic = Diagnostic::error(
                     Code::NoMatchingOverload,
                     range.in_source(self.source),
-                    format!("no overload of {} takes ({})", name.as_str(), shown(&args)),
+                    format!(
+                        "no overload of {} takes ({})",
+                        name.as_str(),
+                        shown(self, &args)
+                    ),
                 );
                 for overload in SYSTEM.overloads(name) {
-                    let params: Vec<&str> = overload
+                    let params: Vec<String> = overload
                         .params
                         .iter()
-                        .map(|param| match param {
-                            Param::Type(ty) => ty.display(),
-                            Param::T => "T",
-                        })
+                        .map(|&param| self.display_param(param))
                         .collect();
                     diagnostic = diagnostic.with_note(format!(
                         "{}{}({}) is a candidate",
                         name.as_str(),
-                        if overload.generic { "<T>" } else { "" },
+                        if overload.params.iter().any(|p| p.mentions_t()) {
+                            "<T>"
+                        } else {
+                            ""
+                        },
                         params.join(", ")
                     ));
                 }
@@ -392,37 +677,26 @@ impl Checker<'_> {
                     format!(
                         "the call to {} with ({}) is ambiguous",
                         name.as_str(),
-                        shown(&args)
+                        shown(self, &args)
                     ),
                 );
                 for params in candidates {
                     diagnostic = diagnostic.with_note(format!(
                         "{}({}) matches",
                         name.as_str(),
-                        shown(&params)
+                        shown(self, &params)
                     ));
                 }
                 self.diagnostics.push(diagnostic);
                 return error;
             }
         };
-        for ((operand, conversion), &param) in operands
+        for ((operand, &conversion), &param) in operands
             .iter_mut()
             .zip(&resolution.conversions)
             .zip(&resolution.params)
         {
-            let conversion = match *conversion {
-                Conversion::None => continue,
-                Conversion::As => ConvertKind::As,
-                Conversion::Operator(operator) => ConvertKind::Operator(operator),
-            };
-            let operand_range = self.nodes[operand.0 as usize].range;
-            let kind = NodeKind::Convert {
-                conversion,
-                operand: *operand,
-                implicit: true,
-            };
-            *operand = self.push(kind, param, operand_range);
+            *operand = self.convert(*operand, conversion, param);
         }
         (
             NodeKind::Operator {
@@ -432,6 +706,14 @@ impl Checker<'_> {
             },
             resolution.result,
         )
+    }
+
+    fn display_param(&self, param: Param) -> String {
+        match param {
+            Param::Type(ty) => self.display(ty),
+            Param::T => "T".to_owned(),
+            Param::List(inner) => format!("List<{}>", self.display_param(*inner)),
+        }
     }
 
     fn reference(&mut self, name: &ast::Text) -> (NodeKind, TypeId) {

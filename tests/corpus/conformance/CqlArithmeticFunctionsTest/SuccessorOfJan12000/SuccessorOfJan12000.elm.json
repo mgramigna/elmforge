@@ -1,0 +1,172 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library SuccessorOfJan12000"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "SuccessorOfJan12000"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Successor.SuccessorOfJan12000\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "221",
+                    "s": [
+                      {
+                        "value": [
+                          "successor of "
+                        ]
+                      },
+                      {
+                        "r": "217",
+                        "s": [
+                          {
+                            "r": "209",
+                            "value": [
+                              "DateTime",
+                              "(",
+                              "2000",
+                              ",",
+                              "1",
+                              ",",
+                              "1",
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "221",
+            "locator": "4:3-4:33",
+            "operand": {
+              "annotation": [],
+              "day": {
+                "annotation": [],
+                "localId": "211",
+                "locator": "4:32",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "localId": "217",
+              "locator": "4:16-4:33",
+              "month": {
+                "annotation": [],
+                "localId": "210",
+                "locator": "4:30",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "218",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "219",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "220",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "DateTime",
+              "year": {
+                "annotation": [],
+                "localId": "209",
+                "locator": "4:25-4:28",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "Literal",
+                "value": "2000",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              }
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "222",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Successor"
+          },
+          "localId": "208",
+          "locator": "3:1-4:33",
+          "name": "Successor.SuccessorOfJan12000",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

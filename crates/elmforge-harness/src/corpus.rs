@@ -1,8 +1,11 @@
 //! The corpus under `tests/corpus/`, its committed Oracles, and running one Differential Test.
 //!
 //! Every `<stem>.cql` is one case, named by its path from the corpus root without the extension
-//! (`handwritten/empty-library/Foo`). Beside it the Oracle tool writes `<stem>.status.json` and,
-//! when the translator accepts, `<stem>.elm.json`.
+//! (`handwritten/empty-library/Foo`). When the stem repeats its directory's name, as every
+//! Conformance Suite case does, the name stops at the directory
+//! (`conformance/CqlLogicalOperatorsTest/TrueAndTrue`). Beside it the Oracle tool writes
+//! `<stem>.status.json` and, when the translator accepts, `<stem>.elm.json`. An optional
+//! `case.toml` in the directory describes every case in it.
 
 use std::fmt;
 use std::fs;
@@ -12,6 +15,8 @@ use elmforge::{
     Cache, Code, Compilation, LibraryRequest, ModelInfoRequest, Options, Resolver, Source,
 };
 
+use crate::case_file::CaseFile;
+use crate::deviations::{Deviation, Expected, Reference, Registry};
 use crate::json::{self, Json};
 use crate::normalize::{compare, normalize};
 
@@ -22,6 +27,8 @@ pub struct Case {
     pub name: String,
     /// The `.cql` file.
     pub path: PathBuf,
+    /// The directory's `case.toml`.
+    pub file: CaseFile,
 }
 
 impl Case {
@@ -41,21 +48,33 @@ pub fn discover(root: &Path) -> Result<Vec<Case>, String> {
     let mut dirs = vec![root.to_path_buf()];
     while let Some(dir) = dirs.pop() {
         let entries = fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        let mut file = None;
         for entry in entries {
             let path = entry.map_err(|e| format!("{}: {e}", dir.display()))?.path();
             if path.is_dir() {
                 dirs.push(path);
             } else if path.extension().is_some_and(|ext| ext == "cql") {
-                let relative = path
+                let file = match &file {
+                    Some(file) => file,
+                    None => file.insert(CaseFile::load(&dir)?),
+                };
+                let mut parts: Vec<String> = path
                     .strip_prefix(root)
                     .map_err(|e| format!("{}: {e}", path.display()))?
-                    .with_extension("");
-                let name = relative
+                    .with_extension("")
                     .components()
-                    .map(|part| part.as_os_str().to_string_lossy())
-                    .collect::<Vec<_>>()
-                    .join("/");
-                cases.push(Case { name, path });
+                    .map(|part| part.as_os_str().to_string_lossy().into_owned())
+                    .collect();
+                if let [.., dir_name, stem] = parts.as_slice()
+                    && dir_name == stem
+                {
+                    parts.pop();
+                }
+                cases.push(Case {
+                    name: parts.join("/"),
+                    path,
+                    file: file.clone(),
+                });
             }
         }
     }
@@ -160,10 +179,11 @@ impl Resolver for CaseResolver {
     }
 }
 
-/// Runs one Differential Test: compiles the case and checks it against its Oracle.
+/// Runs one Differential Test: compiles the case and checks it against its Oracle, its
+/// Conformance Suite expectation, and any Deviation it cites.
 ///
 /// `Ok` means the case passes. `Err` explains the first difference.
-pub fn run_case(case: &Case, cache: &Cache) -> Result<(), String> {
+pub fn run_case(case: &Case, cache: &Cache, registry: &Registry) -> Result<(), String> {
     let oracle = load_oracle(case)?;
     let text = fs::read_to_string(&case.path).map_err(|e| format!("{}: {e}", case.name))?;
     let compilation = elmforge::compile(
@@ -181,24 +201,52 @@ pub fn run_case(case: &Case, cache: &Cache) -> Result<(), String> {
             internal.message
         ));
     }
-
-    // Rule 1: status first.
+    // A rejection only because Elmforge cannot compile something yet is not a verdict.
+    if let Some(unsupported) = compilation
+        .diagnostics
+        .iter()
+        .find(|d| d.code == Code::Unsupported)
+    {
+        return Err(format!(
+            "Elmforge does not support this yet: {}",
+            unsupported.message
+        ));
+    }
     let ours = if compilation.elm.is_some() {
         Status::Accepted
     } else {
         Status::Rejected
     };
-    match (oracle.status, &compilation.elm, &oracle.elm) {
-        (Status::Crashed, _, _) => {
-            Err("the Reference Translator crashed on this Library; it needs a Deviation".to_owned())
-        }
-        (theirs, _, _) if theirs != ours => Err(format!(
-            "acceptance differs: the Reference Translator {theirs} it, Elmforge {ours} it\n  \
+
+    // Rule 1: status first.
+    let deviation = match &case.file.deviation {
+        Some(id) => Some(
+            registry
+                .get(id)
+                .ok_or_else(|| format!("the case cites Deviation {id:?}, which does not exist"))?,
+        ),
+        None => None,
+    };
+    let (expected, decided_by) = expected_status(case, &oracle, deviation)?;
+    let departs = |reference: Reference| {
+        deviation.is_some_and(|deviation| deviation.departs_from.contains(&reference))
+    };
+    if ours != expected {
+        return Err(format!(
+            "acceptance differs: {decided_by} expects it {expected}, Elmforge {ours} it\n  \
              Oracle exceptions: {}\n  Elmforge diagnostics: {}",
             oracle.exceptions.render(800),
             describe(&compilation),
+        ));
+    }
+
+    match (&compilation.elm, &oracle.elm) {
+        (Some(_), _) if departs(Reference::Translator) => Err(format!(
+            "Deviation {} accepts a Library the translator rejects; that needs a hand-written \
+             expected ELM file, which the registry does not support yet",
+            deviation.map_or("?", |d| d.id.as_str()),
         )),
-        (_, Some(library), Some(expected)) => {
+        (Some(library), Some(expected)) => {
             let mut actual = json::parse(&elmforge::to_json(library))
                 .map_err(|e| format!("Elmforge wrote invalid JSON: {e}"))?;
             let mut expected = expected.clone();
@@ -208,6 +256,72 @@ pub fn run_case(case: &Case, cache: &Cache) -> Result<(), String> {
         }
         _ => Ok(()),
     }
+}
+
+/// The status a case must have, and what decided it: the cited Deviation, else the
+/// Conformance Suite, else the translator. Every other source must agree with it unless the
+/// Deviation departs from it, and every source it departs from must still disagree.
+fn expected_status(
+    case: &Case,
+    oracle: &Oracle,
+    deviation: Option<&Deviation>,
+) -> Result<(Status, String), String> {
+    let suite = case.file.conformance.as_ref().map(|conformance| {
+        if conformance.expects_acceptance() {
+            Status::Accepted
+        } else {
+            Status::Rejected
+        }
+    });
+    let (expected, decided_by) = match (deviation, suite) {
+        (Some(deviation), _) => (
+            match deviation.expected {
+                Expected::Accept => Status::Accepted,
+                Expected::Reject => Status::Rejected,
+            },
+            format!("Deviation {}", deviation.id),
+        ),
+        (None, Some(suite)) => (suite, Reference::ConformanceSuite.describe().to_owned()),
+        (None, None) if oracle.status == Status::Crashed => {
+            return Err(
+                "the Reference Translator crashed on this Library; it needs a Deviation".to_owned(),
+            );
+        }
+        (None, None) => (oracle.status, Reference::Translator.describe().to_owned()),
+    };
+    let departs = |reference: Reference| {
+        deviation.is_some_and(|deviation| deviation.departs_from.contains(&reference))
+    };
+    let mut sources = vec![(Reference::Translator, oracle.status)];
+    sources.extend(suite.map(|suite| (Reference::ConformanceSuite, suite)));
+    for (reference, status) in &sources {
+        match (departs(*reference), *status == expected) {
+            (false, false) => {
+                return Err(format!(
+                    "{} {status} it, but {decided_by} expects it {expected}; the sources disagree, so \
+                     record a Deviation or mark the case failing\n  Oracle exceptions: {}",
+                    reference.describe(),
+                    oracle.exceptions.render(800),
+                ));
+            }
+            (true, true) => {
+                return Err(format!(
+                    "{} now {status} it, as {decided_by} expects; remove the Deviation",
+                    reference.describe(),
+                ));
+            }
+            _ => {}
+        }
+    }
+    if let Some(deviation) = deviation
+        && !sources.iter().any(|(reference, _)| departs(*reference))
+    {
+        return Err(format!(
+            "Deviation {} departs from {:?}, which this case has no expectation from",
+            deviation.id, deviation.departs_from
+        ));
+    }
+    Ok((expected, decided_by))
 }
 
 fn describe(compilation: &Compilation) -> String {

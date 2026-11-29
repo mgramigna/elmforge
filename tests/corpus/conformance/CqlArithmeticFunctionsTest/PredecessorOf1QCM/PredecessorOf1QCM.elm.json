@@ -1,0 +1,120 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library PredecessorOf1QCM"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "PredecessorOf1QCM"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Predecessor.PredecessorOf1QCM\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "210",
+                    "s": [
+                      {
+                        "value": [
+                          "predecessor of "
+                        ]
+                      },
+                      {
+                        "r": "209",
+                        "s": [
+                          {
+                            "value": [
+                              "1.0 ",
+                              "'cm'"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "210",
+            "locator": "4:3-4:25",
+            "operand": {
+              "annotation": [],
+              "localId": "209",
+              "locator": "4:18-4:25",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "type": "Quantity",
+              "unit": "cm",
+              "value": 1.0
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "211",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Predecessor"
+          },
+          "localId": "208",
+          "locator": "3:1-4:25",
+          "name": "Predecessor.PredecessorOf1QCM",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

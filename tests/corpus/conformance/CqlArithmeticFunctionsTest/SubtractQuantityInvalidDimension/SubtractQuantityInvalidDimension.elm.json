@@ -1,0 +1,148 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library SubtractQuantityInvalidDimension"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "SubtractQuantityInvalidDimension"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Subtract.SubtractQuantityInvalidDimension\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "value": [
+                              "3.14 ",
+                              "'cm'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " - "
+                        ]
+                      },
+                      {
+                        "r": "211",
+                        "s": [
+                          {
+                            "value": [
+                              "3.12 ",
+                              "'cm2'"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "4:3-4:24",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "210",
+                "locator": "4:3-4:11",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "cm",
+                "value": 3.14
+              },
+              {
+                "annotation": [],
+                "localId": "211",
+                "locator": "4:15-4:24",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "cm2",
+                "value": 3.12
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "212",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "213",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Subtract"
+          },
+          "localId": "208",
+          "locator": "3:1-4:24",
+          "name": "Subtract.SubtractQuantityInvalidDimension",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

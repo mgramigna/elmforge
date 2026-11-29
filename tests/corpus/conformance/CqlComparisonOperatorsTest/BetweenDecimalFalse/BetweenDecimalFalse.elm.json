@@ -1,0 +1,191 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library BetweenDecimalFalse"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "BetweenDecimalFalse"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Between.BetweenDecimalFalse\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "212",
+                    "s": [
+                      {
+                        "r": "209",
+                        "value": [
+                          "3.5",
+                          " between ",
+                          "3.6",
+                          " and ",
+                          "4.8"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "212",
+            "locator": "4:3-4:25",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "213",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "209",
+                    "locator": "4:3-4:5",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "Literal",
+                    "value": "3.5",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "210",
+                    "locator": "4:15-4:17",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "Literal",
+                    "value": "3.6",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "215",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "216",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "GreaterOrEqual"
+              },
+              {
+                "annotation": [],
+                "localId": "214",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "209",
+                    "locator": "4:3-4:5",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "Literal",
+                    "value": "3.5",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "211",
+                    "locator": "4:23-4:25",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "Literal",
+                    "value": "4.8",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "217",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "218",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "LessOrEqual"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "219",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "220",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "And"
+          },
+          "localId": "208",
+          "locator": "3:1-4:25",
+          "name": "Between.BetweenDecimalFalse",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

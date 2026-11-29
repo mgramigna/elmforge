@@ -1,0 +1,190 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library DateTimeDifferenceNegative"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "DateTimeDifferenceNegative"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Difference.DateTimeDifferenceNegative\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "value": [
+                          "difference in years between "
+                        ]
+                      },
+                      {
+                        "r": "214",
+                        "s": [
+                          {
+                            "r": "210",
+                            "value": [
+                              "DateTime",
+                              "(",
+                              "2016",
+                              ")"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " and "
+                        ]
+                      },
+                      {
+                        "r": "220",
+                        "s": [
+                          {
+                            "r": "216",
+                            "value": [
+                              "DateTime",
+                              "(",
+                              "1998",
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "4:3-4:63",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "214",
+                "locator": "4:31-4:44",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "215",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "210",
+                  "locator": "4:40-4:43",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "2016",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "localId": "220",
+                "locator": "4:50-4:63",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "221",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "216",
+                  "locator": "4:59-4:62",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "1998",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "222",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "223",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "DifferenceBetween"
+          },
+          "localId": "208",
+          "locator": "3:1-4:63",
+          "name": "Difference.DateTimeDifferenceNegative",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

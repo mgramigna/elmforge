@@ -1,0 +1,4 @@
+library MinTestDecimal
+
+define "Min.MinTestDecimal":
+  Min({ 5.0, 1.0, 3.0 })

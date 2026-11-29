@@ -1,0 +1,166 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library DateTimeAdd2YearsByDaysRem5Days"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "DateTimeAdd2YearsByDaysRem5Days"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Add.DateTimeAdd2YearsByDaysRem5Days\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "r": "214",
+                        "s": [
+                          {
+                            "r": "210",
+                            "value": [
+                              "DateTime",
+                              "(",
+                              "2014",
+                              ")"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " + "
+                        ]
+                      },
+                      {
+                        "r": "216",
+                        "s": [
+                          {
+                            "value": [
+                              "735 ",
+                              "days"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "4:3-4:27",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "214",
+                "locator": "4:3-4:16",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "215",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "210",
+                  "locator": "4:12-4:15",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "localId": "216",
+                "locator": "4:20-4:27",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "days",
+                "value": 735
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "217",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "218",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Add"
+          },
+          "localId": "208",
+          "locator": "3:1-4:27",
+          "name": "Add.DateTimeAdd2YearsByDaysRem5Days",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

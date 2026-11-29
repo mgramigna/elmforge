@@ -1,0 +1,320 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library AggregateDecimal"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "AggregateDecimal"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"AggregateTests.AggregateDecimal\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "230",
+                    "s": [
+                      {
+                        "s": [
+                          {
+                            "r": "209",
+                            "s": [
+                              {
+                                "r": "210",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "("
+                                    ]
+                                  },
+                                  {
+                                    "r": "210",
+                                    "s": [
+                                      {
+                                        "r": "211",
+                                        "value": [
+                                          "{ ",
+                                          "1.0",
+                                          ", ",
+                                          "2.0",
+                                          ", ",
+                                          "3.0",
+                                          " }"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      ")"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " ",
+                                  "Num"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "221",
+                        "s": [
+                          {
+                            "value": [
+                              "aggregate ",
+                              "Result",
+                              " "
+                            ]
+                          },
+                          {
+                            "r": "222",
+                            "s": [
+                              {
+                                "r": "222",
+                                "value": [
+                                  "starting ",
+                                  "0.0"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "225",
+                            "s": [
+                              {
+                                "r": "226",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Result"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " + "
+                                ]
+                              },
+                              {
+                                "r": "227",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Num"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "aggregate": {
+              "annotation": [],
+              "expression": {
+                "annotation": [],
+                "localId": "225",
+                "locator": "4:58-4:69",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "226",
+                    "locator": "4:58-4:63",
+                    "name": "Result",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "QueryLetRef"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "227",
+                    "locator": "4:67-4:69",
+                    "name": "Num",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "AliasRef"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "228",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "229",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Add"
+              },
+              "identifier": "Result",
+              "localId": "221",
+              "locator": "4:27-4:69",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+              "starting": {
+                "annotation": [],
+                "localId": "222",
+                "locator": "4:44-4:55",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "Literal",
+                "value": "0.0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+              }
+            },
+            "annotation": [],
+            "let": [],
+            "localId": "230",
+            "locator": "4:3-4:69",
+            "relationship": [],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "source": [
+              {
+                "alias": "Num",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "localId": "211",
+                      "locator": "4:6-4:8",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                      "type": "Literal",
+                      "value": "1.0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "212",
+                      "locator": "4:11-4:13",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                      "type": "Literal",
+                      "value": "2.0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "213",
+                      "locator": "4:16-4:18",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                      "type": "Literal",
+                      "value": "3.0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                    }
+                  ],
+                  "localId": "210",
+                  "locator": "4:3-4:21",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "217",
+                      "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "216",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "List"
+                },
+                "localId": "209",
+                "locator": "4:3-4:25",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "219",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "218",
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query"
+          },
+          "localId": "208",
+          "locator": "3:1-4:69",
+          "name": "AggregateTests.AggregateDecimal",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

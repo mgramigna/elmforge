@@ -1,0 +1,157 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library GreaterDecZNeg1"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "GreaterDecZNeg1"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Greater.GreaterDecZNeg1\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "r": "210",
+                        "value": [
+                          "0.0",
+                          " ",
+                          ">",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "211",
+                        "s": [
+                          {
+                            "r": "212",
+                            "value": [
+                              "-",
+                              "1.0"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "4:3-4:12",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "210",
+                "locator": "4:3-4:5",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "Literal",
+                "value": "0.0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+              },
+              {
+                "annotation": [],
+                "localId": "211",
+                "locator": "4:9-4:12",
+                "operand": {
+                  "annotation": [],
+                  "localId": "212",
+                  "locator": "4:10-4:12",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                  "type": "Literal",
+                  "value": "1.0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "213",
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Negate"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "214",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "215",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Greater"
+          },
+          "localId": "208",
+          "locator": "3:1-4:12",
+          "name": "Greater.GreaterDecZNeg1",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

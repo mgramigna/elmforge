@@ -1,0 +1,182 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library LessLongNeg"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "LessLongNeg"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Less.LessLongNeg\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "r": "211",
+                            "value": [
+                              "-",
+                              "30L"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "<",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "213",
+                        "s": [
+                          {
+                            "r": "214",
+                            "value": [
+                              "-",
+                              "20L"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "4:3-4:13",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "210",
+                "locator": "4:3-4:6",
+                "operand": {
+                  "annotation": [],
+                  "localId": "211",
+                  "locator": "4:4-4:6",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Long",
+                  "type": "Literal",
+                  "value": "30",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Long"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Long",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "212",
+                    "name": "{urn:hl7-org:elm-types:r1}Long",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Negate"
+              },
+              {
+                "annotation": [],
+                "localId": "213",
+                "locator": "4:10-4:13",
+                "operand": {
+                  "annotation": [],
+                  "localId": "214",
+                  "locator": "4:11-4:13",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Long",
+                  "type": "Literal",
+                  "value": "20",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Long"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Long",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "215",
+                    "name": "{urn:hl7-org:elm-types:r1}Long",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Negate"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "216",
+                "name": "{urn:hl7-org:elm-types:r1}Long",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "217",
+                "name": "{urn:hl7-org:elm-types:r1}Long",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Less"
+          },
+          "localId": "208",
+          "locator": "3:1-4:13",
+          "name": "Less.LessLongNeg",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

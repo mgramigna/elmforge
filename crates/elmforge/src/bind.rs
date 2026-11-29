@@ -85,12 +85,9 @@ fn referenced_names(expr: &Expr) -> impl Iterator<Item = &str> {
     std::iter::from_fn(move || {
         while let Some(expr) = stack.pop() {
             match expr {
-                Expr::Paren(paren) => stack.push(&paren.inner),
-                Expr::Unary(unary) => stack.push(&unary.operand),
-                // Right first, so the left operand comes off the stack first.
-                Expr::Binary(binary) => stack.extend([&binary.right, &binary.left]),
                 Expr::Name(name) => return Some(name.value.as_str()),
-                Expr::Literal(_) => {}
+                // Last child first, so the first comes off the stack first.
+                other => stack.extend(other.children().into_iter().rev()),
             }
         }
         None

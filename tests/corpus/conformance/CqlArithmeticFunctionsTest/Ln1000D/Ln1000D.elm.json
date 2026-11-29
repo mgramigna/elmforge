@@ -1,0 +1,162 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library Ln1000D"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "Ln1000D"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Ln.Ln1000D\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "220",
+                    "s": [
+                      {
+                        "value": [
+                          "Round",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "213",
+                        "s": [
+                          {
+                            "r": "209",
+                            "value": [
+                              "Ln",
+                              "(",
+                              "1000.0",
+                              ")"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "215",
+                        "value": [
+                          ", ",
+                          "8",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "220",
+            "locator": "4:3-4:22",
+            "operand": {
+              "annotation": [],
+              "localId": "213",
+              "locator": "4:9-4:18",
+              "operand": {
+                "annotation": [],
+                "localId": "209",
+                "locator": "4:12-4:17",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "Literal",
+                "value": "1000.0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "214",
+                  "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "Ln"
+            },
+            "precision": {
+              "annotation": [],
+              "localId": "215",
+              "locator": "4:21",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "Literal",
+              "value": "8",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "221",
+                "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "222",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Round"
+          },
+          "localId": "208",
+          "locator": "3:1-4:22",
+          "name": "Ln.Ln1000D",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

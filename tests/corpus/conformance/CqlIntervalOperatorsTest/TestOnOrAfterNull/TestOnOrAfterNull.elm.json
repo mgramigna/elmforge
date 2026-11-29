@@ -1,0 +1,316 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library TestOnOrAfterNull"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "TestOnOrAfterNull"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"OnOrAfter.TestOnOrAfterNull\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "232",
+                    "s": [
+                      {
+                        "r": "219",
+                        "s": [
+                          {
+                            "r": "213",
+                            "value": [
+                              "Interval[",
+                              "@2012-12-01",
+                              ", ",
+                              "@2013-12-01",
+                              "]"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "232",
+                        "value": [
+                          " ",
+                          "on or after",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "222",
+                        "s": [
+                          {
+                            "value": [
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "222",
+                            "s": [
+                              {
+                                "r": "223",
+                                "value": [
+                                  "null",
+                                  " as "
+                                ]
+                              },
+                              {
+                                "r": "224",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Interval<"
+                                    ]
+                                  },
+                                  {
+                                    "r": "225",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "Date"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      ">"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "232",
+            "locator": "4:3-4:73",
+            "operand": [
+              {
+                "annotation": [],
+                "high": {
+                  "annotation": [],
+                  "day": {
+                    "annotation": [],
+                    "localId": "217",
+                    "type": "Literal",
+                    "value": "1",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  "localId": "218",
+                  "locator": "4:25-4:35",
+                  "month": {
+                    "annotation": [],
+                    "localId": "216",
+                    "type": "Literal",
+                    "value": "12",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                  "signature": [],
+                  "type": "Date",
+                  "year": {
+                    "annotation": [],
+                    "localId": "215",
+                    "type": "Literal",
+                    "value": "2013",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  }
+                },
+                "highClosed": true,
+                "localId": "219",
+                "locator": "4:3-4:36",
+                "low": {
+                  "annotation": [],
+                  "day": {
+                    "annotation": [],
+                    "localId": "212",
+                    "type": "Literal",
+                    "value": "1",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  "localId": "213",
+                  "locator": "4:12-4:22",
+                  "month": {
+                    "annotation": [],
+                    "localId": "211",
+                    "type": "Literal",
+                    "value": "12",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                  "signature": [],
+                  "type": "Date",
+                  "year": {
+                    "annotation": [],
+                    "localId": "210",
+                    "type": "Literal",
+                    "value": "2012",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  }
+                },
+                "lowClosed": true,
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "localId": "220",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "221",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "type": "Interval"
+              },
+              {
+                "annotation": [],
+                "asTypeSpecifier": {
+                  "annotation": [],
+                  "localId": "224",
+                  "locator": "4:59-4:72",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "225",
+                    "locator": "4:68-4:71",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "localId": "226",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "227",
+                      "name": "{urn:hl7-org:elm-types:r1}Date",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "localId": "222",
+                "locator": "4:50-4:73",
+                "operand": {
+                  "annotation": [],
+                  "localId": "223",
+                  "locator": "4:51-4:54",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "Null"
+                },
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "localId": "230",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "231",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "signature": [],
+                "strict": false,
+                "type": "As"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "233",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "234",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "235",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "236",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              }
+            ],
+            "type": "SameOrAfter"
+          },
+          "localId": "208",
+          "locator": "3:1-4:73",
+          "name": "OnOrAfter.TestOnOrAfterNull",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,216 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library ExpandEmptyList"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "ExpandEmptyList"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Expand.ExpandEmptyList\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "213",
+                    "s": [
+                      {
+                        "r": "209",
+                        "value": [
+                          "expand ",
+                          "{ }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "213",
+            "locator": "4:3-4:12",
+            "operand": [
+              {
+                "annotation": [],
+                "let": [],
+                "localId": "214",
+                "relationship": [],
+                "return": {
+                  "annotation": [],
+                  "distinct": false,
+                  "expression": {
+                    "annotation": [],
+                    "asTypeSpecifier": {
+                      "annotation": [],
+                      "localId": "219",
+                      "pointType": {
+                        "annotation": [],
+                        "localId": "220",
+                        "name": "{urn:hl7-org:elm-types:r1}Any",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    "localId": "218",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "217",
+                      "name": "X",
+                      "type": "AliasRef"
+                    },
+                    "signature": [],
+                    "type": "As"
+                  },
+                  "localId": "216"
+                },
+                "source": [
+                  {
+                    "alias": "X",
+                    "annotation": [],
+                    "expression": {
+                      "annotation": [],
+                      "element": [],
+                      "localId": "209",
+                      "locator": "4:10-4:12",
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "211",
+                          "name": "{urn:hl7-org:elm-types:r1}Any",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "210",
+                        "type": "ListTypeSpecifier"
+                      },
+                      "type": "List"
+                    },
+                    "localId": "215"
+                  }
+                ],
+                "type": "Query"
+              },
+              {
+                "annotation": [],
+                "localId": "212",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Null"
+              }
+            ],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "226",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "227",
+                  "name": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              },
+              "localId": "225",
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "222",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "223",
+                    "name": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "localId": "221",
+                "type": "ListTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "224",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Expand"
+          },
+          "localId": "208",
+          "locator": "3:1-4:12",
+          "name": "Expand.ExpandEmptyList",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "229",
+              "pointType": {
+                "annotation": [],
+                "localId": "230",
+                "name": "{urn:hl7-org:elm-types:r1}Any",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "localId": "228",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

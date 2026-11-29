@@ -1,0 +1,278 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library ExpandPerHour"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "ExpandPerHour"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Expand.ExpandPerHour\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "224",
+                    "s": [
+                      {
+                        "value": [
+                          "expand "
+                        ]
+                      },
+                      {
+                        "r": "209",
+                        "s": [
+                          {
+                            "value": [
+                              "{ "
+                            ]
+                          },
+                          {
+                            "r": "216",
+                            "s": [
+                              {
+                                "r": "210",
+                                "value": [
+                                  "Interval[",
+                                  "@T10:00",
+                                  ", ",
+                                  "@T12:30",
+                                  "]"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " per ",
+                          "hour"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "224",
+            "locator": "4:3-4:48",
+            "operand": [
+              {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "high": {
+                      "annotation": [],
+                      "hour": {
+                        "annotation": [],
+                        "localId": "214",
+                        "type": "Literal",
+                        "value": "12",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      },
+                      "localId": "213",
+                      "locator": "4:30-4:36",
+                      "minute": {
+                        "annotation": [],
+                        "localId": "215",
+                        "type": "Literal",
+                        "value": "30",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      },
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                      "signature": [],
+                      "type": "Time"
+                    },
+                    "highClosed": true,
+                    "localId": "216",
+                    "locator": "4:12-4:37",
+                    "low": {
+                      "annotation": [],
+                      "hour": {
+                        "annotation": [],
+                        "localId": "211",
+                        "type": "Literal",
+                        "value": "10",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      },
+                      "localId": "210",
+                      "locator": "4:21-4:27",
+                      "minute": {
+                        "annotation": [],
+                        "localId": "212",
+                        "type": "Literal",
+                        "value": "0",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      },
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                      "signature": [],
+                      "type": "Time"
+                    },
+                    "lowClosed": true,
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "localId": "217",
+                      "pointType": {
+                        "annotation": [],
+                        "localId": "218",
+                        "name": "{urn:hl7-org:elm-types:r1}Time",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    "type": "Interval"
+                  }
+                ],
+                "localId": "209",
+                "locator": "4:10-4:39",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "220",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "221",
+                      "name": "{urn:hl7-org:elm-types:r1}Time",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  "localId": "219",
+                  "type": "ListTypeSpecifier"
+                },
+                "type": "List"
+              },
+              {
+                "annotation": [],
+                "localId": "223",
+                "type": "Quantity",
+                "unit": "hour",
+                "value": 1.0
+              }
+            ],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "230",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "231",
+                  "name": "{urn:hl7-org:elm-types:r1}Time",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              },
+              "localId": "229",
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "226",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "227",
+                    "name": "{urn:hl7-org:elm-types:r1}Time",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "localId": "225",
+                "type": "ListTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "228",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Expand"
+          },
+          "localId": "208",
+          "locator": "3:1-4:48",
+          "name": "Expand.ExpandPerHour",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "233",
+              "pointType": {
+                "annotation": [],
+                "localId": "234",
+                "name": "{urn:hl7-org:elm-types:r1}Time",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "localId": "232",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library CodeToConcept1"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "CodeToConcept1"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"ToConcept.CodeToConcept1\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "216",
+                    "s": [
+                      {
+                        "value": [
+                          "ToConcept",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "209",
+                        "s": [
+                          {
+                            "value": [
+                              "Code",
+                              " { "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "code",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "211",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "'8480-6'"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "216",
+            "locator": "4:3-4:36",
+            "operand": {
+              "annotation": [],
+              "classType": "{urn:hl7-org:elm-types:r1}Code",
+              "element": [
+                {
+                  "name": "code",
+                  "value": {
+                    "annotation": [],
+                    "localId": "211",
+                    "locator": "4:26-4:33",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "Literal",
+                    "value": "8480-6",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  }
+                }
+              ],
+              "localId": "209",
+              "locator": "4:13-4:35",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+              "type": "Instance"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "217",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "ToConcept"
+          },
+          "localId": "208",
+          "locator": "3:1-4:36",
+          "name": "ToConcept.CodeToConcept1",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library ValueSetIsVocabulary"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "ValueSetIsVocabulary"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Is.ValueSetIsVocabulary\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "value": [
+                              "System",
+                              ".",
+                              "ValueSet",
+                              "{"
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "id",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "212",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "'123'"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "}"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " is "
+                        ]
+                      },
+                      {
+                        "r": "214",
+                        "s": [
+                          {
+                            "value": [
+                              "Vocabulary"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "isTypeSpecifier": {
+              "annotation": [],
+              "localId": "214",
+              "locator": "4:33-4:42",
+              "name": "{urn:hl7-org:elm-types:r1}Vocabulary",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Vocabulary",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "209",
+            "locator": "4:3-4:42",
+            "operand": {
+              "annotation": [],
+              "classType": "{urn:hl7-org:elm-types:r1}ValueSet",
+              "element": [
+                {
+                  "name": "id",
+                  "value": {
+                    "annotation": [],
+                    "localId": "212",
+                    "locator": "4:23-4:27",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "Literal",
+                    "value": "123",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  }
+                }
+              ],
+              "localId": "210",
+              "locator": "4:3-4:28",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+              "type": "Instance"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [],
+            "type": "Is"
+          },
+          "localId": "208",
+          "locator": "3:1-4:42",
+          "name": "Is.ValueSetIsVocabulary",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

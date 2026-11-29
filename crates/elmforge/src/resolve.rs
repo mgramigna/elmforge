@@ -9,10 +9,11 @@
 //!
 //! A generic candidate binds `T` symmetrically: `Any` arguments never bind it while a concrete
 //! argument exists, and `T` is the one type that every concrete argument reaches most cheaply.
-//! Nothing is cached, so neither definition order nor operand order changes a resolution.
+//! An overload the spec types by its first operand (`Coalesce`) binds `T` from that operand
+//! alone. Nothing is cached, so definition order never changes a resolution.
 
-use crate::catalog::{Catalog, Kind, Operator, OperatorName, Param};
-use crate::types::TypeId;
+use crate::catalog::{Catalog, Generic, Kind, Operator, OperatorName, Param};
+use crate::types::{TypeId, Types};
 
 const EXACT: u32 = 0;
 const SUBTYPE: u32 = 1;
@@ -51,16 +52,21 @@ pub(crate) enum Outcome {
 }
 
 /// Resolves a call to `name` with arguments of type `args`. No argument may be the error type.
-pub(crate) fn resolve(catalog: &'static Catalog, name: OperatorName, args: &[TypeId]) -> Outcome {
+pub(crate) fn resolve(
+    catalog: &'static Catalog,
+    types: &mut Types,
+    name: OperatorName,
+    args: &[TypeId],
+) -> Outcome {
     let mut best: Vec<(u32, u32, Resolution)> = Vec::new();
     for operator in catalog.overloads(name) {
-        let Some((score, resolution)) = candidate(catalog, operator, args) else {
+        let Some((score, resolution)) = candidate(catalog, types, operator, args) else {
             continue;
         };
         let precedence = resolution
             .params
             .iter()
-            .map(|&param| catalog.precedence(param))
+            .map(|&param| types.precedence(catalog, param))
             .sum();
         match best.first() {
             Some(&(lowest, lowest_precedence, _))
@@ -85,37 +91,45 @@ pub(crate) fn resolve(catalog: &'static Catalog, name: OperatorName, args: &[Typ
 /// Scores `operator` against `args`, or `None` when some argument cannot reach its parameter.
 fn candidate(
     catalog: &Catalog,
+    types: &mut Types,
     operator: &'static Operator,
     args: &[TypeId],
 ) -> Option<(u32, Resolution)> {
     if operator.params.len() != args.len() {
         return None;
     }
-    let bound = if operator.generic {
-        let concrete: Vec<TypeId> = operator
-            .params
-            .iter()
-            .zip(args)
-            .filter(|&(&param, &arg)| param == Param::T && arg != TypeId::ANY)
-            .map(|(_, &arg)| arg)
-            .collect();
-        Some(bind_type_parameter(catalog, &concrete)?)
-    } else {
-        None
-    };
-    let instantiate = |param: Param| match param {
-        Param::Type(ty) => Some(ty),
-        Param::T => bound,
+    let bound = match operator.generic {
+        Generic::No => None,
+        Generic::Symmetric => {
+            let mut concrete = Vec::new();
+            for (&param, &arg) in operator.params.iter().zip(args) {
+                if let Binds::To(ty) = binds(types, param, arg)? {
+                    concrete.push(ty);
+                }
+            }
+            Some(common_type(catalog, types, &concrete)?)
+        }
+        Generic::FirstOperand => {
+            let (&param, &arg) = operator
+                .params
+                .iter()
+                .zip(args)
+                .find(|(param, _)| param.mentions_t())?;
+            Some(match binds(types, param, arg)? {
+                Binds::To(ty) => ty,
+                Binds::Nothing => TypeId::ANY,
+            })
+        }
     };
     let params = operator
         .params
         .iter()
-        .map(|&param| instantiate(param))
+        .map(|&param| instantiate(types, param, bound))
         .collect::<Option<Vec<_>>>()?;
     let mut score = 0;
     let mut conversions = Vec::with_capacity(args.len());
     for (&arg, &param) in args.iter().zip(&params) {
-        let (cost, conversion) = convert(catalog, arg, param)?;
+        let (cost, conversion) = convert(catalog, types, arg, param)?;
         score += cost;
         conversions.push(conversion);
     }
@@ -123,20 +137,65 @@ fn candidate(
         score,
         Resolution {
             params,
-            result: instantiate(operator.result)?,
+            result: instantiate(types, operator.result, bound)?,
             conversions,
         },
     ))
 }
 
+/// What an argument says about `T`.
+enum Binds {
+    /// `T` must be this type.
+    To(TypeId),
+    /// Nothing: the parameter has no `T`, or the argument is `Any`, which converts to anything.
+    Nothing,
+}
+
+/// What `arg` binds `T` to through `param`, or `None` when its shape can never match.
+fn binds(types: &Types, param: Param, arg: TypeId) -> Option<Binds> {
+    match param {
+        Param::Type(_) => Some(Binds::Nothing),
+        Param::T | Param::List(_) if arg == TypeId::ANY => Some(Binds::Nothing),
+        Param::T => Some(Binds::To(arg)),
+        Param::List(inner) => binds(types, *inner, types.element(arg)?),
+    }
+}
+
+/// `param` with `T` replaced by `bound`.
+fn instantiate(types: &mut Types, param: Param, bound: Option<TypeId>) -> Option<TypeId> {
+    match param {
+        Param::Type(ty) => Some(ty),
+        Param::T => bound,
+        Param::List(inner) => {
+            let element = instantiate(types, *inner, bound)?;
+            Some(types.list(element))
+        }
+    }
+}
+
+/// How `from` converts implicitly to `to`, if it does.
+pub(crate) fn implicit(
+    catalog: &Catalog,
+    types: &Types,
+    from: TypeId,
+    to: TypeId,
+) -> Option<Conversion> {
+    convert(catalog, types, from, to).map(|(_, conversion)| conversion)
+}
+
 /// The cheapest implicit conversion from `arg` to `param`.
-fn convert(catalog: &Catalog, arg: TypeId, param: TypeId) -> Option<(u32, Conversion)> {
+fn convert(
+    catalog: &Catalog,
+    types: &Types,
+    arg: TypeId,
+    param: TypeId,
+) -> Option<(u32, Conversion)> {
     if arg == param {
         Some((EXACT, Conversion::None))
-    } else if arg != TypeId::ANY && catalog.is_subtype(arg, param) {
-        Some((SUBTYPE, Conversion::None))
     } else if arg == TypeId::ANY {
         Some((COMPATIBLE, Conversion::As))
+    } else if types.is_subtype(catalog, arg, param) {
+        Some((SUBTYPE, Conversion::None))
     } else {
         let conversion = catalog.conversion(arg, param)?;
         let cost = match catalog.named(param).map(|named| named.kind) {
@@ -147,10 +206,15 @@ fn convert(catalog: &Catalog, arg: TypeId, param: TypeId) -> Option<(u32, Conver
     }
 }
 
-/// `T` for the concrete (non-`Any`) arguments in `T` positions: `Any` when there are none,
-/// otherwise the one candidate type that every argument reaches with the lowest total cost.
-/// Candidates are the argument types and their implicit conversion targets.
-fn bind_type_parameter(catalog: &Catalog, concrete: &[TypeId]) -> Option<TypeId> {
+/// The one type every type in `of` reaches with the lowest total conversion cost, among those
+/// types and their implicit conversion targets; `Any` when `of` is empty or all `Any`, which
+/// never constrain it. A supertype absorbs its subtypes. `None` when nothing works or two
+/// candidates tie.
+///
+/// It binds a symmetric `T` from the concrete arguments in `T` positions, and gives list
+/// selectors and conditionals their common type.
+pub(crate) fn common_type(catalog: &Catalog, types: &Types, of: &[TypeId]) -> Option<TypeId> {
+    let concrete: Vec<TypeId> = of.iter().copied().filter(|&ty| ty != TypeId::ANY).collect();
     if concrete.is_empty() {
         return Some(TypeId::ANY);
     }
@@ -164,7 +228,7 @@ fn bind_type_parameter(catalog: &Catalog, concrete: &[TypeId]) -> Option<TypeId>
     let mut tied = false;
     for candidate in candidates {
         let Some(cost) = concrete.iter().try_fold(0, |total, &arg| {
-            convert(catalog, arg, candidate).map(|(cost, _)| total + cost)
+            convert(catalog, types, arg, candidate).map(|(cost, _)| total + cost)
         }) else {
             continue;
         };
@@ -182,18 +246,22 @@ fn bind_type_parameter(catalog: &Catalog, concrete: &[TypeId]) -> Option<TypeId>
 
 #[cfg(test)]
 mod tests {
-    use super::{Conversion, Outcome, resolve};
+    use super::{Conversion, Outcome};
     use crate::catalog::{
-        Catalog, Conversion as CatalogConversion, Kind, NamedType, Operator, OperatorName, Param,
-        SYSTEM,
+        Catalog, Conversion as CatalogConversion, Generic, Kind, NamedType, Operator, OperatorName,
+        Param, SYSTEM,
     };
-    use crate::types::TypeId;
+    use crate::types::{TypeId, Types};
 
     const ANY: TypeId = TypeId::ANY;
     const BOOLEAN: TypeId = TypeId::BOOLEAN;
     const INTEGER: TypeId = TypeId::INTEGER;
     const DECIMAL: TypeId = TypeId::DECIMAL;
     const STRING: TypeId = TypeId::STRING;
+
+    fn resolve(catalog: &'static Catalog, name: OperatorName, args: &[TypeId]) -> Outcome {
+        super::resolve(catalog, &mut Types::default(), name, args)
+    }
 
     fn resolved(
         catalog: &'static Catalog,
@@ -260,43 +328,43 @@ mod tests {
             // Stand-ins: the operator names only label the overload sets.
             Operator {
                 name: OperatorName::And,
-                generic: false,
+                generic: Generic::No,
                 params: &[Param::Type(INTEGER), Param::Type(INTEGER)],
                 result: Param::Type(INTEGER),
             },
             Operator {
                 name: OperatorName::And,
-                generic: false,
+                generic: Generic::No,
                 params: &[Param::Type(DECIMAL), Param::Type(DECIMAL)],
                 result: Param::Type(DECIMAL),
             },
             Operator {
                 name: OperatorName::Or,
-                generic: true,
+                generic: Generic::Symmetric,
                 params: &[Param::T, Param::T],
                 result: Param::T,
             },
             Operator {
                 name: OperatorName::Xor,
-                generic: false,
+                generic: Generic::No,
                 params: &[Param::Type(INTEGER)],
                 result: Param::Type(INTEGER),
             },
             Operator {
                 name: OperatorName::Xor,
-                generic: false,
+                generic: Generic::No,
                 params: &[Param::Type(STRING)],
                 result: Param::Type(STRING),
             },
             Operator {
                 name: OperatorName::Not,
-                generic: false,
+                generic: Generic::No,
                 params: &[Param::Type(BOOLEAN)],
                 result: Param::Type(BOOLEAN),
             },
             Operator {
                 name: OperatorName::Not,
-                generic: false,
+                generic: Generic::No,
                 params: &[Param::Type(INTEGER)],
                 result: Param::Type(INTEGER),
             },
@@ -358,5 +426,47 @@ mod tests {
             resolve(&NUMERIC, OperatorName::Or, &[INTEGER, BOOLEAN]),
             Outcome::NoMatch
         );
+    }
+
+    #[test]
+    fn coalesce_binds_t_from_its_first_operand() {
+        // `Coalesce(null, 'a')`: the untyped first operand makes `T` Any.
+        let resolution = resolved(&SYSTEM, OperatorName::Coalesce, &[ANY, STRING]);
+        assert_eq!(resolution.params, [ANY, ANY]);
+        assert_eq!(resolution.result, ANY);
+        assert_eq!(resolution.conversions, [Conversion::None, Conversion::None]);
+        // `Coalesce('a', null)`: `T` is String, and the null is cast to it.
+        let resolution = resolved(&SYSTEM, OperatorName::Coalesce, &[STRING, ANY]);
+        assert_eq!(resolution.result, STRING);
+        assert_eq!(resolution.conversions, [Conversion::None, Conversion::As]);
+        // Six operands match no overload.
+        assert_eq!(
+            resolve(&SYSTEM, OperatorName::Coalesce, &[ANY; 6]),
+            Outcome::NoMatch
+        );
+    }
+
+    #[test]
+    fn a_list_parameter_binds_t_to_the_element_type() {
+        let mut types = Types::default();
+        let strings = types.list(STRING);
+        let Outcome::Resolved(resolution) =
+            super::resolve(&SYSTEM, &mut types, OperatorName::Coalesce, &[strings])
+        else {
+            unreachable!("Coalesce(List<String>) resolves")
+        };
+        assert_eq!(resolution.params, [strings]);
+        assert_eq!(resolution.result, STRING);
+        // A list of lists as the first of three operands binds `T` to the list type.
+        let Outcome::Resolved(resolution) = super::resolve(
+            &SYSTEM,
+            &mut types,
+            OperatorName::Coalesce,
+            &[strings, ANY, ANY],
+        ) else {
+            unreachable!("Coalesce(List<String>, Any, Any) resolves")
+        };
+        assert_eq!(resolution.result, strings);
+        assert_eq!(resolution.conversions[1], Conversion::As);
     }
 }

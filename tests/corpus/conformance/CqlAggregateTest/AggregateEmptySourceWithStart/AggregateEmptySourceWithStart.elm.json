@@ -1,0 +1,356 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library AggregateEmptySourceWithStart"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "AggregateEmptySourceWithStart"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"AggregateTests.AggregateEmptySourceWithStart\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "234",
+                    "s": [
+                      {
+                        "s": [
+                          {
+                            "r": "209",
+                            "s": [
+                              {
+                                "r": "210",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "("
+                                    ]
+                                  },
+                                  {
+                                    "r": "210",
+                                    "s": [
+                                      {
+                                        "r": "211",
+                                        "value": [
+                                          "{ }",
+                                          " as "
+                                        ]
+                                      },
+                                      {
+                                        "r": "214",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "List<"
+                                            ]
+                                          },
+                                          {
+                                            "r": "215",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "Integer"
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              ">"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      ")"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " ",
+                                  "Num"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "225",
+                        "s": [
+                          {
+                            "value": [
+                              "aggregate ",
+                              "Result",
+                              " "
+                            ]
+                          },
+                          {
+                            "r": "226",
+                            "s": [
+                              {
+                                "r": "226",
+                                "value": [
+                                  "starting ",
+                                  "5"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "229",
+                            "s": [
+                              {
+                                "r": "230",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Result"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " + "
+                                ]
+                              },
+                              {
+                                "r": "231",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Num"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "aggregate": {
+              "annotation": [],
+              "expression": {
+                "annotation": [],
+                "localId": "229",
+                "locator": "4:59-4:70",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "230",
+                    "locator": "4:59-4:64",
+                    "name": "Result",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "QueryLetRef"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "231",
+                    "locator": "4:68-4:70",
+                    "name": "Num",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "AliasRef"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "232",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "233",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Add"
+              },
+              "identifier": "Result",
+              "localId": "225",
+              "locator": "4:30-4:70",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+              "starting": {
+                "annotation": [],
+                "localId": "226",
+                "locator": "4:47-4:56",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "Literal",
+                "value": "5",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              }
+            },
+            "annotation": [],
+            "let": [],
+            "localId": "234",
+            "locator": "4:3-4:70",
+            "relationship": [],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "source": [
+              {
+                "alias": "Num",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "asTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "215",
+                      "locator": "4:16-4:22",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "214",
+                    "locator": "4:11-4:23",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "217",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "216",
+                      "type": "ListTypeSpecifier"
+                    },
+                    "type": "ListTypeSpecifier"
+                  },
+                  "localId": "210",
+                  "locator": "4:3-4:24",
+                  "operand": {
+                    "annotation": [],
+                    "element": [],
+                    "localId": "211",
+                    "locator": "4:4-4:6",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "213",
+                        "name": "{urn:hl7-org:elm-types:r1}Any",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "212",
+                      "type": "ListTypeSpecifier"
+                    },
+                    "type": "List"
+                  },
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "221",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "220",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "signature": [],
+                  "strict": false,
+                  "type": "As"
+                },
+                "localId": "209",
+                "locator": "4:3-4:28",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "223",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "222",
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query"
+          },
+          "localId": "208",
+          "locator": "3:1-4:70",
+          "name": "AggregateTests.AggregateEmptySourceWithStart",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

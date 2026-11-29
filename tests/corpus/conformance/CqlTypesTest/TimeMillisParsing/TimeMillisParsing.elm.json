@@ -1,0 +1,113 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library TimeMillisParsing"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "TimeMillisParsing"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "r": "209",
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Time.TimeMillisParsing\"",
+                      ":\n  ",
+                      "@T23:59:59.10000"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "hour": {
+              "annotation": [],
+              "localId": "210",
+              "type": "Literal",
+              "value": "23",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "localId": "209",
+            "locator": "4:3-4:18",
+            "millisecond": {
+              "annotation": [],
+              "localId": "213",
+              "type": "Literal",
+              "value": "100",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "minute": {
+              "annotation": [],
+              "localId": "211",
+              "type": "Literal",
+              "value": "59",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+            "second": {
+              "annotation": [],
+              "localId": "212",
+              "type": "Literal",
+              "value": "59",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "signature": [],
+            "type": "Time"
+          },
+          "localId": "208",
+          "locator": "3:1-4:18",
+          "name": "Time.TimeMillisParsing",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Time"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

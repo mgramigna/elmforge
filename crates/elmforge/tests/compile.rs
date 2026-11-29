@@ -85,7 +85,7 @@ fn lexical_errors_are_diagnostics() {
 
 #[test]
 fn syntax_not_yet_compiled_is_unsupported_not_a_syntax_error() {
-    let compilation = compile_with(Options::default(), "library Foo\ndefine X: 1 + 2");
+    let compilation = compile_with(Options::default(), "library Foo\ndefine X: 1 * 2");
     assert!(compilation.elm.is_none());
     assert_eq!(found(&compilation), [(Code::Unsupported, 24, 25)]);
 }

@@ -1,0 +1,295 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library StandardCase1"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "StandardCase1"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"standard case.StandardCase1\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "value": [
+                          "case\n  \t\t\t\t\t"
+                        ]
+                      },
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "value": [
+                              "when "
+                            ]
+                          },
+                          {
+                            "r": "211",
+                            "s": [
+                              {
+                                "r": "212",
+                                "value": [
+                                  "10",
+                                  " ",
+                                  ">",
+                                  " ",
+                                  "5"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "r": "216",
+                            "value": [
+                              " then ",
+                              "5"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "\n  \t\t\t\t\t"
+                        ]
+                      },
+                      {
+                        "r": "217",
+                        "s": [
+                          {
+                            "value": [
+                              "when "
+                            ]
+                          },
+                          {
+                            "r": "218",
+                            "s": [
+                              {
+                                "r": "219",
+                                "value": [
+                                  "5",
+                                  " ",
+                                  ">",
+                                  " ",
+                                  "10"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "r": "223",
+                            "value": [
+                              " then ",
+                              "10"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "224",
+                        "value": [
+                          "\n  \t\t\t\t\telse ",
+                          "null",
+                          "\n  \t\t\t\tend"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "caseItem": [
+              {
+                "annotation": [],
+                "localId": "210",
+                "locator": "5:8-5:25",
+                "then": {
+                  "annotation": [],
+                  "localId": "216",
+                  "locator": "5:25",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "5",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "when": {
+                  "annotation": [],
+                  "localId": "211",
+                  "locator": "5:13-5:18",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "localId": "212",
+                      "locator": "5:13-5:14",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "10",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "213",
+                      "locator": "5:18",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "5",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "214",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "215",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Greater"
+                }
+              },
+              {
+                "annotation": [],
+                "localId": "217",
+                "locator": "6:8-6:26",
+                "then": {
+                  "annotation": [],
+                  "localId": "223",
+                  "locator": "6:25-6:26",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "10",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "when": {
+                  "annotation": [],
+                  "localId": "218",
+                  "locator": "6:13-6:18",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "localId": "219",
+                      "locator": "6:13",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "5",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "220",
+                      "locator": "6:17-6:18",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "Literal",
+                      "value": "10",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "221",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "222",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Greater"
+                }
+              }
+            ],
+            "else": {
+              "annotation": [],
+              "asType": "{urn:hl7-org:elm-types:r1}Integer",
+              "localId": "225",
+              "operand": {
+                "annotation": [],
+                "localId": "224",
+                "locator": "7:13-7:16",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                "type": "Null"
+              },
+              "signature": [],
+              "type": "As"
+            },
+            "localId": "209",
+            "locator": "4:3-8:9",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "type": "Case"
+          },
+          "localId": "208",
+          "locator": "3:1-8:9",
+          "name": "standard case.StandardCase1",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

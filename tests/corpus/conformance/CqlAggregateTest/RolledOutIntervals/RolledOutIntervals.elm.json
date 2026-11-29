@@ -1,0 +1,1650 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library RolledOutIntervals"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "RolledOutIntervals"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"AggregateTests.RolledOutIntervals\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "389",
+                    "s": [
+                      {
+                        "s": [
+                          {
+                            "r": "209",
+                            "s": [
+                              {
+                                "r": "210",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "("
+                                    ]
+                                  },
+                                  {
+                                    "r": "210",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "{\n  \t\t\t\t  "
+                                        ]
+                                      },
+                                      {
+                                        "r": "221",
+                                        "s": [
+                                          {
+                                            "r": "215",
+                                            "value": [
+                                              "Interval[",
+                                              "@2012-01-01",
+                                              ", ",
+                                              "@2012-02-28",
+                                              "]"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          ",\n  \t\t\t\t  "
+                                        ]
+                                      },
+                                      {
+                                        "r": "234",
+                                        "s": [
+                                          {
+                                            "r": "228",
+                                            "value": [
+                                              "Interval[",
+                                              "@2012-02-01",
+                                              ", ",
+                                              "@2012-03-31",
+                                              "]"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          ",\n  \t\t\t\t  "
+                                        ]
+                                      },
+                                      {
+                                        "r": "247",
+                                        "s": [
+                                          {
+                                            "r": "241",
+                                            "value": [
+                                              "Interval[",
+                                              "@2012-03-01",
+                                              ", ",
+                                              "@2012-04-30",
+                                              "]"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "\n  \t\t\t\t}"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      ")"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " ",
+                                  "M"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "\n  \t\t\t\t  "
+                        ]
+                      },
+                      {
+                        "r": "260",
+                        "s": [
+                          {
+                            "value": [
+                              "aggregate ",
+                              "R",
+                              " "
+                            ]
+                          },
+                          {
+                            "r": "261",
+                            "s": [
+                              {
+                                "value": [
+                                  "starting ("
+                                ]
+                              },
+                              {
+                                "r": "261",
+                                "s": [
+                                  {
+                                    "r": "262",
+                                    "value": [
+                                      "null",
+                                      " as "
+                                    ]
+                                  },
+                                  {
+                                    "r": "263",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "List<"
+                                        ]
+                                      },
+                                      {
+                                        "r": "264",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "Interval<"
+                                            ]
+                                          },
+                                          {
+                                            "r": "265",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "Date"
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              ">"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          ">"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ")"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "376",
+                            "s": [
+                              {
+                                "r": "282",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "R"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " union "
+                                ]
+                              },
+                              {
+                                "r": "286",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "("
+                                    ]
+                                  },
+                                  {
+                                    "r": "286",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "{\n  \t\t\t\t    "
+                                        ]
+                                      },
+                                      {
+                                        "r": "367",
+                                        "s": [
+                                          {
+                                            "s": [
+                                              {
+                                                "r": "287",
+                                                "s": [
+                                                  {
+                                                    "r": "288",
+                                                    "s": [
+                                                      {
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "M"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      " ",
+                                                      "X"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              "\n  \t\t\t\t      "
+                                            ]
+                                          },
+                                          {
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "let "
+                                                ]
+                                              },
+                                              {
+                                                "r": "294",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "S",
+                                                      ": "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "330",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "Max",
+                                                          "("
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "295",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "{ "
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "296",
+                                                            "s": [
+                                                              {
+                                                                "r": "297",
+                                                                "s": [
+                                                                  {
+                                                                    "value": [
+                                                                      "end of "
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "r": "307",
+                                                                    "s": [
+                                                                      {
+                                                                        "value": [
+                                                                          "Last",
+                                                                          "("
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "r": "298",
+                                                                        "s": [
+                                                                          {
+                                                                            "value": [
+                                                                              "R"
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "value": [
+                                                                          ")"
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "value": [
+                                                                  " + "
+                                                                ]
+                                                              },
+                                                              {
+                                                                "r": "315",
+                                                                "s": [
+                                                                  {
+                                                                    "value": [
+                                                                      "1 ",
+                                                                      "day"
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              ", "
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "318",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "start of "
+                                                                ]
+                                                              },
+                                                              {
+                                                                "r": "319",
+                                                                "s": [
+                                                                  {
+                                                                    "value": [
+                                                                      "X"
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              " }"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          ")"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  ",\n  \t\t\t\t        "
+                                                ]
+                                              },
+                                              {
+                                                "r": "333",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "E",
+                                                      ": "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "334",
+                                                    "s": [
+                                                      {
+                                                        "r": "335",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "S"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          " + "
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "336",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "Quantity",
+                                                              "{ "
+                                                            ]
+                                                          },
+                                                          {
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "value",
+                                                                  ": "
+                                                                ]
+                                                              },
+                                                              {
+                                                                "r": "347",
+                                                                "s": [
+                                                                  {
+                                                                    "value": [
+                                                                      "duration in days of "
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "r": "338",
+                                                                    "s": [
+                                                                      {
+                                                                        "value": [
+                                                                          "X"
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              ", "
+                                                            ]
+                                                          },
+                                                          {
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "unit",
+                                                                  ": "
+                                                                ]
+                                                              },
+                                                              {
+                                                                "r": "353",
+                                                                "s": [
+                                                                  {
+                                                                    "value": [
+                                                                      "'days'"
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              " }"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              "\n  \t\t\t\t      "
+                                            ]
+                                          },
+                                          {
+                                            "r": "359",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "return "
+                                                ]
+                                              },
+                                              {
+                                                "r": "362",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "Interval["
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "360",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "S"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      ", "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "361",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "E"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      "]"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "\n  \t\t\t\t  }"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      ")"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "aggregate": {
+              "annotation": [],
+              "expression": {
+                "annotation": [],
+                "localId": "376",
+                "locator": "9:62-14:10",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "282",
+                    "locator": "9:62",
+                    "name": "R",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "284",
+                        "pointType": {
+                          "annotation": [],
+                          "localId": "285",
+                          "name": "{urn:hl7-org:elm-types:r1}Date",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "type": "IntervalTypeSpecifier"
+                      },
+                      "localId": "283",
+                      "type": "ListTypeSpecifier"
+                    },
+                    "type": "QueryLetRef"
+                  },
+                  {
+                    "annotation": [],
+                    "element": [
+                      {
+                        "annotation": [],
+                        "let": [
+                          {
+                            "annotation": [],
+                            "expression": {
+                              "annotation": [],
+                              "localId": "330",
+                              "locator": "11:20-11:62",
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "elementType": {
+                                    "annotation": [],
+                                    "localId": "332",
+                                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  "localId": "331",
+                                  "type": "ListTypeSpecifier"
+                                }
+                              ],
+                              "source": {
+                                "annotation": [],
+                                "element": [
+                                  {
+                                    "annotation": [],
+                                    "localId": "296",
+                                    "locator": "11:26-11:47",
+                                    "operand": [
+                                      {
+                                        "annotation": [],
+                                        "localId": "297",
+                                        "locator": "11:26-11:39",
+                                        "operand": {
+                                          "annotation": [],
+                                          "localId": "307",
+                                          "locator": "11:33-11:39",
+                                          "resultTypeSpecifier": {
+                                            "annotation": [],
+                                            "localId": "311",
+                                            "pointType": {
+                                              "annotation": [],
+                                              "localId": "312",
+                                              "name": "{urn:hl7-org:elm-types:r1}Date",
+                                              "type": "NamedTypeSpecifier"
+                                            },
+                                            "type": "IntervalTypeSpecifier"
+                                          },
+                                          "signature": [
+                                            {
+                                              "annotation": [],
+                                              "elementType": {
+                                                "annotation": [],
+                                                "localId": "309",
+                                                "pointType": {
+                                                  "annotation": [],
+                                                  "localId": "310",
+                                                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                                                  "type": "NamedTypeSpecifier"
+                                                },
+                                                "type": "IntervalTypeSpecifier"
+                                              },
+                                              "localId": "308",
+                                              "type": "ListTypeSpecifier"
+                                            }
+                                          ],
+                                          "source": {
+                                            "annotation": [],
+                                            "localId": "298",
+                                            "locator": "11:38",
+                                            "name": "R",
+                                            "resultTypeSpecifier": {
+                                              "annotation": [],
+                                              "elementType": {
+                                                "annotation": [],
+                                                "localId": "300",
+                                                "pointType": {
+                                                  "annotation": [],
+                                                  "localId": "301",
+                                                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                                                  "type": "NamedTypeSpecifier"
+                                                },
+                                                "type": "IntervalTypeSpecifier"
+                                              },
+                                              "localId": "299",
+                                              "type": "ListTypeSpecifier"
+                                            },
+                                            "type": "QueryLetRef"
+                                          },
+                                          "type": "Last"
+                                        },
+                                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                                        "signature": [
+                                          {
+                                            "annotation": [],
+                                            "localId": "313",
+                                            "pointType": {
+                                              "annotation": [],
+                                              "localId": "314",
+                                              "name": "{urn:hl7-org:elm-types:r1}Date",
+                                              "type": "NamedTypeSpecifier"
+                                            },
+                                            "type": "IntervalTypeSpecifier"
+                                          }
+                                        ],
+                                        "type": "End"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "315",
+                                        "locator": "11:43-11:47",
+                                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                                        "type": "Quantity",
+                                        "unit": "day",
+                                        "value": 1
+                                      }
+                                    ],
+                                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                                    "signature": [
+                                      {
+                                        "annotation": [],
+                                        "localId": "316",
+                                        "name": "{urn:hl7-org:elm-types:r1}Date",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "317",
+                                        "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                                        "type": "NamedTypeSpecifier"
+                                      }
+                                    ],
+                                    "type": "Add"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "localId": "318",
+                                    "locator": "11:50-11:59",
+                                    "operand": {
+                                      "annotation": [],
+                                      "localId": "319",
+                                      "locator": "11:59",
+                                      "name": "X",
+                                      "resultTypeSpecifier": {
+                                        "annotation": [],
+                                        "localId": "320",
+                                        "pointType": {
+                                          "annotation": [],
+                                          "localId": "321",
+                                          "name": "{urn:hl7-org:elm-types:r1}Date",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        "type": "IntervalTypeSpecifier"
+                                      },
+                                      "type": "AliasRef"
+                                    },
+                                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                                    "signature": [
+                                      {
+                                        "annotation": [],
+                                        "localId": "322",
+                                        "pointType": {
+                                          "annotation": [],
+                                          "localId": "323",
+                                          "name": "{urn:hl7-org:elm-types:r1}Date",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        "type": "IntervalTypeSpecifier"
+                                      }
+                                    ],
+                                    "type": "Start"
+                                  }
+                                ],
+                                "localId": "295",
+                                "locator": "11:24-11:61",
+                                "resultTypeSpecifier": {
+                                  "annotation": [],
+                                  "elementType": {
+                                    "annotation": [],
+                                    "localId": "325",
+                                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  "localId": "324",
+                                  "type": "ListTypeSpecifier"
+                                },
+                                "type": "List"
+                              },
+                              "type": "Max"
+                            },
+                            "identifier": "S",
+                            "localId": "294",
+                            "locator": "11:17-11:62",
+                            "resultTypeName": "{urn:hl7-org:elm-types:r1}Date"
+                          },
+                          {
+                            "annotation": [],
+                            "expression": {
+                              "annotation": [],
+                              "localId": "334",
+                              "locator": "12:18-12:75",
+                              "operand": [
+                                {
+                                  "annotation": [],
+                                  "localId": "335",
+                                  "locator": "12:18",
+                                  "name": "S",
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                                  "type": "QueryLetRef"
+                                },
+                                {
+                                  "annotation": [],
+                                  "classType": "{urn:hl7-org:elm-types:r1}Quantity",
+                                  "element": [
+                                    {
+                                      "name": "value",
+                                      "value": {
+                                        "annotation": [],
+                                        "localId": "351",
+                                        "operand": {
+                                          "annotation": [],
+                                          "localId": "347",
+                                          "locator": "12:39-12:59",
+                                          "operand": [
+                                            {
+                                              "annotation": [],
+                                              "localId": "341",
+                                              "operand": {
+                                                "annotation": [],
+                                                "localId": "338",
+                                                "locator": "12:59",
+                                                "name": "X",
+                                                "resultTypeSpecifier": {
+                                                  "annotation": [],
+                                                  "localId": "339",
+                                                  "pointType": {
+                                                    "annotation": [],
+                                                    "localId": "340",
+                                                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                                                    "type": "NamedTypeSpecifier"
+                                                  },
+                                                  "type": "IntervalTypeSpecifier"
+                                                },
+                                                "type": "AliasRef"
+                                              },
+                                              "signature": [
+                                                {
+                                                  "annotation": [],
+                                                  "localId": "342",
+                                                  "pointType": {
+                                                    "annotation": [],
+                                                    "localId": "343",
+                                                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                                                    "type": "NamedTypeSpecifier"
+                                                  },
+                                                  "type": "IntervalTypeSpecifier"
+                                                }
+                                              ],
+                                              "type": "Start"
+                                            },
+                                            {
+                                              "annotation": [],
+                                              "localId": "344",
+                                              "operand": {
+                                                "annotation": [],
+                                                "localId": "338",
+                                                "locator": "12:59",
+                                                "name": "X",
+                                                "resultTypeSpecifier": {
+                                                  "annotation": [],
+                                                  "localId": "339",
+                                                  "pointType": {
+                                                    "annotation": [],
+                                                    "localId": "340",
+                                                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                                                    "type": "NamedTypeSpecifier"
+                                                  },
+                                                  "type": "IntervalTypeSpecifier"
+                                                },
+                                                "type": "AliasRef"
+                                              },
+                                              "signature": [
+                                                {
+                                                  "annotation": [],
+                                                  "localId": "345",
+                                                  "pointType": {
+                                                    "annotation": [],
+                                                    "localId": "346",
+                                                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                                                    "type": "NamedTypeSpecifier"
+                                                  },
+                                                  "type": "IntervalTypeSpecifier"
+                                                }
+                                              ],
+                                              "type": "End"
+                                            }
+                                          ],
+                                          "precision": "Day",
+                                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                                          "signature": [
+                                            {
+                                              "annotation": [],
+                                              "localId": "348",
+                                              "name": "{urn:hl7-org:elm-types:r1}Date",
+                                              "type": "NamedTypeSpecifier"
+                                            },
+                                            {
+                                              "annotation": [],
+                                              "localId": "349",
+                                              "name": "{urn:hl7-org:elm-types:r1}Date",
+                                              "type": "NamedTypeSpecifier"
+                                            }
+                                          ],
+                                          "type": "DurationBetween"
+                                        },
+                                        "signature": [
+                                          {
+                                            "annotation": [],
+                                            "localId": "352",
+                                            "name": "{urn:hl7-org:elm-types:r1}Integer",
+                                            "type": "NamedTypeSpecifier"
+                                          }
+                                        ],
+                                        "type": "ToDecimal"
+                                      }
+                                    },
+                                    {
+                                      "name": "unit",
+                                      "value": {
+                                        "annotation": [],
+                                        "localId": "353",
+                                        "locator": "12:68-12:73",
+                                        "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                                        "type": "Literal",
+                                        "value": "days",
+                                        "valueType": "{urn:hl7-org:elm-types:r1}String"
+                                      }
+                                    }
+                                  ],
+                                  "localId": "336",
+                                  "locator": "12:22-12:75",
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                                  "type": "Instance"
+                                }
+                              ],
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "localId": "355",
+                                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "localId": "356",
+                                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "Add"
+                            },
+                            "identifier": "E",
+                            "localId": "333",
+                            "locator": "12:15-12:75",
+                            "resultTypeName": "{urn:hl7-org:elm-types:r1}Date"
+                          }
+                        ],
+                        "localId": "367",
+                        "locator": "10:11-13:33",
+                        "relationship": [],
+                        "resultTypeSpecifier": {
+                          "annotation": [],
+                          "localId": "368",
+                          "pointType": {
+                            "annotation": [],
+                            "localId": "369",
+                            "name": "{urn:hl7-org:elm-types:r1}Date",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          "type": "IntervalTypeSpecifier"
+                        },
+                        "return": {
+                          "annotation": [],
+                          "expression": {
+                            "annotation": [],
+                            "high": {
+                              "annotation": [],
+                              "localId": "361",
+                              "locator": "13:32",
+                              "name": "E",
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                              "type": "QueryLetRef"
+                            },
+                            "highClosed": true,
+                            "localId": "362",
+                            "locator": "13:20-13:33",
+                            "low": {
+                              "annotation": [],
+                              "localId": "360",
+                              "locator": "13:29",
+                              "name": "S",
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                              "type": "QueryLetRef"
+                            },
+                            "lowClosed": true,
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "localId": "363",
+                              "pointType": {
+                                "annotation": [],
+                                "localId": "364",
+                                "name": "{urn:hl7-org:elm-types:r1}Date",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "type": "IntervalTypeSpecifier"
+                            },
+                            "type": "Interval"
+                          },
+                          "localId": "359",
+                          "locator": "13:13-13:33",
+                          "resultTypeSpecifier": {
+                            "annotation": [],
+                            "localId": "365",
+                            "pointType": {
+                              "annotation": [],
+                              "localId": "366",
+                              "name": "{urn:hl7-org:elm-types:r1}Date",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            "type": "IntervalTypeSpecifier"
+                          }
+                        },
+                        "source": [
+                          {
+                            "alias": "X",
+                            "annotation": [],
+                            "expression": {
+                              "annotation": [],
+                              "localId": "288",
+                              "locator": "10:11",
+                              "name": "M",
+                              "resultTypeSpecifier": {
+                                "annotation": [],
+                                "localId": "289",
+                                "pointType": {
+                                  "annotation": [],
+                                  "localId": "290",
+                                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                "type": "IntervalTypeSpecifier"
+                              },
+                              "type": "AliasRef"
+                            },
+                            "localId": "287",
+                            "locator": "10:11-10:13",
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "localId": "291",
+                              "pointType": {
+                                "annotation": [],
+                                "localId": "292",
+                                "name": "{urn:hl7-org:elm-types:r1}Date",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "type": "IntervalTypeSpecifier"
+                            }
+                          }
+                        ],
+                        "type": "Query"
+                      }
+                    ],
+                    "localId": "286",
+                    "locator": "9:70-14:10",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "374",
+                        "pointType": {
+                          "annotation": [],
+                          "localId": "375",
+                          "name": "{urn:hl7-org:elm-types:r1}Date",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "type": "IntervalTypeSpecifier"
+                      },
+                      "localId": "373",
+                      "type": "ListTypeSpecifier"
+                    },
+                    "type": "List"
+                  }
+                ],
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "384",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "385",
+                      "name": "{urn:hl7-org:elm-types:r1}Date",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  "localId": "383",
+                  "type": "ListTypeSpecifier"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "378",
+                      "pointType": {
+                        "annotation": [],
+                        "localId": "379",
+                        "name": "{urn:hl7-org:elm-types:r1}Date",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    "localId": "377",
+                    "type": "ListTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "381",
+                      "pointType": {
+                        "annotation": [],
+                        "localId": "382",
+                        "name": "{urn:hl7-org:elm-types:r1}Date",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    "localId": "380",
+                    "type": "ListTypeSpecifier"
+                  }
+                ],
+                "type": "Union"
+              },
+              "identifier": "R",
+              "localId": "260",
+              "locator": "9:9-14:10",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "387",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "388",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "localId": "386",
+                "type": "ListTypeSpecifier"
+              },
+              "starting": {
+                "annotation": [],
+                "asTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "264",
+                    "locator": "9:44-9:57",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "265",
+                      "locator": "9:53-9:56",
+                      "name": "{urn:hl7-org:elm-types:r1}Date",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "localId": "266",
+                      "pointType": {
+                        "annotation": [],
+                        "localId": "267",
+                        "name": "{urn:hl7-org:elm-types:r1}Date",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  "localId": "263",
+                  "locator": "9:39-9:58",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "269",
+                      "pointType": {
+                        "annotation": [],
+                        "localId": "270",
+                        "name": "{urn:hl7-org:elm-types:r1}Date",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    "localId": "268",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "ListTypeSpecifier"
+                },
+                "localId": "261",
+                "locator": "9:21-9:59",
+                "operand": {
+                  "annotation": [],
+                  "localId": "262",
+                  "locator": "9:31-9:34",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "Null"
+                },
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "275",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "276",
+                      "name": "{urn:hl7-org:elm-types:r1}Date",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  "localId": "274",
+                  "type": "ListTypeSpecifier"
+                },
+                "signature": [],
+                "strict": false,
+                "type": "As"
+              }
+            },
+            "annotation": [],
+            "let": [],
+            "localId": "389",
+            "locator": "4:3-14:10",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "391",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "392",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              },
+              "localId": "390",
+              "type": "ListTypeSpecifier"
+            },
+            "source": [
+              {
+                "alias": "M",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "high": {
+                        "annotation": [],
+                        "day": {
+                          "annotation": [],
+                          "localId": "219",
+                          "type": "Literal",
+                          "value": "28",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "localId": "220",
+                        "locator": "5:31-5:41",
+                        "month": {
+                          "annotation": [],
+                          "localId": "218",
+                          "type": "Literal",
+                          "value": "2",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                        "signature": [],
+                        "type": "Date",
+                        "year": {
+                          "annotation": [],
+                          "localId": "217",
+                          "type": "Literal",
+                          "value": "2012",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        }
+                      },
+                      "highClosed": true,
+                      "localId": "221",
+                      "locator": "5:9-5:42",
+                      "low": {
+                        "annotation": [],
+                        "day": {
+                          "annotation": [],
+                          "localId": "214",
+                          "type": "Literal",
+                          "value": "1",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "localId": "215",
+                        "locator": "5:18-5:28",
+                        "month": {
+                          "annotation": [],
+                          "localId": "213",
+                          "type": "Literal",
+                          "value": "1",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                        "signature": [],
+                        "type": "Date",
+                        "year": {
+                          "annotation": [],
+                          "localId": "212",
+                          "type": "Literal",
+                          "value": "2012",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        }
+                      },
+                      "lowClosed": true,
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "localId": "222",
+                        "pointType": {
+                          "annotation": [],
+                          "localId": "223",
+                          "name": "{urn:hl7-org:elm-types:r1}Date",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "type": "IntervalTypeSpecifier"
+                      },
+                      "type": "Interval"
+                    },
+                    {
+                      "annotation": [],
+                      "high": {
+                        "annotation": [],
+                        "day": {
+                          "annotation": [],
+                          "localId": "232",
+                          "type": "Literal",
+                          "value": "31",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "localId": "233",
+                        "locator": "6:31-6:41",
+                        "month": {
+                          "annotation": [],
+                          "localId": "231",
+                          "type": "Literal",
+                          "value": "3",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                        "signature": [],
+                        "type": "Date",
+                        "year": {
+                          "annotation": [],
+                          "localId": "230",
+                          "type": "Literal",
+                          "value": "2012",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        }
+                      },
+                      "highClosed": true,
+                      "localId": "234",
+                      "locator": "6:9-6:42",
+                      "low": {
+                        "annotation": [],
+                        "day": {
+                          "annotation": [],
+                          "localId": "227",
+                          "type": "Literal",
+                          "value": "1",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "localId": "228",
+                        "locator": "6:18-6:28",
+                        "month": {
+                          "annotation": [],
+                          "localId": "226",
+                          "type": "Literal",
+                          "value": "2",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                        "signature": [],
+                        "type": "Date",
+                        "year": {
+                          "annotation": [],
+                          "localId": "225",
+                          "type": "Literal",
+                          "value": "2012",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        }
+                      },
+                      "lowClosed": true,
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "localId": "235",
+                        "pointType": {
+                          "annotation": [],
+                          "localId": "236",
+                          "name": "{urn:hl7-org:elm-types:r1}Date",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "type": "IntervalTypeSpecifier"
+                      },
+                      "type": "Interval"
+                    },
+                    {
+                      "annotation": [],
+                      "high": {
+                        "annotation": [],
+                        "day": {
+                          "annotation": [],
+                          "localId": "245",
+                          "type": "Literal",
+                          "value": "30",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "localId": "246",
+                        "locator": "7:31-7:41",
+                        "month": {
+                          "annotation": [],
+                          "localId": "244",
+                          "type": "Literal",
+                          "value": "4",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                        "signature": [],
+                        "type": "Date",
+                        "year": {
+                          "annotation": [],
+                          "localId": "243",
+                          "type": "Literal",
+                          "value": "2012",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        }
+                      },
+                      "highClosed": true,
+                      "localId": "247",
+                      "locator": "7:9-7:42",
+                      "low": {
+                        "annotation": [],
+                        "day": {
+                          "annotation": [],
+                          "localId": "240",
+                          "type": "Literal",
+                          "value": "1",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "localId": "241",
+                        "locator": "7:18-7:28",
+                        "month": {
+                          "annotation": [],
+                          "localId": "239",
+                          "type": "Literal",
+                          "value": "3",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        },
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                        "signature": [],
+                        "type": "Date",
+                        "year": {
+                          "annotation": [],
+                          "localId": "238",
+                          "type": "Literal",
+                          "value": "2012",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        }
+                      },
+                      "lowClosed": true,
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "localId": "248",
+                        "pointType": {
+                          "annotation": [],
+                          "localId": "249",
+                          "name": "{urn:hl7-org:elm-types:r1}Date",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "type": "IntervalTypeSpecifier"
+                      },
+                      "type": "Interval"
+                    }
+                  ],
+                  "localId": "210",
+                  "locator": "4:3-8:8",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "254",
+                      "pointType": {
+                        "annotation": [],
+                        "localId": "255",
+                        "name": "{urn:hl7-org:elm-types:r1}Date",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    "localId": "253",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "List"
+                },
+                "localId": "209",
+                "locator": "4:3-8:10",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "257",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "258",
+                      "name": "{urn:hl7-org:elm-types:r1}Date",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  "localId": "256",
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query"
+          },
+          "localId": "208",
+          "locator": "3:1-14:10",
+          "name": "AggregateTests.RolledOutIntervals",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "394",
+              "pointType": {
+                "annotation": [],
+                "localId": "395",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "localId": "393",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

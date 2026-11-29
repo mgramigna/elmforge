@@ -2,9 +2,13 @@
 //!
 //! Differential Tests compile each corpus Library, normalize Elmforge's ELM JSON and the
 //! committed Oracle the same way, and compare them (ADR 0006). The ratchet records which cases
-//! pass. Only committed files are read, so `cargo test` needs no Node and no network.
+//! pass. Conformance Suite cases also check that the suite, the translator, and Elmforge agree
+//! on acceptance, unless a Deviation records why not. Only committed files are read, so
+//! `cargo test` needs no Node and no network.
 
+pub mod case_file;
 pub mod corpus;
+pub mod deviations;
 pub mod json;
 pub mod normalize;
 pub mod ratchet;

@@ -1,0 +1,4 @@
+library Decimal10Pow28ToZeroOneStepDecimalMaxValue
+
+define "Decimal.Decimal10Pow28ToZeroOneStepDecimalMaxValue":
+  10*1000000000000000000000000000.00000000-0.00000001

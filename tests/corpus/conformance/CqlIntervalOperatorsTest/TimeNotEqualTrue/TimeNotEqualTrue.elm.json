@@ -1,0 +1,347 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library TimeNotEqualTrue"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "TimeNotEqualTrue"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"NotEqual.TimeNotEqualTrue\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "240",
+                    "s": [
+                      {
+                        "r": "220",
+                        "s": [
+                          {
+                            "r": "210",
+                            "value": [
+                              "Interval[",
+                              "@T10:00:00.000",
+                              ", ",
+                              "@T19:59:59.999",
+                              "]"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "!=",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "233",
+                        "s": [
+                          {
+                            "r": "223",
+                            "value": [
+                              "Interval[",
+                              "@T10:10:00.000",
+                              ", ",
+                              "@T19:59:59.999",
+                              "]"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "240",
+            "locator": "4:3-4:86",
+            "operand": {
+              "annotation": [],
+              "localId": "209",
+              "locator": "4:3-4:86",
+              "operand": [
+                {
+                  "annotation": [],
+                  "high": {
+                    "annotation": [],
+                    "hour": {
+                      "annotation": [],
+                      "localId": "216",
+                      "type": "Literal",
+                      "value": "19",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "215",
+                    "locator": "4:28-4:41",
+                    "millisecond": {
+                      "annotation": [],
+                      "localId": "219",
+                      "type": "Literal",
+                      "value": "999",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "minute": {
+                      "annotation": [],
+                      "localId": "217",
+                      "type": "Literal",
+                      "value": "59",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                    "second": {
+                      "annotation": [],
+                      "localId": "218",
+                      "type": "Literal",
+                      "value": "59",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "signature": [],
+                    "type": "Time"
+                  },
+                  "highClosed": true,
+                  "localId": "220",
+                  "locator": "4:3-4:42",
+                  "low": {
+                    "annotation": [],
+                    "hour": {
+                      "annotation": [],
+                      "localId": "211",
+                      "type": "Literal",
+                      "value": "10",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "210",
+                    "locator": "4:12-4:25",
+                    "millisecond": {
+                      "annotation": [],
+                      "localId": "214",
+                      "type": "Literal",
+                      "value": "0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "minute": {
+                      "annotation": [],
+                      "localId": "212",
+                      "type": "Literal",
+                      "value": "0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                    "second": {
+                      "annotation": [],
+                      "localId": "213",
+                      "type": "Literal",
+                      "value": "0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "signature": [],
+                    "type": "Time"
+                  },
+                  "lowClosed": true,
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "localId": "221",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "222",
+                      "name": "{urn:hl7-org:elm-types:r1}Time",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  "type": "Interval"
+                },
+                {
+                  "annotation": [],
+                  "high": {
+                    "annotation": [],
+                    "hour": {
+                      "annotation": [],
+                      "localId": "229",
+                      "type": "Literal",
+                      "value": "19",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "228",
+                    "locator": "4:72-4:85",
+                    "millisecond": {
+                      "annotation": [],
+                      "localId": "232",
+                      "type": "Literal",
+                      "value": "999",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "minute": {
+                      "annotation": [],
+                      "localId": "230",
+                      "type": "Literal",
+                      "value": "59",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                    "second": {
+                      "annotation": [],
+                      "localId": "231",
+                      "type": "Literal",
+                      "value": "59",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "signature": [],
+                    "type": "Time"
+                  },
+                  "highClosed": true,
+                  "localId": "233",
+                  "locator": "4:47-4:86",
+                  "low": {
+                    "annotation": [],
+                    "hour": {
+                      "annotation": [],
+                      "localId": "224",
+                      "type": "Literal",
+                      "value": "10",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "223",
+                    "locator": "4:56-4:69",
+                    "millisecond": {
+                      "annotation": [],
+                      "localId": "227",
+                      "type": "Literal",
+                      "value": "0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "minute": {
+                      "annotation": [],
+                      "localId": "225",
+                      "type": "Literal",
+                      "value": "10",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                    "second": {
+                      "annotation": [],
+                      "localId": "226",
+                      "type": "Literal",
+                      "value": "0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "signature": [],
+                    "type": "Time"
+                  },
+                  "lowClosed": true,
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "localId": "234",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "235",
+                      "name": "{urn:hl7-org:elm-types:r1}Time",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  "type": "Interval"
+                }
+              ],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "236",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "237",
+                    "name": "{urn:hl7-org:elm-types:r1}Time",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "238",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "239",
+                    "name": "{urn:hl7-org:elm-types:r1}Time",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                }
+              ],
+              "type": "Equal"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "241",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Not"
+          },
+          "localId": "208",
+          "locator": "3:1-4:86",
+          "name": "NotEqual.TimeNotEqualTrue",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}
