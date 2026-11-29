@@ -74,3 +74,37 @@ The translator accepts them and emits `MinValue` and `MaxValue` of Boolean.\
 """
 expected = "reject"
 diagnostic = "type/mismatch"
+
+[[deviation]]
+id = "delimited-forward-reference"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#identifier-resolution (https://cql.hl7.org/03-developersguide.html#identifier-resolution); \
+03-developersguide#identifiers (https://cql.hl7.org/03-developersguide.html#identifiers)\
+"""
+reason = """
+CQL supports forward declarations of named expressions as long as they form no cycle, and the \
+enclosing delimiters of a delimited identifier are not part of the identifier it defines, so \
+`` define A: `B` `` before `` define `B`: 1 `` is valid and references `B`. The translator \
+registers the forward-declared name with its backticks and reports `Could not resolve \
+identifier B`; it accepts the same reference after the definition, or with the name quoted.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "leading-byte-order-mark"
+kind = "spec-silent"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#whitespace (https://cql.hl7.org/03-developersguide.html#whitespace); \
+08-a-cqlsyntax#lexer-rules (https://cql.hl7.org/08-a-cqlsyntax.html#lexer-rules)\
+"""
+reason = """
+The spec defines CQL text as characters and says nothing about how a file is encoded, so it \
+neither allows nor forbids a leading byte-order mark. A UTF-8 BOM marks the encoding and is not \
+part of the text, and editors on Windows commonly write one. Elmforge strips it and compiles the \
+Library, keeping line and column numbers as if it were absent (ADR 0002, issue #13). The \
+translator lexes it as a character and reports a syntax error at 1:0.\
+"""
+expected = "accept"

@@ -7,9 +7,9 @@
 //! the case until the entry is removed.
 //!
 //! This registry records acceptance only. A rejecting entry also names the Diagnostic code
-//! Elmforge must report, so the case fails if Elmforge rejects for another reason. A Deviation
-//! whose expected result is ELM the translator cannot produce needs a hand-written expected ELM
-//! file, which it does not support yet.
+//! Elmforge must report, so the case fails if Elmforge rejects for another reason. A citing case
+//! of an accepting Deviation from the translator commits a hand-written expected ELM file,
+//! `<stem>.expected-elm.json`, in place of the Oracle's ELM.
 
 use std::collections::BTreeMap;
 use std::fs;
