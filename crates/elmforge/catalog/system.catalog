@@ -28,6 +28,11 @@ type String simple : Any
 type Date simple : Any
 type DateTime simple : Any
 type Time simple : Any
+type Vocabulary class : Any
+type CodeSystem class : Vocabulary
+type ValueSet class : Vocabulary
+type Code class : Any
+type Concept class : Any
 
 # Logical Operators
 operator And(Boolean, Boolean) Boolean
@@ -159,3 +164,7 @@ operator Time(Integer) Time
 operator Time(Integer, Integer) Time
 operator Time(Integer, Integer, Integer) Time
 operator Time(Integer, Integer, Integer, Integer) Time
+
+# Errors and Messaging
+# The source passes through unchanged, so the result has its type (09-b#message).
+operator Message<T>(T, Boolean, String, String, String) T

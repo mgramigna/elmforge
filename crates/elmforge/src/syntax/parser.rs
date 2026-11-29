@@ -1,7 +1,8 @@
 //! Recursive descent over the token stream (ADR 0002).
 //!
-//! It parses the Library header, `using` and `include` declarations, and expression definitions
-//! whose bodies are literals (Time literals included), references, parentheses, function calls,
+//! It parses the Library header, `using` and `include` declarations, parameter and terminology
+//! declarations with named and `List<…>` type specifiers, and expression definitions whose bodies
+//! are literals (Time literals included), references, parentheses, function calls,
 //! list selectors, `if` and `case`, `is [not] null|true|false`, `as` with a named type, the
 //! logical, comparison, equality, and arithmetic operators, `between`, prefix `+` and `-`,
 //! `predecessor of`
@@ -25,9 +26,10 @@
 //! checked. Expression nesting is capped at [`NESTING_LIMIT`] levels (ADR 0009).
 
 use super::ast::{
-    Access, AsType, Between, Binary, BinaryOp, Call, Case, CaseItem, Definition, DefinitionKind,
-    Expr, ExpressionDef, If, Include, Library, LibraryHeader, ListSelector, Literal, LiteralKind,
-    Paren, QualifiedName, Test, TestKind, Text, TypeExtent, Unary, UnaryOp, Using,
+    Access, AsType, Between, Binary, BinaryOp, Call, Case, CaseItem, CodeDef, CodeSystemDef,
+    ConceptDef, Definition, DefinitionKind, Expr, ExpressionDef, If, Include, Library,
+    LibraryHeader, ListSelector, Literal, LiteralKind, ParameterDef, Paren, QualifiedName, Test,
+    TestKind, Text, TypeExtent, TypeSpec, Unary, UnaryOp, Using, ValueSetDef,
 };
 use super::keywords::Keyword;
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -230,27 +232,13 @@ impl Parser<'_> {
                     first_statement.get_or_insert(token.range);
                     self.unsupported_declaration(&mut library, "`context` declarations");
                 }
-                Keyword::Codesystem => {
-                    self.unsupported_declaration(&mut library, "`codesystem` declarations");
-                }
-                Keyword::Valueset => {
-                    self.unsupported_declaration(&mut library, "`valueset` declarations");
-                }
-                Keyword::CodeLower => {
-                    self.unsupported_declaration(&mut library, "`code` declarations");
-                }
-                Keyword::ConceptLower => {
-                    self.unsupported_declaration(&mut library, "`concept` declarations");
-                }
-                Keyword::Parameter => {
-                    self.unsupported_declaration(&mut library, "`parameter` declarations");
-                }
-                Keyword::Private | Keyword::Public => {
-                    self.unsupported_declaration(
-                        &mut library,
-                        "terminology and parameter declarations",
-                    );
-                }
+                Keyword::Codesystem
+                | Keyword::Valueset
+                | Keyword::CodeLower
+                | Keyword::ConceptLower
+                | Keyword::Parameter
+                | Keyword::Private
+                | Keyword::Public => self.declaration(&mut library, first_statement.is_some()),
                 _ => {
                     self.unexpected("a declaration");
                     self.skip_declaration();
@@ -314,6 +302,306 @@ impl Parser<'_> {
             version,
             alias,
             range: start.cover(end),
+        })
+    }
+
+    /// `[access] (parameter | codesystem | valueset | code | concept) <name> …`. A declaration
+    /// after the first `define` or `context` is out of order, as the grammar has it, but is still
+    /// read. One with a syntax error registers its name as failed.
+    fn declaration(&mut self, library: &mut Library, late: bool) {
+        let start = self.current().map_or(self.eof, |t| t.range);
+        let access = self.access_modifier();
+        let keyword = if let Some(Token {
+            kind:
+                TokenKind::Keyword(
+                    keyword @ (Keyword::Codesystem
+                    | Keyword::Valueset
+                    | Keyword::CodeLower
+                    | Keyword::ConceptLower
+                    | Keyword::Parameter),
+                ),
+            range,
+        }) = self.current()
+        {
+            if late {
+                self.out_of_order(
+                    Token {
+                        kind: TokenKind::Keyword(keyword),
+                        range,
+                    },
+                    keyword,
+                );
+            }
+            keyword
+        } else {
+            self.unexpected("`parameter`, `codesystem`, `valueset`, `code`, or `concept`");
+            self.resync();
+            return;
+        };
+        self.pos += 1;
+        let Ok(name) = self.identifier("a name") else {
+            self.resync();
+            return;
+        };
+        let parsed = match keyword {
+            Keyword::Parameter => self.parameter(access, start),
+            Keyword::Codesystem => self.code_system(access, start),
+            Keyword::Valueset => self.value_set(access, start),
+            Keyword::CodeLower => self.code(access, start),
+            _ => self.concept(access, start),
+        };
+        let kind = if let Ok(kind) = parsed.and_then(|kind| self.end_of_definition().map(|()| kind))
+        {
+            kind
+        } else {
+            self.resync();
+            DefinitionKind::Failed
+        };
+        library.definitions.push(Definition { name, kind });
+    }
+
+    /// `[private | public]`, consumed; public when absent.
+    fn access_modifier(&mut self) -> Access {
+        if self.at(Keyword::Private) {
+            self.pos += 1;
+            Access::Private
+        } else {
+            if self.at(Keyword::Public) {
+                self.pos += 1;
+            }
+            Access::Public
+        }
+    }
+
+    /// From `start` to the end of the last consumed token.
+    fn since(&self, start: TextRange) -> TextRange {
+        let end = self
+            .pos
+            .checked_sub(1)
+            .and_then(|index| self.tokens.get(index))
+            .map_or(start, |token| token.range);
+        start.cover(end)
+    }
+
+    /// `[<type>] [default <expression>]` after `parameter <name>`.
+    fn parameter(&mut self, access: Access, start: TextRange) -> Result<DefinitionKind, Reported> {
+        let type_spec =
+            if self.at(Keyword::Default) || self.current().is_none() || self.at_declaration_start()
+            {
+                None
+            } else {
+                Some(self.type_spec()?)
+            };
+        let default = if self.at(Keyword::Default) {
+            self.pos += 1;
+            Some(self.expression()?)
+        } else {
+            None
+        };
+        Ok(DefinitionKind::Parameter(ParameterDef {
+            access,
+            type_spec,
+            default,
+            range: self.since(start),
+        }))
+    }
+
+    /// `: '<id>' [version '<version>']` after `codesystem <name>`.
+    fn code_system(
+        &mut self,
+        access: Access,
+        start: TextRange,
+    ) -> Result<DefinitionKind, Reported> {
+        self.expect(Punct::Colon, "`:`")?;
+        let id = self.string("a code system id")?;
+        let version = self.version()?;
+        Ok(DefinitionKind::CodeSystem(CodeSystemDef {
+            access,
+            id,
+            version,
+            range: self.since(start),
+        }))
+    }
+
+    /// `: '<id>' [version '<version>'] [codesystems { <codesystem>, … }]` after `valueset <name>`.
+    fn value_set(&mut self, access: Access, start: TextRange) -> Result<DefinitionKind, Reported> {
+        self.expect(Punct::Colon, "`:`")?;
+        let id = self.string("a value set id")?;
+        let version = self.version()?;
+        let code_systems = if self.at(Keyword::Codesystems) {
+            self.pos += 1;
+            self.expect(Punct::LBrace, "`{`")?;
+            self.terminology_names(Punct::RBrace, "`,` or `}`")?
+        } else {
+            Vec::new()
+        };
+        Ok(DefinitionKind::ValueSet(ValueSetDef {
+            access,
+            id,
+            version,
+            code_systems,
+            range: self.since(start),
+        }))
+    }
+
+    /// `: '<id>' from <codesystem> [display '<display>']` after `code <name>`.
+    fn code(&mut self, access: Access, start: TextRange) -> Result<DefinitionKind, Reported> {
+        self.expect(Punct::Colon, "`:`")?;
+        let id = self.string("a code")?;
+        if !self.at(Keyword::From) {
+            return Err(self.unexpected("`from`"));
+        }
+        self.pos += 1;
+        let code_system = self.terminology_name()?;
+        let display = self.display()?;
+        Ok(DefinitionKind::Code(CodeDef {
+            access,
+            id,
+            code_system,
+            display,
+            range: self.since(start),
+        }))
+    }
+
+    /// `: { <code>, … } [display '<display>']` after `concept <name>`.
+    fn concept(&mut self, access: Access, start: TextRange) -> Result<DefinitionKind, Reported> {
+        self.expect(Punct::Colon, "`:`")?;
+        self.expect(Punct::LBrace, "`{`")?;
+        let codes = self.terminology_names(Punct::RBrace, "`,` or `}`")?;
+        let display = self.display()?;
+        Ok(DefinitionKind::Concept(ConceptDef {
+            access,
+            codes,
+            display,
+            range: self.since(start),
+        }))
+    }
+
+    /// `[display '<display>']`.
+    fn display(&mut self) -> Result<Option<Text>, Reported> {
+        if !self.at(Keyword::Display) {
+            return Ok(None);
+        }
+        self.pos += 1;
+        self.string("a display string").map(Some)
+    }
+
+    /// A STRING token, consumed.
+    fn string(&mut self, expected: &str) -> Result<Text, Reported> {
+        match self.current() {
+            Some(token) if token.kind == TokenKind::String => {
+                self.pos += 1;
+                Ok(self.text_of(token))
+            }
+            _ => Err(self.unexpected(expected)),
+        }
+    }
+
+    /// `[<library> .] <identifier>`, naming a code system or code.
+    fn terminology_name(&mut self) -> Result<QualifiedName, Reported> {
+        let first = self.identifier("a name")?;
+        if !self.at_punct(Punct::Dot) {
+            return Ok(QualifiedName {
+                range: first.range,
+                qualifiers: Vec::new(),
+                name: first,
+            });
+        }
+        self.pos += 1;
+        let name = self.identifier("a name")?;
+        Ok(QualifiedName {
+            range: first.range.cover(name.range),
+            qualifiers: vec![first],
+            name,
+        })
+    }
+
+    /// Terminology names separated by `,` up to `close`, which is consumed.
+    fn terminology_names(
+        &mut self,
+        close: Punct,
+        expected: &str,
+    ) -> Result<Vec<QualifiedName>, Reported> {
+        let mut names = vec![self.terminology_name()?];
+        loop {
+            if self.at_punct(Punct::Comma) {
+                self.pos += 1;
+                names.push(self.terminology_name()?);
+            } else if self.at_punct(close) {
+                self.pos += 1;
+                return Ok(names);
+            } else {
+                return Err(self.unexpected(expected));
+            }
+        }
+    }
+
+    /// A type specifier: a named type or `List<…>`. Interval, Tuple, and Choice types are not
+    /// compiled yet.
+    fn type_spec(&mut self) -> Result<TypeSpec, Reported> {
+        if self.depth >= NESTING_LIMIT {
+            let range = self.current().map_or(self.eof, |t| t.range);
+            return Err(self.too_deep(range));
+        }
+        match self.current() {
+            Some(Token {
+                kind: TokenKind::Keyword(Keyword::List),
+                range,
+            }) => {
+                self.pos += 1;
+                self.expect(Punct::Less, "`<`")?;
+                self.depth += 1;
+                let element = self.type_spec();
+                self.depth -= 1;
+                let element = element?;
+                if !self.at_punct(Punct::Greater) {
+                    return Err(self.unexpected("`>`"));
+                }
+                let close = self.bump_range();
+                Ok(TypeSpec::List(Box::new(element), range.cover(close)))
+            }
+            Some(Token {
+                kind: TokenKind::Keyword(Keyword::Interval | Keyword::Tuple | Keyword::Choice),
+                range,
+            }) => Err(self.unsupported(range, "this type specifier")),
+            _ => self.type_name().map(TypeSpec::Named),
+        }
+    }
+
+    /// `(<qualifier> .)* <name>`, where the name may also be a keyword identifier or one of the
+    /// type-name keywords `Code`, `Concept`, `date`, and `time`.
+    fn type_name(&mut self) -> Result<QualifiedName, Reported> {
+        let mut parts = Vec::new();
+        loop {
+            let part = match self.current() {
+                Some(
+                    token @ Token {
+                        kind: TokenKind::Keyword(keyword),
+                        ..
+                    },
+                ) if keyword.is_referential()
+                    || matches!(
+                        keyword,
+                        Keyword::Code | Keyword::Concept | Keyword::Date | Keyword::Time
+                    ) =>
+                {
+                    self.pos += 1;
+                    self.text_of(token)
+                }
+                _ => self.identifier("a type name")?,
+            };
+            parts.push(part);
+            if !self.at_punct(Punct::Dot) {
+                break;
+            }
+            self.pos += 1;
+        }
+        let range = parts[0].range.cover(parts[parts.len() - 1].range);
+        let name = parts.pop().ok_or_else(|| self.internal())?;
+        Ok(QualifiedName {
+            qualifiers: parts,
+            name,
+            range,
         })
     }
 
@@ -1082,7 +1370,7 @@ mod tests {
     use super::{NESTING_LIMIT, parse};
     use crate::LanguageVersion;
     use crate::diagnostic::Code;
-    use crate::source::SourceId;
+    use crate::source::{SourceId, TextRange};
     use crate::syntax::ast::{DefinitionKind, Expr, LiteralKind};
 
     fn parsed(text: &str) -> super::Parse {
@@ -1136,7 +1424,7 @@ mod tests {
             .iter()
             .map(|d| match &d.kind {
                 DefinitionKind::Expression(def) => Some((d.name.value.as_str(), def)),
-                DefinitionKind::Failed => None,
+                _ => None,
             })
             .collect();
         let [Some(("B", b_def)), Some(("C", c_def))] = defs[..] else {
@@ -1209,11 +1497,86 @@ mod tests {
             [(Code::Unsupported, 20)]
         );
         assert_eq!(
-            codes("library A parameter P Integer define Q: P"),
-            [(Code::Unsupported, 10)]
+            codes("library A parameter P Interval<Integer> define Q: P"),
+            [(Code::Unsupported, 22)]
         );
-        let parsed = parsed("library A parameter P Integer define Q: P");
+        let parsed = parsed("library A parameter P Interval<Integer> define Q: P");
         assert_eq!(parsed.library.definitions[0].name.value, "P");
+        assert!(matches!(
+            parsed.library.definitions[0].kind,
+            DefinitionKind::Failed
+        ));
+    }
+
+    #[test]
+    fn reads_parameter_and_terminology_declarations() {
+        let parsed = parsed(
+            "library A\nprivate parameter P List<List<Integer>> default {}\nparameter Q default 1\n\
+             codesystem CS: 'urn:cs' version '1'\nvalueset VS: 'urn:vs' codesystems { CS, L.X }\n\
+             public code C: '1' from CS display 'One'\nconcept K: { C } display 'K'\ndefine D: P",
+        );
+        assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+        let kinds: Vec<_> = parsed
+            .library
+            .definitions
+            .iter()
+            .map(|d| match &d.kind {
+                DefinitionKind::Parameter(p) => format!(
+                    "parameter {} {:?} {}",
+                    d.name.value,
+                    p.access,
+                    p.default.is_some()
+                ),
+                DefinitionKind::CodeSystem(c) => {
+                    format!(
+                        "codesystem {} {:?}",
+                        c.id.value,
+                        c.version.as_ref().map(|v| &v.value)
+                    )
+                }
+                DefinitionKind::ValueSet(v) => format!("valueset {}", v.code_systems.len()),
+                DefinitionKind::Code(c) => format!(
+                    "code {} {}",
+                    c.code_system.name.value,
+                    c.display.as_ref().map_or("", |d| d.value.as_str())
+                ),
+                DefinitionKind::Concept(c) => format!("concept {}", c.codes.len()),
+                DefinitionKind::Expression(_) => "define".to_owned(),
+                DefinitionKind::Failed => "failed".to_owned(),
+            })
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                "parameter P Private true",
+                "parameter Q Public true",
+                "codesystem urn:cs Some(\"1\")",
+                "valueset 2",
+                "code CS One",
+                "concept 1",
+                "define",
+            ]
+        );
+        let DefinitionKind::Parameter(p) = &parsed.library.definitions[0].kind else {
+            unreachable!()
+        };
+        assert_eq!(p.range, TextRange::new(10, 60));
+    }
+
+    #[test]
+    fn a_declaration_after_a_define_is_out_of_order() {
+        assert_eq!(
+            codes("library A define B: 1 parameter P Integer"),
+            [(Code::UnexpectedToken, 22)]
+        );
+        assert_eq!(
+            codes("library A codesystem CS 'urn:cs'"),
+            [(Code::UnexpectedToken, 24)]
+        );
+        assert_eq!(
+            codes("library A code C: '1'"),
+            [(Code::UnexpectedToken, 21)]
+        );
     }
 
     #[test]
@@ -1328,7 +1691,7 @@ mod tests {
         assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
         match &parsed.library.definitions[0].kind {
             DefinitionKind::Expression(def) => write(&def.body),
-            DefinitionKind::Failed => unreachable!(),
+            _ => unreachable!(),
         }
     }
 

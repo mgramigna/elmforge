@@ -252,7 +252,7 @@ fn a_syntax_error_leaves_the_other_definitions_checked() {
 
 #[test]
 fn unsupported_declarations_still_register_their_names() {
-    let text = "library Foo\nparameter P Integer\ndefine A: P";
+    let text = "library Foo\nparameter P Interval<Integer>\ndefine A: P";
     let compilation = compile_with(Options::default(), text);
     let codes: Vec<_> = compilation.diagnostics.iter().map(|d| d.code).collect();
     assert_eq!(codes, [Code::Unsupported]);
@@ -602,4 +602,106 @@ fn minimum_and_maximum_need_a_type_with_a_range() {
     let max = &library["statements"]["def"][0]["expression"];
     assert_eq!(max["type"], "MaxValue");
     assert_eq!(max["valueType"], "{urn:hl7-org:elm-types:r1}Time");
+}
+
+#[test]
+fn parameters_and_terminology_emit_their_definitions() {
+    let text = "library Foo\nparameter P Decimal default 5\nprivate parameter L List<Integer>\n\
+                codesystem CS: 'urn:cs' version '1'\nvalueset VS: 'urn:vs' codesystems { CS }\n\
+                code C: 'c' from CS display 'See'\nconcept K: { C }\n\
+                define A: P\ndefine B: VS\ndefine D: K";
+    let library = json(&compile_with(Options::default(), text));
+    let library = &library["library"];
+    let p = &library["parameters"]["def"][0];
+    assert_eq!(p["resultTypeName"], "{urn:hl7-org:elm-types:r1}Decimal");
+    assert_eq!(p["default"]["type"], "ToDecimal");
+    assert_eq!(
+        p["parameterTypeSpecifier"]["name"],
+        "{urn:hl7-org:elm-types:r1}Decimal"
+    );
+    let l = &library["parameters"]["def"][1];
+    assert_eq!(l["accessLevel"], "Private");
+    assert_eq!(l["parameterTypeSpecifier"]["type"], "ListTypeSpecifier");
+    assert_eq!(library["codeSystems"]["def"][0]["version"], "1");
+    assert_eq!(
+        library["valueSets"]["def"][0]["codeSystem"][0]["name"],
+        "CS"
+    );
+    assert_eq!(library["codes"]["def"][0]["codeSystem"]["name"], "CS");
+    assert_eq!(library["codes"]["def"][0]["display"], "See");
+    assert_eq!(library["concepts"]["def"][0]["code"][0]["name"], "C");
+    let statements = &library["statements"]["def"];
+    assert_eq!(statements[0]["expression"]["type"], "ParameterRef");
+    assert_eq!(statements[1]["expression"]["type"], "ValueSetRef");
+    assert_eq!(statements[1]["expression"]["preserve"], true);
+    assert_eq!(statements[2]["expression"]["type"], "ConceptRef");
+}
+
+#[test]
+fn a_parameter_default_must_be_computable_at_compile_time() {
+    let text = "library Foo\nparameter P Integer default X\nparameter Q default P + 1\n\
+                define X: 1";
+    let compilation = compile_with(Options::default(), text);
+    assert_eq!(
+        found(&compilation),
+        [
+            (
+                Code::NonConstantDefault,
+                at(text, "X", 0).0,
+                at(text, "X", 0).1
+            ),
+            (
+                Code::NonConstantDefault,
+                at(text, "P", 1).0,
+                at(text, "P", 1).1
+            ),
+        ]
+    );
+    assert_eq!(
+        Code::NonConstantDefault.as_str(),
+        "parameter/non-constant-default"
+    );
+}
+
+#[test]
+fn a_parameter_needs_a_type_or_a_default_of_its_type() {
+    let text = "library Foo\nparameter P\ndefine X: P";
+    let compilation = compile_with(Options::default(), text);
+    let (start, _) = at(text, "parameter P", 0);
+    assert_eq!(
+        found(&compilation),
+        [(Code::MissingType, start, start + 11)]
+    );
+    assert_eq!(Code::MissingType.as_str(), "type/missing");
+
+    let text = "library Foo\nparameter P Integer default 'a'\ndefine X: P + 1";
+    let compilation = compile_with(Options::default(), text);
+    let (start, end) = at(text, "'a'", 0);
+    assert_eq!(found(&compilation), [(Code::TypeMismatch, start, end)]);
+}
+
+#[test]
+fn terminology_references_must_name_an_earlier_declaration_of_the_right_kind() {
+    let text = "library Foo\ncodesystem CS: 'urn:cs'\ncode C: 'x' from Nope\n\
+                concept K: { CS }\ncode Early: 'y' from Late\ncodesystem Late: 'urn:late'";
+    let compilation = compile_with(Options::default(), text);
+    let span = |needle: &str, nth| at(text, needle, nth);
+    assert_eq!(
+        found(&compilation),
+        [
+            (Code::UnresolvedName, span("Nope", 0).0, span("Nope", 0).1),
+            (Code::UnresolvedName, span("CS", 1).0, span("CS", 1).1),
+            (Code::UnresolvedName, span("Late", 0).0, span("Late", 0).1),
+        ]
+    );
+}
+
+#[test]
+fn message_takes_the_type_of_its_source() {
+    let text = "library Foo\ndefine M: Message({1, 2}, true, '1', 'Trace', 'm')";
+    let library = json(&compile_with(Options::default(), text));
+    let message = &library["library"]["statements"]["def"][0]["expression"];
+    assert_eq!(message["type"], "Message");
+    assert_eq!(message["resultTypeSpecifier"]["type"], "ListTypeSpecifier");
+    assert_eq!(message["severity"]["value"], "Trace");
 }

@@ -122,6 +122,12 @@ pub enum Code {
     /// An expression whose type cannot be used where it appears, such as a non-Boolean
     /// condition.
     TypeMismatch,
+    /// A declaration that needs a type it does not have, such as a parameter with neither a type
+    /// nor a default.
+    MissingType,
+    /// A parameter default that refers to something not computable at compile time, such as an
+    /// expression or another parameter.
+    NonConstantDefault,
     /// Valid CQL that Elmforge does not compile yet.
     Unsupported,
     /// A broken invariant inside Elmforge. Please report it.
@@ -146,6 +152,8 @@ impl Code {
             Self::NoMatchingOverload => "type/no-matching-overload",
             Self::AmbiguousCall => "type/ambiguous-call",
             Self::TypeMismatch => "type/mismatch",
+            Self::MissingType => "type/missing",
+            Self::NonConstantDefault => "parameter/non-constant-default",
             Self::Unsupported => "unsupported",
             Self::Internal => "internal",
         }

@@ -15,10 +15,6 @@ use crate::types::TypeId;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Kind {
     Simple,
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "no System class type is in the catalog yet")
-    )]
     Class,
 }
 
@@ -71,13 +67,6 @@ pub(crate) enum Generic {
     /// Not generic.
     No,
     /// From every operand at once, independent of operand order (ADR 0008).
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "no symmetric generic System operator is in the catalog yet"
-        )
-    )]
     Symmetric,
     /// From the first operand alone, where the spec says so (`Coalesce`).
     FirstOperand,

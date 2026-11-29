@@ -47,6 +47,56 @@ pub(crate) fn strip(library: &mut Library, options: &Options) -> Result<(), &'st
     for using in library.usings.iter_mut().flat_map(|usings| &mut usings.def) {
         metadata!(using).strip(options);
     }
+    for parameter in library
+        .parameters
+        .iter_mut()
+        .flat_map(|parameters| &mut parameters.def)
+    {
+        metadata!(parameter).strip(options);
+        for specifier in parameter
+            .result_type_specifier
+            .iter_mut()
+            .chain(&mut parameter.parameter_type_specifier)
+        {
+            strip_specifier(specifier, options);
+        }
+        if let Some(default) = &mut parameter.default {
+            strip_expression(default, options)?;
+        }
+    }
+    for code_system in library
+        .code_systems
+        .iter_mut()
+        .flat_map(|code_systems| &mut code_systems.def)
+    {
+        metadata!(code_system).strip(options);
+    }
+    for value_set in library
+        .value_sets
+        .iter_mut()
+        .flat_map(|value_sets| &mut value_sets.def)
+    {
+        metadata!(value_set).strip(options);
+        for reference in &mut value_set.code_system {
+            metadata!(reference).strip(options);
+        }
+    }
+    for code in library.codes.iter_mut().flat_map(|codes| &mut codes.def) {
+        metadata!(code).strip(options);
+        if let Some(reference) = &mut code.code_system {
+            metadata!(reference).strip(options);
+        }
+    }
+    for concept in library
+        .concepts
+        .iter_mut()
+        .flat_map(|concepts| &mut concepts.def)
+    {
+        metadata!(concept).strip(options);
+        for reference in &mut concept.code {
+            metadata!(reference).strip(options);
+        }
+    }
     for statement in library
         .statements
         .iter_mut()
@@ -128,6 +178,21 @@ fn strip_node<'a>(
         Expression::ExpressionRef(node) => {
             node!(node);
         }
+        Expression::ParameterRef(node) => {
+            node!(node);
+        }
+        Expression::CodeSystemRef(node) => {
+            node!(node);
+        }
+        Expression::ValueSetRef(node) => {
+            node!(node);
+        }
+        Expression::CodeRef(node) => {
+            node!(node);
+        }
+        Expression::ConceptRef(node) => {
+            node!(node);
+        }
         Expression::MinValue(node) => {
             node!(node);
         }
@@ -197,6 +262,7 @@ fn strip_node<'a>(
             timezone_offset
         ),
         Expression::Time(node) => selector!(node, hour, minute, second, millisecond),
+        Expression::Message(node) => selector!(node, source, condition, code, severity, message),
         Expression::List(node) => {
             let node = node!(node);
             pending.extend(node.element.iter_mut());
@@ -259,6 +325,9 @@ fn strip_specifier(specifier: &mut TypeSpecifier, options: &Options) {
             if !options.result_types {
                 list.result_type_name = None;
                 list.result_type_specifier = None;
+            }
+            if let Some(result_type) = &mut list.result_type_specifier {
+                strip_specifier(result_type, options);
             }
             strip_specifier(&mut list.element_type, options);
         }
