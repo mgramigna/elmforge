@@ -1065,3 +1065,67 @@ fn a_mistyped_ampersand_operand_is_a_located_mismatch() {
     let (start, end) = at(text, "1", 0);
     assert_eq!(found(&compilation), [(Code::TypeMismatch, start, end)]);
 }
+
+#[test]
+fn a_long_literal_outside_64_bits_is_an_error() {
+    for literal in [
+        "9223372036854775808L",
+        "+9223372036854775808L",
+        "-9223372036854775809L",
+        "-(9223372036854775808L)",
+        "99999999999999999999999999999999999999999L",
+    ] {
+        let text = format!("library Foo\ndefine A: {literal}\ndefine B: 1L");
+        let compilation = compile_with(Options::default(), &text);
+        assert!(compilation.elm.is_none(), "{literal}");
+        let token = literal
+            .trim_start_matches(['+', '-', '('])
+            .trim_end_matches(')');
+        let (start, end) = at(&text, token, 0);
+        assert_eq!(
+            found(&compilation),
+            [(Code::LiteralOutOfRange, start, end)],
+            "{literal}"
+        );
+    }
+}
+
+#[test]
+fn the_most_negative_long_is_a_negated_literal() {
+    let text = "library Foo\ndefine A: -9223372036854775808L";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let negate = &library["statements"]["def"][0]["expression"];
+    assert_eq!(negate["type"], "Negate");
+    assert_eq!(negate["operand"]["value"], "9223372036854775808");
+    assert_eq!(
+        negate["operand"]["valueType"],
+        "{urn:hl7-org:elm-types:r1}Long"
+    );
+}
+
+#[test]
+fn a_decimal_beyond_the_required_range_compiles_with_a_warning() {
+    for literal in [
+        "0.000000001",
+        "10000000000000000000000000000.00000000",
+        "123456789012345678901234567.89",
+    ] {
+        let text = format!("library Foo\ndefine A: -{literal}");
+        let compilation = compile_with(Options::default(), &text);
+        assert!(compilation.elm.is_some(), "{literal}");
+        let (start, end) = at(&text, literal, 0);
+        assert_eq!(
+            found(&compilation),
+            [(Code::LiteralBeyondRequiredRange, start, end)],
+            "{literal}"
+        );
+        assert_eq!(compilation.diagnostics[0].severity, Severity::Warning);
+        let json = to_json(compilation.elm.as_ref().unwrap());
+        assert!(json.contains(&format!("\"value\":\"{literal}\"")), "{json}");
+    }
+    for literal in ["0.00000001", "00012345678901234567890.12345678", "1.0"] {
+        let text = format!("library Foo\ndefine A: {literal}");
+        let compilation = compile_with(Options::default(), &text);
+        assert!(compilation.diagnostics.is_empty(), "{literal}");
+    }
+}

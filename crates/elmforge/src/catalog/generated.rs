@@ -7,19 +7,20 @@ impl TypeId {
     pub(crate) const ANY: Self = Self::named(0);
     pub(crate) const BOOLEAN: Self = Self::named(1);
     pub(crate) const INTEGER: Self = Self::named(2);
-    pub(crate) const DECIMAL: Self = Self::named(3);
-    pub(crate) const STRING: Self = Self::named(4);
-    pub(crate) const DATE: Self = Self::named(5);
-    pub(crate) const DATE_TIME: Self = Self::named(6);
-    pub(crate) const TIME: Self = Self::named(7);
-    pub(crate) const VOCABULARY: Self = Self::named(8);
-    pub(crate) const CODE_SYSTEM: Self = Self::named(9);
-    pub(crate) const VALUE_SET: Self = Self::named(10);
-    pub(crate) const CODE: Self = Self::named(11);
-    pub(crate) const CONCEPT: Self = Self::named(12);
+    pub(crate) const LONG: Self = Self::named(3);
+    pub(crate) const DECIMAL: Self = Self::named(4);
+    pub(crate) const STRING: Self = Self::named(5);
+    pub(crate) const DATE: Self = Self::named(6);
+    pub(crate) const DATE_TIME: Self = Self::named(7);
+    pub(crate) const TIME: Self = Self::named(8);
+    pub(crate) const VOCABULARY: Self = Self::named(9);
+    pub(crate) const CODE_SYSTEM: Self = Self::named(10);
+    pub(crate) const VALUE_SET: Self = Self::named(11);
+    pub(crate) const CODE: Self = Self::named(12);
+    pub(crate) const CONCEPT: Self = Self::named(13);
 }
 
-pub(super) static NAMED_TYPES: [NamedType; 13] = [
+pub(super) static NAMED_TYPES: [NamedType; 14] = [
     NamedType {
         name: "Any",
         kind: Kind::Simple,
@@ -32,6 +33,11 @@ pub(super) static NAMED_TYPES: [NamedType; 13] = [
     },
     NamedType {
         name: "Integer",
+        kind: Kind::Simple,
+        base: Some(TypeId::ANY),
+    },
+    NamedType {
+        name: "Long",
         kind: Kind::Simple,
         base: Some(TypeId::ANY),
     },
@@ -142,6 +148,7 @@ pub(crate) enum OperatorName {
     Substring,
     Upper,
     ToDecimal,
+    ToLong,
     Date,
     DateTime,
     Time,
@@ -203,6 +210,7 @@ impl OperatorName {
             Self::Substring => "Substring",
             Self::Upper => "Upper",
             Self::ToDecimal => "ToDecimal",
+            Self::ToLong => "ToLong",
             Self::Date => "Date",
             Self::DateTime => "DateTime",
             Self::Time => "Time",
@@ -212,7 +220,7 @@ impl OperatorName {
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 135] = [
+pub(super) static OPERATORS: [Operator; 153] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -306,6 +314,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
     Operator {
         name: OperatorName::Equal,
         generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG), Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Equal,
+        generic: Generic::No,
         params: &[Param::Type(TypeId::DECIMAL), Param::Type(TypeId::DECIMAL)],
         result: Param::Type(TypeId::BOOLEAN),
     },
@@ -351,6 +365,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
     Operator {
         name: OperatorName::Equivalent,
         generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG), Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Equivalent,
+        generic: Generic::No,
         params: &[Param::Type(TypeId::DECIMAL), Param::Type(TypeId::DECIMAL)],
         result: Param::Type(TypeId::BOOLEAN),
     },
@@ -385,6 +405,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
         name: OperatorName::Less,
         generic: Generic::No,
         params: &[Param::Type(TypeId::INTEGER), Param::Type(TypeId::INTEGER)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Less,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG), Param::Type(TypeId::LONG)],
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
@@ -424,6 +450,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
         name: OperatorName::LessOrEqual,
         generic: Generic::No,
         params: &[Param::Type(TypeId::INTEGER), Param::Type(TypeId::INTEGER)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::LessOrEqual,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG), Param::Type(TypeId::LONG)],
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
@@ -463,6 +495,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
         name: OperatorName::Greater,
         generic: Generic::No,
         params: &[Param::Type(TypeId::INTEGER), Param::Type(TypeId::INTEGER)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Greater,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG), Param::Type(TypeId::LONG)],
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
@@ -502,6 +540,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
         name: OperatorName::GreaterOrEqual,
         generic: Generic::No,
         params: &[Param::Type(TypeId::INTEGER), Param::Type(TypeId::INTEGER)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::GreaterOrEqual,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG), Param::Type(TypeId::LONG)],
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
@@ -546,6 +590,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
     Operator {
         name: OperatorName::Abs,
         generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::LONG),
+    },
+    Operator {
+        name: OperatorName::Abs,
+        generic: Generic::No,
         params: &[Param::Type(TypeId::DECIMAL)],
         result: Param::Type(TypeId::DECIMAL),
     },
@@ -554,6 +604,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
         generic: Generic::No,
         params: &[Param::Type(TypeId::INTEGER), Param::Type(TypeId::INTEGER)],
         result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::Add,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG), Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::LONG),
     },
     Operator {
         name: OperatorName::Add,
@@ -660,6 +716,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
     Operator {
         name: OperatorName::Modulo,
         generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG), Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::LONG),
+    },
+    Operator {
+        name: OperatorName::Modulo,
+        generic: Generic::No,
         params: &[Param::Type(TypeId::DECIMAL), Param::Type(TypeId::DECIMAL)],
         result: Param::Type(TypeId::DECIMAL),
     },
@@ -672,6 +734,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
     Operator {
         name: OperatorName::Multiply,
         generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG), Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::LONG),
+    },
+    Operator {
+        name: OperatorName::Multiply,
+        generic: Generic::No,
         params: &[Param::Type(TypeId::DECIMAL), Param::Type(TypeId::DECIMAL)],
         result: Param::Type(TypeId::DECIMAL),
     },
@@ -680,6 +748,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
         generic: Generic::No,
         params: &[Param::Type(TypeId::INTEGER)],
         result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::Negate,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::LONG),
     },
     Operator {
         name: OperatorName::Negate,
@@ -716,6 +790,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
         generic: Generic::No,
         params: &[Param::Type(TypeId::INTEGER)],
         result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::Predecessor,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::LONG),
     },
     Operator {
         name: OperatorName::Predecessor,
@@ -750,6 +830,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
     Operator {
         name: OperatorName::Power,
         generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG), Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::LONG),
+    },
+    Operator {
+        name: OperatorName::Power,
+        generic: Generic::No,
         params: &[Param::Type(TypeId::DECIMAL), Param::Type(TypeId::DECIMAL)],
         result: Param::Type(TypeId::DECIMAL),
     },
@@ -774,6 +860,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
     Operator {
         name: OperatorName::Subtract,
         generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG), Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::LONG),
+    },
+    Operator {
+        name: OperatorName::Subtract,
+        generic: Generic::No,
         params: &[Param::Type(TypeId::DECIMAL), Param::Type(TypeId::DECIMAL)],
         result: Param::Type(TypeId::DECIMAL),
     },
@@ -782,6 +874,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
         generic: Generic::No,
         params: &[Param::Type(TypeId::INTEGER)],
         result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::Successor,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::LONG),
     },
     Operator {
         name: OperatorName::Successor,
@@ -818,6 +916,12 @@ pub(super) static OPERATORS: [Operator; 135] = [
         generic: Generic::No,
         params: &[Param::Type(TypeId::INTEGER), Param::Type(TypeId::INTEGER)],
         result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::TruncatedDivide,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG), Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::LONG),
     },
     Operator {
         name: OperatorName::TruncatedDivide,
@@ -953,8 +1057,20 @@ pub(super) static OPERATORS: [Operator; 135] = [
     Operator {
         name: OperatorName::ToDecimal,
         generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::DECIMAL),
+    },
+    Operator {
+        name: OperatorName::ToDecimal,
+        generic: Generic::No,
         params: &[Param::Type(TypeId::STRING)],
         result: Param::Type(TypeId::DECIMAL),
+    },
+    Operator {
+        name: OperatorName::ToLong,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::INTEGER)],
+        result: Param::Type(TypeId::LONG),
     },
     Operator {
         name: OperatorName::Date,
@@ -1112,8 +1228,20 @@ pub(super) static OPERATORS: [Operator; 135] = [
     },
 ];
 
-pub(super) static CONVERSIONS: [Conversion; 1] = [Conversion {
-    operator: OperatorName::ToDecimal,
-    from: TypeId::INTEGER,
-    to: TypeId::DECIMAL,
-}];
+pub(super) static CONVERSIONS: [Conversion; 3] = [
+    Conversion {
+        operator: OperatorName::ToDecimal,
+        from: TypeId::INTEGER,
+        to: TypeId::DECIMAL,
+    },
+    Conversion {
+        operator: OperatorName::ToDecimal,
+        from: TypeId::LONG,
+        to: TypeId::DECIMAL,
+    },
+    Conversion {
+        operator: OperatorName::ToLong,
+        from: TypeId::INTEGER,
+        to: TypeId::LONG,
+    },
+];

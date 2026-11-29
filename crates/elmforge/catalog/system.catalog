@@ -24,6 +24,7 @@
 type Any simple
 type Boolean simple : Any
 type Integer simple : Any
+type Long simple : Any
 type Decimal simple : Any
 type String simple : Any
 type Date simple : Any
@@ -56,6 +57,7 @@ operator Coalesce<T first>(T, T, T, T, T) T
 # Comparison Operators
 operator Equal(Boolean, Boolean) Boolean
 operator Equal(Integer, Integer) Boolean
+operator Equal(Long, Long) Boolean
 operator Equal(Decimal, Decimal) Boolean
 operator Equal(String, String) Boolean
 operator Equal(Date, Date) Boolean
@@ -63,30 +65,35 @@ operator Equal(DateTime, DateTime) Boolean
 operator Equal(Time, Time) Boolean
 operator Equivalent(Boolean, Boolean) Boolean
 operator Equivalent(Integer, Integer) Boolean
+operator Equivalent(Long, Long) Boolean
 operator Equivalent(Decimal, Decimal) Boolean
 operator Equivalent(String, String) Boolean
 operator Equivalent(Date, Date) Boolean
 operator Equivalent(DateTime, DateTime) Boolean
 operator Equivalent(Time, Time) Boolean
 operator Less(Integer, Integer) Boolean
+operator Less(Long, Long) Boolean
 operator Less(Decimal, Decimal) Boolean
 operator Less(String, String) Boolean
 operator Less(Date, Date) Boolean
 operator Less(DateTime, DateTime) Boolean
 operator Less(Time, Time) Boolean
 operator LessOrEqual(Integer, Integer) Boolean
+operator LessOrEqual(Long, Long) Boolean
 operator LessOrEqual(Decimal, Decimal) Boolean
 operator LessOrEqual(String, String) Boolean
 operator LessOrEqual(Date, Date) Boolean
 operator LessOrEqual(DateTime, DateTime) Boolean
 operator LessOrEqual(Time, Time) Boolean
 operator Greater(Integer, Integer) Boolean
+operator Greater(Long, Long) Boolean
 operator Greater(Decimal, Decimal) Boolean
 operator Greater(String, String) Boolean
 operator Greater(Date, Date) Boolean
 operator Greater(DateTime, DateTime) Boolean
 operator Greater(Time, Time) Boolean
 operator GreaterOrEqual(Integer, Integer) Boolean
+operator GreaterOrEqual(Long, Long) Boolean
 operator GreaterOrEqual(Decimal, Decimal) Boolean
 operator GreaterOrEqual(String, String) Boolean
 operator GreaterOrEqual(Date, Date) Boolean
@@ -95,8 +102,10 @@ operator GreaterOrEqual(Time, Time) Boolean
 
 # Arithmetic Operators
 operator Abs(Integer) Integer
+operator Abs(Long) Long
 operator Abs(Decimal) Decimal
 operator Add(Integer, Integer) Integer
+operator Add(Long, Long) Long
 operator Add(Decimal, Decimal) Decimal
 operator Ceiling(Decimal) Integer
 operator Divide(Decimal, Decimal) Decimal
@@ -113,33 +122,41 @@ operator LowBoundary(DateTime, Integer) DateTime
 operator LowBoundary(Time, Integer) Time
 operator Ln(Decimal) Decimal
 operator Modulo(Integer, Integer) Integer
+operator Modulo(Long, Long) Long
 operator Modulo(Decimal, Decimal) Decimal
 operator Multiply(Integer, Integer) Integer
+operator Multiply(Long, Long) Long
 operator Multiply(Decimal, Decimal) Decimal
 operator Negate(Integer) Integer
+operator Negate(Long) Long
 operator Negate(Decimal) Decimal
 operator Precision(Decimal) Integer
 operator Precision(Date) Integer
 operator Precision(DateTime) Integer
 operator Precision(Time) Integer
 operator Predecessor(Integer) Integer
+operator Predecessor(Long) Long
 operator Predecessor(Decimal) Decimal
 operator Predecessor(Date) Date
 operator Predecessor(DateTime) DateTime
 operator Predecessor(Time) Time
 operator Power(Integer, Integer) Integer
+operator Power(Long, Long) Long
 operator Power(Decimal, Decimal) Decimal
 operator Round(Decimal) Decimal
 operator Round(Decimal, Integer) Decimal
 operator Subtract(Integer, Integer) Integer
+operator Subtract(Long, Long) Long
 operator Subtract(Decimal, Decimal) Decimal
 operator Successor(Integer) Integer
+operator Successor(Long) Long
 operator Successor(Decimal) Decimal
 operator Successor(Date) Date
 operator Successor(DateTime) DateTime
 operator Successor(Time) Time
 operator Truncate(Decimal) Integer
 operator TruncatedDivide(Integer, Integer) Integer
+operator TruncatedDivide(Long, Long) Long
 operator TruncatedDivide(Decimal, Decimal) Decimal
 
 # String Operators. `+` on two Strings resolves to `Add(String, String)`, which the checker
@@ -166,9 +183,14 @@ operator Upper(String) String
 # Type Conversion Operators. Only the conversions to types in the catalog are here.
 operator ToDecimal(Boolean) Decimal
 operator ToDecimal(Integer) Decimal
+operator ToDecimal(Long) Decimal
 operator ToDecimal(String) Decimal
-# The translator's one implicit conversion between the types in the catalog so far.
+operator ToLong(Integer) Long
+# The implicit conversions among the types in the catalog so far (03-developersguide#implicit-
+# conversions, Table 3-J).
 conversion ToDecimal(Integer) Decimal
+conversion ToDecimal(Long) Decimal
+conversion ToLong(Integer) Long
 
 # Date and Time Operators: the selectors, one overload per number of components.
 operator Date(Integer) Date

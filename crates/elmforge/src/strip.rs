@@ -243,6 +243,7 @@ fn strip_node<'a>(
         Expression::Predecessor(node) => invocation!(node, unary),
         Expression::Successor(node) => invocation!(node, unary),
         Expression::ToDecimal(node) => invocation!(node, unary),
+        Expression::ToLong(node) => invocation!(node, unary),
         Expression::As(node) => {
             if let Some(specifier) = &mut node.as_type_specifier {
                 strip_specifier(specifier, options);
