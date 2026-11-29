@@ -1129,3 +1129,34 @@ fn a_decimal_beyond_the_required_range_compiles_with_a_warning() {
         assert!(compilation.diagnostics.is_empty(), "{literal}");
     }
 }
+
+#[test]
+fn casts_and_conversions_report_unrelated_types_at_the_expression() {
+    for (expression, code) in [
+        ("'a' as Integer", Code::TypeMismatch),
+        ("cast 1 as List<Integer>", Code::TypeMismatch),
+        ("convert true to Date", Code::TypeMismatch),
+        ("convert 1 to Nope", Code::UnresolvedName),
+    ] {
+        let text = format!("library Foo\ndefine A: {expression}");
+        let compilation = compile_with(Options::default(), &text);
+        let (start, end) = if code == Code::UnresolvedName {
+            at(&text, "Nope", 0)
+        } else {
+            at(&text, expression, 0)
+        };
+        assert_eq!(found(&compilation), [(code, start, end)], "{expression}");
+    }
+}
+
+#[test]
+fn convert_to_the_operand_type_adds_no_node() {
+    let library = &json(&compile_with(
+        Options::default(),
+        "library Foo\ndefine A: convert 5 to Integer\ndefine B: cast null as Integer",
+    ))["library"];
+    let defs = &library["statements"]["def"];
+    assert_eq!(defs[0]["expression"]["type"], "Literal");
+    assert_eq!(defs[1]["expression"]["type"], "As");
+    assert_eq!(defs[1]["expression"]["strict"], true);
+}

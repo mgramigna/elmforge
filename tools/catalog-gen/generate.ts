@@ -35,6 +35,8 @@ interface Operator {
 
 interface Conversion {
   operator: string;
+  /** Whether resolution applies it, or only `convert … to <type>`. */
+  implicit: boolean;
   from: string;
   to: string;
   line: number;
@@ -59,8 +61,8 @@ function parse(text: string): { types: NamedType[]; operators: Operator[]; conve
       const params = match[4].trim() === "" ? [] : match[4].split(",").map((p) => p.trim());
       const generic = match[2] === undefined ? null : match[3] === undefined ? "symmetric" : "first";
       operators.push({ name: match[1], generic, params, result: match[5], line });
-    } else if ((match = content.match(/^conversion (\w+)\((\w+)\) (\w+)$/))) {
-      conversions.push({ operator: match[1], from: match[2], to: match[3], line });
+    } else if ((match = content.match(/^(conversion|explicit) (\w+)\((\w+)\) (\w+)$/))) {
+      conversions.push({ operator: match[2], implicit: match[1] === "conversion", from: match[3], to: match[4], line });
     } else {
       fail(line, `cannot read \`${content}\``);
     }
@@ -91,6 +93,9 @@ function validate(types: NamedType[], operators: Operator[], conversions: Conver
     if (twin) fail(op.line, `${op.name}(${op.params.join(", ")}) is declared twice`);
   }
   for (const conversion of conversions) {
+    if (conversions.some((c) => c !== conversion && c.from === conversion.from && c.to === conversion.to)) {
+      fail(conversion.line, `a conversion from ${conversion.from} to ${conversion.to} is declared twice`);
+    }
     const operator = operators.find(
       (o) => o.name === conversion.operator && !o.generic && o.params.join() === conversion.from,
     );
@@ -166,7 +171,9 @@ function generate(): string {
     "",
     `pub(super) static CONVERSIONS: [Conversion; ${conversions.length}] = [`,
     ...conversions.map(
-      (c) => `    Conversion { operator: OperatorName::${c.operator}, from: ${typeRef(c.from)}, to: ${typeRef(c.to)} },`,
+      (c) =>
+        `    Conversion { operator: OperatorName::${c.operator}, implicit: ${c.implicit}, ` +
+        `from: ${typeRef(c.from)}, to: ${typeRef(c.to)} },`,
     ),
     "];",
     "",

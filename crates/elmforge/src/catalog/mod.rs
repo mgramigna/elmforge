@@ -81,10 +81,11 @@ pub(crate) struct Operator {
     pub(crate) result: Param,
 }
 
-/// An implicit conversion, applied by invoking `operator`.
+/// A conversion, applied by invoking `operator`: implicit, or only for `convert … to <type>`.
 #[derive(Debug)]
 pub(crate) struct Conversion {
     pub(crate) operator: OperatorName,
+    pub(crate) implicit: bool,
     pub(crate) from: TypeId,
     pub(crate) to: TypeId,
 }
@@ -128,6 +129,13 @@ impl Catalog {
 
     /// The implicit conversion from exactly `from` to exactly `to`.
     pub(crate) fn conversion(&self, from: TypeId, to: TypeId) -> Option<&Conversion> {
+        self.explicit_conversion(from, to)
+            .filter(|conversion| conversion.implicit)
+    }
+
+    /// The conversion, implicit or explicit, from exactly `from` to exactly `to`, which
+    /// `convert … to <type>` applies.
+    pub(crate) fn explicit_conversion(&self, from: TypeId, to: TypeId) -> Option<&Conversion> {
         self.conversions
             .iter()
             .find(|conversion| conversion.from == from && conversion.to == to)
@@ -137,7 +145,7 @@ impl Catalog {
     pub(crate) fn conversion_targets(&self, from: TypeId) -> impl Iterator<Item = TypeId> {
         self.conversions
             .iter()
-            .filter(move |conversion| conversion.from == from)
+            .filter(move |conversion| conversion.implicit && conversion.from == from)
             .map(|conversion| conversion.to)
     }
 

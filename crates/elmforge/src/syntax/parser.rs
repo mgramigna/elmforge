@@ -2,13 +2,13 @@
 //!
 //! It parses the Library header, `using` and `include` declarations, parameter and terminology
 //! declarations with named and `List<…>` type specifiers, and expression definitions whose bodies
-//! are literals (Long and Time literals included), references, parentheses, function calls, member and
-//! indexer suffixes, list selectors, `if` and `case`, `is [not] null|true|false`, `as` with a
-//! named type, the logical, comparison, equality, arithmetic, and `&` operators, `between`,
-//! prefix `+` and `-`, `predecessor of` and `successor of`, and `minimum` and `maximum` of a
-//! named type. Valid CQL beyond that is reported as [`Code::Unsupported`], never as a syntax
-//! error, and a declaration Elmforge cannot compile yet still registers its name so references
-//! to it fail silently.
+//! are literals (Long and Time literals included), references, parentheses, function calls,
+//! member and indexer suffixes, list selectors, `if` and `case`, `is [not] null|true|false`,
+//! `is`, `as`, and `cast` with a named or `List<…>` type, `convert … to`, the logical,
+//! comparison, equality, arithmetic, and `&` operators, `between`, prefix `+` and `-`,
+//! `predecessor of` and `successor of`, and `minimum` and `maximum` of a named type. Valid CQL
+//! beyond that is reported as [`Code::Unsupported`], never as a syntax error, and a declaration
+//! Elmforge cannot compile yet still registers its name so references to it fail silently.
 //!
 //! Expressions use precedence climbing over the grammar's two tiers, `expression` and
 //! `expressionTerm`, whose alternatives ANTLR ranks by their order: earlier binds tighter, and
@@ -26,10 +26,10 @@
 
 use super::ast::{
     Access, AsType, Between, Binary, BinaryOp, Call, Case, CaseItem, CodeDef, CodeSystemDef,
-    ConceptDef, Definition, DefinitionKind, Expr, ExpressionDef, FunctionDef, If, Include, Indexed,
-    Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member, OperandDef, ParameterDef,
-    Paren, QualifiedName, Test, TestKind, Text, TypeExtent, TypeSpec, Unary, UnaryOp, Using,
-    ValueSetDef,
+    ConceptDef, Convert, ConvertTarget, Definition, DefinitionKind, Expr, ExpressionDef,
+    FunctionDef, If, Include, Indexed, IsType, Library, LibraryHeader, ListSelector, Literal,
+    LiteralKind, Member, OperandDef, ParameterDef, Paren, QualifiedName, Test, TestKind, Text,
+    TypeExtent, TypeSpec, Unary, UnaryOp, Using, ValueSetDef,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -142,6 +142,7 @@ fn is_term(expr: &Expr) -> bool {
         | Expr::Case(_)
         | Expr::Member(_)
         | Expr::Indexed(_)
+        | Expr::Convert(_)
         | Expr::Extent(_) => true,
         Expr::Binary(binary) => matches!(
             binary.op,
@@ -155,8 +156,35 @@ fn is_term(expr: &Expr) -> bool {
                 | BinaryOp::Concatenate
         ),
         Expr::Unary(unary) => unary.op != UnaryOp::Not,
-        Expr::Test(_) | Expr::As(_) | Expr::Between(_) => false,
+        Expr::Test(_) | Expr::Is(_) | Expr::As(_) | Expr::Between(_) => false,
     }
+}
+
+/// Whether `kind` is a calendar-duration keyword, singular or plural (the grammar's
+/// `dateTimePrecision` and `pluralDateTimePrecision`), which may stand for a unit.
+pub(crate) fn is_calendar_unit(kind: TokenKind) -> bool {
+    use Keyword as K;
+    matches!(
+        kind,
+        TokenKind::Keyword(
+            K::Year
+                | K::Years
+                | K::Month
+                | K::Months
+                | K::Week
+                | K::Weeks
+                | K::Day
+                | K::Days
+                | K::Hour
+                | K::Hours
+                | K::Minute
+                | K::Minutes
+                | K::Second
+                | K::Seconds
+                | K::Millisecond
+                | K::Milliseconds
+        )
+    )
 }
 
 /// The components of a Time literal such as `@T05:15:33.556`, as ELM Integer text, the way the
@@ -879,6 +907,8 @@ impl Parser<'_> {
     fn operators(&mut self, min_power: u8) -> Result<(Expr, u32), Reported> {
         let (mut left, mut height) = if self.at(Keyword::Not) && min_power < TERM_POWER {
             self.not()?
+        } else if self.at(Keyword::Cast) && min_power < TERM_POWER {
+            self.cast()?
         } else {
             // Member suffixes are read here rather than in `term`, which would add a frame
             // to every level of nesting.
@@ -914,6 +944,56 @@ impl Parser<'_> {
         Ok((Expr::Unary(Box::new(unary)), height + 1))
     }
 
+    /// `cast <operand> as <type>`, a strict `as`. The operand takes the `is` suffix and
+    /// term-tier operators, so the `as` that follows is this cast's.
+    #[inline(never)]
+    fn cast(&mut self) -> Result<(Expr, u32), Reported> {
+        let start = self.bump_range();
+        let (operand, height) = self.nested(AS_POWER + 1)?;
+        if !self.at(Keyword::As) {
+            return Err(self.after_expression("`as`"));
+        }
+        self.pos += 1;
+        let type_spec = self.type_spec()?;
+        let range = start.cover(type_spec.range());
+        let cast = AsType {
+            operand,
+            type_spec,
+            strict: true,
+            range,
+        };
+        Ok((Expr::As(Box::new(cast)), height + 1))
+    }
+
+    /// `convert <operand> to (<type> | <unit>)`. A unit is a string or a calendar-duration
+    /// keyword.
+    #[inline(never)]
+    fn convert(&mut self) -> Result<(Expr, u32), Reported> {
+        let start = self.bump_range();
+        let (operand, height) = self.nested(0)?;
+        if !self.at(Keyword::To) {
+            return Err(self.after_expression("`to`"));
+        }
+        self.pos += 1;
+        let target = match self.current() {
+            Some(token) if token.kind == TokenKind::String || is_calendar_unit(token.kind) => {
+                self.pos += 1;
+                ConvertTarget::Unit(self.text_of(token))
+            }
+            _ => ConvertTarget::Type(self.type_spec()?),
+        };
+        let end = match &target {
+            ConvertTarget::Type(spec) => spec.range(),
+            ConvertTarget::Unit(unit) => unit.range,
+        };
+        let convert = Convert {
+            operand,
+            target,
+            range: start.cover(end),
+        };
+        Ok((Expr::Convert(Box::new(convert)), height + 1))
+    }
+
     /// Applies the suffix or binary operator at `token` to `left`, if one binds at least as
     /// tightly as `min_power`. Out of line, so the recursion through `operators` stays small.
     #[inline(never)]
@@ -944,9 +1024,9 @@ impl Parser<'_> {
         }
     }
 
-    /// `<operand> is [not] (null | true | false)`; `is <type>` is not compiled yet.
+    /// `<operand> is [not] (null | true | false)`, or `<operand> is <type>`.
     fn is_suffix(&mut self, operand: Expr) -> Result<Expr, Reported> {
-        let is = self.bump_range();
+        self.pos += 1;
         let negated = self.at(Keyword::Not);
         if negated {
             self.pos += 1;
@@ -955,7 +1035,15 @@ impl Parser<'_> {
             Some(TokenKind::Keyword(Keyword::Null)) => TestKind::Null,
             Some(TokenKind::Keyword(Keyword::True)) => TestKind::True,
             Some(TokenKind::Keyword(Keyword::False)) => TestKind::False,
-            _ => return Err(self.unsupported(is, "`is` type tests")),
+            _ if negated => return Err(self.unexpected("`null`, `true`, or `false`")),
+            _ => {
+                let type_spec = self.type_spec()?;
+                return Ok(Expr::Is(Box::new(IsType {
+                    range: operand.range().cover(type_spec.range()),
+                    operand,
+                    type_spec,
+                })));
+            }
         };
         let end = self.bump_range();
         Ok(Expr::Test(Box::new(Test {
@@ -996,25 +1084,15 @@ impl Parser<'_> {
         ))
     }
 
-    /// `<operand> as <named type>`; other type specifiers are not compiled yet.
+    /// `<operand> as <type>`.
     fn as_suffix(&mut self, operand: Expr) -> Result<Expr, Reported> {
-        let as_range = self.bump_range();
-        if !matches!(
-            self.peek_kind(0),
-            Some(
-                TokenKind::Identifier
-                    | TokenKind::QuotedIdentifier
-                    | TokenKind::DelimitedIdentifier
-            )
-        ) {
-            let range = self.current().map_or(as_range, |t| t.range);
-            return Err(self.unsupported(range, "this type specifier"));
-        }
-        let type_name = self.qualified_name()?;
+        self.pos += 1;
+        let type_spec = self.type_spec()?;
         Ok(Expr::As(Box::new(AsType {
-            range: operand.range().cover(type_name.range),
+            range: operand.range().cover(type_spec.range()),
             operand,
-            type_name,
+            type_spec,
+            strict: false,
         })))
     }
 
@@ -1100,6 +1178,7 @@ impl Parser<'_> {
             TokenKind::Punct(Punct::LBrace) => self.list_selector(),
             TokenKind::Keyword(Keyword::If) => self.if_then_else(),
             TokenKind::Keyword(Keyword::Case) => self.case(),
+            TokenKind::Keyword(Keyword::Convert) => self.convert(),
             TokenKind::Keyword(Keyword::Minimum) => self.type_extent(false),
             TokenKind::Keyword(Keyword::Maximum) => self.type_extent(true),
             TokenKind::Punct(Punct::Minus) => self.prefix(UnaryOp::Negate, 1),
@@ -1567,7 +1646,7 @@ mod tests {
     use crate::LanguageVersion;
     use crate::diagnostic::Code;
     use crate::source::{SourceId, TextRange};
-    use crate::syntax::ast::{DefinitionKind, Expr, LiteralKind};
+    use crate::syntax::ast::{ConvertTarget, DefinitionKind, Expr, LiteralKind, TypeSpec};
 
     fn parsed(text: &str) -> super::Parse {
         parse(text, &SourceId::new("t"), LanguageVersion::V1_5)
@@ -1677,8 +1756,8 @@ mod tests {
             [(Code::Unsupported, 20)]
         );
         assert_eq!(
-            codes("library A define B: X is Integer"),
-            [(Code::Unsupported, 22)]
+            codes("library A define B: X is Interval<Integer>"),
+            [(Code::Unsupported, 25)]
         );
         assert_eq!(
             codes("library A define B: 5 'mg'"),
@@ -1844,6 +1923,35 @@ mod tests {
     }
 
     /// The body of the only definition, written back with full parentheses.
+    fn spec(type_spec: &TypeSpec) -> String {
+        match type_spec {
+            TypeSpec::Named(name) => name.name.value.clone(),
+            TypeSpec::List(element, _) => format!("List<{}>", spec(element)),
+        }
+    }
+
+    /// `shape` of a type operator, writing its operand with `write`.
+    fn typed(expr: &Expr, write: fn(&Expr) -> String) -> String {
+        match expr {
+            Expr::As(node) => format!(
+                "({}{} as {})",
+                if node.strict { "cast " } else { "" },
+                write(&node.operand),
+                spec(&node.type_spec)
+            ),
+            Expr::Is(node) => format!("({} is {})", write(&node.operand), spec(&node.type_spec)),
+            Expr::Convert(node) => match &node.target {
+                ConvertTarget::Type(target) => {
+                    format!("(convert {} to {})", write(&node.operand), spec(target))
+                }
+                ConvertTarget::Unit(unit) => {
+                    format!("(convert {} to '{}')", write(&node.operand), unit.value)
+                }
+            },
+            _ => write(expr),
+        }
+    }
+
     fn shape(text: &str) -> String {
         fn write(expr: &Expr) -> String {
             match expr {
@@ -1918,11 +2026,7 @@ mod tests {
                     if test.negated { " not" } else { "" },
                     test.kind
                 ),
-                Expr::As(node) => format!(
-                    "({} as {})",
-                    write(&node.operand),
-                    node.type_name.name.value
-                ),
+                Expr::As(_) | Expr::Is(_) | Expr::Convert(_) => typed(expr, write),
                 Expr::Between(node) => format!(
                     "({}{} between {} and {})",
                     write(&node.operand),
@@ -2021,6 +2125,36 @@ mod tests {
         assert_eq!(
             shape("library A define B: a is not true or null as Boolean"),
             "((a is not True) Or (null as Boolean))"
+        );
+    }
+
+    #[test]
+    fn type_operators_follow_the_grammar() {
+        // `is` and `as` take any type specifier; `cast` takes the `as` after its operand.
+        assert_eq!(
+            shape("library A define B: x is List<Integer> and y as Integer = 1"),
+            "((x is List<Integer>) And ((y as Integer) Equal 1))"
+        );
+        assert_eq!(
+            shape("library A define B: cast x + 1 as Integer = 2"),
+            "((cast (x Add 1) as Integer) Equal 2)"
+        );
+        // `convert` is a term: its operand runs to `to`, and it takes term-tier operators.
+        assert_eq!(
+            shape("library A define B: convert x + 1 to String & a"),
+            "((convert (x Add 1) to String) Concatenate a)"
+        );
+        assert_eq!(
+            shape("library A define B: convert x to days + convert y to 'mg'"),
+            "((convert x to 'days') Add (convert y to 'mg'))"
+        );
+        assert_eq!(
+            codes("library A define B: cast x"),
+            [(Code::UnexpectedToken, 26)]
+        );
+        assert_eq!(
+            codes("library A define B: x is not Integer"),
+            [(Code::UnexpectedToken, 29)]
         );
     }
 

@@ -1,8 +1,8 @@
 //! The spanned syntax tree (ADR 0002). It covers the Library header, `using` and `include`
 //! declarations, parameter and terminology declarations, and expression definitions over literals, references, parentheses, function
 //! calls, member and indexer suffixes, list selectors, `if` and `case`, the logical, nullological, comparison, arithmetic, and
-//! concatenation operators, `between`, `predecessor of` and `successor of`, `minimum` and `maximum`, and `as`
-//! casts to named types.
+//! concatenation operators, `between`, `predecessor of` and `successor of`, `minimum` and `maximum`, `is`, `as`,
+//! `cast`, and `convert`.
 
 use crate::source::TextRange;
 
@@ -188,6 +188,15 @@ pub(crate) enum TypeSpec {
     List(Box<TypeSpec>, TextRange),
 }
 
+impl TypeSpec {
+    pub(crate) fn range(&self) -> TextRange {
+        match self {
+            Self::Named(name) => name.range,
+            Self::List(_, range) => *range,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Access {
     Public,
@@ -207,7 +216,11 @@ pub(crate) enum Expr {
     If(Box<If>),
     Case(Box<Case>),
     Test(Box<Test>),
+    /// `<operand> is <type>`.
+    Is(Box<IsType>),
     As(Box<AsType>),
+    /// `convert <operand> to <type or unit>`.
+    Convert(Box<Convert>),
     Extent(Box<TypeExtent>),
     Between(Box<Between>),
     /// `<receiver>.<name>` or `<receiver>.<name>(<args>)`.
@@ -229,7 +242,9 @@ impl Expr {
             Self::If(node) => node.range,
             Self::Case(node) => node.range,
             Self::Test(test) => test.range,
+            Self::Is(node) => node.range,
             Self::As(node) => node.range,
+            Self::Convert(node) => node.range,
             Self::Extent(node) => node.range,
             Self::Between(node) => node.range,
             Self::Member(node) => node.range,
@@ -254,7 +269,9 @@ impl Expr {
                 .chain([&node.otherwise])
                 .collect(),
             Self::Test(test) => vec![&test.operand],
+            Self::Is(node) => vec![&node.operand],
             Self::As(node) => vec![&node.operand],
+            Self::Convert(node) => vec![&node.operand],
             Self::Between(node) => vec![&node.operand, &node.low, &node.high],
             Self::Member(node) => std::iter::once(&node.receiver)
                 .chain(node.args.iter().flatten())
@@ -428,12 +445,36 @@ pub(crate) struct Test {
     pub(crate) range: TextRange,
 }
 
-/// `<operand> as <type>`, with a named type.
+/// `<operand> is <type>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct IsType {
+    pub(crate) operand: Expr,
+    pub(crate) type_spec: TypeSpec,
+    pub(crate) range: TextRange,
+}
+
+/// `<operand> as <type>`, or `cast <operand> as <type>` when `strict`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct AsType {
     pub(crate) operand: Expr,
-    pub(crate) type_name: QualifiedName,
+    pub(crate) type_spec: TypeSpec,
+    pub(crate) strict: bool,
     pub(crate) range: TextRange,
+}
+
+/// `convert <operand> to <target>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Convert {
+    pub(crate) operand: Expr,
+    pub(crate) target: ConvertTarget,
+    pub(crate) range: TextRange,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ConvertTarget {
+    Type(TypeSpec),
+    /// A unit: a UCUM string or a calendar-duration keyword, as written.
+    Unit(Text),
 }
 
 /// `<operand> [properly] between <low> and <high>`.

@@ -444,6 +444,7 @@ mod tests {
         ],
         conversions: &[CatalogConversion {
             operator: OperatorName::Implies,
+            implicit: true,
             from: INTEGER,
             to: DECIMAL,
         }],
