@@ -228,6 +228,8 @@ pub(crate) enum Expr {
     Member(Box<Member>),
     /// `<operand>[<index>]`.
     Indexed(Box<Indexed>),
+    /// `<component> from <operand>`.
+    Component(Box<ComponentFrom>),
 }
 
 impl Expr {
@@ -250,6 +252,7 @@ impl Expr {
             Self::Between(node) => node.range,
             Self::Member(node) => node.range,
             Self::Indexed(node) => node.range,
+            Self::Component(node) => node.range,
         }
     }
 
@@ -278,6 +281,7 @@ impl Expr {
                 .chain(node.args.iter().flatten())
                 .collect(),
             Self::Indexed(node) => vec![&node.operand, &node.index],
+            Self::Component(node) => vec![&node.operand],
         }
     }
 }
@@ -453,6 +457,37 @@ pub(crate) struct Member {
     pub(crate) receiver: Expr,
     pub(crate) name: Text,
     pub(crate) args: Option<Vec<Expr>>,
+    pub(crate) range: TextRange,
+}
+
+/// A date and time precision (the grammar's `dateTimePrecision`), singular or plural.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Precision {
+    Year,
+    Month,
+    Week,
+    Day,
+    Hour,
+    Minute,
+    Second,
+    Millisecond,
+}
+
+/// What `<component> from` extracts (the grammar's `dateTimeComponent`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Component {
+    Precision(Precision),
+    Date,
+    Time,
+    TimezoneOffset,
+}
+
+/// `<component> from <operand>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ComponentFrom {
+    pub(crate) component: Component,
+    pub(crate) component_range: TextRange,
+    pub(crate) operand: Expr,
     pub(crate) range: TextRange,
 }
 

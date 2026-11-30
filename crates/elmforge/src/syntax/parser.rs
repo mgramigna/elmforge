@@ -26,11 +26,11 @@
 
 use super::ast::{
     Access, AsType, Between, Binary, BinaryOp, Call, Case, CaseItem, CodeDef, CodeSystemDef,
-    ConceptDef, Convert, ConvertTarget, Definition, DefinitionKind, Digits, Expr, ExpressionDef,
-    FunctionDef, If, Include, Indexed, IsType, Library, LibraryHeader, ListSelector, Literal,
-    LiteralKind, Member, Offset, OperandDef, ParameterDef, Paren, QualifiedName, QuantityLiteral,
-    TemporalKind, TemporalLiteral, Test, TestKind, Text, TypeExtent, TypeSpec, Unary, UnaryOp,
-    Unit, Using, ValueSetDef,
+    Component, ComponentFrom, ConceptDef, Convert, ConvertTarget, Definition, DefinitionKind,
+    Digits, Expr, ExpressionDef, FunctionDef, If, Include, Indexed, IsType, Library, LibraryHeader,
+    ListSelector, Literal, LiteralKind, Member, Offset, OperandDef, ParameterDef, Paren, Precision,
+    QualifiedName, QuantityLiteral, TemporalKind, TemporalLiteral, Test, TestKind, Text,
+    TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -143,6 +143,7 @@ fn is_term(expr: &Expr) -> bool {
         | Expr::Case(_)
         | Expr::Member(_)
         | Expr::Indexed(_)
+        | Expr::Component(_)
         | Expr::Convert(_)
         | Expr::Extent(_) => true,
         Expr::Binary(binary) => matches!(
@@ -164,28 +165,48 @@ fn is_term(expr: &Expr) -> bool {
 /// Whether `kind` is a calendar-duration keyword, singular or plural (the grammar's
 /// `dateTimePrecision` and `pluralDateTimePrecision`), which may stand for a unit.
 pub(crate) fn is_calendar_unit(kind: TokenKind) -> bool {
+    precision(kind).is_some()
+}
+
+/// The precision a singular (`dateTimePrecision`) or plural (`pluralDateTimePrecision`)
+/// keyword names, and whether it is plural.
+pub(crate) fn precision(kind: TokenKind) -> Option<(Precision, bool)> {
     use Keyword as K;
-    matches!(
-        kind,
-        TokenKind::Keyword(
-            K::Year
-                | K::Years
-                | K::Month
-                | K::Months
-                | K::Week
-                | K::Weeks
-                | K::Day
-                | K::Days
-                | K::Hour
-                | K::Hours
-                | K::Minute
-                | K::Minutes
-                | K::Second
-                | K::Seconds
-                | K::Millisecond
-                | K::Milliseconds
-        )
-    )
+    let TokenKind::Keyword(keyword) = kind else {
+        return None;
+    };
+    Some(match keyword {
+        K::Year => (Precision::Year, false),
+        K::Years => (Precision::Year, true),
+        K::Month => (Precision::Month, false),
+        K::Months => (Precision::Month, true),
+        K::Week => (Precision::Week, false),
+        K::Weeks => (Precision::Week, true),
+        K::Day => (Precision::Day, false),
+        K::Days => (Precision::Day, true),
+        K::Hour => (Precision::Hour, false),
+        K::Hours => (Precision::Hour, true),
+        K::Minute => (Precision::Minute, false),
+        K::Minutes => (Precision::Minute, true),
+        K::Second => (Precision::Second, false),
+        K::Seconds => (Precision::Second, true),
+        K::Millisecond => (Precision::Millisecond, false),
+        K::Milliseconds => (Precision::Millisecond, true),
+        _ => return None,
+    })
+}
+
+/// The `dateTimeComponent` keyword `kind` names, if any.
+fn component(kind: TokenKind) -> Option<Component> {
+    match kind {
+        TokenKind::Keyword(Keyword::Date) => Some(Component::Date),
+        TokenKind::Keyword(Keyword::Time) => Some(Component::Time),
+        TokenKind::Keyword(Keyword::Timezoneoffset) => Some(Component::TimezoneOffset),
+        _ => match precision(kind) {
+            Some((precision, false)) => Some(Component::Precision(precision)),
+            _ => None,
+        },
+    }
 }
 
 /// Splits a `DATE`, `DATETIME`, or `TIME` token, which the lexer has already matched, into its
@@ -1225,6 +1246,11 @@ impl Parser<'_> {
             ))
         };
         let text = token.range.slice(self.text);
+        if let Some(component) = component(token.kind)
+            && self.peek_kind(1) == Some(TokenKind::Keyword(Keyword::From))
+        {
+            return self.component_from(component);
+        }
         match token.kind {
             TokenKind::Keyword(Keyword::True) => {
                 self.bump_then(literal(LiteralKind::Boolean(true)))
@@ -1252,14 +1278,10 @@ impl Parser<'_> {
                         | Keyword::Successor
                         | Keyword::Predecessor
                 ) && next == Some(TokenKind::Keyword(Keyword::Of));
-                let from = matches!(
-                    keyword,
-                    Keyword::Date | Keyword::Time | Keyword::Timezoneoffset
-                ) && next == Some(TokenKind::Keyword(Keyword::From));
                 match keyword {
                     Keyword::Predecessor if of => self.prefix(UnaryOp::Predecessor, 2),
                     Keyword::Successor if of => self.prefix(UnaryOp::Successor, 2),
-                    _ if of || from => Err(self.unsupported(token.range, "this expression")),
+                    _ if of => Err(self.unsupported(token.range, "this expression")),
                     _ => self.name(),
                 }
             }
@@ -1305,6 +1327,22 @@ impl Parser<'_> {
             operand,
         };
         Ok((Expr::Unary(Box::new(unary)), height + 1))
+    }
+
+    /// `<component> from <operand>`, whose operand, like a prefix operator's, takes no binary
+    /// operator: the grammar ranks `timeUnitExpressionTerm` above `^`, `*`, and `+`.
+    #[inline(never)]
+    fn component_from(&mut self, component: Component) -> Result<(Expr, u32), Reported> {
+        let component_range = self.bump_range();
+        self.pos += 1;
+        let (operand, height) = self.nested(PREFIX_POWER)?;
+        let node = ComponentFrom {
+            component,
+            component_range,
+            range: component_range.cover(operand.range()),
+            operand,
+        };
+        Ok((Expr::Component(Box::new(node)), height + 1))
     }
 
     /// `minimum <named type>` or `maximum <named type>`.
@@ -2172,6 +2210,9 @@ mod tests {
                     if node.maximum { "maximum" } else { "minimum" },
                     node.type_name.name.value
                 ),
+                Expr::Component(node) => {
+                    format!("({:?} from {})", node.component, write(&node.operand))
+                }
             }
         }
         let parsed = parsed(text);
@@ -2444,6 +2485,24 @@ mod tests {
             shape("library A define B: @T05:15:33.5"),
             "Time(05 15 33 5)"
         );
+    }
+
+    #[test]
+    fn component_from_binds_like_a_prefix() {
+        assert_eq!(
+            shape("library A define B: year from X + 1"),
+            "((Precision(Year) from X) Add 1)"
+        );
+        assert_eq!(
+            shape("library A define B: date from X.y is null"),
+            "((Date from X.y) is Null)"
+        );
+        assert_eq!(
+            shape("library A define B: timezoneoffset from (X)"),
+            "(TimezoneOffset from X)"
+        );
+        // Without `from`, `date` and `time` are names.
+        assert_eq!(shape("library A define B: date"), "date");
     }
 
     #[test]

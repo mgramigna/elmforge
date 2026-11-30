@@ -12,18 +12,20 @@ use elmforge_elm::{
     Ceiling, Coalesce, CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, Combine, Concatenate,
     ConceptDef, ConceptRef, ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime,
     ConvertsToDecimal, ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio,
-    ConvertsToString, ConvertsToTime, Date, DateTime, Decimal, Divide, EndsWith, Equal, Equivalent,
-    Exp, Expression, ExpressionDef, ExpressionRef, Floor, FunctionDef, FunctionRef, Greater,
-    GreaterOrEqual, HighBoundary, If, Implies, IncludeDef, Indexer, Is, IsFalse, IsNull, IsTrue,
-    LastPositionOf, Length, Less, LessOrEqual, Library, LibraryCodeSystems, LibraryCodes,
-    LibraryConcepts, LibraryIncludes, LibraryParameters, LibraryStatements, LibraryUsings,
-    LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log, LowBoundary, Lower, Matches,
-    MaxValue, Message, MinValue, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Null,
-    OperandDef, OperandRef, Or, ParameterDef, ParameterRef, PositionOf, Power, Precision,
-    Predecessor, QName, Quantity, Ratio, ReplaceMatches, Round, Split, SplitOnMatches, StartsWith,
-    Substring, Subtract, Successor, Time, ToBoolean, ToChars, ToConcept, ToDate, ToDateTime,
-    ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString, ToTime, Truncate, TruncatedDivide,
-    TypeSpecifier, Upper, UsingDef, ValueSetDef, ValueSetRef, VersionedIdentifier, Xor,
+    ConvertsToString, ConvertsToTime, Date, DateFrom, DateTime, DateTimeComponentFrom,
+    DateTimePrecision, Decimal, Divide, EndsWith, Equal, Equivalent, Exp, Expression,
+    ExpressionDef, ExpressionRef, Floor, FunctionDef, FunctionRef, Greater, GreaterOrEqual,
+    HighBoundary, If, Implies, IncludeDef, Indexer, Is, IsFalse, IsNull, IsTrue, LastPositionOf,
+    Length, Less, LessOrEqual, Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts,
+    LibraryIncludes, LibraryParameters, LibraryStatements, LibraryUsings, LibraryValueSets, List,
+    ListTypeSpecifier, Literal, Ln, Log, LowBoundary, Lower, Matches, MaxValue, Message, MinValue,
+    Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef, OperandRef, Or,
+    ParameterDef, ParameterRef, PositionOf, Power, Precision, Predecessor, QName, Quantity, Ratio,
+    ReplaceMatches, Round, Split, SplitOnMatches, StartsWith, Substring, Subtract, Successor, Time,
+    TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept, ToDate, ToDateTime,
+    ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today, Truncate,
+    TruncatedDivide, TypeSpecifier, Upper, UsingDef, ValueSetDef, ValueSetRef, VersionedIdentifier,
+    Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
@@ -34,7 +36,7 @@ use crate::check::{
 use crate::diagnostic::{Code, Diagnostic};
 use crate::source::{SourceId, TextRange};
 use crate::syntax::Locator;
-use crate::syntax::ast::{Access, TemporalKind};
+use crate::syntax::ast::{self, Access, TemporalKind};
 use crate::types::{SYSTEM_URI, Shape, TypeId, Types};
 
 /// The context every definition is in while Libraries cannot declare one.
@@ -674,13 +676,20 @@ impl Lowerer<'_> {
                 name,
                 operands,
                 signature,
+                precision,
             } => {
                 let operands = operands
                     .iter()
                     .map(|&id| operand(id))
                     .collect::<Result<Vec<_>, _>>()?;
                 let signature = self.signature(signature, node.range)?;
-                self.call(*name, meta, signature, operands, node.range)?
+                let call = Call {
+                    meta,
+                    signature,
+                    operands,
+                    precision: precision.map(elm_precision),
+                };
+                self.call(*name, call, node.range)?
             }
             NodeKind::Convert {
                 conversion: ConvertKind::As,
@@ -714,7 +723,13 @@ impl Lowerer<'_> {
                 let from = tree.node(*inner).ty;
                 let operand = operand(*inner)?;
                 let signature = self.signature(&[from], node.range)?;
-                self.call(*name, meta, signature, vec![operand], node.range)?
+                let call = Call {
+                    meta,
+                    signature,
+                    operands: vec![operand],
+                    precision: None,
+                };
+                self.call(*name, call, node.range)?
             }
             NodeKind::Error => {
                 return Err(Box::new(self.internal(node.range, "a failed expression")));
@@ -854,11 +869,15 @@ impl Lowerer<'_> {
     fn call(
         &self,
         name: OperatorName,
-        meta: Meta,
-        signature: Vec<TypeSpecifier>,
-        operands: Vec<Expression>,
+        call: Call,
         range: TextRange,
     ) -> Result<Expression, Box<Diagnostic>> {
+        let Call {
+            meta,
+            signature,
+            operands,
+            precision,
+        } = call;
         let arity = || {
             Box::new(self.internal(
                 range,
@@ -883,6 +902,38 @@ impl Lowerer<'_> {
                     operand: Box::new(<[Expression; 2]>::try_from(operands).map_err(|_| arity())?),
                 })
             };
+        }
+        // A unary node with a date and time precision.
+        macro_rules! precise_unary {
+            ($node:ident) => {{
+                let [operand] = <[Expression; 1]>::try_from(operands).map_err(|_| arity())?;
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    precision,
+                    operand: Box::new(operand),
+                })
+            }};
+        }
+        // A node with no operands.
+        macro_rules! nullary {
+            ($node:ident) => {{
+                if !operands.is_empty() {
+                    return Err(arity());
+                }
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                })
+            }};
         }
         macro_rules! unary {
             ($node:ident) => {{
@@ -1060,6 +1111,13 @@ impl Lowerer<'_> {
                 second,
                 millisecond
             }),
+            OperatorName::Now => nullary!(Now),
+            OperatorName::Today => nullary!(Today),
+            OperatorName::TimeOfDay => nullary!(TimeOfDay),
+            OperatorName::DateFrom => unary!(DateFrom),
+            OperatorName::TimeFrom => unary!(TimeFrom),
+            OperatorName::TimezoneOffsetFrom => unary!(TimezoneOffsetFrom),
+            OperatorName::DateTimeComponentFrom => precise_unary!(DateTimeComponentFrom),
             OperatorName::Message => named!(Message {
                 source;
                 condition,
@@ -1119,6 +1177,27 @@ fn internal(source: &SourceId, range: TextRange, what: &str) -> Diagnostic {
         range.in_source(source),
         format!("{what} reached lowering; please report this"),
     )
+}
+
+/// A System operator's lowered parts, before its ELM node is built.
+struct Call {
+    meta: Meta,
+    signature: Vec<TypeSpecifier>,
+    operands: Vec<Expression>,
+    precision: Option<DateTimePrecision>,
+}
+
+fn elm_precision(precision: ast::Precision) -> DateTimePrecision {
+    match precision {
+        ast::Precision::Year => DateTimePrecision::Year,
+        ast::Precision::Month => DateTimePrecision::Month,
+        ast::Precision::Week => DateTimePrecision::Week,
+        ast::Precision::Day => DateTimePrecision::Day,
+        ast::Precision::Hour => DateTimePrecision::Hour,
+        ast::Precision::Minute => DateTimePrecision::Minute,
+        ast::Precision::Second => DateTimePrecision::Second,
+        ast::Precision::Millisecond => DateTimePrecision::Millisecond,
+    }
 }
 
 /// The metadata every expression node carries.
