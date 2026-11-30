@@ -186,6 +186,13 @@ pub(crate) enum OperatorName {
     Date,
     DateTime,
     Time,
+    Now,
+    Today,
+    TimeOfDay,
+    DateFrom,
+    TimeFrom,
+    TimezoneOffsetFrom,
+    DateTimeComponentFrom,
     Message,
 }
 
@@ -270,13 +277,20 @@ impl OperatorName {
             Self::Date => "Date",
             Self::DateTime => "DateTime",
             Self::Time => "Time",
+            Self::Now => "Now",
+            Self::Today => "Today",
+            Self::TimeOfDay => "TimeOfDay",
+            Self::DateFrom => "DateFrom",
+            Self::TimeFrom => "TimeFrom",
+            Self::TimezoneOffsetFrom => "TimezoneOffsetFrom",
+            Self::DateTimeComponentFrom => "DateTimeComponentFrom",
             Self::Message => "Message",
         }
     }
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 215] = [
+pub(super) static OPERATORS: [Operator; 224] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -1641,6 +1655,60 @@ pub(super) static OPERATORS: [Operator; 215] = [
             Param::Type(TypeId::INTEGER),
         ],
         result: Param::Type(TypeId::TIME),
+    },
+    Operator {
+        name: OperatorName::Now,
+        generic: Generic::No,
+        params: &[],
+        result: Param::Type(TypeId::DATE_TIME),
+    },
+    Operator {
+        name: OperatorName::Today,
+        generic: Generic::No,
+        params: &[],
+        result: Param::Type(TypeId::DATE),
+    },
+    Operator {
+        name: OperatorName::TimeOfDay,
+        generic: Generic::No,
+        params: &[],
+        result: Param::Type(TypeId::TIME),
+    },
+    Operator {
+        name: OperatorName::DateFrom,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE_TIME)],
+        result: Param::Type(TypeId::DATE),
+    },
+    Operator {
+        name: OperatorName::TimeFrom,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE_TIME)],
+        result: Param::Type(TypeId::TIME),
+    },
+    Operator {
+        name: OperatorName::TimezoneOffsetFrom,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE_TIME)],
+        result: Param::Type(TypeId::DECIMAL),
+    },
+    Operator {
+        name: OperatorName::DateTimeComponentFrom,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE_TIME)],
+        result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::DateTimeComponentFrom,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE)],
+        result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::DateTimeComponentFrom,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::TIME)],
+        result: Param::Type(TypeId::INTEGER),
     },
     Operator {
         name: OperatorName::Message,

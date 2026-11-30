@@ -1338,3 +1338,23 @@ fn temporal_literals_lower_to_selectors() {
         (&"Time".into(), &"5".into())
     );
 }
+
+#[test]
+fn week_from_is_an_error_on_the_component() {
+    let text = "library Foo\ndefine A: week from @2014-01-01";
+    let compilation = compile_with(Options::default(), text);
+    assert!(compilation.elm.is_none());
+    let (start, end) = at(text, "week", 0);
+    assert_eq!(found(&compilation), [(Code::TypeMismatch, start, end)]);
+}
+
+#[test]
+fn component_from_sets_the_precision() {
+    let text = "library Foo\ndefine A: hour from @T04:05\ndefine B: date from @2014-01-01T00";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    assert_eq!(defs[0]["expression"]["type"], "DateTimeComponentFrom");
+    assert_eq!(defs[0]["expression"]["precision"], "Hour");
+    assert_eq!(defs[1]["expression"]["type"], "DateFrom");
+    assert!(defs[1]["expression"].get("precision").is_none());
+}

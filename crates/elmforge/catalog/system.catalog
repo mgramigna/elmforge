@@ -308,6 +308,16 @@ operator Time(Integer) Time
 operator Time(Integer, Integer) Time
 operator Time(Integer, Integer, Integer) Time
 operator Time(Integer, Integer, Integer, Integer) Time
+operator Now() DateTime
+operator Today() Date
+operator TimeOfDay() Time
+# `<component> from`: the checker sets `DateTimeComponentFrom`'s precision.
+operator DateFrom(DateTime) Date
+operator TimeFrom(DateTime) Time
+operator TimezoneOffsetFrom(DateTime) Decimal
+operator DateTimeComponentFrom(DateTime) Integer
+operator DateTimeComponentFrom(Date) Integer
+operator DateTimeComponentFrom(Time) Integer
 
 # Errors and Messaging
 # The source passes through unchanged, so the result has its type (09-b#message).

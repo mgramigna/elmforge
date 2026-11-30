@@ -54,8 +54,8 @@ use crate::resolve::{self, Choice, Conversion, Outcome};
 use crate::source::{SourceId, TextRange};
 use crate::syntax::NESTING_LIMIT;
 use crate::syntax::ast::{
-    self, Access, BinaryOp, DefinitionKind, Digits, Expr, LiteralKind, Offset, TemporalKind,
-    TestKind, UnaryOp,
+    self, Access, BinaryOp, DefinitionKind, Digits, Expr, LiteralKind, Offset, Precision,
+    TemporalKind, TestKind, UnaryOp,
 };
 
 impl RefKind {
@@ -314,11 +314,13 @@ pub(crate) enum NodeKind {
     Extent {
         maximum: bool,
     },
-    /// A resolved System operator. `signature` holds the overload's parameter types.
+    /// A resolved System operator. `signature` holds the overload's parameter types, and
+    /// `precision` the date and time precision of an operator that takes one.
     Operator {
         name: OperatorName,
         operands: Vec<NodeId>,
         signature: Vec<TypeId>,
+        precision: Option<Precision>,
     },
     /// A conversion of `operand` to this node's type. An implicit one was inserted by
     /// resolution and takes the operand's range.
@@ -600,6 +602,30 @@ fn calendar_ucum(unit: &str) -> Option<&'static str> {
         .iter()
         .find(|(keyword, _)| *keyword == unit)
         .map(|&(_, ucum)| ucum)
+}
+
+/// `checked`, an operator node, with `precision` set.
+fn with_precision(checked: (NodeKind, TypeId), precision: Option<Precision>) -> (NodeKind, TypeId) {
+    match checked {
+        (
+            NodeKind::Operator {
+                name,
+                operands,
+                signature,
+                ..
+            },
+            ty,
+        ) => (
+            NodeKind::Operator {
+                name,
+                operands,
+                signature,
+                precision,
+            },
+            ty,
+        ),
+        other => other,
+    }
 }
 
 /// The days in `month` of `year`, in the proleptic Gregorian calendar.
@@ -1231,6 +1257,7 @@ impl Checker<'_> {
             Expr::Between(node) => self.between(node, range),
             Expr::Member(node) => self.member(node),
             Expr::Indexed(node) => self.index(node, range),
+            Expr::Component(node) => self.component_from(node, range),
             Expr::Paren(_) | Expr::Convert(_) => (NodeKind::Error, TypeId::ERROR),
         };
         self.push(kind, ty, range)
@@ -1303,6 +1330,7 @@ impl Checker<'_> {
                     name: OperatorName::Concatenate,
                     operands,
                     signature: Vec::new(),
+                    precision: None,
                 },
                 TypeId::STRING,
             ),
@@ -1337,6 +1365,37 @@ impl Checker<'_> {
             operands.push(self.push(kind, ty, operand_range));
         }
         self.operator(OperatorName::Concatenate, operands, range)
+    }
+
+    /// `<component> from <operand>`: `DateFrom`, `TimeFrom`, `TimezoneOffsetFrom`, or
+    /// `DateTimeComponentFrom` with the component as its precision. Values have no week
+    /// component.
+    fn component_from(
+        &mut self,
+        node: &ast::ComponentFrom,
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
+        let operand = self.expression(&node.operand);
+        let (name, precision) = match node.component {
+            ast::Component::Date => (OperatorName::DateFrom, None),
+            ast::Component::Time => (OperatorName::TimeFrom, None),
+            ast::Component::TimezoneOffset => (OperatorName::TimezoneOffsetFrom, None),
+            ast::Component::Precision(Precision::Week) => {
+                self.diagnostics.push(
+                    Diagnostic::error(
+                        Code::TypeMismatch,
+                        node.component_range.in_source(self.source),
+                        "Date, DateTime, and Time values have no week component",
+                    )
+                    .with_note("`week` is only a precision for durations and arithmetic"),
+                );
+                return (NodeKind::Error, TypeId::ERROR);
+            }
+            ast::Component::Precision(precision) => {
+                (OperatorName::DateTimeComponentFrom, Some(precision))
+            }
+        };
+        with_precision(self.operator(name, vec![operand], range), precision)
     }
 
     /// `operand[index]`: `Indexer`.
@@ -1448,10 +1507,12 @@ impl Checker<'_> {
                     name,
                     operands,
                     signature,
+                    precision,
                 } => NodeKind::Operator {
                     name,
                     operands: operands.into_iter().map(shift).collect(),
                     signature,
+                    precision,
                 },
                 NodeKind::Convert {
                     conversion,
@@ -2834,6 +2895,7 @@ impl Checker<'_> {
                 name,
                 operands,
                 signature: resolution.params,
+                precision: None,
             },
             resolution.result,
         )
