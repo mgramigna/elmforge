@@ -186,6 +186,8 @@ pub(crate) enum OperatorName {
     Date,
     DateTime,
     Time,
+    DurationBetween,
+    DifferenceBetween,
     Now,
     Today,
     TimeOfDay,
@@ -277,6 +279,8 @@ impl OperatorName {
             Self::Date => "Date",
             Self::DateTime => "DateTime",
             Self::Time => "Time",
+            Self::DurationBetween => "DurationBetween",
+            Self::DifferenceBetween => "DifferenceBetween",
             Self::Now => "Now",
             Self::Today => "Today",
             Self::TimeOfDay => "TimeOfDay",
@@ -290,7 +294,7 @@ impl OperatorName {
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 224] = [
+pub(super) static OPERATORS: [Operator; 236] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -754,6 +758,27 @@ pub(super) static OPERATORS: [Operator; 224] = [
         result: Param::Type(TypeId::STRING),
     },
     Operator {
+        name: OperatorName::Add,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE), Param::Type(TypeId::QUANTITY)],
+        result: Param::Type(TypeId::DATE),
+    },
+    Operator {
+        name: OperatorName::Add,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::DATE_TIME),
+            Param::Type(TypeId::QUANTITY),
+        ],
+        result: Param::Type(TypeId::DATE_TIME),
+    },
+    Operator {
+        name: OperatorName::Add,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::TIME), Param::Type(TypeId::QUANTITY)],
+        result: Param::Type(TypeId::TIME),
+    },
+    Operator {
         name: OperatorName::Ceiling,
         generic: Generic::No,
         params: &[Param::Type(TypeId::DECIMAL)],
@@ -1034,6 +1059,27 @@ pub(super) static OPERATORS: [Operator; 224] = [
         generic: Generic::No,
         params: &[Param::Type(TypeId::QUANTITY), Param::Type(TypeId::QUANTITY)],
         result: Param::Type(TypeId::QUANTITY),
+    },
+    Operator {
+        name: OperatorName::Subtract,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE), Param::Type(TypeId::QUANTITY)],
+        result: Param::Type(TypeId::DATE),
+    },
+    Operator {
+        name: OperatorName::Subtract,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::DATE_TIME),
+            Param::Type(TypeId::QUANTITY),
+        ],
+        result: Param::Type(TypeId::DATE_TIME),
+    },
+    Operator {
+        name: OperatorName::Subtract,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::TIME), Param::Type(TypeId::QUANTITY)],
+        result: Param::Type(TypeId::TIME),
     },
     Operator {
         name: OperatorName::Successor,
@@ -1655,6 +1701,48 @@ pub(super) static OPERATORS: [Operator; 224] = [
             Param::Type(TypeId::INTEGER),
         ],
         result: Param::Type(TypeId::TIME),
+    },
+    Operator {
+        name: OperatorName::DurationBetween,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE), Param::Type(TypeId::DATE)],
+        result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::DurationBetween,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::DATE_TIME),
+            Param::Type(TypeId::DATE_TIME),
+        ],
+        result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::DurationBetween,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::TIME), Param::Type(TypeId::TIME)],
+        result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::DifferenceBetween,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE), Param::Type(TypeId::DATE)],
+        result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::DifferenceBetween,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::DATE_TIME),
+            Param::Type(TypeId::DATE_TIME),
+        ],
+        result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::DifferenceBetween,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::TIME), Param::Type(TypeId::TIME)],
+        result: Param::Type(TypeId::INTEGER),
     },
     Operator {
         name: OperatorName::Now,

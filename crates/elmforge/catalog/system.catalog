@@ -308,6 +308,20 @@ operator Time(Integer) Time
 operator Time(Integer, Integer) Time
 operator Time(Integer, Integer, Integer) Time
 operator Time(Integer, Integer, Integer, Integer) Time
+# Date and time arithmetic with a time-valued Quantity, and the whole calendar periods between
+# two values, counted (`duration`) or crossed (`difference`); the checker sets the precision.
+operator Add(Date, Quantity) Date
+operator Add(DateTime, Quantity) DateTime
+operator Add(Time, Quantity) Time
+operator Subtract(Date, Quantity) Date
+operator Subtract(DateTime, Quantity) DateTime
+operator Subtract(Time, Quantity) Time
+operator DurationBetween(Date, Date) Integer
+operator DurationBetween(DateTime, DateTime) Integer
+operator DurationBetween(Time, Time) Integer
+operator DifferenceBetween(Date, Date) Integer
+operator DifferenceBetween(DateTime, DateTime) Integer
+operator DifferenceBetween(Time, Time) Integer
 operator Now() DateTime
 operator Today() Date
 operator TimeOfDay() Time

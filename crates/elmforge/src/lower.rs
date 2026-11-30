@@ -13,19 +13,19 @@ use elmforge_elm::{
     ConceptDef, ConceptRef, ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime,
     ConvertsToDecimal, ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio,
     ConvertsToString, ConvertsToTime, Date, DateFrom, DateTime, DateTimeComponentFrom,
-    DateTimePrecision, Decimal, Divide, EndsWith, Equal, Equivalent, Exp, Expression,
-    ExpressionDef, ExpressionRef, Floor, FunctionDef, FunctionRef, Greater, GreaterOrEqual,
-    HighBoundary, If, Implies, IncludeDef, Indexer, Is, IsFalse, IsNull, IsTrue, LastPositionOf,
-    Length, Less, LessOrEqual, Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts,
-    LibraryIncludes, LibraryParameters, LibraryStatements, LibraryUsings, LibraryValueSets, List,
-    ListTypeSpecifier, Literal, Ln, Log, LowBoundary, Lower, Matches, MaxValue, Message, MinValue,
-    Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef, OperandRef, Or,
-    ParameterDef, ParameterRef, PositionOf, Power, Precision, Predecessor, QName, Quantity, Ratio,
-    ReplaceMatches, Round, Split, SplitOnMatches, StartsWith, Substring, Subtract, Successor, Time,
-    TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept, ToDate, ToDateTime,
-    ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today, Truncate,
-    TruncatedDivide, TypeSpecifier, Upper, UsingDef, ValueSetDef, ValueSetRef, VersionedIdentifier,
-    Xor,
+    DateTimePrecision, Decimal, DifferenceBetween, Divide, DurationBetween, EndsWith, Equal,
+    Equivalent, Exp, Expression, ExpressionDef, ExpressionRef, Floor, FunctionDef, FunctionRef,
+    Greater, GreaterOrEqual, HighBoundary, If, Implies, IncludeDef, Indexer, Is, IsFalse, IsNull,
+    IsTrue, LastPositionOf, Length, Less, LessOrEqual, Library, LibraryCodeSystems, LibraryCodes,
+    LibraryConcepts, LibraryIncludes, LibraryParameters, LibraryStatements, LibraryUsings,
+    LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log, LowBoundary, Lower, Matches,
+    MaxValue, Message, MinValue, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null,
+    OperandDef, OperandRef, Or, ParameterDef, ParameterRef, PositionOf, Power, Precision,
+    Predecessor, QName, Quantity, Ratio, ReplaceMatches, Round, Split, SplitOnMatches, StartsWith,
+    Substring, Subtract, Successor, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean,
+    ToChars, ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio,
+    ToString, ToTime, Today, Truncate, TruncatedDivide, TypeSpecifier, Upper, UsingDef,
+    ValueSetDef, ValueSetRef, VersionedIdentifier, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
@@ -919,6 +919,21 @@ impl Lowerer<'_> {
                 })
             }};
         }
+        // A binary node with a date and time precision.
+        macro_rules! precise_binary {
+            ($node:ident) => {
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    precision,
+                    operand: Box::new(<[Expression; 2]>::try_from(operands).map_err(|_| arity())?),
+                })
+            };
+        }
         // A node with no operands.
         macro_rules! nullary {
             ($node:ident) => {{
@@ -1111,6 +1126,8 @@ impl Lowerer<'_> {
                 second,
                 millisecond
             }),
+            OperatorName::DurationBetween => precise_binary!(DurationBetween),
+            OperatorName::DifferenceBetween => precise_binary!(DifferenceBetween),
             OperatorName::Now => nullary!(Now),
             OperatorName::Today => nullary!(Today),
             OperatorName::TimeOfDay => nullary!(TimeOfDay),

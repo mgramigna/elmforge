@@ -346,3 +346,35 @@ need constant folding. The suite marks the tests `invalid="true"`. Elmforge acce
 translator does.\
 """
 expected = "accept"
+
+[[deviation]]
+id = "date-time-arithmetic-out-of-range"
+kind = "rejects-valid"
+departs_from = ["conformance-suite"]
+spec = """\
+09-b-cqlreference#add-1 (https://cql.hl7.org/09-b-cqlreference.html#add-1); \
+09-b-cqlreference#subtract-1 (https://cql.hl7.org/09-b-cqlreference.html#subtract-1)\
+"""
+reason = """
+`DateTime(2005, 10, 10) + 8000 years` and `- 2005 years` are well-typed `Add` and `Subtract` \
+calls whose results fall outside the DateTime range. The spec makes that a run-time error, and \
+finding it statically would need constant folding, which Literal Checks never do (ADR 0011). The \
+suite marks the tests `invalid="true"`. Elmforge accepts them, as the translator does.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "duration-uncertainty-truncated-divide"
+kind = "rejects-valid"
+departs_from = ["conformance-suite"]
+spec = """\
+05-languagesemantics#uncertainty (https://cql.hl7.org/05-languagesemantics.html#uncertainty); \
+09-b-cqlreference#truncated-divide (https://cql.hl7.org/09-b-cqlreference.html#truncated-divide)\
+"""
+reason = """
+`days between …` and `months between …` are Integers, so their `div` resolves to \
+`TruncatedDivide(Integer, Integer)`. An imprecise operand makes either value an uncertainty only \
+at run time, and the spec defines arithmetic over uncertainties without excluding division. The \
+suite marks the test `invalid="true"`. Elmforge accepts it, as the translator does.\
+"""
+expected = "accept"
