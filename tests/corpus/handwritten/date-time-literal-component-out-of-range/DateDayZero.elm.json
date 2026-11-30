@@ -1,0 +1,107 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library DateDayZero version '1.0.0'"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "DateDayZero",
+      "version": "1.0.0"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "r": "213",
+                    "value": [
+                      "",
+                      "define ",
+                      "\"DateDayZero\"",
+                      ": ",
+                      "@2020-01-00"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "day": {
+              "annotation": [],
+              "localId": "212",
+              "type": "Literal",
+              "value": "0",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "localId": "213",
+            "locator": "3:23-3:33",
+            "month": {
+              "annotation": [],
+              "localId": "211",
+              "type": "Literal",
+              "value": "1",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+            "signature": [],
+            "type": "Date",
+            "year": {
+              "annotation": [],
+              "localId": "210",
+              "type": "Literal",
+              "value": "2020",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            }
+          },
+          "localId": "208",
+          "locator": "3:1-3:33",
+          "name": "DateDayZero",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Date"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

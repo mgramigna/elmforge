@@ -1227,3 +1227,114 @@ fn quantity_values_are_canonical_decimals_with_their_literal_check() {
     assert!(json.contains(r#""value":7.50,"unit":"mg""#), "{json}");
     assert!(json.contains(r#""value":0.000000001,"unit":"1""#), "{json}");
 }
+
+#[test]
+fn a_temporal_component_out_of_range_is_an_error_on_the_component() {
+    for (literal, component, nth) in [
+        ("@2020-00-01", "00", 0),
+        ("@2020-13", "13", 0),
+        ("@2020-01-00", "00", 0),
+        ("@2014-02-29", "29", 0),
+        ("@2014-04-31", "31", 0),
+        ("@2020-01-01T24:00:00", "24", 0),
+        ("@2020-01-01T10:60", "60", 0),
+        ("@2020-01-01T10:00:60", "60", 0),
+        ("@T24", "24", 0),
+        ("@T24:00:00", "24", 0),
+        ("@T23:60", "60", 0),
+        ("@T23:59:60.999", "60", 0),
+    ] {
+        let text = format!("library Foo\ndefine A: {literal}");
+        let compilation = compile_with(Options::default(), &text);
+        assert!(compilation.elm.is_none(), "{literal}");
+        let offset = text.find(literal).unwrap();
+        let (start, end) = at(&text[offset..], component, nth);
+        let offset = u32::try_from(offset).unwrap();
+        assert_eq!(
+            found(&compilation),
+            [(Code::LiteralOutOfRange, offset + start, offset + end)],
+            "{literal}"
+        );
+    }
+}
+
+#[test]
+fn a_timezone_offset_out_of_range_is_an_error_on_the_offset() {
+    for (literal, span) in [
+        ("@2020-01-01T00:00-14:00", "-14:00"),
+        ("@2020-01-01T00:00-13:01", "-13:01"),
+        ("@2020-01-01T00:00+14:30", "+14:30"),
+        ("@2020-01-01T00:00+15:00", "+15:00"),
+        ("@2020-01-01T00:00+05:60", "60"),
+    ] {
+        let text = format!("library Foo\ndefine A: {literal}");
+        let compilation = compile_with(Options::default(), &text);
+        assert!(compilation.elm.is_none(), "{literal}");
+        let (start, end) = at(&text, span, 0);
+        assert_eq!(
+            found(&compilation),
+            [(Code::LiteralOutOfRange, start, end)],
+            "{literal}"
+        );
+    }
+}
+
+#[test]
+fn year_zero_and_long_fractions_compile_with_warnings() {
+    let text = "library Foo\ndefine A: @0000-01-01\ndefine B: @2014-01-01T00:00:00.12345\n\
+                define C: @T10:00:00.9999";
+    let compilation = compile_with(Options::default(), text);
+    let year = at(text, "0000", 0);
+    let fraction = at(text, "12345", 0);
+    let time = at(text, "9999", 0);
+    assert_eq!(
+        found(&compilation),
+        [
+            (Code::LiteralBeyondRequiredRange, year.0, year.1),
+            (Code::LiteralPrecisionTruncated, fraction.0, fraction.1),
+            (Code::LiteralPrecisionTruncated, time.0, time.1),
+        ]
+    );
+    assert!(
+        compilation
+            .diagnostics
+            .iter()
+            .all(|d| d.severity == Severity::Warning)
+    );
+    let elm: serde_json::Value =
+        serde_json::from_str(&to_json(compilation.elm.as_ref().unwrap())).unwrap();
+    let defs = &elm["library"]["statements"]["def"];
+    assert_eq!(defs[0]["expression"]["year"]["value"], "0");
+    assert_eq!(defs[1]["expression"]["millisecond"]["value"], "123");
+    assert_eq!(defs[2]["expression"]["millisecond"]["value"], "999");
+}
+
+#[test]
+fn temporal_literals_lower_to_selectors() {
+    let text = "library Foo\ndefine A: @2014-02\ndefine B: @2014TZ\n\
+                define C: @2014-02-03T04:05:06.7-05:30\ndefine D: @T04:05";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    let date = &defs[0]["expression"];
+    assert_eq!(
+        (&date["type"], &date["month"]["value"]),
+        (&"Date".into(), &"2".into())
+    );
+    assert!(date.get("day").is_none());
+    let utc = &defs[1]["expression"];
+    assert_eq!(utc["type"], "DateTime");
+    assert!(utc.get("month").is_none());
+    assert_eq!(utc["timezoneOffset"]["value"], "0");
+    let full = &defs[2]["expression"];
+    assert_eq!(full["millisecond"]["value"], "700");
+    assert_eq!(full["timezoneOffset"]["value"], "-5.5");
+    assert_eq!(
+        full["timezoneOffset"]["valueType"],
+        "{urn:hl7-org:elm-types:r1}Decimal"
+    );
+    let time = &defs[3]["expression"];
+    assert_eq!(
+        (&time["type"], &time["minute"]["value"]),
+        (&"Time".into(), &"5".into())
+    );
+}

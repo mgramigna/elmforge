@@ -2,7 +2,7 @@
 //!
 //! It parses the Library header, `using` and `include` declarations, parameter and terminology
 //! declarations with named and `List<…>` type specifiers, and expression definitions whose bodies
-//! are literals (Long, Quantity, Ratio, and Time literals included), references, parentheses, function calls,
+//! are literals (Long, Quantity, Ratio, Date, `DateTime`, and Time literals included), references, parentheses, function calls,
 //! member and indexer suffixes, list selectors, `if` and `case`, `is [not] null|true|false`,
 //! `is`, `as`, and `cast` with a named or `List<…>` type, `convert … to`, the logical,
 //! comparison, equality, arithmetic, and `&` operators, `between`, prefix `+` and `-`,
@@ -26,10 +26,11 @@
 
 use super::ast::{
     Access, AsType, Between, Binary, BinaryOp, Call, Case, CaseItem, CodeDef, CodeSystemDef,
-    ConceptDef, Convert, ConvertTarget, Definition, DefinitionKind, Expr, ExpressionDef,
+    ConceptDef, Convert, ConvertTarget, Definition, DefinitionKind, Digits, Expr, ExpressionDef,
     FunctionDef, If, Include, Indexed, IsType, Library, LibraryHeader, ListSelector, Literal,
-    LiteralKind, Member, OperandDef, ParameterDef, Paren, QualifiedName, QuantityLiteral, Test,
-    TestKind, Text, TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef,
+    LiteralKind, Member, Offset, OperandDef, ParameterDef, Paren, QualifiedName, QuantityLiteral,
+    TemporalKind, TemporalLiteral, Test, TestKind, Text, TypeExtent, TypeSpec, Unary, UnaryOp,
+    Unit, Using, ValueSetDef,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -187,28 +188,77 @@ pub(crate) fn is_calendar_unit(kind: TokenKind) -> bool {
     )
 }
 
-/// The components of a Time literal such as `@T05:15:33.556`, as ELM Integer text, the way the
-/// translator reads them: leading zeros dropped, and the fraction cut or padded to three
-/// digits of milliseconds. `None` when a component is out of range.
-fn time_components(text: &str) -> Option<Vec<String>> {
-    let rest = text.strip_prefix("@T")?;
-    let (clock, fraction) = match rest.split_once('.') {
-        Some((clock, fraction)) => (clock, Some(fraction)),
-        None => (rest, None),
+/// Splits a `DATE`, `DATETIME`, or `TIME` token, which the lexer has already matched, into its
+/// digit groups. `range` is the token's.
+fn temporal_literal(text: &str, range: TextRange, kind: TemporalKind) -> TemporalLiteral {
+    let bytes = text.as_bytes();
+    let mut at = 1;
+    let digits = |from: usize, to: usize| Digits {
+        text: text[from..to].to_owned(),
+        range: TextRange::new(range.start + offset(from), range.start + offset(to)),
+    };
+    let run = |from: usize| {
+        from + bytes[from..]
+            .iter()
+            .take_while(|b| b.is_ascii_digit())
+            .count()
     };
     let mut components = Vec::new();
-    for (part, max) in clock.split(':').zip([23, 59, 59]) {
-        let value: u32 = part.parse().ok()?;
-        if value > max {
-            return None;
+    if kind != TemporalKind::Time {
+        // A year, then `-month` and `-day` while they are there.
+        loop {
+            let end = run(at);
+            components.push(digits(at, end));
+            at = end;
+            if bytes.get(at) != Some(&b'-') || components.len() == 3 {
+                break;
+            }
+            at += 1;
         }
-        components.push(value.to_string());
     }
-    if let Some(fraction) = fraction {
-        let digits: String = fraction.chars().chain("000".chars()).take(3).collect();
-        components.push(digits.parse::<u32>().ok()?.to_string());
+    let mut fraction = None;
+    if bytes.get(at) == Some(&b'T') {
+        at += 1;
+        if bytes.get(at).is_some_and(u8::is_ascii_digit) {
+            // An hour, then `:minute` and `:second` while they are there, then `.fraction`.
+            let first = components.len();
+            loop {
+                let end = run(at);
+                components.push(digits(at, end));
+                at = end;
+                if bytes.get(at) != Some(&b':') || components.len() - first == 3 {
+                    break;
+                }
+                at += 1;
+            }
+            if bytes.get(at) == Some(&b'.') {
+                let end = run(at + 1);
+                fraction = Some(digits(at + 1, end));
+                at = end;
+            }
+        }
     }
-    Some(components)
+    let offset = match bytes.get(at) {
+        Some(b'Z') => Some(Offset::Utc),
+        Some(&sign @ (b'+' | b'-')) => Some(Offset::Hours {
+            negative: sign == b'-',
+            hours: digits(at + 1, at + 3),
+            minutes: digits(at + 4, at + 6),
+            range: TextRange::new(range.start + offset(at), range.end),
+        }),
+        _ => None,
+    };
+    TemporalLiteral {
+        kind,
+        components,
+        fraction,
+        offset,
+    }
+}
+
+/// A byte offset within a token, which fits in `u32` because the source does.
+fn offset(at: usize) -> u32 {
+    u32::try_from(at).unwrap_or(u32::MAX)
 }
 
 /// What [`Parser::suffix`] did to the expression so far.
@@ -1217,12 +1267,14 @@ impl Parser<'_> {
                 let digits = text.trim_end_matches('L').to_owned();
                 self.bump_then(literal(LiteralKind::Long(digits)))
             }
-            TokenKind::Time => match time_components(text) {
-                Some(components) => self.bump_then(literal(LiteralKind::Time(components))),
-                None => Err(self.unsupported(token.range, "Time literals out of range")),
-            },
-            TokenKind::Date | TokenKind::DateTime => {
-                Err(self.unsupported(token.range, "date and time literals"))
+            TokenKind::Date | TokenKind::DateTime | TokenKind::Time => {
+                let kind = match token.kind {
+                    TokenKind::Date => TemporalKind::Date,
+                    TokenKind::DateTime => TemporalKind::DateTime,
+                    _ => TemporalKind::Time,
+                };
+                let temporal = temporal_literal(text, token.range, kind);
+                self.bump_then(literal(LiteralKind::Temporal(Box::new(temporal))))
             }
             TokenKind::Punct(Punct::LBrace) => self.list_selector(),
             TokenKind::Keyword(Keyword::If) => self.if_then_else(),
@@ -1813,10 +1865,6 @@ mod tests {
             [(Code::Unsupported, 20)]
         );
         assert_eq!(
-            codes("library A define B: @2020"),
-            [(Code::Unsupported, 20)]
-        );
-        assert_eq!(
             codes("library A parameter P Interval<Integer> define Q: P"),
             [(Code::Unsupported, 22)]
         );
@@ -1981,7 +2029,30 @@ mod tests {
             LiteralKind::Boolean(value) => value.to_string(),
             LiteralKind::Integer(digits) => digits.clone(),
             LiteralKind::Null => "null".to_owned(),
-            LiteralKind::Time(components) => format!("@T{}", components.join(":")),
+            LiteralKind::Temporal(temporal) => {
+                let parts: Vec<&str> = temporal
+                    .components
+                    .iter()
+                    .chain(&temporal.fraction)
+                    .map(|digits| digits.text.as_str())
+                    .collect();
+                let offset = match &temporal.offset {
+                    None => String::new(),
+                    Some(super::Offset::Utc) => "Z".to_owned(),
+                    Some(super::Offset::Hours {
+                        negative,
+                        hours,
+                        minutes,
+                        ..
+                    }) => format!(
+                        "{}{}:{}",
+                        if *negative { "-" } else { "+" },
+                        hours.text,
+                        minutes.text
+                    ),
+                };
+                format!("{:?}({}){offset}", temporal.kind, parts.join(" "))
+            }
             LiteralKind::Quantity(quantity) => format!(
                 "{} {}",
                 quantity.value,
@@ -2369,10 +2440,54 @@ mod tests {
             shape("library A define B: case when a then 1 when b then 2 else 3 end"),
             "(case when a then 1 when b then 2 else 3 end)"
         );
-        assert_eq!(shape("library A define B: @T05:15:33.5"), "@T5:15:33:500");
         assert_eq!(
-            codes("library A define B: @T24:00"),
-            [(Code::Unsupported, 20)]
+            shape("library A define B: @T05:15:33.5"),
+            "Time(05 15 33 5)"
+        );
+    }
+
+    #[test]
+    fn splits_temporal_literals_into_their_parts() {
+        assert_eq!(shape("library A define B: @2014"), "Date(2014)");
+        assert_eq!(shape("library A define B: @2014-02-03"), "Date(2014 02 03)");
+        assert_eq!(shape("library A define B: @2014T"), "DateTime(2014)");
+        assert_eq!(shape("library A define B: @2014TZ"), "DateTime(2014)Z");
+        assert_eq!(
+            shape("library A define B: @2014-02-03T04:05:06.7891-05:30"),
+            "DateTime(2014 02 03 04 05 06 7891)-05:30"
+        );
+        assert_eq!(shape("library A define B: @T24"), "Time(24)");
+        // `@2020-1-1` backs off to `@2020` minus 1 minus 1.
+        assert_eq!(
+            shape("library A define B: @2020-1-1"),
+            "((Date(2020) Subtract 1) Subtract 1)"
+        );
+        let parsed = parsed("library A define B: @2014-02-03T04:05:06.789+05:30");
+        let temporal = match &parsed.library.definitions[0].kind {
+            DefinitionKind::Expression(def) => match &def.body {
+                Expr::Literal(literal) => match &literal.kind {
+                    LiteralKind::Temporal(temporal) => Some(temporal),
+                    _ => None,
+                },
+                _ => None,
+            },
+            _ => None,
+        }
+        .expect("a temporal literal");
+        let ranges: Vec<_> = temporal.components.iter().map(|d| d.range).collect();
+        assert_eq!(ranges[1], TextRange::new(26, 28));
+        assert_eq!(ranges[5], TextRange::new(38, 40));
+        assert_eq!(
+            temporal.fraction.as_ref().map(|d| d.range),
+            Some(TextRange::new(41, 44))
+        );
+        let offset = match &temporal.offset {
+            Some(super::Offset::Hours { range, minutes, .. }) => Some((*range, minutes.range)),
+            _ => None,
+        };
+        assert_eq!(
+            offset,
+            Some((TextRange::new(44, 50), TextRange::new(48, 50)))
         );
     }
 }

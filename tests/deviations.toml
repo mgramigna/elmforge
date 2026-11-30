@@ -268,3 +268,81 @@ Integer and Decimal. The translator's System library has no `ToQuantity(Long)`, 
 `ToQuantity` with a Long signature, as the translator emits the Integer one.\
 """
 expected = "accept"
+
+[[deviation]]
+id = "date-time-literal-component-out-of-range"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+09-b-cqlreference#date (https://cql.hl7.org/09-b-cqlreference.html#date); \
+09-b-cqlreference#datetime (https://cql.hl7.org/09-b-cqlreference.html#datetime)\
+"""
+reason = """
+Date and DateTime values range from @0001-01-01T00:00:00.0 to @9999-12-31T23:59:59.999, so a \
+literal with month or day `00`, hour `24`, or minute or second `60` names no value and cannot \
+compile. The translator checks months and days only against 0 to 12 and 0 to the month's \
+length, hours against 0 to 24, and minutes and seconds against 0 to 60, so it accepts these and \
+leaves them to the engine. Elmforge reports `literal/out-of-range` on the component (ADR 0011).\
+"""
+expected = "reject"
+diagnostic = "literal/out-of-range"
+
+[[deviation]]
+id = "time-literal-hour-24"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = "09-b-cqlreference#time (https://cql.hl7.org/09-b-cqlreference.html#time)"
+reason = """
+Time values range from @T00:00:00.0 to @T23:59:59.999, so `@T24`, or `@T24:00:00` with every \
+later component zero, names no value. The translator accepts hour 24 when nothing after it is \
+nonzero, as ISO 8601's end-of-day midnight. Elmforge reports `literal/out-of-range` on the hour \
+(ADR 0011).\
+"""
+expected = "reject"
+diagnostic = "literal/out-of-range"
+
+[[deviation]]
+id = "time-literal-out-of-range-marked-semantic"
+kind = "accepts-invalid"
+departs_from = ["conformance-suite"]
+spec = "09-b-cqlreference#time (https://cql.hl7.org/09-b-cqlreference.html#time)"
+reason = """
+`@T24:59:59.999`, `@T23:60:59.999`, and `@T23:59:60.999` are outside the Time range, and the \
+literal is written in the source, so the error is static. The suite marks these tests \
+`invalid="semantic"` (compiles, fails at run time). The translator rejects them, as Elmforge \
+does with `literal/out-of-range` (ADR 0011).\
+"""
+expected = "reject"
+diagnostic = "literal/out-of-range"
+
+[[deviation]]
+id = "timezone-offset-out-of-range"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = "09-b-cqlreference#datetime (https://cql.hl7.org/09-b-cqlreference.html#datetime)"
+reason = """
+A timezone offset is a clock difference from UTC. Every offset in use is between -12:00 and \
++14:00, and ADR 0011 accepts -13:00 to +14:00 with offset minutes from 00 to 59. The spec gives \
+no range of its own. The translator checks the offset's hours against 0 to 14 for either sign \
+and its minutes against 0 to 60, so it accepts `-14:00` and `+05:60`. Elmforge reports \
+`literal/out-of-range` on the offset, or on its minutes.\
+"""
+expected = "reject"
+diagnostic = "literal/out-of-range"
+
+[[deviation]]
+id = "date-time-selector-out-of-range-arguments"
+kind = "rejects-valid"
+departs_from = ["conformance-suite"]
+spec = """\
+09-b-cqlreference#datetime-1 (https://cql.hl7.org/09-b-cqlreference.html#datetime-1); \
+09-b-cqlreference#datetime (https://cql.hl7.org/09-b-cqlreference.html#datetime)\
+"""
+reason = """
+`DateTime(10000, 12, 31, 23, 59, 59, 999)` and `DateTime(0000, 1, 1, 0, 0, 0, 0)` are calls to \
+the DateTime selector, whose arguments are Integers; a selector that cannot build its value \
+fails when it runs. Literal Checks never evaluate a selector (ADR 0011), and catching these would \
+need constant folding. The suite marks the tests `invalid="true"`. Elmforge accepts them, as the \
+translator does.\
+"""
+expected = "accept"
