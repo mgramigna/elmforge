@@ -7,6 +7,7 @@ if [[ "${1:-}" == "--fix" ]]; then
   cargo fmt --all
   node tools/elm-gen/generate.ts
   node tools/catalog-gen/generate.ts
+  node tools/ucum-gen/generate.ts
   cargo clippy --workspace --all-targets --all-features --fix --allow-dirty --allow-staged
 fi
 
@@ -15,6 +16,8 @@ cargo fmt --all -- --check
 node tools/elm-gen/generate.ts --check
 # So is the System Catalog (ADR 0008).
 node tools/catalog-gen/generate.ts --check
+# So are the UCUM tables (ADR 0011); this also fetches the UCUM functional tests the core runs.
+node tools/ucum-gen/generate.ts --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
