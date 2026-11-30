@@ -13,8 +13,10 @@
 //! conditions must be Boolean. A call with no matching overload gets one Diagnostic and the error
 //! type, and nothing that depends on it reports again.
 //!
-//! An Integer literal outside the 32-bit range is an error, although the translator accepts it
-//! (ADR 0001); `-2147483648` is valid because the literal is the direct operand of a negation.
+//! Literals get their Literal Checks (ADR 0011). An Integer literal outside the 32-bit range or
+//! a Long literal outside the 64-bit range is an error, although the translator accepts it;
+//! `-2147483648` and `-9223372036854775808L` are valid because the literal is the direct operand
+//! of a negation. A Decimal beyond 28 digits of precision or 8 of scale compiles with a warning.
 //! `!=` and `!~` become `Not` around `Equal` and `Equivalent`, and `x between a and b` becomes
 //! `x >= a and x <= b` with a copy of `x`'s tree in each comparison, as the translator spells
 //! them.
@@ -531,8 +533,9 @@ const FHIRPATH_METHODS: &[&str] = &[
 ];
 
 /// The types `minimum` and `maximum` are defined for that the catalog has (09-b#minimum).
-const EXTENT_TYPES: [TypeId; 5] = [
+const EXTENT_TYPES: [TypeId; 6] = [
     TypeId::INTEGER,
+    TypeId::LONG,
     TypeId::DECIMAL,
     TypeId::DATE,
     TypeId::DATE_TIME,
@@ -540,7 +543,7 @@ const EXTENT_TYPES: [TypeId; 5] = [
 ];
 
 /// The System types `minimum` and `maximum` are defined for that the catalog lacks so far.
-const PENDING_EXTENT_TYPES: [&str; 2] = ["Long", "Quantity"];
+const PENDING_EXTENT_TYPES: [&str; 1] = ["Quantity"];
 
 /// The most Checked Tree nodes `between` copies. Each nested `between` doubles its operand, so
 /// without a cap a short Library could need exponential memory.
@@ -1419,36 +1422,97 @@ impl Checker<'_> {
         self.operator(OperatorName::Not, vec![inner], range)
     }
 
-    /// A literal. An Integer literal must be in the 32-bit range, which reaches one further,
-    /// to 2147483648, when the literal is `negated`.
+    /// A literal, after its Literal Check (ADR 0011). An Integer literal must be in the 32-bit
+    /// range and a Long literal in the 64-bit range; each reaches one further, to 2^31 or 2^63,
+    /// when the literal is `negated`. A Decimal beyond the required precision and scale gets a
+    /// warning.
     fn literal(&mut self, literal: &ast::Literal, negated: bool) -> (NodeKind, TypeId) {
         match &literal.kind {
             LiteralKind::Null => (NodeKind::Null, TypeId::ANY),
             LiteralKind::Boolean(value) => (NodeKind::Literal(value.to_string()), TypeId::BOOLEAN),
             LiteralKind::Integer(digits) => {
-                let limit = if negated { 1 << 31 } else { (1 << 31) - 1 };
-                if digits.parse::<u64>().is_ok_and(|value| value <= limit) {
-                    return (NodeKind::Literal(digits.clone()), TypeId::INTEGER);
-                }
-                let shown = if negated {
-                    format!("-{digits}")
-                } else {
-                    digits.clone()
-                };
-                self.diagnostics.push(
-                    Diagnostic::error(
-                        Code::LiteralOutOfRange,
-                        literal.range.in_source(self.source),
-                        format!("`{shown}` is outside the Integer range"),
-                    )
-                    .with_note("an Integer is from -2147483648 to 2147483647"),
-                );
-                (NodeKind::Error, TypeId::ERROR)
+                self.whole_literal(digits, literal.range, negated, TypeId::INTEGER)
             }
-            LiteralKind::Decimal(digits) => (NodeKind::Literal(digits.clone()), TypeId::DECIMAL),
+            LiteralKind::Long(digits) => {
+                self.whole_literal(digits, literal.range, negated, TypeId::LONG)
+            }
+            LiteralKind::Decimal(digits) => {
+                self.check_decimal(digits, literal.range);
+                (NodeKind::Literal(digits.clone()), TypeId::DECIMAL)
+            }
             LiteralKind::String(value) => (NodeKind::Literal(value.clone()), TypeId::STRING),
             LiteralKind::Time(components) => (NodeKind::Time(components.clone()), TypeId::TIME),
         }
+    }
+
+    /// An Integer or Long literal, `digits` as written, if its type can hold it.
+    fn whole_literal(
+        &mut self,
+        digits: &str,
+        range: TextRange,
+        negated: bool,
+        ty: TypeId,
+    ) -> (NodeKind, TypeId) {
+        let (bits, name, bounds) = if ty == TypeId::LONG {
+            (
+                63,
+                "Long",
+                "a Long is from -9223372036854775808 to 9223372036854775807",
+            )
+        } else {
+            (
+                31,
+                "Integer",
+                "an Integer is from -2147483648 to 2147483647",
+            )
+        };
+        let limit: u128 = if negated { 1 << bits } else { (1 << bits) - 1 };
+        if digits.parse::<u128>().is_ok_and(|value| value <= limit) {
+            return (NodeKind::Literal(digits.to_owned()), ty);
+        }
+        let shown = if negated {
+            format!("-{digits}")
+        } else {
+            digits.to_owned()
+        };
+        let suffix = if ty == TypeId::LONG { "L" } else { "" };
+        self.diagnostics.push(
+            Diagnostic::error(
+                Code::LiteralOutOfRange,
+                range.in_source(self.source),
+                format!("`{shown}{suffix}` is outside the {name} range"),
+            )
+            .with_note(bounds),
+        );
+        (NodeKind::Error, TypeId::ERROR)
+    }
+
+    /// Warns on a Decimal literal, `digits` as written, with more than 28 significant digits or
+    /// more than 8 after the point: the spec requires that much, and "may support more precise
+    /// values" (03-developersguide#system-defined-types), so it compiles unchanged.
+    fn check_decimal(&mut self, digits: &str, range: TextRange) {
+        let (integer, fraction) = digits.split_once('.').unwrap_or((digits, ""));
+        let integer = integer.trim_start_matches('0');
+        let precision = integer.len() + fraction.len();
+        if precision <= 28 && fraction.len() <= 8 {
+            return;
+        }
+        let what = if fraction.len() > 8 {
+            format!("{} digits after the point", fraction.len())
+        } else {
+            format!("{precision} digits of precision")
+        };
+        self.diagnostics.push(
+            Diagnostic::warning(
+                Code::LiteralBeyondRequiredRange,
+                range.in_source(self.source),
+                format!("`{digits}` has {what}, more than every engine must support"),
+            )
+            .with_note(
+                "a Decimal is only required to hold 28 digits of precision, 8 of them after the \
+                 point",
+            ),
+        );
     }
 
     /// `minimum <type>` or `maximum <type>`, defined for the ordered types with a finite range.

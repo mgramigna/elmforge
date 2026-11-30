@@ -119,6 +119,10 @@ pub enum Code {
     DuplicateName,
     /// A literal whose value its type cannot represent, such as an Integer above 2147483647.
     LiteralOutOfRange,
+    /// A warning on a literal beyond the range the spec requires every implementation to
+    /// support, such as a Decimal with more than 8 digits of scale. It compiles unchanged, but
+    /// some engines may not hold its value.
+    LiteralBeyondRequiredRange,
     /// A name that refers to nothing in scope.
     UnresolvedName,
     /// A definition that refers to itself, directly or through others.
@@ -177,6 +181,7 @@ impl Code {
             Self::ExpressionTooLarge => "limit/expression-size",
             Self::DuplicateName => "name/duplicate",
             Self::LiteralOutOfRange => "literal/out-of-range",
+            Self::LiteralBeyondRequiredRange => "literal/beyond-required-range",
             Self::UnresolvedName => "name/unresolved",
             Self::CircularReference => "name/circular-reference",
             Self::NoMatchingOverload => "type/no-matching-overload",

@@ -2,7 +2,7 @@
 //!
 //! It parses the Library header, `using` and `include` declarations, parameter and terminology
 //! declarations with named and `List<…>` type specifiers, and expression definitions whose bodies
-//! are literals (Time literals included), references, parentheses, function calls, member and
+//! are literals (Long and Time literals included), references, parentheses, function calls, member and
 //! indexer suffixes, list selectors, `if` and `case`, `is [not] null|true|false`, `as` with a
 //! named type, the logical, comparison, equality, arithmetic, and `&` operators, `between`,
 //! prefix `+` and `-`, `predecessor of` and `successor of`, and `minimum` and `maximum` of a
@@ -1086,7 +1086,10 @@ impl Parser<'_> {
                     _ => self.name(),
                 }
             }
-            TokenKind::LongNumber => Err(self.unsupported(token.range, "Long literals")),
+            TokenKind::LongNumber => {
+                let digits = text.trim_end_matches('L').to_owned();
+                self.bump_then(literal(LiteralKind::Long(digits)))
+            }
             TokenKind::Time => match time_components(text) {
                 Some(components) => self.bump_then(literal(LiteralKind::Time(components))),
                 None => Err(self.unsupported(token.range, "Time literals out of range")),

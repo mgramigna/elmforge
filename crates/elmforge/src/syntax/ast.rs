@@ -276,6 +276,8 @@ pub(crate) enum LiteralKind {
     Null,
     /// The digits as written, leading zeros included.
     Integer(String),
+    /// The digits as written, without the `L`.
+    Long(String),
     /// The digits as written.
     Decimal(String),
     /// The value, with escapes applied.

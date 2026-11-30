@@ -182,3 +182,38 @@ requires the declared version to equal the requested one exactly (ADR 0003).\
 """
 expected = "reject"
 diagnostic = "library/version-mismatch"
+
+[[deviation]]
+id = "long-literal-out-of-range"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+09-b-cqlreference#long-1 (https://cql.hl7.org/09-b-cqlreference.html#long-1); \
+03-developersguide#system-defined-types (https://cql.hl7.org/03-developersguide.html#system-defined-types)\
+"""
+reason = """
+CQL Longs range from -2^63 to 2^63 - 1, so a Long literal above 9223372036854775807 denotes no \
+Long value and cannot compile; the suite marks the test `invalid="true"`. The translator accepts \
+the literal and leaves the overflow to the engine. ADR 0011 makes it a Literal Check. \
+`-9223372036854775808L` stays valid: the literal there is the direct operand of a negation.\
+"""
+expected = "reject"
+diagnostic = "literal/out-of-range"
+
+[[deviation]]
+id = "decimal-literal-beyond-required-range"
+kind = "rejects-valid"
+departs_from = ["conformance-suite"]
+spec = """\
+03-developersguide#system-defined-types (https://cql.hl7.org/03-developersguide.html#system-defined-types); \
+09-b-cqlreference#decimal-1 (https://cql.hl7.org/09-b-cqlreference.html#decimal-1)\
+"""
+reason = """
+The spec gives 28 digits of precision and 8 of scale as the range a Decimal must support, and \
+says implementations "may support more precise values", so a Decimal literal beyond it is valid \
+CQL whose value some engines may not hold. The suite marks these tests `invalid="true"`, though \
+its own `QuantityFractionalTooBig` accepts a nine-digit fraction. Elmforge accepts the literal, \
+emits its text unchanged, and warns with `literal/beyond-required-range` (ADR 0011). The \
+translator accepts it too.\
+"""
+expected = "accept"

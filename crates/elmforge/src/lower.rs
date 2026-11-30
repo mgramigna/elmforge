@@ -18,7 +18,7 @@ use elmforge_elm::{
     Literal, Ln, Log, LowBoundary, Lower, Matches, MaxValue, Message, MinValue, Modulo, Multiply,
     NamedTypeSpecifier, Negate, Not, Null, OperandDef, OperandRef, Or, ParameterDef, ParameterRef,
     PositionOf, Power, Precision, Predecessor, QName, ReplaceMatches, Round, Split, SplitOnMatches,
-    StartsWith, Substring, Subtract, Successor, Time, ToDecimal, Truncate, TruncatedDivide,
+    StartsWith, Substring, Subtract, Successor, Time, ToDecimal, ToLong, Truncate, TruncatedDivide,
     TypeSpecifier, Upper, UsingDef, ValueSetDef, ValueSetRef, VersionedIdentifier, Xor,
 };
 
@@ -916,6 +916,7 @@ impl Lowerer<'_> {
             OperatorName::Truncate => unary!(Truncate),
             OperatorName::TruncatedDivide => binary!(TruncatedDivide),
             OperatorName::ToDecimal => unary!(ToDecimal),
+            OperatorName::ToLong => unary!(ToLong),
             OperatorName::Date => named!(Date { year; month, day }),
             OperatorName::DateTime => named!(DateTime {
                 year;
