@@ -24,6 +24,23 @@ expected = "reject"
 diagnostic = "type/no-matching-overload"
 
 [[deviation]]
+id = "equivalence-of-untyped-nulls"
+kind = "accepts-invalid"
+departs_from = ["conformance-suite"]
+spec = """\
+09-b-cqlreference#equivalent (https://cql.hl7.org/09-b-cqlreference.html#equivalent); \
+03-developersguide#function-resolution (https://cql.hl7.org/03-developersguide.html#function-resolution)\
+"""
+reason = """
+`null !~ null` gives `Equivalent` two untyped `null`s, which convert equally well to the operands \
+of every overload, so the call is ambiguous and cannot compile; `null as String ~ null`, which the \
+suite also tests, picks one. The suite marks this test `invalid="semantic"` (compiles, fails at \
+run time). The translator rejects it as ambiguous too.\
+"""
+expected = "reject"
+diagnostic = "type/ambiguous-call"
+
+[[deviation]]
 id = "integer-literal-out-of-range"
 kind = "accepts-invalid"
 departs_from = ["translator"]
@@ -432,5 +449,23 @@ reason = """
 point from the maximum interval a run-time error. Finding it statically would need evaluating the \
 operand, which Elmforge never does. The suite marks the test `invalid="true"`. Elmforge accepts \
 it, as the translator does.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "index-in-sort-clause"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+02-authorsguide#sorting (https://cql.hl7.org/02-authorsguide.html#sorting); \
+04-logicalspecification#byexpression (https://cql.hl7.org/04-logicalspecification.html#byexpression)\
+"""
+reason = """
+Since 1.5.3 errata 2 (FHIR-46437), the expressions of a sort clause may use `$index`, the 0-based \
+index of the current iteration, and the ELM `Iteration` node says a `SortClause` introduces the \
+scope it reads. Elmforge compiles `$index` there to `Iteration`. The translator has no visitor for \
+`$index` and rejects it with an internal error. Elsewhere in a query, nothing defines `$index`, \
+and both reject it; `$total` is defined only by the FHIRPath `aggregate` method, so both reject \
+it in queries too.\
 """
 expected = "accept"

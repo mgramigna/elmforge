@@ -4,7 +4,8 @@
 //! calls, member and indexer suffixes, list and interval selectors, `if` and `case`, the logical, nullological,
 //! comparison, arithmetic, and concatenation operators, `between`, `predecessor of` and `successor of`, `start of`,
 //! `end of`, `width of`, `point from`, `expand` and `collapse`, timing phrases, `minimum` and `maximum`, `is`, `as`,
-//! `cast`, and `convert`.
+//! `cast`, and `convert`, tuple and instance selectors, queries, and `$this`, `$index`, and
+//! `$total`.
 
 use crate::source::TextRange;
 
@@ -242,6 +243,14 @@ pub(crate) enum Expr {
     DurationOf(Box<DurationOf>),
     /// `<left> <timing phrase> <right>`.
     Timing(Box<Timing>),
+    /// `Tuple { <name>: <value>, … }`, `{ <name>: <value>, … }`, or `{ : }`.
+    Tuple(Box<TupleSelector>),
+    /// `<type> { <name>: <value>, … }`.
+    Instance(Box<InstanceSelector>),
+    /// A query over one or more aliased sources.
+    Query(Box<Query>),
+    /// `$this`, `$index`, or `$total`.
+    Special(Special, TextRange),
 }
 
 impl Expr {
@@ -270,13 +279,20 @@ impl Expr {
             Self::DurationBetween(node) => node.range,
             Self::DurationOf(node) => node.range,
             Self::Timing(node) => node.range,
+            Self::Tuple(node) => node.range,
+            Self::Instance(node) => node.range,
+            Self::Query(node) => node.range,
+            Self::Special(_, range) => *range,
         }
     }
 
     /// The expressions directly inside this one, in source order.
     pub(crate) fn children(&self) -> Vec<&Expr> {
         match self {
-            Self::Literal(_) | Self::Name(_) | Self::Extent(_) => Vec::new(),
+            Self::Literal(_) | Self::Name(_) | Self::Extent(_) | Self::Special(..) => Vec::new(),
+            Self::Tuple(node) => node.elements.iter().map(|e| &e.value).collect(),
+            Self::Instance(node) => node.elements.iter().map(|e| &e.value).collect(),
+            Self::Query(node) => node.children(),
             Self::Paren(paren) => vec![&paren.inner],
             Self::Unary(unary) => vec![&unary.operand],
             Self::Binary(binary) => vec![&binary.left, &binary.right],
@@ -793,6 +809,166 @@ pub(crate) struct TypeExtent {
     pub(crate) maximum: bool,
     pub(crate) type_name: QualifiedName,
     pub(crate) range: TextRange,
+}
+
+/// `Tuple { … }` or `{ … }`; no elements for `{ : }`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct TupleSelector {
+    pub(crate) elements: Vec<ElementSelector>,
+    pub(crate) range: TextRange,
+}
+
+/// `<type> { … }`, a selector of a class type's instance.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct InstanceSelector {
+    pub(crate) type_name: QualifiedName,
+    pub(crate) elements: Vec<ElementSelector>,
+    pub(crate) range: TextRange,
+}
+
+/// `<name>: <value>`, one element of a tuple or instance selector.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ElementSelector {
+    pub(crate) name: Text,
+    pub(crate) value: Expr,
+}
+
+/// An iteration accessor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Special {
+    /// `$this`, the current element.
+    This,
+    /// `$index`, the 0-based index of the current iteration.
+    Index,
+    /// `$total`, the accumulator of an aggregation.
+    Total,
+}
+
+/// `[from] <source> <alias>, … [let …] [with|without …]* [where …] [return …|aggregate …]
+/// [sort …]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Query {
+    /// The primary sources, in order; only a query starting with `from` has more than one.
+    pub(crate) sources: Vec<AliasedSource>,
+    pub(crate) lets: Vec<LetItem>,
+    pub(crate) relationships: Vec<Relationship>,
+    pub(crate) r#where: Option<Expr>,
+    pub(crate) result: Option<QueryResult>,
+    pub(crate) sort: Option<Sort>,
+    pub(crate) range: TextRange,
+}
+
+impl Query {
+    /// The expressions directly inside the query, in source order.
+    fn children(&self) -> Vec<&Expr> {
+        let mut children: Vec<&Expr> = self.sources.iter().map(|s| &s.source).collect();
+        children.extend(self.lets.iter().map(|item| &item.value));
+        for relationship in &self.relationships {
+            children.extend([&relationship.source.source, &relationship.such_that]);
+        }
+        children.extend(&self.r#where);
+        match &self.result {
+            Some(QueryResult::Return(clause)) => children.push(&clause.value),
+            Some(QueryResult::Aggregate(clause)) => {
+                children.extend(&clause.starting);
+                children.push(&clause.value);
+            }
+            None => {}
+        }
+        if let Some(Sort {
+            by: SortBy::Items(items),
+            ..
+        }) = &self.sort
+        {
+            children.extend(items.iter().map(|item| &item.key));
+        }
+        children
+    }
+}
+
+/// `<source> <alias>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct AliasedSource {
+    pub(crate) source: Expr,
+    pub(crate) alias: Text,
+}
+
+impl AliasedSource {
+    pub(crate) fn range(&self) -> TextRange {
+        self.source.range().cover(self.alias.range)
+    }
+}
+
+/// `<name>: <value>`, one item of a `let` clause.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct LetItem {
+    pub(crate) name: Text,
+    pub(crate) value: Expr,
+}
+
+/// `with <source> <alias> such that <condition>`, or `without` when `without`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Relationship {
+    pub(crate) without: bool,
+    pub(crate) source: AliasedSource,
+    pub(crate) such_that: Expr,
+    pub(crate) range: TextRange,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum QueryResult {
+    Return(ReturnClause),
+    Aggregate(AggregateClause),
+}
+
+/// `return [all|distinct] <value>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ReturnClause {
+    /// `Some(false)` for `all`, `Some(true)` for `distinct`, `None` when neither is written.
+    pub(crate) distinct: Option<bool>,
+    pub(crate) value: Expr,
+    pub(crate) range: TextRange,
+}
+
+/// `aggregate [all|distinct] <name> [starting <starting>]: <value>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct AggregateClause {
+    pub(crate) distinct: Option<bool>,
+    pub(crate) name: Text,
+    pub(crate) starting: Option<Expr>,
+    pub(crate) value: Expr,
+    pub(crate) range: TextRange,
+}
+
+/// `sort <direction>` or `sort by <item>, …`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Sort {
+    pub(crate) by: SortBy,
+    pub(crate) range: TextRange,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum SortBy {
+    /// `sort asc`: the elements themselves.
+    Direction(SortDirection, TextRange),
+    Items(Vec<SortItem>),
+}
+
+/// `<key> [<direction>]`, whose key is an `expressionTerm`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SortItem {
+    pub(crate) key: Expr,
+    pub(crate) direction: Option<SortDirection>,
+    pub(crate) range: TextRange,
+}
+
+/// A sort direction as spelled, which ELM keeps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SortDirection {
+    Asc,
+    Ascending,
+    Desc,
+    Descending,
 }
 
 /// `(<qualifier> '.')* <name>`.

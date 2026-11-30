@@ -171,6 +171,12 @@ pub enum Code {
     /// A parameter default that refers to something not computable at compile time, such as an
     /// expression or another parameter.
     NonConstantDefault,
+    /// `$this`, `$index`, or `$total` where nothing defines it.
+    AccessorOutOfScope,
+    /// An access to an element that a tuple or class type does not have.
+    UnknownElement,
+    /// A sort clause on a query that returns a single value.
+    SortNotAllowed,
     /// Valid CQL that Elmforge does not compile yet.
     Unsupported,
     /// A broken invariant inside Elmforge. Please report it.
@@ -211,6 +217,9 @@ impl Code {
             Self::ShadowsSystem => "name/shadows-system",
             Self::MissingType => "type/missing",
             Self::NonConstantDefault => "parameter/non-constant-default",
+            Self::AccessorOutOfScope => "name/accessor-out-of-scope",
+            Self::UnknownElement => "type/unknown-element",
+            Self::SortNotAllowed => "query/sort-not-allowed",
             Self::Unsupported => "unsupported",
             Self::Internal => "internal",
         }

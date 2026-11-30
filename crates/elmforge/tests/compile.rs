@@ -85,9 +85,9 @@ fn lexical_errors_are_diagnostics() {
 
 #[test]
 fn syntax_not_yet_compiled_is_unsupported_not_a_syntax_error() {
-    let compilation = compile_with(Options::default(), "library Foo\ndefine X: Tuple { a: 1 }");
+    let compilation = compile_with(Options::default(), "library Foo\ndefine X: [Condition] C");
     assert!(compilation.elm.is_none());
-    assert_eq!(found(&compilation), [(Code::Unsupported, 22, 27)]);
+    assert_eq!(found(&compilation), [(Code::Unsupported, 22, 23)]);
 }
 
 #[test]
@@ -1720,4 +1720,65 @@ fn width_is_not_defined_for_date_and_time_intervals() {
     let text = "library Foo\nparameter P Interval<Decimal>\ndefine A: width of P";
     let compilation = compile_with(Options::default(), text);
     assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
+}
+
+#[test]
+fn query_errors_point_at_their_clause() {
+    let cases: [(&str, &str, Code); 7] = [
+        (
+            "({1}) X where $index > 0",
+            "$index",
+            Code::AccessorOutOfScope,
+        ),
+        ("({1}) X return $this", "$this", Code::AccessorOutOfScope),
+        (
+            "({1}) X aggregate A starting 0: $total",
+            "$total",
+            Code::AccessorOutOfScope,
+        ),
+        ("(1) X sort asc", "sort asc", Code::SortNotAllowed),
+        (
+            "({1}) X aggregate A starting 0: A sort asc",
+            "sort asc",
+            Code::SortNotAllowed,
+        ),
+        ("({1}) X where null", "null", Code::TypeMismatch),
+        ("Tuple { a: 1 }.missing", "missing", Code::UnknownElement),
+    ];
+    for (body, culprit, code) in cases {
+        let text = format!("library Q\ndefine D: {body}");
+        let compilation = compile_with(Options::default(), &text);
+        let (start, end) = at(&text, culprit, 0);
+        assert_eq!(found(&compilation), [(code, start, end)], "{body}");
+    }
+}
+
+#[test]
+fn a_sort_clause_sees_result_elements_but_not_its_own_aliases() {
+    let text = "library Q\ndefine T: {Tuple { a: 1 }}\ndefine D: T X sort by X.a";
+    let compilation = compile_with(Options::default(), text);
+    let (start, _) = at(text, "X.a", 0);
+    assert_eq!(
+        found(&compilation),
+        [(Code::UnresolvedName, start, start + 1)]
+    );
+
+    let text = "library Q\ndefine T: {Tuple { a: 1 }}\ndefine D: T X sort by a desc";
+    let library = json(&compile_with(Options::default(), text));
+    let by = &library["library"]["statements"]["def"][1]["expression"]["sort"]["by"][0];
+    assert_eq!(by["type"], "ByColumn");
+    assert_eq!(by["path"], "a");
+    assert_eq!(by["direction"], "desc");
+}
+
+#[test]
+fn an_alias_hides_a_newer_let_of_the_same_name() {
+    let text = "library Q\ndefine D: ({1}) X let X: 'let' return X";
+    let library = json(&compile_with(Options::default(), text));
+    let query = &library["library"]["statements"]["def"][0]["expression"];
+    assert_eq!(query["return"]["expression"]["type"], "AliasRef");
+    assert_eq!(
+        query["return"]["expression"]["resultTypeName"],
+        "{urn:hl7-org:elm-types:r1}Integer"
+    );
 }

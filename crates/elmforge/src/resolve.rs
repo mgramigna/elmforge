@@ -13,7 +13,8 @@
 //! A generic candidate binds `T` symmetrically: `Any` arguments never bind it while a concrete
 //! argument exists, and `T` is the one type that every concrete argument reaches most cheaply.
 //! An overload the spec types by its first operand (`Coalesce`) binds `T` from that operand
-//! alone. Nothing is cached, so definition order never changes a resolution.
+//! alone. A tuple overload (`Equal`, `Equivalent`) binds it only to a tuple type, as the
+//! translator does: to the first operand's, widened to a later operand's when that is a supertype. Nothing is cached, so definition order never changes a resolution.
 
 use crate::catalog::{Catalog, Generic, Kind, Operator, OperatorName, Param};
 use crate::types::{TypeId, Types};
@@ -111,14 +112,18 @@ fn candidate(
     }
     let bound = match operator.generic {
         Generic::No => None,
-        Generic::Symmetric => {
+        Generic::Symmetric | Generic::Tuple => {
             let mut concrete = Vec::new();
             for (&param, &arg) in operator.params.iter().zip(args) {
                 if let Binds::To(ty) = binds(types, param, arg)? {
                     concrete.push(ty);
                 }
             }
-            Some(common_type(catalog, types, &concrete)?)
+            if operator.generic == Generic::Tuple {
+                Some(tuple_bound(catalog, types, &concrete)?)
+            } else {
+                Some(common_type(catalog, types, &concrete)?)
+            }
         }
         Generic::FirstOperand => {
             let (&param, &arg) = operator
@@ -307,6 +312,24 @@ fn convert(
         };
         Some((cost, Conversion::Operator(conversion.operator)))
     }
+}
+
+/// The tuple type a tuple-constrained `T` binds to, as the translator instantiates it: the first
+/// tuple, widened to each later one that is its supertype. Tuples that both subtype each other,
+/// with their elements in another order, keep the first. `None` unless every type is a tuple
+/// type that the bound reaches.
+fn tuple_bound(catalog: &Catalog, types: &Types, of: &[TypeId]) -> Option<TypeId> {
+    let (&first, rest) = of.split_first()?;
+    types.elements(first)?;
+    rest.iter().try_fold(first, |bound, &ty| {
+        if types.is_subtype(catalog, ty, bound) {
+            Some(bound)
+        } else if types.is_subtype(catalog, bound, ty) {
+            Some(ty)
+        } else {
+            None
+        }
+    })
 }
 
 /// The one type every type in `of` reaches with the lowest total conversion cost, among those

@@ -6,7 +6,7 @@
 //! keep its ids (ADR 0009).
 
 use std::collections::HashMap;
-use std::sync::{PoisonError, RwLock};
+use std::sync::{Arc, PoisonError, RwLock};
 
 use crate::catalog::{Catalog, Kind};
 
@@ -36,7 +36,7 @@ impl TypeId {
 }
 
 /// What a [`TypeId`] stands for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) enum Shape {
     /// A named type, such as `System.Integer`.
     Named(TypeId),
@@ -44,7 +44,12 @@ pub(crate) enum Shape {
     List(TypeId),
     /// `Interval<point>`.
     Interval(TypeId),
+    /// `Tuple { name type, … }`: each element's name and type, in declaration order.
+    Tuple(Elements),
 }
+
+/// A tuple type's elements, in declaration order.
+pub(crate) type Elements = Arc<[(String, TypeId)]>;
 
 /// The composite types of every compile sharing one cache. Interning makes equal types equal
 /// ids. The table only grows, so an id, once handed out, never changes meaning.
@@ -64,18 +69,30 @@ struct Composites {
 impl Types {
     /// `List<element>`. A list of the error type is the error type.
     pub(crate) fn list(&self, element: TypeId) -> TypeId {
-        self.intern(element, Shape::List(element))
+        if element == TypeId::ERROR {
+            return TypeId::ERROR;
+        }
+        self.intern(Shape::List(element))
     }
 
     /// `Interval<point>`. An interval of the error type is the error type.
     pub(crate) fn interval(&self, point: TypeId) -> TypeId {
-        self.intern(point, Shape::Interval(point))
-    }
-
-    fn intern(&self, inner: TypeId, shape: Shape) -> TypeId {
-        if inner == TypeId::ERROR {
+        if point == TypeId::ERROR {
             return TypeId::ERROR;
         }
+        self.intern(Shape::Interval(point))
+    }
+
+    /// A tuple type with `elements`, in declaration order. A tuple with an element of the error
+    /// type is the error type.
+    pub(crate) fn tuple(&self, elements: Vec<(String, TypeId)>) -> TypeId {
+        if elements.iter().any(|&(_, ty)| ty == TypeId::ERROR) {
+            return TypeId::ERROR;
+        }
+        self.intern(Shape::Tuple(elements.into()))
+    }
+
+    fn intern(&self, shape: Shape) -> TypeId {
         if let Some(&id) = self
             .composites
             .read()
@@ -94,7 +111,7 @@ impl Types {
         }
         let index = u32::try_from(composites.shapes.len()).unwrap_or(u32::MAX - COMPOSITE_BASE - 1);
         let id = TypeId(COMPOSITE_BASE + index);
-        composites.shapes.push(shape);
+        composites.shapes.push(shape.clone());
         composites.ids.insert(shape, id);
         id
     }
@@ -112,7 +129,7 @@ impl Types {
                 .unwrap_or_else(PoisonError::into_inner)
                 .shapes
                 .get((ty.0 - COMPOSITE_BASE) as usize)
-                .copied(),
+                .cloned(),
         }
     }
 
@@ -132,8 +149,18 @@ impl Types {
         }
     }
 
+    /// The elements, if `ty` is a tuple type.
+    pub(crate) fn elements(&self, ty: TypeId) -> Option<Elements> {
+        match self.shape(ty) {
+            Some(Shape::Tuple(elements)) => Some(elements),
+            _ => None,
+        }
+    }
+
     /// Whether `sub` is `sup` or one of its subtypes. Every type is a subtype of `Any`, and
-    /// lists and intervals are covariant.
+    /// lists and intervals are covariant. A tuple type is a subtype of another with the same
+    /// element names whose element types are each a supertype, in any order, as the translator
+    /// compares them (`TupleType.isSubTypeOf`).
     pub(crate) fn is_subtype(&self, catalog: &Catalog, sub: TypeId, sup: TypeId) -> bool {
         if sub == TypeId::ERROR || sup == TypeId::ERROR {
             return false;
@@ -147,6 +174,13 @@ impl Types {
             | (Some(Shape::Interval(sub)), Some(Shape::Interval(sup))) => {
                 self.is_subtype(catalog, sub, sup)
             }
+            (Some(Shape::Tuple(sub)), Some(Shape::Tuple(sup))) => {
+                sub.len() == sup.len()
+                    && sorted(&sub)
+                        .iter()
+                        .zip(sorted(&sup))
+                        .all(|(a, b)| a.0 == b.0 && self.is_subtype(catalog, a.1, b.1))
+            }
             _ => false,
         }
     }
@@ -157,6 +191,7 @@ impl Types {
             Some(Shape::Named(named)) => catalog.precedence(named),
             Some(Shape::List(_)) => Kind::LIST_PRECEDENCE,
             Some(Shape::Interval(_)) => Kind::INTERVAL_PRECEDENCE,
+            Some(Shape::Tuple(_)) => Kind::TUPLE_PRECEDENCE,
             None => Kind::OTHER_PRECEDENCE,
         }
     }
@@ -171,9 +206,24 @@ impl Types {
             Some(Shape::Interval(point)) => {
                 format!("Interval<{}>", self.display(catalog, point))
             }
+            Some(Shape::Tuple(elements)) if elements.is_empty() => "Tuple { }".to_owned(),
+            Some(Shape::Tuple(elements)) => {
+                let elements: Vec<String> = elements
+                    .iter()
+                    .map(|(name, ty)| format!("{name} {}", self.display(catalog, *ty)))
+                    .collect();
+                format!("Tuple {{ {} }}", elements.join(", "))
+            }
             None => "<error>".to_owned(),
         }
     }
+}
+
+/// Tuple elements ordered by name.
+fn sorted(elements: &[(String, TypeId)]) -> Vec<&(String, TypeId)> {
+    let mut sorted: Vec<_> = elements.iter().collect();
+    sorted.sort_by(|a, b| a.0.cmp(&b.0));
+    sorted
 }
 
 #[cfg(test)]
@@ -214,5 +264,36 @@ mod tests {
         assert_eq!(types.interval(TypeId::ERROR), TypeId::ERROR);
         let nested = types.list(integers);
         assert_eq!(types.display(&SYSTEM, nested), "List<Interval<Integer>>");
+    }
+
+    #[test]
+    fn tuples_are_interned_by_element_order_and_subtype_by_name() {
+        let types = Types::default();
+        let element = |name: &str, ty| (name.to_owned(), ty);
+        let ab = types.tuple(vec![
+            element("a", TypeId::INTEGER),
+            element("b", TypeId::STRING),
+        ]);
+        assert_eq!(
+            types.tuple(vec![
+                element("a", TypeId::INTEGER),
+                element("b", TypeId::STRING)
+            ]),
+            ab
+        );
+        let ba_any = types.tuple(vec![
+            element("b", TypeId::ANY),
+            element("a", TypeId::INTEGER),
+        ]);
+        assert_ne!(ab, ba_any);
+        assert!(types.is_subtype(&SYSTEM, ab, ba_any));
+        assert!(!types.is_subtype(&SYSTEM, ba_any, ab));
+        let a = types.tuple(vec![element("a", TypeId::INTEGER)]);
+        assert!(!types.is_subtype(&SYSTEM, a, ab));
+        assert_eq!(types.display(&SYSTEM, ab), "Tuple { a Integer, b String }");
+        assert_eq!(
+            types.tuple(vec![element("a", TypeId::ERROR)]),
+            TypeId::ERROR
+        );
     }
 }
