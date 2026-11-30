@@ -364,6 +364,19 @@ suite marks the tests `invalid="true"`. Elmforge accepts them, as the translator
 expected = "accept"
 
 [[deviation]]
+id = "singleton-from-many-elements"
+kind = "rejects-valid"
+departs_from = ["conformance-suite"]
+spec = "09-b-cqlreference#singleton-from (https://cql.hl7.org/09-b-cqlreference.html#singleton-from)"
+reason = """
+`singleton from { 1, 2 }` is a well-typed `SingletonFrom`, and the spec makes a list of more than \
+one element a run-time error. Finding it statically would need evaluating the operand, which \
+Elmforge never does. The suite marks the test `invalid="true"`. Elmforge accepts it, as the \
+translator does.\
+"""
+expected = "accept"
+
+[[deviation]]
 id = "duration-uncertainty-truncated-divide"
 kind = "rejects-valid"
 departs_from = ["conformance-suite"]

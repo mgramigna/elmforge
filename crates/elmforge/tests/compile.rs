@@ -85,9 +85,9 @@ fn lexical_errors_are_diagnostics() {
 
 #[test]
 fn syntax_not_yet_compiled_is_unsupported_not_a_syntax_error() {
-    let compilation = compile_with(Options::default(), "library Foo\ndefine X: 1 in {1}");
+    let compilation = compile_with(Options::default(), "library Foo\ndefine X: 1 overlaps {1}");
     assert!(compilation.elm.is_none());
-    assert_eq!(found(&compilation), [(Code::Unsupported, 24, 26)]);
+    assert_eq!(found(&compilation), [(Code::Unsupported, 24, 32)]);
 }
 
 #[test]
@@ -1436,4 +1436,126 @@ fn timing_phrases_lower_like_the_translator() {
     let d = &defs[3]["expression"];
     assert_eq!(d["type"], "After");
     assert_eq!(d["operand"][1]["type"], "Add");
+}
+
+#[test]
+fn list_promotion_and_demotion_are_never_applied() {
+    for expression in ["Sum(1)", "Abs({ 1 })", "First(1)", "{ 1 } + 1"] {
+        let text = format!("library Foo\ndefine A: {expression}");
+        let compilation = compile_with(Options::default(), &text);
+        let codes: Vec<_> = compilation.diagnostics.iter().map(|d| d.code).collect();
+        assert_eq!(codes, [Code::NoMatchingOverload], "{expression}");
+    }
+}
+
+#[test]
+fn a_declared_element_type_converts_or_rejects_each_element() {
+    let text = "library Foo\ndefine A: List<Integer> { 1, 2.5 }";
+    let compilation = compile_with(Options::default(), text);
+    let (start, end) = at(text, "2.5", 0);
+    assert_eq!(found(&compilation), [(Code::TypeMismatch, start, end)]);
+
+    let text = "library Foo\ndefine A: List<Decimal> { 1, null }";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let list = &library["statements"]["def"][0]["expression"];
+    assert!(list.get("typeSpecifier").is_none(), "{list}");
+    assert_eq!(
+        list["resultTypeSpecifier"]["elementType"]["name"],
+        "{urn:hl7-org:elm-types:r1}Decimal"
+    );
+    assert_eq!(list["element"][0]["type"], "ToDecimal");
+    assert_eq!(list["element"][1]["type"], "As");
+}
+
+#[test]
+fn set_operators_over_unrelated_lists_are_unsupported() {
+    // Their result is a list of a Choice (ADR 0008), which Elmforge cannot compile yet.
+    for expression in [
+        "{ 1 } union { 'a' }",
+        "{ 1 } | { 2.0 }",
+        "{ 1 } except { { 1 } }",
+    ] {
+        let text = format!("library Foo\ndefine A: {expression}");
+        let compilation = compile_with(Options::default(), &text);
+        let (start, end) = at(&text, expression, 0);
+        assert_eq!(
+            found(&compilation),
+            [(Code::Unsupported, start, end)],
+            "{expression}"
+        );
+    }
+    // A list of a subtype, or `null`, needs no Choice.
+    for expression in ["{ 1 } union { }", "{ 1 } intersect null"] {
+        let text = format!("library Foo\ndefine A: {expression}");
+        let compilation = compile_with(Options::default(), &text);
+        assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
+    }
+}
+
+#[test]
+fn includes_and_membership_at_a_precision_are_unsupported() {
+    for (expression, part) in [
+        ("{ @2014 } includes day of @2014", "day"),
+        ("@2014 during day of { @2014 }", "day"),
+        ("@2014 in day of { @2014 }", "day"),
+        ("{ @2014 } starts during { @2014 }", "starts"),
+    ] {
+        let text = format!("library Foo\ndefine A: {expression}");
+        let compilation = compile_with(Options::default(), &text);
+        let (start, end) = at(&text, part, 0);
+        assert_eq!(
+            found(&compilation),
+            [(Code::Unsupported, start, end)],
+            "{expression}"
+        );
+    }
+}
+
+#[test]
+fn includes_takes_the_cheaper_of_the_list_and_point_forms() {
+    let text = "library Foo\ndefine A: { 1 } includes { 1 }\ndefine B: { 1 } includes 1\n\
+                define C: { { 1 } } includes { 1 }\ndefine D: 1 properly included in { 1.0 }";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    let types: Vec<_> = (0..4)
+        .map(|i| defs[i]["expression"]["type"].clone())
+        .collect();
+    assert_eq!(types, ["Includes", "Contains", "Contains", "ProperIn"]);
+    assert_eq!(defs[3]["expression"]["operand"][0]["type"], "ToDecimal");
+}
+
+#[test]
+fn a_list_converts_element_by_element_in_a_query() {
+    let text = "library Foo\ndefine A: Avg({ 1, 2 })";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let query = &library["statements"]["def"][0]["expression"]["source"];
+    assert_eq!(query["type"], "Query");
+    assert!(query.get("locator").is_none(), "{query}");
+    assert_eq!(query["source"][0]["alias"], "X");
+    assert_eq!(query["source"][0]["expression"]["type"], "List");
+    let element = &query["return"]["expression"];
+    assert_eq!(element["type"], "ToDecimal");
+    assert_eq!(element["operand"]["type"], "AliasRef");
+    assert_eq!(element["operand"]["name"], "X");
+}
+
+#[test]
+fn skip_take_and_tail_are_slices() {
+    let text = "library Foo\ndefine A: Skip({ 1 }, 1)\ndefine B: Take({ 1 }, null as Integer)\n\
+                define C: Tail({ 1 })";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    let skip = &defs[0]["expression"];
+    assert_eq!(skip["type"], "Slice");
+    assert_eq!(skip["startIndex"]["value"], "1");
+    assert_eq!(skip["endIndex"]["type"], "Null");
+    let take = &defs[1]["expression"];
+    assert_eq!(take["startIndex"]["value"], "0");
+    assert_eq!(take["endIndex"]["type"], "Coalesce");
+    assert_eq!(take["endIndex"]["operand"][0]["type"], "As");
+    assert_eq!(take["endIndex"]["operand"][1]["value"], "0");
+    let tail = &defs[2]["expression"];
+    assert_eq!(tail["startIndex"]["value"], "1");
+    assert_eq!(tail["endIndex"]["type"], "Null");
+    assert_eq!(tail["signature"].as_array().map(Vec::len), Some(1));
 }

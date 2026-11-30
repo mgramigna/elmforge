@@ -85,6 +85,12 @@ const NOT_POWER: u8 = 18;
 /// The left binding power of a timing phrase (`timingExpression`), which the grammar ranks
 /// between the inequality and equality operators.
 const TIMING_POWER: u8 = 11;
+/// The left binding power of `in` and `contains` (`membershipExpression`), between equality and
+/// `and`.
+const MEMBERSHIP_POWER: u8 = 7;
+/// The left binding power of `union`, `|`, `intersect`, and `except` (`inFixSetExpression`),
+/// between `between` and the inequality operators.
+const SET_POWER: u8 = 14;
 /// The left binding power of `[properly] between` (`betweenExpression`), whose bounds are terms.
 const BETWEEN_POWER: u8 = 15;
 /// The left binding power of `as <type>` (the grammar's `typeExpression`).
@@ -101,20 +107,28 @@ const POWER_POWER: u8 = 25;
 /// above every binary operator.
 const PREFIX_POWER: u8 = 27;
 
-/// A binary operator's left and right binding powers; lower binds looser. The gaps are for
-/// the `expression`-tier operators Elmforge does not parse yet, in grammar order: membership,
-/// timing phrases, and set operators.
+/// A binary operator's left and right binding powers; lower binds looser. Timing phrases, at
+/// [`TIMING_POWER`], fill the gap between equality and inequality.
 fn binary_operator(kind: TokenKind) -> Option<(BinaryOp, u8, u8)> {
     Some(match kind {
         TokenKind::Keyword(Keyword::Implies) => (BinaryOp::Implies, 1, 2),
         TokenKind::Keyword(Keyword::Or) => (BinaryOp::Or, 3, 4),
         TokenKind::Keyword(Keyword::Xor) => (BinaryOp::Xor, 3, 4),
         TokenKind::Keyword(Keyword::And) => (BinaryOp::And, 5, 6),
+        TokenKind::Keyword(Keyword::In) => (BinaryOp::In, MEMBERSHIP_POWER, MEMBERSHIP_POWER + 1),
+        TokenKind::Keyword(Keyword::Contains) => {
+            (BinaryOp::Contains, MEMBERSHIP_POWER, MEMBERSHIP_POWER + 1)
+        }
         TokenKind::Punct(Punct::Equal) => (BinaryOp::Equal, 9, 10),
         TokenKind::Punct(Punct::Tilde) => (BinaryOp::Equivalent, 9, 10),
         TokenKind::Punct(Punct::NotEqual) => (BinaryOp::NotEqual, 9, 10),
         TokenKind::Punct(Punct::NotEquivalent) => (BinaryOp::NotEquivalent, 9, 10),
         TokenKind::Punct(Punct::Less) => (BinaryOp::Less, 13, 14),
+        TokenKind::Keyword(Keyword::Union) | TokenKind::Punct(Punct::Pipe) => {
+            (BinaryOp::Union, SET_POWER, SET_POWER + 1)
+        }
+        TokenKind::Keyword(Keyword::Intersect) => (BinaryOp::Intersect, SET_POWER, SET_POWER + 1),
+        TokenKind::Keyword(Keyword::Except) => (BinaryOp::Except, SET_POWER, SET_POWER + 1),
         TokenKind::Punct(Punct::LessEqual) => (BinaryOp::LessOrEqual, 13, 14),
         TokenKind::Punct(Punct::Greater) => (BinaryOp::Greater, 13, 14),
         TokenKind::Punct(Punct::GreaterEqual) => (BinaryOp::GreaterOrEqual, 13, 14),
@@ -161,7 +175,7 @@ fn is_term(expr: &Expr) -> bool {
                 | BinaryOp::Power
                 | BinaryOp::Concatenate
         ),
-        Expr::Unary(unary) => unary.op != UnaryOp::Not,
+        Expr::Unary(unary) => !matches!(unary.op, UnaryOp::Not | UnaryOp::Exists),
         Expr::Test(_)
         | Expr::Is(_)
         | Expr::As(_)
@@ -986,7 +1000,9 @@ impl Parser<'_> {
 
     fn operators(&mut self, min_power: u8) -> Result<(Expr, u32), Reported> {
         let (mut left, mut height) = if self.at(Keyword::Not) && min_power < TERM_POWER {
-            self.not()?
+            self.not(UnaryOp::Not)?
+        } else if self.at(Keyword::Exists) && min_power < TERM_POWER {
+            self.not(UnaryOp::Exists)?
         } else if self.at(Keyword::Cast) && min_power < TERM_POWER {
             self.cast()?
         } else if let Some(prefix) = self.duration_between_prefix()
@@ -1068,17 +1084,13 @@ impl Parser<'_> {
         ))
     }
 
-    /// A prefix `not` and its operand.
+    /// A prefix `not` or `exists` and its operand, which the grammar ranks alike.
     #[inline(never)]
-    fn not(&mut self) -> Result<(Expr, u32), Reported> {
+    fn not(&mut self, op: UnaryOp) -> Result<(Expr, u32), Reported> {
         let start = self.bump_range();
         let (operand, height) = self.nested(NOT_POWER)?;
         let range = start.cover(operand.range());
-        let unary = Unary {
-            op: UnaryOp::Not,
-            operand,
-            range,
-        };
+        let unary = Unary { op, operand, range };
         Ok((Expr::Unary(Box::new(unary)), height + 1))
     }
 
@@ -1203,6 +1215,12 @@ impl Parser<'_> {
             && (left_power < TERM_POWER || is_term(&left))
         {
             self.pos += 1;
+            if matches!(op, BinaryOp::In | BinaryOp::Contains)
+                && self.peek_kind(1) == Some(TokenKind::Keyword(Keyword::Of))
+                && let Some(unit) = self.current().filter(|t| precision(t.kind).is_some())
+            {
+                return Err(self.unsupported(unit.range, "membership at a precision"));
+            }
             let (right, right_height) = self.nested(right_power)?;
             let range = left.range().cover(right.range());
             let binary = Expr::Binary(Box::new(Binary {
@@ -1228,7 +1246,14 @@ impl Parser<'_> {
         };
         let skip =
             usize::from(keyword(0, K::Starts) || keyword(0, K::Ends) || keyword(0, K::Occurs));
+        let inclusion = |ahead| {
+            keyword(ahead, K::Includes)
+                || keyword(ahead, K::IncludedIn)
+                || keyword(ahead, K::During)
+        };
         if keyword(skip, K::Same)
+            || inclusion(skip)
+            || keyword(skip, K::Properly) && inclusion(skip + 1)
             || relationship(skip)
             || keyword(skip, K::LessThan)
             || keyword(skip, K::MoreThan)
@@ -1249,8 +1274,8 @@ impl Parser<'_> {
         relationship(at)
     }
 
-    /// `<left> <phrase> <right>` for the `same …` and `… before`/`… after` phrases, with the
-    /// right operand's height.
+    /// `<left> <phrase> <right>` for the `same …`, `… before`/`… after`, `[properly] includes`,
+    /// and `[properly] included in`/`during` phrases, with the right operand's height.
     #[inline(never)]
     fn timing_suffix(&mut self, left: Expr) -> Result<(Expr, u32), Reported> {
         use Keyword as K;
@@ -1266,7 +1291,10 @@ impl Parser<'_> {
         };
         let left_bound = bound(self, K::Starts, K::Ends, true);
         let mut precision = None;
-        let relation = if self.at(K::Same) {
+        let relation = if let Some((relation, at)) = self.inclusion(left_bound.is_some())? {
+            precision = at;
+            relation
+        } else if self.at(K::Same) {
             self.pos += 1;
             precision = self.singular_precision();
             let relation = match self.peek_kind(0) {
@@ -1305,8 +1333,11 @@ impl Parser<'_> {
                 offset,
             }
         };
-        // `start of X` is the right operand, not the phrase's `start`.
-        let right_bound = if self.peek_kind(1) == Some(TokenKind::Keyword(K::Of)) {
+        // `start of X` is the right operand, not the phrase's `start`; `included in` and `during`
+        // take no `start` or `end`.
+        let right_bound = if self.peek_kind(1) == Some(TokenKind::Keyword(K::Of))
+            || matches!(relation, Relation::IncludedIn { .. })
+        {
             None
         } else {
             bound(self, K::Start, K::End, false)
@@ -1329,6 +1360,43 @@ impl Parser<'_> {
             right,
         };
         Ok((Expr::Timing(Box::new(timing)), right_height))
+    }
+
+    /// `[properly] includes`, `[properly] included in`, or `[properly] during`, then an optional
+    /// `<precision> of`, consumed, if one is here. Only `included in` and `during` may follow
+    /// `starts`, `ends`, or `occurs`, which `bounded` says came first.
+    #[expect(
+        clippy::type_complexity,
+        reason = "the relation and its precision, if the phrase is here"
+    )]
+    fn inclusion(
+        &mut self,
+        bounded: bool,
+    ) -> Result<Option<(Relation, Option<(Precision, TextRange)>)>, Reported> {
+        use Keyword as K;
+        let proper = self.at(K::Properly);
+        let includes = match self.peek_kind(usize::from(proper)) {
+            Some(TokenKind::Keyword(K::Includes)) => true,
+            Some(TokenKind::Keyword(K::IncludedIn | K::During)) => false,
+            _ => return Ok(None),
+        };
+        if includes && bounded {
+            return Err(self.unexpected("`same`, `before`, `after`, `included in`, or `during`"));
+        }
+        self.pos += 1 + usize::from(proper);
+        let mut precision = None;
+        if self.peek_kind(1) == Some(TokenKind::Keyword(K::Of)) {
+            precision = self.singular_precision();
+            if precision.is_some() {
+                self.pos += 1;
+            }
+        }
+        let relation = if includes {
+            Relation::Includes { proper }
+        } else {
+            Relation::IncludedIn { proper }
+        };
+        Ok(Some((relation, precision)))
     }
 
     /// The singular precision keyword here, consumed, if there is one.
@@ -1523,6 +1591,21 @@ impl Parser<'_> {
                 self.bump_then(literal(LiteralKind::Temporal(Box::new(temporal))))
             }
             TokenKind::Punct(Punct::LBrace) => self.list_selector(),
+            TokenKind::Keyword(Keyword::List)
+                if matches!(
+                    self.peek_kind(1),
+                    Some(TokenKind::Punct(Punct::Less | Punct::LBrace))
+                ) =>
+            {
+                self.list_selector()
+            }
+            TokenKind::Keyword(Keyword::Distinct) => self.aggregate(UnaryOp::Distinct),
+            TokenKind::Keyword(Keyword::Flatten) => self.aggregate(UnaryOp::Flatten),
+            TokenKind::Keyword(Keyword::Singleton)
+                if self.peek_kind(1) == Some(TokenKind::Keyword(Keyword::From)) =>
+            {
+                self.prefix(UnaryOp::SingletonFrom, 2)
+            }
             TokenKind::Keyword(Keyword::If) => self.if_then_else(),
             TokenKind::Keyword(Keyword::Case) => self.case(),
             TokenKind::Keyword(Keyword::Convert) => self.convert(),
@@ -1545,6 +1628,20 @@ impl Parser<'_> {
         let start = self.bump_range();
         self.pos += tokens - 1;
         let (operand, height) = self.nested(PREFIX_POWER)?;
+        let unary = Unary {
+            op,
+            range: start.cover(operand.range()),
+            operand,
+        };
+        Ok((Expr::Unary(Box::new(unary)), height + 1))
+    }
+
+    /// `distinct <operand>` or `flatten <operand>`, whose operand is a whole expression, as in
+    /// the grammar's `aggregateExpressionTerm`: `distinct X union Y` is `distinct (X union Y)`.
+    #[inline(never)]
+    fn aggregate(&mut self, op: UnaryOp) -> Result<(Expr, u32), Reported> {
+        let start = self.bump_range();
+        let (operand, height) = self.nested(0)?;
         let unary = Unary {
             op,
             range: start.cover(operand.range()),
@@ -1586,10 +1683,7 @@ impl Parser<'_> {
         use Keyword as K;
         matches!(
             keyword,
-            K::Exists
-                | K::Distinct
-                | K::Flatten
-                | K::Expand
+            K::Expand
                 | K::Collapse
                 | K::Cast
                 | K::Convert
@@ -1661,13 +1755,30 @@ impl Parser<'_> {
         Ok((items, height, self.bump_range()))
     }
 
-    /// `{ <element>, ... }`.
+    /// `[List[<T>]] { <element>, ... }`.
+    #[inline(never)]
     fn list_selector(&mut self) -> Result<(Expr, u32), Reported> {
-        let open = self.bump_range();
+        let start = self.current().map_or(self.eof, |t| t.range);
+        let element_type = if !self.at(Keyword::List) {
+            None
+        } else if self.peek_kind(1) == Some(TokenKind::Punct(Punct::Less)) {
+            match self.type_spec()? {
+                TypeSpec::List(element, _) => Some(*element),
+                TypeSpec::Named(_) => return Err(self.internal()),
+            }
+        } else {
+            self.pos += 1;
+            None
+        };
+        if !self.at_punct(Punct::LBrace) {
+            return Err(self.unexpected("`{`"));
+        }
+        self.pos += 1;
         let (elements, height, close) = self.comma_list(Punct::RBrace, "`,` or `}`")?;
         let list = ListSelector {
+            element_type,
             elements,
-            range: open.cover(close),
+            range: start.cover(close),
         };
         Ok((Expr::List(Box::new(list)), height + 1))
     }
@@ -2107,12 +2218,16 @@ mod tests {
     #[test]
     fn valid_cql_beyond_the_slice_is_unsupported() {
         assert_eq!(
-            codes("library A define B: 1 in {1}"),
+            codes("library A define B: X overlaps Y"),
             [(Code::Unsupported, 22)]
         );
         assert_eq!(
-            codes("library A define B: F(1 in {1})"),
+            codes("library A define B: F(X overlaps Y)"),
             [(Code::Unsupported, 24)]
+        );
+        assert_eq!(
+            codes("library A define B: 1 in day of {1}"),
+            [(Code::Unsupported, 25)]
         );
         assert_eq!(
             codes("library A define B: width of X"),
@@ -2388,7 +2503,10 @@ mod tests {
                 },
                 Expr::Indexed(node) => format!("{}[{}]", write(&node.operand), write(&node.index)),
                 Expr::List(list) => format!(
-                    "{{{}}}",
+                    "{}{{{}}}",
+                    list.element_type
+                        .as_ref()
+                        .map_or_else(String::new, |element| format!("List<{}>", spec(element))),
                     list.elements
                         .iter()
                         .map(write)
@@ -2451,6 +2569,10 @@ mod tests {
                         } => "offset before",
                         super::Relation::BeforeOrAfter { before: true, .. } => "before",
                         super::Relation::BeforeOrAfter { .. } => "after",
+                        super::Relation::Includes { proper: false } => "includes",
+                        super::Relation::Includes { proper: true } => "properly includes",
+                        super::Relation::IncludedIn { proper: false } => "included in",
+                        super::Relation::IncludedIn { proper: true } => "properly included in",
                     };
                     format!("({} {relation} {})", write(&node.left), write(&node.right))
                 }
@@ -2762,6 +2884,65 @@ mod tests {
         assert_eq!(
             codes("library A define B: X starts Y"),
             [(Code::Unsupported, 22)]
+        );
+    }
+
+    #[test]
+    fn list_operators_follow_the_grammar_precedence() {
+        // Membership is looser than equality and tighter than `and`.
+        assert_eq!(
+            shape("library A define B: a = b in c and d"),
+            "(((a Equal b) In c) And d)"
+        );
+        assert_eq!(shape("library A define B: a contains b"), "(a Contains b)");
+        // Set operators are tighter than inequality, looser than `between`, and left-associative.
+        assert_eq!(
+            shape("library A define B: a < b union c | d"),
+            "(a Less ((b Union c) Union d))"
+        );
+        assert_eq!(
+            shape("library A define B: a except b intersect c between 1 and 2"),
+            "((a Except b) Intersect (c between 1 and 2))"
+        );
+        // Inclusion phrases are timing phrases.
+        assert_eq!(
+            shape("library A define B: a includes b = c properly included in d"),
+            "((a includes b) Equal (c properly included in d))"
+        );
+        assert_eq!(
+            shape("library A define B: a properly during b and c during d"),
+            "((a properly included in b) And (c included in d))"
+        );
+        // `exists` ranks with `not`; `distinct` and `flatten` take a whole expression; `singleton
+        // from` takes a term.
+        assert_eq!(
+            shape("library A define B: exists a and not exists b"),
+            "((Exists a) And (Not (Exists b)))"
+        );
+        assert_eq!(
+            shape("library A define B: distinct a union b"),
+            "(Distinct (a Union b))"
+        );
+        assert_eq!(
+            shape("library A define B: flatten a = b"),
+            "(Flatten (a Equal b))"
+        );
+        assert_eq!(
+            shape("library A define B: singleton from a + 1"),
+            "((SingletonFrom a) Add 1)"
+        );
+        assert_eq!(
+            shape("library A define B: List<Integer> { 1 } = List { }"),
+            "(List<Integer>{1} Equal {})"
+        );
+        // `exists` is not a term, so an arithmetic operator cannot take it.
+        assert_eq!(
+            codes("library A define B: 1 + exists a"),
+            [(Code::UnexpectedToken, 24)]
+        );
+        assert_eq!(
+            codes("library A define B: a occurs includes b"),
+            [(Code::UnexpectedToken, 29)]
         );
     }
 

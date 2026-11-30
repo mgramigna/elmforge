@@ -402,6 +402,14 @@ pub(crate) enum UnaryOp {
     Predecessor,
     /// `successor of`.
     Successor,
+    /// `exists`, an `expression`-tier prefix like `not`.
+    Exists,
+    /// `distinct`, whose operand is a whole expression.
+    Distinct,
+    /// `flatten`, whose operand is a whole expression.
+    Flatten,
+    /// `singleton from`.
+    SingletonFrom,
 }
 
 /// `<op> <operand>`.
@@ -440,6 +448,14 @@ pub(crate) enum BinaryOp {
     Power,
     /// `&`, which treats a null operand as the empty string.
     Concatenate,
+    /// `in`, membership.
+    In,
+    /// `contains`, membership.
+    Contains,
+    /// `union` or `|`.
+    Union,
+    Intersect,
+    Except,
 }
 
 /// `<left> <op> <right>`.
@@ -520,14 +536,15 @@ pub(crate) struct Timing {
     pub(crate) range: TextRange,
 }
 
-/// The grammar's `concurrentWithIntervalOperatorPhrase` and
-/// `beforeOrAfterIntervalOperatorPhrase`.
+/// The grammar's `concurrentWithIntervalOperatorPhrase`, `includesIntervalOperatorPhrase`,
+/// `includedInIntervalOperatorPhrase`, and `beforeOrAfterIntervalOperatorPhrase`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TimingPhrase {
     /// `starts`, `ends`, or `occurs` before the phrase.
     pub(crate) left_bound: Option<(PhraseBound, TextRange)>,
     pub(crate) relation: Relation,
-    /// `same <precision>`, or `<precision> of` after `before` or `after`.
+    /// `same <precision>`, or `<precision> of` after `before`, `after`, `includes`, `included
+    /// in`, or `during`.
     pub(crate) precision: Option<(Precision, TextRange)>,
     /// `start` or `end` after the phrase.
     pub(crate) right_bound: Option<(PhraseBound, TextRange)>,
@@ -556,6 +573,10 @@ pub(crate) enum Relation {
         inclusive: bool,
         offset: Option<QuantityOffset>,
     },
+    /// `[properly] includes`.
+    Includes { proper: bool },
+    /// `[properly] included in` or `[properly] during`.
+    IncludedIn { proper: bool },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -591,6 +612,8 @@ pub(crate) struct Indexed {
 /// `{ <element>, ... }`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ListSelector {
+    /// The `T` of `List<T> { … }`.
+    pub(crate) element_type: Option<TypeSpec>,
     pub(crate) elements: Vec<Expr>,
     pub(crate) range: TextRange,
 }

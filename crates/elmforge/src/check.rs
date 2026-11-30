@@ -8,10 +8,14 @@
 //! definition on the cycle gets the error type silently.
 //!
 //! Operators and function calls resolve against the System Catalog (ADR 0008). An implicit
-//! conversion becomes an explicit [`NodeKind::Convert`] node around the operand it converts.
-//! List selectors and the branches of `if` and `case` take the common type of their parts, and
-//! conditions must be Boolean. A call with no matching overload gets one Diagnostic and the error
-//! type, and nothing that depends on it reports again.
+//! conversion becomes an explicit [`NodeKind::Convert`] node around the operand it converts; a
+//! list converts element by element in a [`NodeKind::ListConvert`], which the translator spells
+//! as a Query. List promotion and demotion never apply. List selectors and the branches of `if`
+//! and `case` take the common type of their parts, and conditions must be Boolean. `includes`,
+//! `included in`, and their `properly` forms resolve both the list form and the point form
+//! (`Contains`, `In`) and keep the cheaper (ADR 0008). `Skip`, `Take`, and `Tail` are `Slice`s
+//! with the translator's bounds. A call with no matching overload gets one Diagnostic and the
+//! error type, and nothing that depends on it reports again.
 //!
 //! Literals get their Literal Checks (ADR 0011). An Integer literal outside the 32-bit range or
 //! a Long literal outside the 64-bit range is an error, although the translator accepts it;
@@ -328,6 +332,14 @@ pub(crate) enum NodeKind {
         conversion: ConvertKind,
         operand: NodeId,
         implicit: bool,
+    },
+    /// The element alias `X` of the enclosing [`NodeKind::ListConvert`].
+    Alias,
+    /// A list converted element by element: `element` is the conversion of the [`NodeKind::Alias`]
+    /// for each element of `source` to this node's element type.
+    ListConvert {
+        source: NodeId,
+        element: NodeId,
     },
     /// A failed expression, already reported.
     Error,
@@ -1047,19 +1059,15 @@ impl Checker<'_> {
             return self.convert(operand, conversion, target);
         }
         let range = self.nodes[operand.index()].range;
-        if self.types.element(ty).is_some() && self.types.element(target).is_some() {
-            self.unsupported(range, "converting the elements of a list");
-        } else {
-            self.diagnostics.push(Diagnostic::error(
-                Code::TypeMismatch,
-                range.in_source(self.source),
-                format!(
-                    "{what} is {}, which does not convert to {}",
-                    self.display(ty),
-                    self.display(target)
-                ),
-            ));
-        }
+        self.diagnostics.push(Diagnostic::error(
+            Code::TypeMismatch,
+            range.in_source(self.source),
+            format!(
+                "{what} is {}, which does not convert to {}",
+                self.display(ty),
+                self.display(target)
+            ),
+        ));
         self.push(NodeKind::Error, TypeId::ERROR, range)
     }
 
@@ -1291,6 +1299,10 @@ impl Checker<'_> {
             UnaryOp::Negate => OperatorName::Negate,
             UnaryOp::Predecessor => OperatorName::Predecessor,
             UnaryOp::Successor => OperatorName::Successor,
+            UnaryOp::Exists => OperatorName::Exists,
+            UnaryOp::Distinct => OperatorName::Distinct,
+            UnaryOp::Flatten => OperatorName::Flatten,
+            UnaryOp::SingletonFrom => OperatorName::SingletonFrom,
             // `expression` skips a prefix `+`; it never reaches here.
             UnaryOp::Plus => return (NodeKind::Error, TypeId::ERROR),
         };
@@ -1325,7 +1337,19 @@ impl Checker<'_> {
             BinaryOp::Modulo => (OperatorName::Modulo, false),
             BinaryOp::Power => (OperatorName::Power, false),
             BinaryOp::Concatenate => (OperatorName::Concatenate, false),
+            BinaryOp::In => (OperatorName::In, false),
+            BinaryOp::Contains => (OperatorName::Contains, false),
+            BinaryOp::Union => (OperatorName::Union, false),
+            BinaryOp::Intersect => (OperatorName::Intersect, false),
+            BinaryOp::Except => (OperatorName::Except, false),
         };
+        if matches!(
+            binary.op,
+            BinaryOp::Union | BinaryOp::Intersect | BinaryOp::Except
+        ) && self.choice_of_lists(left, right)
+        {
+            return self.unsupported(range, "set operators over lists of different types");
+        }
         let compared = self.operator(name, vec![left, right], range);
         // `+` on two Strings is concatenation; the translator spells it `Concatenate`, with no
         // signature.
@@ -1349,6 +1373,17 @@ impl Checker<'_> {
             other => other,
         };
         self.negated(compared, negated, range)
+    }
+
+    /// Whether `left` and `right` are lists, neither a subtype of the other. `union`,
+    /// `intersect`, and `except` then take a list of the Choice of their element types (ADR 0008;
+    /// 03-developersguide#choice-types), which Elmforge cannot compile yet.
+    fn choice_of_lists(&self, left: NodeId, right: NodeId) -> bool {
+        let (left, right) = (self.ty(left), self.ty(right));
+        self.types.element(left).is_some()
+            && self.types.element(right).is_some()
+            && !self.types.is_subtype(&SYSTEM, left, right)
+            && !self.types.is_subtype(&SYSTEM, right, left)
     }
 
     /// `left & right`: `Concatenate` of each operand, as a String, coalesced with `''`, so a null
@@ -1418,6 +1453,7 @@ impl Checker<'_> {
     /// Phrases that need an interval (`starts`, `ends`, `start`, `end`, `or less`, and
     /// `less than`) are left for the interval slice. Comparisons at week precision are errors
     /// (09-b-cqlreference#same-as).
+    #[inline(never)]
     fn timing(&mut self, node: &ast::Timing, range: TextRange) -> (NodeKind, TypeId) {
         use ast::{OffsetQualifier, PhraseBound, Relation, SameRelation};
         let phrase = &node.phrase;
@@ -1439,6 +1475,21 @@ impl Checker<'_> {
             .or(less);
         if let Some(part) = interval {
             return self.unsupported(part, "timing phrases over intervals");
+        }
+        if let Relation::Includes { proper } | Relation::IncludedIn { proper } = phrase.relation {
+            if let Some((_, precision)) = phrase.precision {
+                return self.unsupported(precision, "`includes` and `included in` at a precision");
+            }
+            let left = self.expression(&node.left);
+            let right = self.expression(&node.right);
+            let includes = matches!(phrase.relation, Relation::Includes { .. });
+            let (collection, point) = match (includes, proper) {
+                (true, false) => (OperatorName::Includes, OperatorName::Contains),
+                (true, true) => (OperatorName::ProperIncludes, OperatorName::ProperContains),
+                (false, false) => (OperatorName::IncludedIn, OperatorName::In),
+                (false, true) => (OperatorName::ProperIncludedIn, OperatorName::ProperIn),
+            };
+            return self.either(collection, point, vec![left, right], range);
         }
         if let Some((Precision::Week, week)) = phrase.precision {
             self.diagnostics.push(
@@ -1492,6 +1543,10 @@ impl Checker<'_> {
                     (Some(_), true) => OperatorName::Before,
                     (Some(_), false) => OperatorName::After,
                 }
+            }
+            // Handled above.
+            Relation::Includes { .. } | Relation::IncludedIn { .. } => {
+                return (NodeKind::Error, TypeId::ERROR);
             }
         };
         let checked = self.operator(name, vec![left, right], range);
@@ -1634,6 +1689,10 @@ impl Checker<'_> {
                     operands: operands.into_iter().map(shift).collect(),
                     signature,
                 },
+                NodeKind::ListConvert { source, element } => NodeKind::ListConvert {
+                    source: shift(source),
+                    element: shift(element),
+                },
                 leaf @ (NodeKind::Literal(_)
                 | NodeKind::Null
                 | NodeKind::Temporal { .. }
@@ -1642,6 +1701,7 @@ impl Checker<'_> {
                 | NodeKind::Ref { .. }
                 | NodeKind::OperandRef(_)
                 | NodeKind::Extent { .. }
+                | NodeKind::Alias
                 | NodeKind::Error) => leaf,
             };
             self.push(kind, ty, range);
@@ -2629,9 +2689,28 @@ impl Checker<'_> {
             .join(", ")
     }
 
-    /// A list selector: its elements, converted to their common type.
+    /// A list selector: its elements, converted to the declared element type of `List<T> { … }`,
+    /// else to their common type.
+    #[inline(never)]
     fn list(&mut self, list: &ast::ListSelector) -> (NodeKind, TypeId) {
+        let declared = list.element_type.as_ref().map(|spec| self.type_spec(spec));
         let elements: Vec<NodeId> = list.elements.iter().map(|e| self.expression(e)).collect();
+        if let Some(declared) = declared {
+            let Some(element_type) = declared.map(|spec| spec.ty) else {
+                return (NodeKind::Error, TypeId::ERROR);
+            };
+            let elements: Vec<NodeId> = elements
+                .into_iter()
+                .map(|element| self.converted(element, element_type, "an element of the list"))
+                .collect();
+            if elements
+                .iter()
+                .any(|&element| self.ty(element) == TypeId::ERROR)
+            {
+                return (NodeKind::Error, TypeId::ERROR);
+            }
+            return (NodeKind::List(elements), self.types.list(element_type));
+        }
         let Some((elements, element_type)) = self.unify(elements) else {
             return self.unsupported(
                 list.range,
@@ -2893,6 +2972,7 @@ impl Checker<'_> {
             Conversion::None => return operand,
             Conversion::As => ConvertKind::As,
             Conversion::Operator(operator) => ConvertKind::Operator(operator),
+            Conversion::List => return self.convert_list(operand, to),
         };
         let range = self.nodes[operand.index()].range;
         let kind = NodeKind::Convert {
@@ -2903,11 +2983,105 @@ impl Checker<'_> {
         self.push(kind, to, range)
     }
 
+    /// `operand`, a list, converted element by element to the list type `to`: each element, as the
+    /// alias `X`, takes the implicit conversion to `to`'s element type.
+    fn convert_list(&mut self, operand: NodeId, to: TypeId) -> NodeId {
+        let from = self.types.element(self.ty(operand));
+        let (Some(from), Some(element_type)) = (from, self.types.element(to)) else {
+            return operand;
+        };
+        let Some(conversion) = resolve::implicit(&SYSTEM, self.types, from, element_type) else {
+            return operand;
+        };
+        let range = self.nodes[operand.index()].range;
+        let alias = self.push(NodeKind::Alias, from, range);
+        let element = self.convert(alias, conversion, element_type);
+        let kind = NodeKind::ListConvert {
+            source: operand,
+            element,
+        };
+        self.push(kind, to, range)
+    }
+
+    /// `<left> includes <right>` and the other phrases with a list form, `collection`, and a
+    /// point form, `point`: whichever resolves with the lower score, then the lower type
+    /// precedence (ADR 0008). A remaining tie, or either form being ambiguous, is an error; when
+    /// neither resolves, the list form is reported, as the translator does.
+    fn either(
+        &mut self,
+        collection: OperatorName,
+        point: OperatorName,
+        operands: Vec<NodeId>,
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
+        let args: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
+        if args.contains(&TypeId::ERROR) {
+            return (NodeKind::Error, TypeId::ERROR);
+        }
+        let outcomes = [collection, point]
+            .map(|name| (name, resolve::resolve(&SYSTEM, self.types, name, &args)));
+        let rank = |resolution: &resolve::Resolution| {
+            let precedence: u32 = resolution
+                .params
+                .iter()
+                .map(|&param| self.types.precedence(&SYSTEM, param))
+                .sum();
+            (resolution.score, precedence)
+        };
+        match outcomes {
+            [
+                (_, Outcome::Resolved(list_form)),
+                (_, Outcome::Resolved(point_form)),
+            ] if rank(&list_form) == rank(&point_form) => {
+                let mut diagnostic = Diagnostic::error(
+                    Code::AmbiguousCall,
+                    range.in_source(self.source),
+                    format!(
+                        "the call to {} or {} with ({}) is ambiguous",
+                        collection.as_str(),
+                        point.as_str(),
+                        self.shown(&args)
+                    ),
+                );
+                for (name, params) in [(collection, list_form.params), (point, point_form.params)] {
+                    diagnostic = diagnostic.with_note(format!(
+                        "{}({}) matches",
+                        name.as_str(),
+                        self.shown(&params)
+                    ));
+                }
+                self.diagnostics.push(diagnostic);
+                (NodeKind::Error, TypeId::ERROR)
+            }
+            [
+                (_, Outcome::Resolved(list_form)),
+                (_, Outcome::Resolved(point_form)),
+            ] => {
+                if rank(&list_form) < rank(&point_form) {
+                    self.apply(collection, operands, list_form, range)
+                } else {
+                    self.apply(point, operands, point_form, range)
+                }
+            }
+            // An ambiguous form is reported, even when the other resolves.
+            [(name, Outcome::Ambiguous(_)), _] | [_, (name, Outcome::Ambiguous(_))] => {
+                self.operator(name, operands, range)
+            }
+            [(name, Outcome::Resolved(resolution)), _]
+            | [_, (name, Outcome::Resolved(resolution))] => {
+                self.apply(name, operands, resolution, range)
+            }
+            [(_, Outcome::NoMatch), (_, Outcome::NoMatch)] => {
+                self.operator(collection, operands, range)
+            }
+        }
+    }
+
     /// Resolves a call to `name` and wraps each operand in the conversion it needs.
     fn operator(
         &mut self,
         name: OperatorName,
-        mut operands: Vec<NodeId>,
+        operands: Vec<NodeId>,
         range: TextRange,
     ) -> (NodeKind, TypeId) {
         let error = (NodeKind::Error, TypeId::ERROR);
@@ -2924,14 +3098,6 @@ impl Checker<'_> {
         };
         let resolution = match resolve::resolve(&SYSTEM, self.types, name, &args) {
             Outcome::Resolved(resolution) => resolution,
-            // `{}` and `{null}` are lists of Any, whose elements need converting one by one.
-            Outcome::NoMatch
-                if args
-                    .iter()
-                    .any(|&arg| self.types.element(arg) == Some(TypeId::ANY)) =>
-            {
-                return self.unsupported(range, "converting the elements of a list");
-            }
             Outcome::NoMatch => {
                 let mut diagnostic = Diagnostic::error(
                     Code::NoMatchingOverload,
@@ -2983,12 +3149,30 @@ impl Checker<'_> {
                 return error;
             }
         };
+        self.apply(name, operands, resolution, range)
+    }
+
+    /// The node for a call to `name` resolved as `resolution`, with each operand wrapped in the
+    /// conversion it needs.
+    fn apply(
+        &mut self,
+        name: OperatorName,
+        mut operands: Vec<NodeId>,
+        resolution: resolve::Resolution,
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
         for ((operand, &conversion), &param) in operands
             .iter_mut()
             .zip(&resolution.conversions)
             .zip(&resolution.params)
         {
             *operand = self.convert(*operand, conversion, param);
+        }
+        if matches!(
+            name,
+            OperatorName::Skip | OperatorName::Take | OperatorName::Tail
+        ) {
+            operands = self.slice_bounds(name, operands, range);
         }
         (
             NodeKind::Operator {
@@ -2999,6 +3183,45 @@ impl Checker<'_> {
             },
             resolution.result,
         )
+    }
+
+    /// The operands of the `Slice` that `Skip`, `Take`, or `Tail` is, as the translator spells
+    /// them: the list, then the start and end indexes. `Skip(l, n)` runs from `n` to a null end,
+    /// `Tail(l)` from 1, and `Take(l, n)` from 0 to `Coalesce(n, 0)`, so a null count takes
+    /// nothing (09-b#skip, 09-b#take, 09-b#tail).
+    fn slice_bounds(
+        &mut self,
+        name: OperatorName,
+        mut operands: Vec<NodeId>,
+        range: TextRange,
+    ) -> Vec<NodeId> {
+        let integer = |checker: &mut Self, value: &str| {
+            checker.push(NodeKind::Literal(value.to_owned()), TypeId::INTEGER, range)
+        };
+        match name {
+            OperatorName::Take => {
+                let Some(count) = operands.pop() else {
+                    return operands;
+                };
+                let count_range = self.nodes[count.index()].range;
+                let start = integer(self, "0");
+                let zero = integer(self, "0");
+                let (kind, ty) = self.operator(OperatorName::Coalesce, vec![count, zero], range);
+                let end = self.push(kind, ty, count_range);
+                operands.extend([start, end]);
+            }
+            OperatorName::Tail => {
+                let start = integer(self, "1");
+                operands.push(start);
+                let end = self.push(NodeKind::Null, TypeId::INTEGER, range);
+                operands.push(end);
+            }
+            _ => {
+                let end = self.push(NodeKind::Null, TypeId::INTEGER, range);
+                operands.push(end);
+            }
+        }
+        operands
     }
 
     fn display_param(&self, param: Param) -> String {

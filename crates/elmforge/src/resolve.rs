@@ -3,9 +3,11 @@
 //!
 //! Each candidate is scored by summing, over its operands, the cost of the cheapest implicit
 //! conversion from the argument to the parameter: Exact 0, Subtype 1, Compatible 2 (an `Any`
-//! argument, cast with `As`), simple conversion 4, class conversion 5. The lowest total wins; a
-//! tie goes to the lower summed type precedence of the parameters, and a remaining tie is
-//! ambiguous.
+//! argument, cast with `As`), simple conversion 4, class conversion 5. A list converts to another
+//! list element by element, as the translator's list conversion does: 4 for a simple element
+//! type, else 5, plus the element conversion's cost. List promotion and demotion are never
+//! candidates. The lowest total wins; a tie goes to the lower summed type precedence of the
+//! parameters, and a remaining tie is ambiguous.
 //!
 //! A generic candidate binds `T` symmetrically: `Any` arguments never bind it while a concrete
 //! argument exists, and `T` is the one type that every concrete argument reaches most cheaply.
@@ -30,6 +32,9 @@ pub(crate) enum Conversion {
     As,
     /// An implicit conversion operator.
     Operator(OperatorName),
+    /// A list converted element by element; each element converts implicitly to the target's
+    /// element type.
+    List,
 }
 
 /// The chosen overload.
@@ -269,6 +274,13 @@ fn convert(
         Some((COMPATIBLE, Conversion::As))
     } else if types.is_subtype(catalog, arg, param) {
         Some((SUBTYPE, Conversion::None))
+    } else if let (Some(from), Some(to)) = (types.element(arg), types.element(param)) {
+        let (cost, _) = convert(catalog, types, from, to)?;
+        let base = match catalog.named(to).map(|named| named.kind) {
+            Some(Kind::Simple) => SIMPLE_CONVERSION,
+            _ => CLASS_CONVERSION,
+        };
+        Some((base + cost, Conversion::List))
     } else {
         let conversion = catalog.conversion(arg, param)?;
         let cost = match catalog.named(param).map(|named| named.kind) {
@@ -518,6 +530,36 @@ mod tests {
             resolve(&SYSTEM, OperatorName::Coalesce, &[ANY; 6]),
             Outcome::NoMatch
         );
+    }
+
+    #[test]
+    fn lists_convert_element_by_element_and_never_promote_or_demote() {
+        let types = Types::default();
+        let integers = types.list(INTEGER);
+        let decimals = types.list(DECIMAL);
+        let anys = types.list(ANY);
+        // A simple element type costs 4, plus the element's own conversion.
+        assert_eq!(
+            super::convert(&SYSTEM, &types, integers, decimals),
+            Some((8, Conversion::List))
+        );
+        assert_eq!(
+            super::convert(&SYSTEM, &types, anys, types.list(STRING)),
+            Some((6, Conversion::List))
+        );
+        // A list of a class type, or of lists, costs 5.
+        assert_eq!(
+            super::convert(&SYSTEM, &types, types.list(anys), types.list(integers)),
+            Some((11, Conversion::List))
+        );
+        // Lists are covariant, so a list of a subtype needs nothing.
+        assert_eq!(
+            super::convert(&SYSTEM, &types, integers, anys),
+            Some((1, Conversion::None))
+        );
+        assert_eq!(super::convert(&SYSTEM, &types, INTEGER, integers), None);
+        assert_eq!(super::convert(&SYSTEM, &types, integers, INTEGER), None);
+        assert_eq!(super::convert(&SYSTEM, &types, decimals, integers), None);
     }
 
     #[test]
