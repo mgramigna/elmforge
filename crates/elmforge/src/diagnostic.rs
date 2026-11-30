@@ -123,6 +123,12 @@ pub enum Code {
     /// support, such as a Decimal with more than 8 digits of scale. It compiles unchanged, but
     /// some engines may not hold its value.
     LiteralBeyondRequiredRange,
+    /// A unit that is neither valid UCUM, in its case-sensitive form, nor a calendar-duration
+    /// keyword.
+    UnitInvalid,
+    /// A warning on a Quantity literal whose unit is, or contains, a UCUM arbitrary unit such
+    /// as `[IU]`, which is not comparable across measurement procedures.
+    UnitArbitrary,
     /// A name that refers to nothing in scope.
     UnresolvedName,
     /// A definition that refers to itself, directly or through others.
@@ -182,6 +188,8 @@ impl Code {
             Self::DuplicateName => "name/duplicate",
             Self::LiteralOutOfRange => "literal/out-of-range",
             Self::LiteralBeyondRequiredRange => "literal/beyond-required-range",
+            Self::UnitInvalid => "unit/invalid",
+            Self::UnitArbitrary => "unit/arbitrary",
             Self::UnresolvedName => "name/unresolved",
             Self::CircularReference => "name/circular-reference",
             Self::NoMatchingOverload => "type/no-matching-overload",

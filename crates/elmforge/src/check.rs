@@ -16,7 +16,10 @@
 //! Literals get their Literal Checks (ADR 0011). An Integer literal outside the 32-bit range or
 //! a Long literal outside the 64-bit range is an error, although the translator accepts it;
 //! `-2147483648` and `-9223372036854775808L` are valid because the literal is the direct operand
-//! of a negation. A Decimal beyond 28 digits of precision or 8 of scale compiles with a warning.
+//! of a negation. A Decimal beyond 28 digits of precision or 8 of scale, Quantity and Ratio values
+//! included, compiles with a warning. A Quantity's unit, and the unit of `convert … to`, is a
+//! calendar-duration keyword, bare or quoted and matched exactly, or must be valid UCUM; a unit
+//! with an arbitrary UCUM unit gets a warning.
 //! `!=` and `!~` become `Not` around `Equal` and `Equivalent`, and `x between a and b` becomes
 //! `x >= a and x <= b` with a copy of `x`'s tree in each comparison, as the translator spells
 //! them.
@@ -246,6 +249,16 @@ pub(crate) enum NodeKind {
     Null,
     /// A Time literal: the hour and each later component present, as Integer text.
     Time(Vec<String>),
+    /// A Quantity literal: its value as written and its unit.
+    Quantity {
+        value: String,
+        unit: String,
+    },
+    /// A Ratio literal: the value and unit of its numerator and denominator.
+    Ratio {
+        numerator: (String, String),
+        denominator: (String, String),
+    },
     /// A reference to an operand of the function being checked.
     OperandRef(String),
     /// A call to a user-defined function; `signature` holds the overload's operand types.
@@ -539,17 +552,45 @@ const FHIRPATH_METHODS: &[&str] = &[
 ];
 
 /// The types `minimum` and `maximum` are defined for that the catalog has (09-b#minimum).
-const EXTENT_TYPES: [TypeId; 6] = [
+const EXTENT_TYPES: [TypeId; 7] = [
     TypeId::INTEGER,
     TypeId::LONG,
     TypeId::DECIMAL,
+    TypeId::QUANTITY,
     TypeId::DATE,
     TypeId::DATE_TIME,
     TypeId::TIME,
 ];
 
-/// The System types `minimum` and `maximum` are defined for that the catalog lacks so far.
-const PENDING_EXTENT_TYPES: [&str; 1] = ["Quantity"];
+/// The calendar-duration keywords, singular and plural, with the UCUM unit each converts to
+/// (09-b-cqlreference#convertquantity; the translator's `ensureUcumUnit`). As a Quantity's unit,
+/// bare or quoted, they are matched exactly and never checked as UCUM (ADR 0011).
+const CALENDAR_UNITS: [(&str, &str); 16] = [
+    ("year", "a"),
+    ("years", "a"),
+    ("month", "mo"),
+    ("months", "mo"),
+    ("week", "wk"),
+    ("weeks", "wk"),
+    ("day", "d"),
+    ("days", "d"),
+    ("hour", "h"),
+    ("hours", "h"),
+    ("minute", "min"),
+    ("minutes", "min"),
+    ("second", "s"),
+    ("seconds", "s"),
+    ("millisecond", "ms"),
+    ("milliseconds", "ms"),
+];
+
+/// The UCUM unit of the calendar-duration keyword `unit`, if it is one.
+fn calendar_ucum(unit: &str) -> Option<&'static str> {
+    CALENDAR_UNITS
+        .iter()
+        .find(|(keyword, _)| *keyword == unit)
+        .map(|&(_, ucum)| ucum)
+}
 
 /// The most Checked Tree nodes `between` copies. Each nested `between` doubles its operand, so
 /// without a cap a short Library could need exponential memory.
@@ -1413,6 +1454,8 @@ impl Checker<'_> {
                 leaf @ (NodeKind::Literal(_)
                 | NodeKind::Null
                 | NodeKind::Time(_)
+                | NodeKind::Quantity { .. }
+                | NodeKind::Ratio { .. }
                 | NodeKind::Ref { .. }
                 | NodeKind::OperandRef(_)
                 | NodeKind::Extent { .. }
@@ -1458,7 +1501,85 @@ impl Checker<'_> {
             }
             LiteralKind::String(value) => (NodeKind::Literal(value.clone()), TypeId::STRING),
             LiteralKind::Time(components) => (NodeKind::Time(components.clone()), TypeId::TIME),
+            LiteralKind::Quantity(quantity) => match self.quantity(quantity, literal.range) {
+                Some((value, unit)) => (NodeKind::Quantity { value, unit }, TypeId::QUANTITY),
+                None => (NodeKind::Error, TypeId::ERROR),
+            },
+            LiteralKind::Ratio(terms) => {
+                let [numerator, denominator] = &**terms;
+                let numerator = self.quantity(numerator, literal.range);
+                let denominator = self.quantity(denominator, literal.range);
+                match (numerator, denominator) {
+                    (Some(numerator), Some(denominator)) => (
+                        NodeKind::Ratio {
+                            numerator,
+                            denominator,
+                        },
+                        TypeId::RATIO,
+                    ),
+                    _ => (NodeKind::Error, TypeId::ERROR),
+                }
+            }
         }
+    }
+
+    /// The value and unit of a Quantity literal, or of a Ratio term, which defaults to the unit
+    /// `1`, after their Literal Checks (ADR 0011): the value is a Decimal, and the unit is a
+    /// calendar-duration keyword or valid UCUM. An arbitrary unit gets a warning on `literal`.
+    /// `None` once reported.
+    fn quantity(
+        &mut self,
+        quantity: &ast::QuantityLiteral,
+        literal: TextRange,
+    ) -> Option<(String, String)> {
+        self.check_decimal(&quantity.value, quantity.value_range);
+        let Some(unit) = &quantity.unit else {
+            return Some((quantity.value.clone(), "1".to_owned()));
+        };
+        let text = &unit.text.value;
+        if !unit.keyword && calendar_ucum(text).is_none() {
+            match crate::unit::check(text) {
+                Err(error) => {
+                    self.report_invalid_unit(unit, &error);
+                    return None;
+                }
+                Ok(info) if info.arbitrary => self.diagnostics.push(
+                    Diagnostic::warning(
+                        Code::UnitArbitrary,
+                        literal.in_source(self.source),
+                        format!("`{text}` is a UCUM arbitrary unit"),
+                    )
+                    .with_note(
+                        "an arbitrary unit is defined by its measurement procedure, so its \
+                         quantities compare only with others measured the same way",
+                    ),
+                ),
+                Ok(_) => {}
+            }
+        }
+        Some((quantity.value.clone(), text.clone()))
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn report_invalid_unit(&mut self, unit: &ast::Unit, error: &crate::unit::UnitError) {
+        let mut diagnostic = Diagnostic::error(
+            Code::UnitInvalid,
+            unit.text.range.in_source(self.source),
+            format!("`{}` is not a valid UCUM unit: {error}", unit.text.value),
+        );
+        if unit.text.value.trim() != unit.text.value {
+            diagnostic = diagnostic.with_note("UCUM units cannot have surrounding spaces");
+        } else if let Some(keyword) = CALENDAR_UNITS
+            .iter()
+            .find(|(keyword, _)| keyword.eq_ignore_ascii_case(&unit.text.value))
+        {
+            diagnostic = diagnostic.with_note(format!(
+                "calendar-duration keywords are case-sensitive; did you mean `{}`?",
+                keyword.0
+            ));
+        }
+        self.diagnostics.push(diagnostic);
     }
 
     /// An Integer or Long literal, `digits` as written, if its type can hold it.
@@ -1535,9 +1656,6 @@ impl Checker<'_> {
     fn extent(&mut self, node: &ast::TypeExtent) -> (NodeKind, TypeId) {
         let keyword = if node.maximum { "maximum" } else { "minimum" };
         let name = &node.type_name;
-        if PENDING_EXTENT_TYPES.contains(&name.name.value.as_str()) && is_system(name) {
-            return self.unsupported(node.range, &format!("`{keyword}` of this type"));
-        }
         let Some(ty) = self.system_type(name) else {
             return (NodeKind::Error, TypeId::ERROR);
         };
@@ -2300,9 +2418,9 @@ impl Checker<'_> {
     fn convert_to(&mut self, node: &ast::Convert, range: TextRange) -> NodeId {
         let operand = self.expression(&node.operand);
         let error = |checker: &mut Self| checker.push(NodeKind::Error, TypeId::ERROR, range);
-        let ast::ConvertTarget::Type(spec) = &node.target else {
-            self.unsupported(range, "conversions to a unit");
-            return error(self);
+        let spec = match &node.target {
+            ast::ConvertTarget::Type(spec) => spec,
+            ast::ConvertTarget::Unit(unit) => return self.convert_to_unit(operand, unit, range),
         };
         let Some(target) = self.type_spec(spec).map(|spec| spec.ty) else {
             return error(self);
@@ -2342,6 +2460,27 @@ impl Checker<'_> {
             target,
             range,
         )
+    }
+
+    /// `convert operand to <unit>`: `ConvertQuantity` to the unit, which must be valid UCUM or a
+    /// calendar-duration keyword. A keyword, bare or quoted, is spelled as its UCUM unit, as the
+    /// translator does (`days` is `'d'`).
+    fn convert_to_unit(&mut self, operand: NodeId, unit: &ast::Unit, range: TextRange) -> NodeId {
+        let text = &unit.text.value;
+        let ucum = match calendar_ucum(text) {
+            Some(ucum) => ucum.to_owned(),
+            None if unit.keyword => text.clone(),
+            None => {
+                if let Err(error) = crate::unit::check(text) {
+                    self.report_invalid_unit(unit, &error);
+                    return self.push(NodeKind::Error, TypeId::ERROR, range);
+                }
+                text.clone()
+            }
+        };
+        let target = self.push(NodeKind::Literal(ucum), TypeId::STRING, unit.text.range);
+        let (kind, ty) = self.operator(OperatorName::ConvertQuantity, vec![operand, target], range);
+        self.push(kind, ty, range)
     }
 
     /// `operand` as a Boolean condition, converted implicitly if it needs to be; `None` once

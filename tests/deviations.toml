@@ -217,3 +217,54 @@ emits its text unchanged, and warns with `literal/beyond-required-range` (ADR 00
 translator accepts it too.\
 """
 expected = "accept"
+
+[[deviation]]
+id = "quantity-unit-surrounding-whitespace"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+02-authorsguide#quantities (https://cql.hl7.org/02-authorsguide.html#quantities); \
+09-b-cqlreference#quantity (https://cql.hl7.org/09-b-cqlreference.html#quantity)\
+"""
+reason = """
+A Quantity's unit must be a valid UCUM unit or a calendar-duration keyword, and UCUM units \
+contain no whitespace, so `5 ' mg'` has no valid unit. The translator's UCUM service in the \
+Oracle (`@lhncbc/ucum-lhc`) trims the unit before checking it, but the translator emits it \
+untrimmed, so the ELM carries a unit no engine is required to read. Elmforge reports \
+`unit/invalid` on the unit (ADR 0011).\
+"""
+expected = "reject"
+diagnostic = "unit/invalid"
+
+[[deviation]]
+id = "quantity-unit-invalid-in-ucum"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+02-authorsguide#quantities (https://cql.hl7.org/02-authorsguide.html#quantities); \
+09-b-cqlreference#quantity (https://cql.hl7.org/09-b-cqlreference.html#quantity)\
+"""
+reason = """
+A Quantity's unit must be a valid UCUM unit. UCUM 2.2 allows a prefix only on a metric unit, so \
+`k[in_i]` is not a unit. The translator's UCUM service in the Oracle (`@lhncbc/ucum-lhc`) \
+accepts it, as it does an empty annotation `{}`. Elmforge checks units against its own UCUM 2.2 \
+tables and reports `unit/invalid` (ADR 0011).\
+"""
+expected = "reject"
+diagnostic = "unit/invalid"
+
+[[deviation]]
+id = "long-to-quantity-implicit"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#implicit-conversions (https://cql.hl7.org/03-developersguide.html#implicit-conversions); \
+09-b-cqlreference#toquantity (https://cql.hl7.org/09-b-cqlreference.html#toquantity)\
+"""
+reason = """
+Table 3-J makes Long to Quantity an implicit conversion, applied with `ToQuantity`, as for \
+Integer and Decimal. The translator's System library has no `ToQuantity(Long)`, so it rejects \
+`2L + 1 'g'` with no matching `Add`. Elmforge applies the conversion (ADR 0008), emitting \
+`ToQuantity` with a Long signature, as the translator emits the Integer one.\
+"""
+expected = "accept"

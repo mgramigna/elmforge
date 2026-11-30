@@ -1,0 +1,92 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "LongToQuantityImplicit",
+      "version": "1.0.0"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "7",
+            "locator": "3:28-3:37",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "5",
+                "operand": {
+                  "annotation": [],
+                  "localId": "3",
+                  "locator": "3:28-3:29",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Long",
+                  "type": "Literal",
+                  "value": "2",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Long"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "6",
+                    "name": "{urn:hl7-org:elm-types:r1}Long",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToQuantity"
+              },
+              {
+                "annotation": [],
+                "localId": "4",
+                "locator": "3:33-3:37",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "g",
+                "value": 1
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "8",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "9",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Add"
+          },
+          "localId": "2",
+          "locator": "3:1-3:37",
+          "name": "LongPlusQuantity",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

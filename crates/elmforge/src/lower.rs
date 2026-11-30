@@ -12,17 +12,17 @@ use elmforge_elm::{
     Ceiling, Coalesce, CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, Combine, Concatenate,
     ConceptDef, ConceptRef, ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime,
     ConvertsToDecimal, ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio,
-    ConvertsToString, ConvertsToTime, Date, DateTime, Divide, EndsWith, Equal, Equivalent, Exp,
-    Expression, ExpressionDef, ExpressionRef, Floor, FunctionDef, FunctionRef, Greater,
+    ConvertsToString, ConvertsToTime, Date, DateTime, Decimal, Divide, EndsWith, Equal, Equivalent,
+    Exp, Expression, ExpressionDef, ExpressionRef, Floor, FunctionDef, FunctionRef, Greater,
     GreaterOrEqual, HighBoundary, If, Implies, IncludeDef, Indexer, Is, IsFalse, IsNull, IsTrue,
     LastPositionOf, Length, Less, LessOrEqual, Library, LibraryCodeSystems, LibraryCodes,
     LibraryConcepts, LibraryIncludes, LibraryParameters, LibraryStatements, LibraryUsings,
     LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log, LowBoundary, Lower, Matches,
     MaxValue, Message, MinValue, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Null,
     OperandDef, OperandRef, Or, ParameterDef, ParameterRef, PositionOf, Power, Precision,
-    Predecessor, QName, ReplaceMatches, Round, Split, SplitOnMatches, StartsWith, Substring,
-    Subtract, Successor, Time, ToBoolean, ToChars, ToConcept, ToDate, ToDateTime, ToDecimal,
-    ToInteger, ToLong, ToQuantity, ToRatio, ToString, ToTime, Truncate, TruncatedDivide,
+    Predecessor, QName, Quantity, Ratio, ReplaceMatches, Round, Split, SplitOnMatches, StartsWith,
+    Substring, Subtract, Successor, Time, ToBoolean, ToChars, ToConcept, ToDate, ToDateTime,
+    ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString, ToTime, Truncate, TruncatedDivide,
     TypeSpecifier, Upper, UsingDef, ValueSetDef, ValueSetRef, VersionedIdentifier, Xor,
 };
 
@@ -503,6 +503,27 @@ impl Lowerer<'_> {
                 result_type_specifier: meta.result_type_specifier,
             }),
             NodeKind::Time(components) => self.time_literal(meta, components, node.range)?,
+            NodeKind::Quantity { value, unit } => Expression::Quantity(Quantity {
+                value: Some(self.decimal(value, node.range)?),
+                unit: Some(unit.clone()),
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+            }),
+            NodeKind::Ratio {
+                numerator,
+                denominator,
+            } => Expression::Ratio(Ratio {
+                numerator: self.ratio_term(numerator, node.range)?,
+                denominator: self.ratio_term(denominator, node.range)?,
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+            }),
             NodeKind::Extent { maximum } => {
                 let value_type = self.type_name(node.ty, node.range)?;
                 if *maximum {
@@ -694,6 +715,30 @@ impl Lowerer<'_> {
             NodeKind::Error => {
                 return Err(Box::new(self.internal(node.range, "a failed expression")));
             }
+        })
+    }
+
+    /// The canonical Decimal of a literal's digits (ADR 0005).
+    fn decimal(&self, digits: &str, range: TextRange) -> Result<Decimal, Box<Diagnostic>> {
+        digits
+            .parse()
+            .map_err(|_| Box::new(self.internal(range, "a Quantity value that is not a number")))
+    }
+
+    /// A term of a Ratio literal: a Quantity without a locator.
+    fn ratio_term(
+        &mut self,
+        (value, unit): &(String, String),
+        range: TextRange,
+    ) -> Result<Quantity, Box<Diagnostic>> {
+        Ok(Quantity {
+            local_id: Some(self.ids.next()),
+            locator: None,
+            result_type_name: Some(QName::new(SYSTEM_URI, "Quantity")),
+            value: Some(self.decimal(value, range)?),
+            unit: Some(unit.clone()),
+            annotation: Vec::new(),
+            result_type_specifier: None,
         })
     }
 

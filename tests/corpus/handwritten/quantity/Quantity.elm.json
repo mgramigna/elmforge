@@ -1,0 +1,2225 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "endChar": 29,
+        "endLine": 10,
+        "errorSeverity": "warning",
+        "errorType": "semantic",
+        "libraryId": "Quantity",
+        "libraryVersion": "1.0.0",
+        "message": "The quantity unit '[IU]' is a UCUM arbitrary unit, whose meaning depends on the measurement procedure and is not comparable across contexts. Ensure that any comparison involving this unit is appropriate.",
+        "startChar": 21,
+        "startLine": 10,
+        "type": "CqlToElmError"
+      },
+      {
+        "s": {
+          "r": "395",
+          "s": [
+            {
+              "value": [
+                "",
+                "library Quantity version '1.0.0'"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "Quantity",
+      "version": "1.0.0"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Mass\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "value": [
+                          "5.0 ",
+                          "'mg'"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "209",
+            "locator": "3:16-3:23",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "type": "Quantity",
+            "unit": "mg",
+            "value": 5.0
+          },
+          "localId": "208",
+          "locator": "3:1-3:23",
+          "name": "Mass",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "212",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"LeadingZeros\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "213",
+                    "s": [
+                      {
+                        "value": [
+                          "007.50 ",
+                          "'mg'"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "213",
+            "locator": "4:24-4:34",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "type": "Quantity",
+            "unit": "mg",
+            "value": 7.50
+          },
+          "localId": "212",
+          "locator": "4:1-4:34",
+          "name": "LeadingZeros",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "216",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"IntegerLooking\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "217",
+                    "s": [
+                      {
+                        "value": [
+                          "2147483648 ",
+                          "'mg'"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "217",
+            "locator": "5:26-5:40",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "type": "Quantity",
+            "unit": "mg",
+            "value": 2147483648
+          },
+          "localId": "216",
+          "locator": "5:1-5:40",
+          "name": "IntegerLooking",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "220",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Negated\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "221",
+                    "s": [
+                      {
+                        "value": [
+                          "-"
+                        ]
+                      },
+                      {
+                        "r": "222",
+                        "s": [
+                          {
+                            "value": [
+                              "1 ",
+                              "'cm'"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "221",
+            "locator": "6:19-6:25",
+            "operand": {
+              "annotation": [],
+              "localId": "222",
+              "locator": "6:20-6:25",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "type": "Quantity",
+              "unit": "cm",
+              "value": 1
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "223",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Negate"
+          },
+          "localId": "220",
+          "locator": "6:1-6:25",
+          "name": "Negated",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "226",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Annotated\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "227",
+                    "s": [
+                      {
+                        "value": [
+                          "3 ",
+                          "'{tablets}'"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "227",
+            "locator": "7:21-7:33",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "type": "Quantity",
+            "unit": "{tablets}",
+            "value": 3
+          },
+          "localId": "226",
+          "locator": "7:1-7:33",
+          "name": "Annotated",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "230",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Compound\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "231",
+                    "s": [
+                      {
+                        "value": [
+                          "1 ",
+                          "'g/(kg.d)'"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "231",
+            "locator": "8:20-8:31",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "type": "Quantity",
+            "unit": "g/(kg.d)",
+            "value": 1
+          },
+          "localId": "230",
+          "locator": "8:1-8:31",
+          "name": "Compound",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "234",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Special\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "235",
+                    "s": [
+                      {
+                        "value": [
+                          "37 ",
+                          "'Cel'"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "235",
+            "locator": "9:19-9:26",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "type": "Quantity",
+            "unit": "Cel",
+            "value": 37
+          },
+          "localId": "234",
+          "locator": "9:1-9:26",
+          "name": "Special",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "238",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Arbitrary\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "239",
+                    "s": [
+                      {
+                        "value": [
+                          "10 ",
+                          "'[IU]'"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "239",
+            "locator": "10:21-10:29",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "type": "Quantity",
+            "unit": "[IU]",
+            "value": 10
+          },
+          "localId": "238",
+          "locator": "10:1-10:29",
+          "name": "Arbitrary",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "242",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"BareKeyword\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "243",
+                    "s": [
+                      {
+                        "value": [
+                          "3 ",
+                          "days"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "243",
+            "locator": "11:23-11:28",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "type": "Quantity",
+            "unit": "days",
+            "value": 3
+          },
+          "localId": "242",
+          "locator": "11:1-11:28",
+          "name": "BareKeyword",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "246",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"QuotedKeyword\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "247",
+                    "s": [
+                      {
+                        "value": [
+                          "3 ",
+                          "'weeks'"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "247",
+            "locator": "12:25-12:33",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "type": "Quantity",
+            "unit": "weeks",
+            "value": 3
+          },
+          "localId": "246",
+          "locator": "12:1-12:33",
+          "name": "QuotedKeyword",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "250",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"QuotedSingular\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "251",
+                    "s": [
+                      {
+                        "value": [
+                          "1 ",
+                          "'year'"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "251",
+            "locator": "13:26-13:33",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "type": "Quantity",
+            "unit": "year",
+            "value": 1
+          },
+          "localId": "250",
+          "locator": "13:1-13:33",
+          "name": "QuotedSingular",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "254",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"UcumDay\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "255",
+                    "s": [
+                      {
+                        "value": [
+                          "1 ",
+                          "'d'"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "255",
+            "locator": "14:19-14:23",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "type": "Quantity",
+            "unit": "d",
+            "value": 1
+          },
+          "localId": "254",
+          "locator": "14:1-14:23",
+          "name": "UcumDay",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "258",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"RatioWithUnits\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "261",
+                    "s": [
+                      {
+                        "r": "259",
+                        "s": [
+                          {
+                            "value": [
+                              "1 ",
+                              "'mg'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ":"
+                        ]
+                      },
+                      {
+                        "r": "260",
+                        "s": [
+                          {
+                            "value": [
+                              "2 ",
+                              "'mL'"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "denominator": {
+              "annotation": [],
+              "localId": "260",
+              "locator": "15:33-15:38",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "unit": "mL",
+              "value": 2
+            },
+            "localId": "261",
+            "locator": "15:26-15:38",
+            "numerator": {
+              "annotation": [],
+              "localId": "259",
+              "locator": "15:26-15:31",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "unit": "mg",
+              "value": 1
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio",
+            "type": "Ratio"
+          },
+          "localId": "258",
+          "locator": "15:1-15:38",
+          "name": "RatioWithUnits",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "264",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"RatioWithoutUnits\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "269",
+                    "s": [
+                      {
+                        "r": "265",
+                        "value": [
+                          "1",
+                          ":",
+                          "128"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "denominator": {
+              "annotation": [],
+              "localId": "268",
+              "unit": "1",
+              "value": 128
+            },
+            "localId": "269",
+            "locator": "16:29-16:33",
+            "numerator": {
+              "annotation": [],
+              "localId": "266",
+              "unit": "1",
+              "value": 1
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio",
+            "type": "Ratio"
+          },
+          "localId": "264",
+          "locator": "16:1-16:33",
+          "name": "RatioWithoutUnits",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "272",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"RatioMixed\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "276",
+                    "s": [
+                      {
+                        "r": "273",
+                        "s": [
+                          {
+                            "value": [
+                              "5 ",
+                              "'mg'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "274",
+                        "value": [
+                          ":",
+                          "10"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "denominator": {
+              "annotation": [],
+              "localId": "275",
+              "unit": "1",
+              "value": 10
+            },
+            "localId": "276",
+            "locator": "17:22-17:30",
+            "numerator": {
+              "annotation": [],
+              "localId": "273",
+              "locator": "17:22-17:27",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "unit": "mg",
+              "value": 5
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio",
+            "type": "Ratio"
+          },
+          "localId": "272",
+          "locator": "17:1-17:30",
+          "name": "RatioMixed",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "279",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"RatioZeroDenominator\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "282",
+                    "s": [
+                      {
+                        "r": "280",
+                        "s": [
+                          {
+                            "value": [
+                              "1 ",
+                              "'mg'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ":"
+                        ]
+                      },
+                      {
+                        "r": "281",
+                        "s": [
+                          {
+                            "value": [
+                              "0 ",
+                              "'mL'"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "denominator": {
+              "annotation": [],
+              "localId": "281",
+              "locator": "18:39-18:44",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "unit": "mL",
+              "value": 0
+            },
+            "localId": "282",
+            "locator": "18:32-18:44",
+            "numerator": {
+              "annotation": [],
+              "localId": "280",
+              "locator": "18:32-18:37",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "unit": "mg",
+              "value": 1
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio",
+            "type": "Ratio"
+          },
+          "localId": "279",
+          "locator": "18:1-18:44",
+          "name": "RatioZeroDenominator",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "285",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"RatioCalendar\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "288",
+                    "s": [
+                      {
+                        "r": "286",
+                        "s": [
+                          {
+                            "value": [
+                              "1 ",
+                              "day"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ":"
+                        ]
+                      },
+                      {
+                        "r": "287",
+                        "s": [
+                          {
+                            "value": [
+                              "2 ",
+                              "'h'"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "denominator": {
+              "annotation": [],
+              "localId": "287",
+              "locator": "19:31-19:35",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "unit": "h",
+              "value": 2
+            },
+            "localId": "288",
+            "locator": "19:25-19:35",
+            "numerator": {
+              "annotation": [],
+              "localId": "286",
+              "locator": "19:25-19:29",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "unit": "day",
+              "value": 1
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio",
+            "type": "Ratio"
+          },
+          "localId": "285",
+          "locator": "19:1-19:35",
+          "name": "RatioCalendar",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "291",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Sum\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "292",
+                    "s": [
+                      {
+                        "r": "293",
+                        "s": [
+                          {
+                            "value": [
+                              "1 ",
+                              "'g'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " + "
+                        ]
+                      },
+                      {
+                        "r": "294",
+                        "s": [
+                          {
+                            "value": [
+                              "2.5 ",
+                              "'g'"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "292",
+            "locator": "20:15-20:29",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "293",
+                "locator": "20:15-20:19",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "g",
+                "value": 1
+              },
+              {
+                "annotation": [],
+                "localId": "294",
+                "locator": "20:23-20:29",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "g",
+                "value": 2.5
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "295",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "296",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Add"
+          },
+          "localId": "291",
+          "locator": "20:1-20:29",
+          "name": "Sum",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "299",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"TimesInteger\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "300",
+                    "s": [
+                      {
+                        "r": "301",
+                        "s": [
+                          {
+                            "value": [
+                              "2 ",
+                              "'cm'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "302",
+                        "value": [
+                          " * ",
+                          "3"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "300",
+            "locator": "21:24-21:33",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "301",
+                "locator": "21:24-21:29",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "cm",
+                "value": 2
+              },
+              {
+                "annotation": [],
+                "localId": "304",
+                "operand": {
+                  "annotation": [],
+                  "localId": "302",
+                  "locator": "21:33",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "3",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "305",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToQuantity"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "306",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "307",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Multiply"
+          },
+          "localId": "299",
+          "locator": "21:1-21:33",
+          "name": "TimesInteger",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "310",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Compare\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "311",
+                    "s": [
+                      {
+                        "r": "312",
+                        "s": [
+                          {
+                            "value": [
+                              "1 ",
+                              "'m'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          ">",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "313",
+                        "s": [
+                          {
+                            "value": [
+                              "10 ",
+                              "'cm'"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "311",
+            "locator": "22:19-22:33",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "312",
+                "locator": "22:19-22:23",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "m",
+                "value": 1
+              },
+              {
+                "annotation": [],
+                "localId": "313",
+                "locator": "22:27-22:33",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "cm",
+                "value": 10
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "314",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "315",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Greater"
+          },
+          "localId": "310",
+          "locator": "22:1-22:33",
+          "name": "Compare",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "318",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Equivalent\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "319",
+                    "s": [
+                      {
+                        "r": "320",
+                        "s": [
+                          {
+                            "value": [
+                              "1 ",
+                              "'cm'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "~",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "321",
+                        "s": [
+                          {
+                            "value": [
+                              "0.01 ",
+                              "'m'"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "319",
+            "locator": "23:22-23:38",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "320",
+                "locator": "23:22-23:27",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "cm",
+                "value": 1
+              },
+              {
+                "annotation": [],
+                "localId": "321",
+                "locator": "23:31-23:38",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "m",
+                "value": 0.01
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "322",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "323",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Equivalent"
+          },
+          "localId": "318",
+          "locator": "23:1-23:38",
+          "name": "Equivalent",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "326",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"RatioEqual\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "327",
+                    "s": [
+                      {
+                        "r": "332",
+                        "s": [
+                          {
+                            "r": "328",
+                            "value": [
+                              "1",
+                              ":",
+                              "2"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "=",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "337",
+                        "s": [
+                          {
+                            "r": "333",
+                            "value": [
+                              "2",
+                              ":",
+                              "4"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "327",
+            "locator": "24:22-24:30",
+            "operand": [
+              {
+                "annotation": [],
+                "denominator": {
+                  "annotation": [],
+                  "localId": "331",
+                  "unit": "1",
+                  "value": 2
+                },
+                "localId": "332",
+                "locator": "24:22-24:24",
+                "numerator": {
+                  "annotation": [],
+                  "localId": "329",
+                  "unit": "1",
+                  "value": 1
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio",
+                "type": "Ratio"
+              },
+              {
+                "annotation": [],
+                "denominator": {
+                  "annotation": [],
+                  "localId": "336",
+                  "unit": "1",
+                  "value": 4
+                },
+                "localId": "337",
+                "locator": "24:28-24:30",
+                "numerator": {
+                  "annotation": [],
+                  "localId": "334",
+                  "unit": "1",
+                  "value": 2
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Ratio",
+                "type": "Ratio"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "338",
+                "name": "{urn:hl7-org:elm-types:r1}Ratio",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "339",
+                "name": "{urn:hl7-org:elm-types:r1}Ratio",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Equal"
+          },
+          "localId": "326",
+          "locator": "24:1-24:30",
+          "name": "RatioEqual",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "342",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"ConvertKeyword\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "345",
+                    "s": [
+                      {
+                        "value": [
+                          "convert "
+                        ]
+                      },
+                      {
+                        "r": "343",
+                        "s": [
+                          {
+                            "value": [
+                              "3 ",
+                              "days"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " to ",
+                          "hours"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "345",
+            "locator": "25:26-25:48",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "343",
+                "locator": "25:34-25:39",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "days",
+                "value": 3
+              },
+              {
+                "annotation": [],
+                "localId": "344",
+                "locator": "25:44-25:48",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                "type": "Literal",
+                "value": "h",
+                "valueType": "{urn:hl7-org:elm-types:r1}String"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "346",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "347",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "ConvertQuantity"
+          },
+          "localId": "342",
+          "locator": "25:1-25:48",
+          "name": "ConvertKeyword",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "350",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"ConvertQuotedKeyword\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "353",
+                    "s": [
+                      {
+                        "value": [
+                          "convert "
+                        ]
+                      },
+                      {
+                        "r": "351",
+                        "s": [
+                          {
+                            "value": [
+                              "3 ",
+                              "'days'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " to ",
+                          "'weeks'"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "353",
+            "locator": "26:32-26:58",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "351",
+                "locator": "26:40-26:47",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "days",
+                "value": 3
+              },
+              {
+                "annotation": [],
+                "localId": "352",
+                "locator": "26:52-26:58",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                "type": "Literal",
+                "value": "wk",
+                "valueType": "{urn:hl7-org:elm-types:r1}String"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "354",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "355",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "ConvertQuantity"
+          },
+          "localId": "350",
+          "locator": "26:1-26:58",
+          "name": "ConvertQuotedKeyword",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "358",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"ConvertUcum\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "361",
+                    "s": [
+                      {
+                        "value": [
+                          "convert "
+                        ]
+                      },
+                      {
+                        "r": "359",
+                        "s": [
+                          {
+                            "value": [
+                              "5 ",
+                              "'mg'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " to ",
+                          "'g'"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "361",
+            "locator": "27:23-27:43",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "359",
+                "locator": "27:31-27:36",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "Quantity",
+                "unit": "mg",
+                "value": 5
+              },
+              {
+                "annotation": [],
+                "localId": "360",
+                "locator": "27:41-27:43",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                "type": "Literal",
+                "value": "g",
+                "valueType": "{urn:hl7-org:elm-types:r1}String"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "362",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "363",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "ConvertQuantity"
+          },
+          "localId": "358",
+          "locator": "27:1-27:43",
+          "name": "ConvertUcum",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "366",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Extents\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "367",
+                    "s": [
+                      {
+                        "r": "369",
+                        "s": [
+                          {
+                            "value": [
+                              "maximum",
+                              " "
+                            ]
+                          },
+                          {
+                            "r": "368",
+                            "s": [
+                              {
+                                "value": [
+                                  "Quantity"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          ">",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "371",
+                        "s": [
+                          {
+                            "value": [
+                              "minimum",
+                              " "
+                            ]
+                          },
+                          {
+                            "r": "370",
+                            "s": [
+                              {
+                                "value": [
+                                  "Quantity"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "367",
+            "locator": "28:19-28:53",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "369",
+                "locator": "28:19-28:34",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "MaxValue",
+                "valueType": "{urn:hl7-org:elm-types:r1}Quantity"
+              },
+              {
+                "annotation": [],
+                "localId": "371",
+                "locator": "28:38-28:53",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "MinValue",
+                "valueType": "{urn:hl7-org:elm-types:r1}Quantity"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "372",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "373",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Greater"
+          },
+          "localId": "366",
+          "locator": "28:1-28:53",
+          "name": "Extents",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "376",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"QuantityInIf\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "377",
+                    "s": [
+                      {
+                        "r": "378",
+                        "value": [
+                          "if ",
+                          "true",
+                          " then "
+                        ]
+                      },
+                      {
+                        "r": "379",
+                        "s": [
+                          {
+                            "value": [
+                              "1 ",
+                              "'g'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "380",
+                        "value": [
+                          " else ",
+                          "2"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "condition": {
+              "annotation": [],
+              "localId": "378",
+              "locator": "29:27-29:30",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "type": "Literal",
+              "value": "true",
+              "valueType": "{urn:hl7-org:elm-types:r1}Boolean"
+            },
+            "else": {
+              "annotation": [],
+              "localId": "382",
+              "operand": {
+                "annotation": [],
+                "localId": "380",
+                "locator": "29:48",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "Literal",
+                "value": "2",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "383",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ToQuantity"
+            },
+            "localId": "377",
+            "locator": "29:24-29:48",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "then": {
+              "annotation": [],
+              "localId": "379",
+              "locator": "29:37-29:41",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "type": "Quantity",
+              "unit": "g",
+              "value": 1
+            },
+            "type": "If"
+          },
+          "localId": "376",
+          "locator": "29:1-29:48",
+          "name": "QuantityInIf",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "386",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"QuantityToString\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "391",
+                    "s": [
+                      {
+                        "value": [
+                          "ToString",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "387",
+                        "s": [
+                          {
+                            "value": [
+                              "5 ",
+                              "'mg'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "391",
+            "locator": "30:28-30:43",
+            "operand": {
+              "annotation": [],
+              "localId": "387",
+              "locator": "30:37-30:42",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "type": "Quantity",
+              "unit": "mg",
+              "value": 5
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "392",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "ToString"
+          },
+          "localId": "386",
+          "locator": "30:1-30:43",
+          "name": "QuantityToString",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "395",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"StringUnitNotChecked\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "401",
+                    "s": [
+                      {
+                        "value": [
+                          "ToQuantity",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "396",
+                        "s": [
+                          {
+                            "value": [
+                              "'5 \\'foo\\''"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "401",
+            "locator": "31:32-31:54",
+            "operand": {
+              "annotation": [],
+              "localId": "396",
+              "locator": "31:43-31:53",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+              "type": "Literal",
+              "value": "5 'foo'",
+              "valueType": "{urn:hl7-org:elm-types:r1}String"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "402",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "ToQuantity"
+          },
+          "localId": "395",
+          "locator": "31:1-31:54",
+          "name": "StringUnitNotChecked",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

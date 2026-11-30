@@ -1160,3 +1160,70 @@ fn convert_to_the_operand_type_adds_no_node() {
     assert_eq!(defs[1]["expression"]["type"], "As");
     assert_eq!(defs[1]["expression"]["strict"], true);
 }
+
+#[test]
+fn an_invalid_unit_is_an_error_on_the_unit() {
+    for (expression, unit) in [
+        ("5 'foo'", "'foo'"),
+        ("5 ' mg'", "' mg'"),
+        ("5 'k[in_i]'", "'k[in_i]'"),
+        ("5 '{}'", "'{}'"),
+        ("1 'Year'", "'Year'"),
+        ("1 'mg':2 'Cel/h'", "'Cel/h'"),
+        ("convert 1 'g' to '10^3'", "'10^3'"),
+    ] {
+        let text = format!("library Foo\ndefine A: {expression}");
+        let compilation = compile_with(Options::default(), &text);
+        assert!(compilation.elm.is_none(), "{expression}");
+        let (start, end) = at(&text, unit, 0);
+        assert_eq!(
+            found(&compilation),
+            [(Code::UnitInvalid, start, end)],
+            "{expression}"
+        );
+    }
+}
+
+#[test]
+fn an_arbitrary_unit_warns_on_the_literal() {
+    for expression in ["10 '[IU]'", "1 'k[IU]/mL'", "1:2 '[arb\\'U]'"] {
+        let text = format!("library Foo\ndefine A: {expression}");
+        let compilation = compile_with(Options::default(), &text);
+        assert!(compilation.elm.is_some(), "{expression}");
+        let (start, end) = at(&text, expression, 0);
+        assert_eq!(
+            found(&compilation),
+            [(Code::UnitArbitrary, start, end)],
+            "{expression}"
+        );
+        assert_eq!(compilation.diagnostics[0].severity, Severity::Warning);
+    }
+}
+
+#[test]
+fn calendar_keywords_and_strings_skip_ucum() {
+    let text = "library Foo\ndefine A: 1 'years' + 2 weeks\n\
+                define B: ToQuantity('5 \\'foo\\'')\ndefine C: convert 3 days to 'weeks'";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    assert_eq!(defs[0]["expression"]["operand"][0]["unit"], "years");
+    assert_eq!(defs[0]["expression"]["operand"][1]["unit"], "weeks");
+    let convert = &defs[2]["expression"];
+    assert_eq!(convert["type"], "ConvertQuantity");
+    assert_eq!(convert["operand"][0]["unit"], "days");
+    assert_eq!(convert["operand"][1]["value"], "wk");
+}
+
+#[test]
+fn quantity_values_are_canonical_decimals_with_their_literal_check() {
+    let text = "library Foo\ndefine A: 007.50 'mg'\ndefine B: 1:0.000000001";
+    let compilation = compile_with(Options::default(), text);
+    let (start, end) = at(text, "0.000000001", 0);
+    assert_eq!(
+        found(&compilation),
+        [(Code::LiteralBeyondRequiredRange, start, end)]
+    );
+    let json = to_json(compilation.elm.as_ref().unwrap());
+    assert!(json.contains(r#""value":7.50,"unit":"mg""#), "{json}");
+    assert!(json.contains(r#""value":0.000000001,"unit":"1""#), "{json}");
+}
