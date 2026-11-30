@@ -232,6 +232,8 @@ pub(crate) enum Expr {
     Component(Box<ComponentFrom>),
     /// `[duration in] <precisions> between <low> and <high>`, or with `difference in`.
     DurationBetween(Box<DurationBetween>),
+    /// `<left> <timing phrase> <right>`.
+    Timing(Box<Timing>),
 }
 
 impl Expr {
@@ -256,6 +258,7 @@ impl Expr {
             Self::Indexed(node) => node.range,
             Self::Component(node) => node.range,
             Self::DurationBetween(node) => node.range,
+            Self::Timing(node) => node.range,
         }
     }
 
@@ -286,6 +289,7 @@ impl Expr {
             Self::Indexed(node) => vec![&node.operand, &node.index],
             Self::Component(node) => vec![&node.operand],
             Self::DurationBetween(node) => vec![&node.low, &node.high],
+            Self::Timing(node) => vec![&node.left, &node.right],
         }
     }
 }
@@ -504,6 +508,76 @@ pub(crate) struct DurationBetween {
     pub(crate) low: Expr,
     pub(crate) high: Expr,
     pub(crate) range: TextRange,
+}
+
+/// `<left> <phrase> <right>`, a timing expression. It is generic over points and intervals; the
+/// checker decides what each phrase means for its operands (ADR 0002).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Timing {
+    pub(crate) left: Expr,
+    pub(crate) phrase: TimingPhrase,
+    pub(crate) right: Expr,
+    pub(crate) range: TextRange,
+}
+
+/// The grammar's `concurrentWithIntervalOperatorPhrase` and
+/// `beforeOrAfterIntervalOperatorPhrase`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct TimingPhrase {
+    /// `starts`, `ends`, or `occurs` before the phrase.
+    pub(crate) left_bound: Option<(PhraseBound, TextRange)>,
+    pub(crate) relation: Relation,
+    /// `same <precision>`, or `<precision> of` after `before` or `after`.
+    pub(crate) precision: Option<(Precision, TextRange)>,
+    /// `start` or `end` after the phrase.
+    pub(crate) right_bound: Option<(PhraseBound, TextRange)>,
+    pub(crate) range: TextRange,
+}
+
+/// Which part of an operand a timing phrase compares.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PhraseBound {
+    /// `starts` or `start`.
+    Start,
+    /// `ends` or `end`.
+    End,
+    /// `occurs`, which changes nothing.
+    Occurs,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Relation {
+    /// `same as`, `same or before`, or `same or after`.
+    Same(SameRelation),
+    /// `[on or] before`, `before [or on]`, and the `after` forms, optionally after an offset.
+    BeforeOrAfter {
+        before: bool,
+        /// `on or` or `or on`.
+        inclusive: bool,
+        offset: Option<QuantityOffset>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SameRelation {
+    As,
+    OrBefore,
+    OrAfter,
+}
+
+/// `<quantity> [or more | or less]` or `(more than | less than) <quantity>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct QuantityOffset {
+    pub(crate) quantity: QuantityLiteral,
+    pub(crate) qualifier: Option<(OffsetQualifier, TextRange)>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OffsetQualifier {
+    OrMore,
+    OrLess,
+    MoreThan,
+    LessThan,
 }
 
 /// `<operand>[<index>]`.

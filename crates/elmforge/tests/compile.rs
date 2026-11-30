@@ -1371,3 +1371,69 @@ fn duration_and_difference_between_set_the_precision() {
     assert_eq!(difference["type"], "DifferenceBetween");
     assert_eq!(difference["precision"], "Week");
 }
+
+#[test]
+fn week_precision_comparisons_are_errors_on_the_precision() {
+    for expression in [
+        "@2014-01-01 same week as @2014-01-02",
+        "@2014-01-01 before week of @2014-01-02",
+        "@2014-01-01 same week or after @2014-01-02",
+    ] {
+        let text = format!("library Foo\ndefine A: {expression}");
+        let compilation = compile_with(Options::default(), &text);
+        assert!(compilation.elm.is_none(), "{expression}");
+        let (start, end) = at(&text, "week", 0);
+        assert_eq!(
+            found(&compilation),
+            [(Code::TypeMismatch, start, end)],
+            "{expression}"
+        );
+    }
+}
+
+#[test]
+fn interval_timing_phrases_are_unsupported() {
+    for (expression, part) in [
+        ("@2014 starts before @2015", "starts"),
+        ("@2014 ends same day as @2015", "ends"),
+        ("@2014 before start @2015", "start"),
+        ("@2014 3 days or less before @2015", "or less"),
+        ("@2014 less than 3 days after @2015", "less than"),
+    ] {
+        let text = format!("library Foo\ndefine A: {expression}");
+        let compilation = compile_with(Options::default(), &text);
+        let (start, end) = at(&text, part, 0);
+        assert_eq!(
+            found(&compilation),
+            [(Code::Unsupported, start, end)],
+            "{expression}"
+        );
+    }
+}
+
+#[test]
+fn timing_phrases_lower_like_the_translator() {
+    let text = "library Foo\ndefine A: @2014 same month or before @2015\n\
+                define B: @2014 on or after day of @2015\n\
+                define C: @2014 3 days before @2015\n\
+                define D: @2014 more than 1 year after @2015";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    let a = &defs[0]["expression"];
+    assert_eq!(
+        (&a["type"], &a["precision"]),
+        (&"SameOrBefore".into(), &"Month".into())
+    );
+    let b = &defs[1]["expression"];
+    assert_eq!(
+        (&b["type"], &b["precision"]),
+        (&"SameOrAfter".into(), &"Day".into())
+    );
+    let c = &defs[2]["expression"];
+    assert_eq!(c["type"], "SameAs");
+    assert_eq!(c["operand"][1]["type"], "Subtract");
+    assert_eq!(c["operand"][1]["operand"][1]["unit"], "days");
+    let d = &defs[3]["expression"];
+    assert_eq!(d["type"], "After");
+    assert_eq!(d["operand"][1]["type"], "Add");
+}
