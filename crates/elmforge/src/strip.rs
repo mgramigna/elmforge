@@ -244,6 +244,34 @@ fn strip_node<'a>(
         Expression::Successor(node) => invocation!(node, unary),
         Expression::ToDecimal(node) => invocation!(node, unary),
         Expression::ToLong(node) => invocation!(node, unary),
+        Expression::ConvertsToBoolean(node) => invocation!(node, unary),
+        Expression::ConvertsToDate(node) => invocation!(node, unary),
+        Expression::ConvertsToDateTime(node) => invocation!(node, unary),
+        Expression::ConvertsToDecimal(node) => invocation!(node, unary),
+        Expression::ConvertsToInteger(node) => invocation!(node, unary),
+        Expression::ConvertsToLong(node) => invocation!(node, unary),
+        Expression::ConvertsToQuantity(node) => invocation!(node, unary),
+        Expression::ConvertsToRatio(node) => invocation!(node, unary),
+        Expression::ConvertsToString(node) => invocation!(node, unary),
+        Expression::ConvertsToTime(node) => invocation!(node, unary),
+        Expression::ToBoolean(node) => invocation!(node, unary),
+        Expression::ToChars(node) => invocation!(node, unary),
+        Expression::ToConcept(node) => invocation!(node, unary),
+        Expression::ToDate(node) => invocation!(node, unary),
+        Expression::ToDateTime(node) => invocation!(node, unary),
+        Expression::ToInteger(node) => invocation!(node, unary),
+        Expression::ToQuantity(node) => invocation!(node, unary),
+        Expression::ToRatio(node) => invocation!(node, unary),
+        Expression::ToString(node) => invocation!(node, unary),
+        Expression::ToTime(node) => invocation!(node, unary),
+        Expression::CanConvertQuantity(node) => invocation!(node, many),
+        Expression::ConvertQuantity(node) => invocation!(node, many),
+        Expression::Is(node) => {
+            if let Some(specifier) = &mut node.is_type_specifier {
+                strip_specifier(specifier, options);
+            }
+            invocation!(node, unary);
+        }
         Expression::As(node) => {
             if let Some(specifier) = &mut node.as_type_specifier {
                 strip_specifier(specifier, options);

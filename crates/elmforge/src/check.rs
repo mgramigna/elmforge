@@ -276,10 +276,16 @@ pub(crate) enum NodeKind {
         items: Vec<CaseItem>,
         otherwise: NodeId,
     },
-    /// An explicit `as` to this node's type, written at `type_range`.
+    /// An explicit `as` to this node's type, as written; `cast … as` when `strict`.
     Cast {
         operand: NodeId,
-        type_range: TextRange,
+        type_spec: CheckedTypeSpec,
+        strict: bool,
+    },
+    /// `operand is <type>`.
+    Is {
+        operand: NodeId,
+        type_spec: CheckedTypeSpec,
     },
     /// `minimum` or `maximum` of this node's type.
     Extent {
@@ -1143,6 +1149,9 @@ impl Checker<'_> {
                 _ => break,
             }
         }
+        if let Expr::Convert(node) = inner {
+            return self.convert_to(node, range);
+        }
         let (kind, ty) = match inner {
             Expr::Literal(literal) => self.literal(literal, false),
             Expr::Name(name) => self.reference(name),
@@ -1154,11 +1163,12 @@ impl Checker<'_> {
             Expr::Case(node) => self.case(node),
             Expr::Test(test) => self.test(test, range),
             Expr::As(node) => self.cast(node),
+            Expr::Is(node) => self.is_type(node),
             Expr::Extent(node) => self.extent(node),
             Expr::Between(node) => self.between(node, range),
             Expr::Member(node) => self.member(node),
             Expr::Indexed(node) => self.index(node, range),
-            Expr::Paren(_) => (NodeKind::Error, TypeId::ERROR),
+            Expr::Paren(_) | Expr::Convert(_) => (NodeKind::Error, TypeId::ERROR),
         };
         self.push(kind, ty, range)
     }
@@ -1360,10 +1370,16 @@ impl Checker<'_> {
                 },
                 NodeKind::Cast {
                     operand,
-                    type_range,
+                    type_spec,
+                    strict,
                 } => NodeKind::Cast {
                     operand: shift(operand),
-                    type_range,
+                    type_spec,
+                    strict,
+                },
+                NodeKind::Is { operand, type_spec } => NodeKind::Is {
+                    operand: shift(operand),
+                    type_spec,
                 },
                 NodeKind::Operator {
                     name,
@@ -2224,29 +2240,107 @@ impl Checker<'_> {
         }
     }
 
-    /// An explicit `as` to a named System type.
+    /// `operand as <type>` or `cast operand as <type>`: the operand's type and the target must
+    /// be related, one a subtype of the other, as the translator requires.
     fn cast(&mut self, node: &ast::AsType) -> (NodeKind, TypeId) {
         let operand = self.expression(&node.operand);
-        let name = &node.type_name;
-        let Some(target) = self.system_type(name) else {
+        let Some(type_spec) = self.type_spec(&node.type_spec) else {
             return (NodeKind::Error, TypeId::ERROR);
         };
+        let target = type_spec.ty;
         let from = self.ty(operand);
         if from == TypeId::ERROR {
             return (NodeKind::Error, TypeId::ERROR);
         }
-        let related = from == TypeId::ANY
-            || self.types.is_subtype(&SYSTEM, from, target)
+        let related = self.types.is_subtype(&SYSTEM, from, target)
             || self.types.is_subtype(&SYSTEM, target, from);
         if !related {
-            return self.unsupported(node.range, "casts between unrelated types");
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::TypeMismatch,
+                    node.range.in_source(self.source),
+                    format!(
+                        "{} cannot be cast as {}",
+                        self.display(from),
+                        self.display(target)
+                    ),
+                )
+                .with_note(
+                    "a cast needs one type to be a subtype of the other; use `convert` to change \
+                     a value's type",
+                ),
+            );
+            return (NodeKind::Error, TypeId::ERROR);
         }
         (
             NodeKind::Cast {
                 operand,
-                type_range: name.range,
+                type_spec,
+                strict: node.strict,
             },
             target,
+        )
+    }
+
+    /// `operand is <type>`, which any operand may be tested against.
+    fn is_type(&mut self, node: &ast::IsType) -> (NodeKind, TypeId) {
+        let operand = self.expression(&node.operand);
+        let Some(type_spec) = self.type_spec(&node.type_spec) else {
+            return (NodeKind::Error, TypeId::ERROR);
+        };
+        if self.ty(operand) == TypeId::ERROR {
+            return (NodeKind::Error, TypeId::ERROR);
+        }
+        (NodeKind::Is { operand, type_spec }, TypeId::BOOLEAN)
+    }
+
+    /// `convert operand to <type>`: the operand unchanged when it already has the type, an `As`
+    /// for an untyped `null`, or the System conversion, explicit or implicit, from its type to
+    /// exactly the target (03-developersguide#explicit-conversion).
+    fn convert_to(&mut self, node: &ast::Convert, range: TextRange) -> NodeId {
+        let operand = self.expression(&node.operand);
+        let error = |checker: &mut Self| checker.push(NodeKind::Error, TypeId::ERROR, range);
+        let ast::ConvertTarget::Type(spec) = &node.target else {
+            self.unsupported(range, "conversions to a unit");
+            return error(self);
+        };
+        let Some(target) = self.type_spec(spec).map(|spec| spec.ty) else {
+            return error(self);
+        };
+        let from = self.ty(operand);
+        if from == TypeId::ERROR {
+            return error(self);
+        }
+        if from == target {
+            return operand;
+        }
+        let conversion = if from == TypeId::ANY {
+            ConvertKind::As
+        } else if let Some(conversion) = SYSTEM.explicit_conversion(from, target) {
+            ConvertKind::Operator(conversion.operator)
+        } else if self.types.element(from).is_some() && self.types.element(target).is_some() {
+            self.unsupported(range, "converting the elements of a list");
+            return error(self);
+        } else {
+            self.diagnostics.push(Diagnostic::error(
+                Code::TypeMismatch,
+                range.in_source(self.source),
+                format!(
+                    "there is no conversion from {} to {}",
+                    self.display(from),
+                    self.display(target)
+                ),
+            ));
+            return error(self);
+        };
+        self.push(
+            NodeKind::Convert {
+                conversion,
+                operand,
+                implicit: false,
+            },
+            target,
+            range,
         )
     }
 

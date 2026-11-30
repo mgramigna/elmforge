@@ -20,12 +20,17 @@
 #
 #   conversion <Operator>(<From>) <To>
 #       An implicit conversion, applied by invoking the named System operator.
+#
+#   explicit <Operator>(<From>) <To>
+#       A conversion that only `convert … to <type>` applies.
 
 type Any simple
 type Boolean simple : Any
 type Integer simple : Any
 type Long simple : Any
 type Decimal simple : Any
+type Quantity class : Any
+type Ratio class : Any
 type String simple : Any
 type Date simple : Any
 type DateTime simple : Any
@@ -180,17 +185,90 @@ operator Substring(String, Integer) String
 operator Substring(String, Integer, Integer) String
 operator Upper(String) String
 
-# Type Conversion Operators. Only the conversions to types in the catalog are here.
+# Type Conversion Operators (09-b#type-operators), and the conversions of Table 3-J
+# (03-developersguide#implicit-conversions) among the types in the catalog so far.
+operator ConvertsToBoolean(Any) Boolean
+operator ConvertsToDate(Any) Boolean
+operator ConvertsToDateTime(Any) Boolean
+operator ConvertsToDecimal(Any) Boolean
+operator ConvertsToInteger(Any) Boolean
+operator ConvertsToLong(Any) Boolean
+operator ConvertsToQuantity(Any) Boolean
+operator ConvertsToRatio(Any) Boolean
+operator ConvertsToString(Any) Boolean
+operator ConvertsToTime(Any) Boolean
+operator CanConvertQuantity(Quantity, String) Boolean
+operator ConvertQuantity(Quantity, String) Quantity
+operator ToBoolean(Decimal) Boolean
+operator ToBoolean(Integer) Boolean
+operator ToBoolean(Long) Boolean
+operator ToBoolean(String) Boolean
+operator ToChars(String) List<String>
+operator ToConcept(Code) Concept
+operator ToConcept(List<Code>) Concept
+operator ToDate(DateTime) Date
+operator ToDate(String) Date
+operator ToDateTime(Date) DateTime
+operator ToDateTime(String) DateTime
 operator ToDecimal(Boolean) Decimal
 operator ToDecimal(Integer) Decimal
 operator ToDecimal(Long) Decimal
 operator ToDecimal(String) Decimal
+operator ToInteger(Boolean) Integer
+operator ToInteger(Long) Integer
+operator ToInteger(String) Integer
+operator ToLong(Boolean) Long
 operator ToLong(Integer) Long
-# The implicit conversions among the types in the catalog so far (03-developersguide#implicit-
-# conversions, Table 3-J).
+operator ToLong(String) Long
+operator ToQuantity(Decimal) Quantity
+operator ToQuantity(Integer) Quantity
+operator ToQuantity(Ratio) Quantity
+operator ToQuantity(String) Quantity
+operator ToRatio(String) Ratio
+operator ToString(Boolean) String
+operator ToString(Date) String
+operator ToString(DateTime) String
+operator ToString(Decimal) String
+operator ToString(Integer) String
+operator ToString(Long) String
+operator ToString(Quantity) String
+operator ToString(Ratio) String
+operator ToString(Time) String
+operator ToTime(String) Time
+conversion ToConcept(Code) Concept
+conversion ToDateTime(Date) DateTime
 conversion ToDecimal(Integer) Decimal
 conversion ToDecimal(Long) Decimal
 conversion ToLong(Integer) Long
+conversion ToQuantity(Decimal) Quantity
+conversion ToQuantity(Integer) Quantity
+explicit ToBoolean(Decimal) Boolean
+explicit ToBoolean(Integer) Boolean
+explicit ToBoolean(Long) Boolean
+explicit ToBoolean(String) Boolean
+explicit ToDate(DateTime) Date
+explicit ToDate(String) Date
+explicit ToDateTime(String) DateTime
+explicit ToDecimal(Boolean) Decimal
+explicit ToDecimal(String) Decimal
+explicit ToInteger(Boolean) Integer
+explicit ToInteger(Long) Integer
+explicit ToInteger(String) Integer
+explicit ToLong(Boolean) Long
+explicit ToLong(String) Long
+explicit ToQuantity(Ratio) Quantity
+explicit ToQuantity(String) Quantity
+explicit ToRatio(String) Ratio
+explicit ToString(Boolean) String
+explicit ToString(Date) String
+explicit ToString(DateTime) String
+explicit ToString(Decimal) String
+explicit ToString(Integer) String
+explicit ToString(Long) String
+explicit ToString(Quantity) String
+explicit ToString(Ratio) String
+explicit ToString(Time) String
+explicit ToTime(String) Time
 
 # Date and Time Operators: the selectors, one overload per number of components.
 operator Date(Integer) Date

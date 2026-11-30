@@ -9,18 +9,20 @@ impl TypeId {
     pub(crate) const INTEGER: Self = Self::named(2);
     pub(crate) const LONG: Self = Self::named(3);
     pub(crate) const DECIMAL: Self = Self::named(4);
-    pub(crate) const STRING: Self = Self::named(5);
-    pub(crate) const DATE: Self = Self::named(6);
-    pub(crate) const DATE_TIME: Self = Self::named(7);
-    pub(crate) const TIME: Self = Self::named(8);
-    pub(crate) const VOCABULARY: Self = Self::named(9);
-    pub(crate) const CODE_SYSTEM: Self = Self::named(10);
-    pub(crate) const VALUE_SET: Self = Self::named(11);
-    pub(crate) const CODE: Self = Self::named(12);
-    pub(crate) const CONCEPT: Self = Self::named(13);
+    pub(crate) const QUANTITY: Self = Self::named(5);
+    pub(crate) const RATIO: Self = Self::named(6);
+    pub(crate) const STRING: Self = Self::named(7);
+    pub(crate) const DATE: Self = Self::named(8);
+    pub(crate) const DATE_TIME: Self = Self::named(9);
+    pub(crate) const TIME: Self = Self::named(10);
+    pub(crate) const VOCABULARY: Self = Self::named(11);
+    pub(crate) const CODE_SYSTEM: Self = Self::named(12);
+    pub(crate) const VALUE_SET: Self = Self::named(13);
+    pub(crate) const CODE: Self = Self::named(14);
+    pub(crate) const CONCEPT: Self = Self::named(15);
 }
 
-pub(super) static NAMED_TYPES: [NamedType; 14] = [
+pub(super) static NAMED_TYPES: [NamedType; 16] = [
     NamedType {
         name: "Any",
         kind: Kind::Simple,
@@ -44,6 +46,16 @@ pub(super) static NAMED_TYPES: [NamedType; 14] = [
     NamedType {
         name: "Decimal",
         kind: Kind::Simple,
+        base: Some(TypeId::ANY),
+    },
+    NamedType {
+        name: "Quantity",
+        kind: Kind::Class,
+        base: Some(TypeId::ANY),
+    },
+    NamedType {
+        name: "Ratio",
+        kind: Kind::Class,
         base: Some(TypeId::ANY),
     },
     NamedType {
@@ -147,8 +159,30 @@ pub(crate) enum OperatorName {
     StartsWith,
     Substring,
     Upper,
+    ConvertsToBoolean,
+    ConvertsToDate,
+    ConvertsToDateTime,
+    ConvertsToDecimal,
+    ConvertsToInteger,
+    ConvertsToLong,
+    ConvertsToQuantity,
+    ConvertsToRatio,
+    ConvertsToString,
+    ConvertsToTime,
+    CanConvertQuantity,
+    ConvertQuantity,
+    ToBoolean,
+    ToChars,
+    ToConcept,
+    ToDate,
+    ToDateTime,
     ToDecimal,
+    ToInteger,
     ToLong,
+    ToQuantity,
+    ToRatio,
+    ToString,
+    ToTime,
     Date,
     DateTime,
     Time,
@@ -209,8 +243,30 @@ impl OperatorName {
             Self::StartsWith => "StartsWith",
             Self::Substring => "Substring",
             Self::Upper => "Upper",
+            Self::ConvertsToBoolean => "ConvertsToBoolean",
+            Self::ConvertsToDate => "ConvertsToDate",
+            Self::ConvertsToDateTime => "ConvertsToDateTime",
+            Self::ConvertsToDecimal => "ConvertsToDecimal",
+            Self::ConvertsToInteger => "ConvertsToInteger",
+            Self::ConvertsToLong => "ConvertsToLong",
+            Self::ConvertsToQuantity => "ConvertsToQuantity",
+            Self::ConvertsToRatio => "ConvertsToRatio",
+            Self::ConvertsToString => "ConvertsToString",
+            Self::ConvertsToTime => "ConvertsToTime",
+            Self::CanConvertQuantity => "CanConvertQuantity",
+            Self::ConvertQuantity => "ConvertQuantity",
+            Self::ToBoolean => "ToBoolean",
+            Self::ToChars => "ToChars",
+            Self::ToConcept => "ToConcept",
+            Self::ToDate => "ToDate",
+            Self::ToDateTime => "ToDateTime",
             Self::ToDecimal => "ToDecimal",
+            Self::ToInteger => "ToInteger",
             Self::ToLong => "ToLong",
+            Self::ToQuantity => "ToQuantity",
+            Self::ToRatio => "ToRatio",
+            Self::ToString => "ToString",
+            Self::ToTime => "ToTime",
             Self::Date => "Date",
             Self::DateTime => "DateTime",
             Self::Time => "Time",
@@ -220,7 +276,7 @@ impl OperatorName {
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 153] = [
+pub(super) static OPERATORS: [Operator; 196] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -1043,6 +1099,144 @@ pub(super) static OPERATORS: [Operator; 153] = [
         result: Param::Type(TypeId::STRING),
     },
     Operator {
+        name: OperatorName::ConvertsToBoolean,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::ANY)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ConvertsToDate,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::ANY)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ConvertsToDateTime,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::ANY)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ConvertsToDecimal,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::ANY)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ConvertsToInteger,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::ANY)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ConvertsToLong,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::ANY)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ConvertsToQuantity,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::ANY)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ConvertsToRatio,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::ANY)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ConvertsToString,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::ANY)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ConvertsToTime,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::ANY)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::CanConvertQuantity,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::QUANTITY), Param::Type(TypeId::STRING)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ConvertQuantity,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::QUANTITY), Param::Type(TypeId::STRING)],
+        result: Param::Type(TypeId::QUANTITY),
+    },
+    Operator {
+        name: OperatorName::ToBoolean,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DECIMAL)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ToBoolean,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::INTEGER)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ToBoolean,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ToBoolean,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::STRING)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ToChars,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::STRING)],
+        result: Param::List(&Param::Type(TypeId::STRING)),
+    },
+    Operator {
+        name: OperatorName::ToConcept,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::CODE)],
+        result: Param::Type(TypeId::CONCEPT),
+    },
+    Operator {
+        name: OperatorName::ToConcept,
+        generic: Generic::No,
+        params: &[Param::List(&Param::Type(TypeId::CODE))],
+        result: Param::Type(TypeId::CONCEPT),
+    },
+    Operator {
+        name: OperatorName::ToDate,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE_TIME)],
+        result: Param::Type(TypeId::DATE),
+    },
+    Operator {
+        name: OperatorName::ToDate,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::STRING)],
+        result: Param::Type(TypeId::DATE),
+    },
+    Operator {
+        name: OperatorName::ToDateTime,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE)],
+        result: Param::Type(TypeId::DATE_TIME),
+    },
+    Operator {
+        name: OperatorName::ToDateTime,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::STRING)],
+        result: Param::Type(TypeId::DATE_TIME),
+    },
+    Operator {
         name: OperatorName::ToDecimal,
         generic: Generic::No,
         params: &[Param::Type(TypeId::BOOLEAN)],
@@ -1067,10 +1261,130 @@ pub(super) static OPERATORS: [Operator; 153] = [
         result: Param::Type(TypeId::DECIMAL),
     },
     Operator {
+        name: OperatorName::ToInteger,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::BOOLEAN)],
+        result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::ToInteger,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::ToInteger,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::STRING)],
+        result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::ToLong,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::BOOLEAN)],
+        result: Param::Type(TypeId::LONG),
+    },
+    Operator {
         name: OperatorName::ToLong,
         generic: Generic::No,
         params: &[Param::Type(TypeId::INTEGER)],
         result: Param::Type(TypeId::LONG),
+    },
+    Operator {
+        name: OperatorName::ToLong,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::STRING)],
+        result: Param::Type(TypeId::LONG),
+    },
+    Operator {
+        name: OperatorName::ToQuantity,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DECIMAL)],
+        result: Param::Type(TypeId::QUANTITY),
+    },
+    Operator {
+        name: OperatorName::ToQuantity,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::INTEGER)],
+        result: Param::Type(TypeId::QUANTITY),
+    },
+    Operator {
+        name: OperatorName::ToQuantity,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::RATIO)],
+        result: Param::Type(TypeId::QUANTITY),
+    },
+    Operator {
+        name: OperatorName::ToQuantity,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::STRING)],
+        result: Param::Type(TypeId::QUANTITY),
+    },
+    Operator {
+        name: OperatorName::ToRatio,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::STRING)],
+        result: Param::Type(TypeId::RATIO),
+    },
+    Operator {
+        name: OperatorName::ToString,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::BOOLEAN)],
+        result: Param::Type(TypeId::STRING),
+    },
+    Operator {
+        name: OperatorName::ToString,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE)],
+        result: Param::Type(TypeId::STRING),
+    },
+    Operator {
+        name: OperatorName::ToString,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE_TIME)],
+        result: Param::Type(TypeId::STRING),
+    },
+    Operator {
+        name: OperatorName::ToString,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DECIMAL)],
+        result: Param::Type(TypeId::STRING),
+    },
+    Operator {
+        name: OperatorName::ToString,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::INTEGER)],
+        result: Param::Type(TypeId::STRING),
+    },
+    Operator {
+        name: OperatorName::ToString,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::LONG)],
+        result: Param::Type(TypeId::STRING),
+    },
+    Operator {
+        name: OperatorName::ToString,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::QUANTITY)],
+        result: Param::Type(TypeId::STRING),
+    },
+    Operator {
+        name: OperatorName::ToString,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::RATIO)],
+        result: Param::Type(TypeId::STRING),
+    },
+    Operator {
+        name: OperatorName::ToString,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::TIME)],
+        result: Param::Type(TypeId::STRING),
+    },
+    Operator {
+        name: OperatorName::ToTime,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::STRING)],
+        result: Param::Type(TypeId::TIME),
     },
     Operator {
         name: OperatorName::Date,
@@ -1228,20 +1542,209 @@ pub(super) static OPERATORS: [Operator; 153] = [
     },
 ];
 
-pub(super) static CONVERSIONS: [Conversion; 3] = [
+pub(super) static CONVERSIONS: [Conversion; 34] = [
+    Conversion {
+        operator: OperatorName::ToConcept,
+        implicit: true,
+        from: TypeId::CODE,
+        to: TypeId::CONCEPT,
+    },
+    Conversion {
+        operator: OperatorName::ToDateTime,
+        implicit: true,
+        from: TypeId::DATE,
+        to: TypeId::DATE_TIME,
+    },
     Conversion {
         operator: OperatorName::ToDecimal,
+        implicit: true,
         from: TypeId::INTEGER,
         to: TypeId::DECIMAL,
     },
     Conversion {
         operator: OperatorName::ToDecimal,
+        implicit: true,
         from: TypeId::LONG,
         to: TypeId::DECIMAL,
     },
     Conversion {
         operator: OperatorName::ToLong,
+        implicit: true,
         from: TypeId::INTEGER,
         to: TypeId::LONG,
+    },
+    Conversion {
+        operator: OperatorName::ToQuantity,
+        implicit: true,
+        from: TypeId::DECIMAL,
+        to: TypeId::QUANTITY,
+    },
+    Conversion {
+        operator: OperatorName::ToQuantity,
+        implicit: true,
+        from: TypeId::INTEGER,
+        to: TypeId::QUANTITY,
+    },
+    Conversion {
+        operator: OperatorName::ToBoolean,
+        implicit: false,
+        from: TypeId::DECIMAL,
+        to: TypeId::BOOLEAN,
+    },
+    Conversion {
+        operator: OperatorName::ToBoolean,
+        implicit: false,
+        from: TypeId::INTEGER,
+        to: TypeId::BOOLEAN,
+    },
+    Conversion {
+        operator: OperatorName::ToBoolean,
+        implicit: false,
+        from: TypeId::LONG,
+        to: TypeId::BOOLEAN,
+    },
+    Conversion {
+        operator: OperatorName::ToBoolean,
+        implicit: false,
+        from: TypeId::STRING,
+        to: TypeId::BOOLEAN,
+    },
+    Conversion {
+        operator: OperatorName::ToDate,
+        implicit: false,
+        from: TypeId::DATE_TIME,
+        to: TypeId::DATE,
+    },
+    Conversion {
+        operator: OperatorName::ToDate,
+        implicit: false,
+        from: TypeId::STRING,
+        to: TypeId::DATE,
+    },
+    Conversion {
+        operator: OperatorName::ToDateTime,
+        implicit: false,
+        from: TypeId::STRING,
+        to: TypeId::DATE_TIME,
+    },
+    Conversion {
+        operator: OperatorName::ToDecimal,
+        implicit: false,
+        from: TypeId::BOOLEAN,
+        to: TypeId::DECIMAL,
+    },
+    Conversion {
+        operator: OperatorName::ToDecimal,
+        implicit: false,
+        from: TypeId::STRING,
+        to: TypeId::DECIMAL,
+    },
+    Conversion {
+        operator: OperatorName::ToInteger,
+        implicit: false,
+        from: TypeId::BOOLEAN,
+        to: TypeId::INTEGER,
+    },
+    Conversion {
+        operator: OperatorName::ToInteger,
+        implicit: false,
+        from: TypeId::LONG,
+        to: TypeId::INTEGER,
+    },
+    Conversion {
+        operator: OperatorName::ToInteger,
+        implicit: false,
+        from: TypeId::STRING,
+        to: TypeId::INTEGER,
+    },
+    Conversion {
+        operator: OperatorName::ToLong,
+        implicit: false,
+        from: TypeId::BOOLEAN,
+        to: TypeId::LONG,
+    },
+    Conversion {
+        operator: OperatorName::ToLong,
+        implicit: false,
+        from: TypeId::STRING,
+        to: TypeId::LONG,
+    },
+    Conversion {
+        operator: OperatorName::ToQuantity,
+        implicit: false,
+        from: TypeId::RATIO,
+        to: TypeId::QUANTITY,
+    },
+    Conversion {
+        operator: OperatorName::ToQuantity,
+        implicit: false,
+        from: TypeId::STRING,
+        to: TypeId::QUANTITY,
+    },
+    Conversion {
+        operator: OperatorName::ToRatio,
+        implicit: false,
+        from: TypeId::STRING,
+        to: TypeId::RATIO,
+    },
+    Conversion {
+        operator: OperatorName::ToString,
+        implicit: false,
+        from: TypeId::BOOLEAN,
+        to: TypeId::STRING,
+    },
+    Conversion {
+        operator: OperatorName::ToString,
+        implicit: false,
+        from: TypeId::DATE,
+        to: TypeId::STRING,
+    },
+    Conversion {
+        operator: OperatorName::ToString,
+        implicit: false,
+        from: TypeId::DATE_TIME,
+        to: TypeId::STRING,
+    },
+    Conversion {
+        operator: OperatorName::ToString,
+        implicit: false,
+        from: TypeId::DECIMAL,
+        to: TypeId::STRING,
+    },
+    Conversion {
+        operator: OperatorName::ToString,
+        implicit: false,
+        from: TypeId::INTEGER,
+        to: TypeId::STRING,
+    },
+    Conversion {
+        operator: OperatorName::ToString,
+        implicit: false,
+        from: TypeId::LONG,
+        to: TypeId::STRING,
+    },
+    Conversion {
+        operator: OperatorName::ToString,
+        implicit: false,
+        from: TypeId::QUANTITY,
+        to: TypeId::STRING,
+    },
+    Conversion {
+        operator: OperatorName::ToString,
+        implicit: false,
+        from: TypeId::RATIO,
+        to: TypeId::STRING,
+    },
+    Conversion {
+        operator: OperatorName::ToString,
+        implicit: false,
+        from: TypeId::TIME,
+        to: TypeId::STRING,
+    },
+    Conversion {
+        operator: OperatorName::ToTime,
+        implicit: false,
+        from: TypeId::STRING,
+        to: TypeId::TIME,
     },
 ];
