@@ -322,6 +322,22 @@ operator DurationBetween(Time, Time) Integer
 operator DifferenceBetween(Date, Date) Integer
 operator DifferenceBetween(DateTime, DateTime) Integer
 operator DifferenceBetween(Time, Time) Integer
+# Comparisons at a precision: the checker sets it from the timing phrase.
+operator SameAs(Date, Date) Boolean
+operator SameAs(DateTime, DateTime) Boolean
+operator SameAs(Time, Time) Boolean
+operator SameOrBefore(Date, Date) Boolean
+operator SameOrBefore(DateTime, DateTime) Boolean
+operator SameOrBefore(Time, Time) Boolean
+operator SameOrAfter(Date, Date) Boolean
+operator SameOrAfter(DateTime, DateTime) Boolean
+operator SameOrAfter(Time, Time) Boolean
+operator Before(Date, Date) Boolean
+operator Before(DateTime, DateTime) Boolean
+operator Before(Time, Time) Boolean
+operator After(Date, Date) Boolean
+operator After(DateTime, DateTime) Boolean
+operator After(Time, Time) Boolean
 operator Now() DateTime
 operator Today() Date
 operator TimeOfDay() Time

@@ -1,0 +1,3922 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "652",
+          "s": [
+            {
+              "value": [
+                "",
+                "library TimingPhrases version '1.0.0'"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "TimingPhrases",
+      "version": "1.0.0"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"SameAs\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "219",
+                    "s": [
+                      {
+                        "r": "213",
+                        "value": [
+                          "@2014-01-01",
+                          " ",
+                          "same as",
+                          " ",
+                          "@2014-01-01"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "219",
+            "locator": "3:18-3:48",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "212",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "213",
+                "locator": "3:18-3:28",
+                "month": {
+                  "annotation": [],
+                  "localId": "211",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "210",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "217",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "218",
+                "locator": "3:38-3:48",
+                "month": {
+                  "annotation": [],
+                  "localId": "216",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "215",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "220",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "221",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameAs"
+          },
+          "localId": "208",
+          "locator": "3:1-3:48",
+          "name": "SameAs",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "224",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"SameDayAs\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "237",
+                    "s": [
+                      {
+                        "r": "225",
+                        "value": [
+                          "@2014-01-01T10:00",
+                          " ",
+                          "same day as",
+                          " ",
+                          "@2014-01-01T23:00"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "237",
+            "locator": "4:21-4:67",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "228",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "hour": {
+                  "annotation": [],
+                  "localId": "229",
+                  "type": "Literal",
+                  "value": "10",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "225",
+                "locator": "4:21-4:37",
+                "minute": {
+                  "annotation": [],
+                  "localId": "230",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "month": {
+                  "annotation": [],
+                  "localId": "227",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "226",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "234",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "hour": {
+                  "annotation": [],
+                  "localId": "235",
+                  "type": "Literal",
+                  "value": "23",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "231",
+                "locator": "4:51-4:67",
+                "minute": {
+                  "annotation": [],
+                  "localId": "236",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "month": {
+                  "annotation": [],
+                  "localId": "233",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "232",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Day",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "238",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "239",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameAs"
+          },
+          "localId": "224",
+          "locator": "4:1-4:67",
+          "name": "SameDayAs",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "242",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"SameOrBefore\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "253",
+                    "s": [
+                      {
+                        "r": "247",
+                        "value": [
+                          "@2014-01-01",
+                          " ",
+                          "same or before",
+                          " ",
+                          "@2014-01-02"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "253",
+            "locator": "5:24-5:61",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "246",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "247",
+                "locator": "5:24-5:34",
+                "month": {
+                  "annotation": [],
+                  "localId": "245",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "244",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "251",
+                  "type": "Literal",
+                  "value": "2",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "252",
+                "locator": "5:51-5:61",
+                "month": {
+                  "annotation": [],
+                  "localId": "250",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "249",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "254",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "255",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameOrBefore"
+          },
+          "localId": "242",
+          "locator": "5:1-5:61",
+          "name": "SameOrBefore",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "258",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"SameMonthOrAfter\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "269",
+                    "s": [
+                      {
+                        "r": "263",
+                        "value": [
+                          "@2014-02-01",
+                          " ",
+                          "same month or after",
+                          " ",
+                          "@2014-01-31"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "269",
+            "locator": "6:28-6:70",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "262",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "263",
+                "locator": "6:28-6:38",
+                "month": {
+                  "annotation": [],
+                  "localId": "261",
+                  "type": "Literal",
+                  "value": "2",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "260",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "267",
+                  "type": "Literal",
+                  "value": "31",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "268",
+                "locator": "6:60-6:70",
+                "month": {
+                  "annotation": [],
+                  "localId": "266",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "265",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Month",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "270",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "271",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameOrAfter"
+          },
+          "localId": "258",
+          "locator": "6:1-6:70",
+          "name": "SameMonthOrAfter",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "274",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Before\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "285",
+                    "s": [
+                      {
+                        "r": "279",
+                        "value": [
+                          "@2014-01-01",
+                          " ",
+                          "before",
+                          " ",
+                          "@2014-01-02"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "285",
+            "locator": "7:18-7:47",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "278",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "279",
+                "locator": "7:18-7:28",
+                "month": {
+                  "annotation": [],
+                  "localId": "277",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "276",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "283",
+                  "type": "Literal",
+                  "value": "2",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "284",
+                "locator": "7:37-7:47",
+                "month": {
+                  "annotation": [],
+                  "localId": "282",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "281",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "286",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "287",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Before"
+          },
+          "localId": "274",
+          "locator": "7:1-7:47",
+          "name": "Before",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "290",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"BeforeYearOf\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "301",
+                    "s": [
+                      {
+                        "r": "295",
+                        "value": [
+                          "@2014-01-01",
+                          " ",
+                          "before year of",
+                          " ",
+                          "@2015-06-01"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "301",
+            "locator": "8:24-8:61",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "294",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "295",
+                "locator": "8:24-8:34",
+                "month": {
+                  "annotation": [],
+                  "localId": "293",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "292",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "299",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "300",
+                "locator": "8:51-8:61",
+                "month": {
+                  "annotation": [],
+                  "localId": "298",
+                  "type": "Literal",
+                  "value": "6",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "297",
+                  "type": "Literal",
+                  "value": "2015",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "302",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "303",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Before"
+          },
+          "localId": "290",
+          "locator": "8:1-8:61",
+          "name": "BeforeYearOf",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "306",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"After\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "313",
+                    "s": [
+                      {
+                        "r": "307",
+                        "value": [
+                          "@T10:00",
+                          " ",
+                          "after",
+                          " ",
+                          "@T09:00"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "313",
+            "locator": "9:17-9:37",
+            "operand": [
+              {
+                "annotation": [],
+                "hour": {
+                  "annotation": [],
+                  "localId": "308",
+                  "type": "Literal",
+                  "value": "10",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "307",
+                "locator": "9:17-9:23",
+                "minute": {
+                  "annotation": [],
+                  "localId": "309",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                "signature": [],
+                "type": "Time"
+              },
+              {
+                "annotation": [],
+                "hour": {
+                  "annotation": [],
+                  "localId": "311",
+                  "type": "Literal",
+                  "value": "9",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "310",
+                "locator": "9:31-9:37",
+                "minute": {
+                  "annotation": [],
+                  "localId": "312",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                "signature": [],
+                "type": "Time"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "314",
+                "name": "{urn:hl7-org:elm-types:r1}Time",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "315",
+                "name": "{urn:hl7-org:elm-types:r1}Time",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "After"
+          },
+          "localId": "306",
+          "locator": "9:1-9:37",
+          "name": "After",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "318",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"AfterMinuteOf\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "326",
+                    "s": [
+                      {
+                        "r": "319",
+                        "value": [
+                          "@T10:00:30",
+                          " ",
+                          "after minute of",
+                          " ",
+                          "@T09:59"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "326",
+            "locator": "10:25-10:58",
+            "operand": [
+              {
+                "annotation": [],
+                "hour": {
+                  "annotation": [],
+                  "localId": "320",
+                  "type": "Literal",
+                  "value": "10",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "319",
+                "locator": "10:25-10:34",
+                "minute": {
+                  "annotation": [],
+                  "localId": "321",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                "second": {
+                  "annotation": [],
+                  "localId": "322",
+                  "type": "Literal",
+                  "value": "30",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "signature": [],
+                "type": "Time"
+              },
+              {
+                "annotation": [],
+                "hour": {
+                  "annotation": [],
+                  "localId": "324",
+                  "type": "Literal",
+                  "value": "9",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "323",
+                "locator": "10:52-10:58",
+                "minute": {
+                  "annotation": [],
+                  "localId": "325",
+                  "type": "Literal",
+                  "value": "59",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                "signature": [],
+                "type": "Time"
+              }
+            ],
+            "precision": "Minute",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "327",
+                "name": "{urn:hl7-org:elm-types:r1}Time",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "328",
+                "name": "{urn:hl7-org:elm-types:r1}Time",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "After"
+          },
+          "localId": "318",
+          "locator": "10:1-10:58",
+          "name": "AfterMinuteOf",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "331",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"OnOrBefore\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "342",
+                    "s": [
+                      {
+                        "r": "336",
+                        "value": [
+                          "@2014-01-01",
+                          " ",
+                          "on or before",
+                          " ",
+                          "@2014-01-01"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "342",
+            "locator": "11:22-11:57",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "335",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "336",
+                "locator": "11:22-11:32",
+                "month": {
+                  "annotation": [],
+                  "localId": "334",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "333",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "340",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "341",
+                "locator": "11:47-11:57",
+                "month": {
+                  "annotation": [],
+                  "localId": "339",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "338",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "343",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "344",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameOrBefore"
+          },
+          "localId": "331",
+          "locator": "11:1-11:57",
+          "name": "OnOrBefore",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "347",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"BeforeOrOn\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "358",
+                    "s": [
+                      {
+                        "r": "352",
+                        "value": [
+                          "@2014-01-01",
+                          " ",
+                          "before or on",
+                          " ",
+                          "@2014-01-01"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "358",
+            "locator": "12:22-12:57",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "351",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "352",
+                "locator": "12:22-12:32",
+                "month": {
+                  "annotation": [],
+                  "localId": "350",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "349",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "356",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "357",
+                "locator": "12:47-12:57",
+                "month": {
+                  "annotation": [],
+                  "localId": "355",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "354",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "359",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "360",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameOrBefore"
+          },
+          "localId": "347",
+          "locator": "12:1-12:57",
+          "name": "BeforeOrOn",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "363",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"OnOrAfterDayOf\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "376",
+                    "s": [
+                      {
+                        "r": "364",
+                        "value": [
+                          "@2014-01-01T10:00",
+                          " ",
+                          "on or after day of",
+                          " ",
+                          "@2014-01-01T09:00"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "376",
+            "locator": "13:26-13:79",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "367",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "hour": {
+                  "annotation": [],
+                  "localId": "368",
+                  "type": "Literal",
+                  "value": "10",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "364",
+                "locator": "13:26-13:42",
+                "minute": {
+                  "annotation": [],
+                  "localId": "369",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "month": {
+                  "annotation": [],
+                  "localId": "366",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "365",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "373",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "hour": {
+                  "annotation": [],
+                  "localId": "374",
+                  "type": "Literal",
+                  "value": "9",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "370",
+                "locator": "13:63-13:79",
+                "minute": {
+                  "annotation": [],
+                  "localId": "375",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "month": {
+                  "annotation": [],
+                  "localId": "372",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "371",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Day",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "377",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "378",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameOrAfter"
+          },
+          "localId": "363",
+          "locator": "13:1-13:79",
+          "name": "OnOrAfterDayOf",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "381",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"AfterOrOn\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "392",
+                    "s": [
+                      {
+                        "r": "386",
+                        "value": [
+                          "@2014-01-01",
+                          " ",
+                          "after or on",
+                          " ",
+                          "@2014-01-01"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "392",
+            "locator": "14:21-14:55",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "385",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "386",
+                "locator": "14:21-14:31",
+                "month": {
+                  "annotation": [],
+                  "localId": "384",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "383",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "390",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "391",
+                "locator": "14:45-14:55",
+                "month": {
+                  "annotation": [],
+                  "localId": "389",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "388",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "393",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "394",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameOrAfter"
+          },
+          "localId": "381",
+          "locator": "14:1-14:55",
+          "name": "AfterOrOn",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "397",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Occurs\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "408",
+                    "s": [
+                      {
+                        "r": "402",
+                        "value": [
+                          "@2014-01-01",
+                          " ",
+                          "occurs before",
+                          " ",
+                          "@2014-01-02"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "408",
+            "locator": "15:18-15:54",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "401",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "402",
+                "locator": "15:18-15:28",
+                "month": {
+                  "annotation": [],
+                  "localId": "400",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "399",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "406",
+                  "type": "Literal",
+                  "value": "2",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "407",
+                "locator": "15:44-15:54",
+                "month": {
+                  "annotation": [],
+                  "localId": "405",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "404",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "409",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "410",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Before"
+          },
+          "localId": "397",
+          "locator": "15:1-15:54",
+          "name": "Occurs",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "413",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"OffsetBefore\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "428",
+                    "s": [
+                      {
+                        "r": "418",
+                        "value": [
+                          "@2014-01-01",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "428",
+                        "s": [
+                          {
+                            "r": "424",
+                            "s": [
+                              {
+                                "value": [
+                                  "3 ",
+                                  "days"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " before"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "423",
+                        "value": [
+                          " ",
+                          "@2014-01-04"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "428",
+            "locator": "16:24-16:60",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "417",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "418",
+                "locator": "16:24-16:34",
+                "month": {
+                  "annotation": [],
+                  "localId": "416",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "415",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "localId": "425",
+                "locator": "16:50-16:60",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "day": {
+                      "annotation": [],
+                      "localId": "422",
+                      "type": "Literal",
+                      "value": "4",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "423",
+                    "locator": "16:50-16:60",
+                    "month": {
+                      "annotation": [],
+                      "localId": "421",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                    "signature": [],
+                    "type": "Date",
+                    "year": {
+                      "annotation": [],
+                      "localId": "420",
+                      "type": "Literal",
+                      "value": "2014",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "424",
+                    "locator": "16:36-16:41",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "Quantity",
+                    "unit": "days",
+                    "value": 3
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "426",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "427",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Subtract"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "429",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "430",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameAs"
+          },
+          "localId": "413",
+          "locator": "16:1-16:60",
+          "name": "OffsetBefore",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "433",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"OffsetAfterPrecision\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "450",
+                    "s": [
+                      {
+                        "r": "434",
+                        "value": [
+                          "@2014-01-04T10:00",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "450",
+                        "s": [
+                          {
+                            "r": "446",
+                            "s": [
+                              {
+                                "value": [
+                                  "3 ",
+                                  "days"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " after day of"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "440",
+                        "value": [
+                          " ",
+                          "@2014-01-01T23:00"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "450",
+            "locator": "17:32-17:86",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "437",
+                  "type": "Literal",
+                  "value": "4",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "hour": {
+                  "annotation": [],
+                  "localId": "438",
+                  "type": "Literal",
+                  "value": "10",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "434",
+                "locator": "17:32-17:48",
+                "minute": {
+                  "annotation": [],
+                  "localId": "439",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "month": {
+                  "annotation": [],
+                  "localId": "436",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "435",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "localId": "447",
+                "locator": "17:70-17:86",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "day": {
+                      "annotation": [],
+                      "localId": "443",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "hour": {
+                      "annotation": [],
+                      "localId": "444",
+                      "type": "Literal",
+                      "value": "23",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "440",
+                    "locator": "17:70-17:86",
+                    "minute": {
+                      "annotation": [],
+                      "localId": "445",
+                      "type": "Literal",
+                      "value": "0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "month": {
+                      "annotation": [],
+                      "localId": "442",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                    "signature": [],
+                    "type": "DateTime",
+                    "year": {
+                      "annotation": [],
+                      "localId": "441",
+                      "type": "Literal",
+                      "value": "2014",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "446",
+                    "locator": "17:50-17:55",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "Quantity",
+                    "unit": "days",
+                    "value": 3
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "448",
+                    "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "449",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Add"
+              }
+            ],
+            "precision": "Day",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "451",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "452",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameAs"
+          },
+          "localId": "433",
+          "locator": "17:1-17:86",
+          "name": "OffsetAfterPrecision",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "455",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"OrMoreBefore\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "470",
+                    "s": [
+                      {
+                        "r": "460",
+                        "value": [
+                          "@2014-01-01",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "470",
+                        "s": [
+                          {
+                            "r": "466",
+                            "s": [
+                              {
+                                "value": [
+                                  "3 ",
+                                  "days"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " or more before"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "465",
+                        "value": [
+                          " ",
+                          "@2014-01-10"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "470",
+            "locator": "18:24-18:68",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "459",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "460",
+                "locator": "18:24-18:34",
+                "month": {
+                  "annotation": [],
+                  "localId": "458",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "457",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "localId": "467",
+                "locator": "18:58-18:68",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "day": {
+                      "annotation": [],
+                      "localId": "464",
+                      "type": "Literal",
+                      "value": "10",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "465",
+                    "locator": "18:58-18:68",
+                    "month": {
+                      "annotation": [],
+                      "localId": "463",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                    "signature": [],
+                    "type": "Date",
+                    "year": {
+                      "annotation": [],
+                      "localId": "462",
+                      "type": "Literal",
+                      "value": "2014",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "466",
+                    "locator": "18:36-18:41",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "Quantity",
+                    "unit": "days",
+                    "value": 3
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "468",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "469",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Subtract"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "471",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "472",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameOrBefore"
+          },
+          "localId": "455",
+          "locator": "18:1-18:68",
+          "name": "OrMoreBefore",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "475",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"OrMoreAfter\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "486",
+                    "s": [
+                      {
+                        "r": "476",
+                        "value": [
+                          "@T12:00",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "486",
+                        "s": [
+                          {
+                            "r": "482",
+                            "s": [
+                              {
+                                "value": [
+                                  "2 ",
+                                  "hours"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " or more after"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "479",
+                        "value": [
+                          " ",
+                          "@T09:00"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "486",
+            "locator": "19:23-19:59",
+            "operand": [
+              {
+                "annotation": [],
+                "hour": {
+                  "annotation": [],
+                  "localId": "477",
+                  "type": "Literal",
+                  "value": "12",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "476",
+                "locator": "19:23-19:29",
+                "minute": {
+                  "annotation": [],
+                  "localId": "478",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                "signature": [],
+                "type": "Time"
+              },
+              {
+                "annotation": [],
+                "localId": "483",
+                "locator": "19:53-19:59",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "hour": {
+                      "annotation": [],
+                      "localId": "480",
+                      "type": "Literal",
+                      "value": "9",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "479",
+                    "locator": "19:53-19:59",
+                    "minute": {
+                      "annotation": [],
+                      "localId": "481",
+                      "type": "Literal",
+                      "value": "0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                    "signature": [],
+                    "type": "Time"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "482",
+                    "locator": "19:31-19:37",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "Quantity",
+                    "unit": "hours",
+                    "value": 2
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "484",
+                    "name": "{urn:hl7-org:elm-types:r1}Time",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "485",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Add"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "487",
+                "name": "{urn:hl7-org:elm-types:r1}Time",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "488",
+                "name": "{urn:hl7-org:elm-types:r1}Time",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameOrAfter"
+          },
+          "localId": "475",
+          "locator": "19:1-19:59",
+          "name": "OrMoreAfter",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "491",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"MoreThanBefore\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "506",
+                    "s": [
+                      {
+                        "r": "496",
+                        "value": [
+                          "@2014-01-01",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "506",
+                        "s": [
+                          {
+                            "value": [
+                              "more than "
+                            ]
+                          },
+                          {
+                            "r": "502",
+                            "s": [
+                              {
+                                "value": [
+                                  "1 ",
+                                  "year"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " before"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "501",
+                        "value": [
+                          " ",
+                          "@2015-06-01"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "506",
+            "locator": "20:26-20:72",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "495",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "496",
+                "locator": "20:26-20:36",
+                "month": {
+                  "annotation": [],
+                  "localId": "494",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "493",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "localId": "503",
+                "locator": "20:62-20:72",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "day": {
+                      "annotation": [],
+                      "localId": "500",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "501",
+                    "locator": "20:62-20:72",
+                    "month": {
+                      "annotation": [],
+                      "localId": "499",
+                      "type": "Literal",
+                      "value": "6",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                    "signature": [],
+                    "type": "Date",
+                    "year": {
+                      "annotation": [],
+                      "localId": "498",
+                      "type": "Literal",
+                      "value": "2015",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "502",
+                    "locator": "20:48-20:53",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "Quantity",
+                    "unit": "year",
+                    "value": 1
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "504",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "505",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Subtract"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "507",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "508",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Before"
+          },
+          "localId": "491",
+          "locator": "20:1-20:72",
+          "name": "MoreThanBefore",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "511",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"MoreThanAfter\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "526",
+                    "s": [
+                      {
+                        "r": "516",
+                        "value": [
+                          "@2016-01-01",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "526",
+                        "s": [
+                          {
+                            "value": [
+                              "more than "
+                            ]
+                          },
+                          {
+                            "r": "522",
+                            "s": [
+                              {
+                                "value": [
+                                  "1 ",
+                                  "year"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " after"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "521",
+                        "value": [
+                          " ",
+                          "@2014-06-01"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "526",
+            "locator": "21:25-21:70",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "515",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "516",
+                "locator": "21:25-21:35",
+                "month": {
+                  "annotation": [],
+                  "localId": "514",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "513",
+                  "type": "Literal",
+                  "value": "2016",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "localId": "523",
+                "locator": "21:60-21:70",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "day": {
+                      "annotation": [],
+                      "localId": "520",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "521",
+                    "locator": "21:60-21:70",
+                    "month": {
+                      "annotation": [],
+                      "localId": "519",
+                      "type": "Literal",
+                      "value": "6",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                    "signature": [],
+                    "type": "Date",
+                    "year": {
+                      "annotation": [],
+                      "localId": "518",
+                      "type": "Literal",
+                      "value": "2014",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "522",
+                    "locator": "21:47-21:52",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "Quantity",
+                    "unit": "year",
+                    "value": 1
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "524",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "525",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Add"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "527",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "528",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "After"
+          },
+          "localId": "511",
+          "locator": "21:1-21:70",
+          "name": "MoreThanAfter",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "531",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"QuotedUnitOffset\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "546",
+                    "s": [
+                      {
+                        "r": "536",
+                        "value": [
+                          "@2014-01-01",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "546",
+                        "s": [
+                          {
+                            "r": "542",
+                            "s": [
+                              {
+                                "value": [
+                                  "7 ",
+                                  "'d'"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " before"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "541",
+                        "value": [
+                          " ",
+                          "@2014-01-08"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "546",
+            "locator": "22:28-22:63",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "535",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "536",
+                "locator": "22:28-22:38",
+                "month": {
+                  "annotation": [],
+                  "localId": "534",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "533",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "localId": "543",
+                "locator": "22:53-22:63",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "day": {
+                      "annotation": [],
+                      "localId": "540",
+                      "type": "Literal",
+                      "value": "8",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "541",
+                    "locator": "22:53-22:63",
+                    "month": {
+                      "annotation": [],
+                      "localId": "539",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                    "signature": [],
+                    "type": "Date",
+                    "year": {
+                      "annotation": [],
+                      "localId": "538",
+                      "type": "Literal",
+                      "value": "2014",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "542",
+                    "locator": "22:40-22:44",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "Quantity",
+                    "unit": "d",
+                    "value": 7
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "544",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "545",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Subtract"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "547",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "548",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameAs"
+          },
+          "localId": "531",
+          "locator": "22:1-22:63",
+          "name": "QuotedUnitOffset",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "551",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Mixed\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "563",
+                    "s": [
+                      {
+                        "r": "556",
+                        "value": [
+                          "@2014-01-01",
+                          " ",
+                          "same day as",
+                          " ",
+                          "@2014-01-01T10:00"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "563",
+            "locator": "23:17-23:57",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "565",
+                "operand": {
+                  "annotation": [],
+                  "day": {
+                    "annotation": [],
+                    "localId": "555",
+                    "type": "Literal",
+                    "value": "1",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  "localId": "556",
+                  "locator": "23:17-23:27",
+                  "month": {
+                    "annotation": [],
+                    "localId": "554",
+                    "type": "Literal",
+                    "value": "1",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                  "signature": [],
+                  "type": "Date",
+                  "year": {
+                    "annotation": [],
+                    "localId": "553",
+                    "type": "Literal",
+                    "value": "2014",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  }
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "566",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDateTime"
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "560",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "hour": {
+                  "annotation": [],
+                  "localId": "561",
+                  "type": "Literal",
+                  "value": "10",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "557",
+                "locator": "23:41-23:57",
+                "minute": {
+                  "annotation": [],
+                  "localId": "562",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "month": {
+                  "annotation": [],
+                  "localId": "559",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "558",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Day",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "567",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "568",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameAs"
+          },
+          "localId": "551",
+          "locator": "23:1-23:57",
+          "name": "Mixed",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "571",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Precedence\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "572",
+                    "s": [
+                      {
+                        "r": "583",
+                        "s": [
+                          {
+                            "r": "577",
+                            "value": [
+                              "@2014-01-01",
+                              " ",
+                              "before",
+                              " ",
+                              "@2014-01-02"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "586",
+                        "value": [
+                          " ",
+                          "=",
+                          " ",
+                          "true"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "572",
+            "locator": "24:22-24:58",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "583",
+                "locator": "24:22-24:51",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "day": {
+                      "annotation": [],
+                      "localId": "576",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "577",
+                    "locator": "24:22-24:32",
+                    "month": {
+                      "annotation": [],
+                      "localId": "575",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                    "signature": [],
+                    "type": "Date",
+                    "year": {
+                      "annotation": [],
+                      "localId": "574",
+                      "type": "Literal",
+                      "value": "2014",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  },
+                  {
+                    "annotation": [],
+                    "day": {
+                      "annotation": [],
+                      "localId": "581",
+                      "type": "Literal",
+                      "value": "2",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "582",
+                    "locator": "24:41-24:51",
+                    "month": {
+                      "annotation": [],
+                      "localId": "580",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                    "signature": [],
+                    "type": "Date",
+                    "year": {
+                      "annotation": [],
+                      "localId": "579",
+                      "type": "Literal",
+                      "value": "2014",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "584",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "585",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Before"
+              },
+              {
+                "annotation": [],
+                "localId": "586",
+                "locator": "24:55-24:58",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "Literal",
+                "value": "true",
+                "valueType": "{urn:hl7-org:elm-types:r1}Boolean"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "587",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "588",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Equal"
+          },
+          "localId": "571",
+          "locator": "24:1-24:58",
+          "name": "Precedence",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "591",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Conjunction\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "592",
+                    "s": [
+                      {
+                        "r": "603",
+                        "s": [
+                          {
+                            "r": "597",
+                            "value": [
+                              "@2014-01-01",
+                              " ",
+                              "before",
+                              " ",
+                              "@2014-01-02"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " and "
+                        ]
+                      },
+                      {
+                        "r": "610",
+                        "s": [
+                          {
+                            "r": "606",
+                            "value": [
+                              "@T10",
+                              " ",
+                              "after",
+                              " ",
+                              "@T09"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "592",
+            "locator": "25:23-25:72",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "603",
+                "locator": "25:23-25:52",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "day": {
+                      "annotation": [],
+                      "localId": "596",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "597",
+                    "locator": "25:23-25:33",
+                    "month": {
+                      "annotation": [],
+                      "localId": "595",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                    "signature": [],
+                    "type": "Date",
+                    "year": {
+                      "annotation": [],
+                      "localId": "594",
+                      "type": "Literal",
+                      "value": "2014",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  },
+                  {
+                    "annotation": [],
+                    "day": {
+                      "annotation": [],
+                      "localId": "601",
+                      "type": "Literal",
+                      "value": "2",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "602",
+                    "locator": "25:42-25:52",
+                    "month": {
+                      "annotation": [],
+                      "localId": "600",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                    "signature": [],
+                    "type": "Date",
+                    "year": {
+                      "annotation": [],
+                      "localId": "599",
+                      "type": "Literal",
+                      "value": "2014",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "604",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "605",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Before"
+              },
+              {
+                "annotation": [],
+                "localId": "610",
+                "locator": "25:58-25:72",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "hour": {
+                      "annotation": [],
+                      "localId": "607",
+                      "type": "Literal",
+                      "value": "10",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "606",
+                    "locator": "25:58-25:61",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                    "signature": [],
+                    "type": "Time"
+                  },
+                  {
+                    "annotation": [],
+                    "hour": {
+                      "annotation": [],
+                      "localId": "609",
+                      "type": "Literal",
+                      "value": "9",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "608",
+                    "locator": "25:69-25:72",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Time",
+                    "signature": [],
+                    "type": "Time"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "611",
+                    "name": "{urn:hl7-org:elm-types:r1}Time",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "612",
+                    "name": "{urn:hl7-org:elm-types:r1}Time",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "After"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "613",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "614",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "And"
+          },
+          "localId": "591",
+          "locator": "25:1-25:72",
+          "name": "Conjunction",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "617",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Arithmetic\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "632",
+                    "s": [
+                      {
+                        "r": "618",
+                        "s": [
+                          {
+                            "r": "623",
+                            "value": [
+                              "@2014-01-01",
+                              " + "
+                            ]
+                          },
+                          {
+                            "r": "624",
+                            "s": [
+                              {
+                                "value": [
+                                  "1 ",
+                                  "day"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "632",
+                        "value": [
+                          " ",
+                          "same day as",
+                          " ",
+                          "@2014-01-02"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "632",
+            "locator": "26:22-26:64",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "618",
+                "locator": "26:22-26:40",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "day": {
+                      "annotation": [],
+                      "localId": "622",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "localId": "623",
+                    "locator": "26:22-26:32",
+                    "month": {
+                      "annotation": [],
+                      "localId": "621",
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                    "signature": [],
+                    "type": "Date",
+                    "year": {
+                      "annotation": [],
+                      "localId": "620",
+                      "type": "Literal",
+                      "value": "2014",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "624",
+                    "locator": "26:36-26:40",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "Quantity",
+                    "unit": "day",
+                    "value": 1
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "625",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "626",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Add"
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "630",
+                  "type": "Literal",
+                  "value": "2",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "631",
+                "locator": "26:54-26:64",
+                "month": {
+                  "annotation": [],
+                  "localId": "629",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "628",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Day",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "633",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "634",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameAs"
+          },
+          "localId": "617",
+          "locator": "26:1-26:64",
+          "name": "Arithmetic",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "637",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"WithNow\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "647",
+                    "s": [
+                      {
+                        "r": "640",
+                        "s": [
+                          {
+                            "value": [
+                              "Now",
+                              "()"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "647",
+                        "value": [
+                          " ",
+                          "after",
+                          " ",
+                          "@2014-01-01T00:00"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "647",
+            "locator": "27:19-27:47",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "640",
+                "locator": "27:19-27:23",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "Now"
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "644",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "hour": {
+                  "annotation": [],
+                  "localId": "645",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "641",
+                "locator": "27:31-27:47",
+                "minute": {
+                  "annotation": [],
+                  "localId": "646",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "month": {
+                  "annotation": [],
+                  "localId": "643",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "642",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "648",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "649",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "After"
+          },
+          "localId": "637",
+          "locator": "27:1-27:47",
+          "name": "WithNow",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "652",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Null\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "659",
+                    "s": [
+                      {
+                        "r": "653",
+                        "value": [
+                          "null",
+                          " ",
+                          "same as",
+                          " ",
+                          "@2014-01-01"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "659",
+            "locator": "28:16-28:39",
+            "operand": [
+              {
+                "annotation": [],
+                "asType": "{urn:hl7-org:elm-types:r1}Date",
+                "localId": "660",
+                "operand": {
+                  "annotation": [],
+                  "localId": "653",
+                  "locator": "28:16-28:19",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "Null"
+                },
+                "signature": [],
+                "type": "As"
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "657",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "658",
+                "locator": "28:29-28:39",
+                "month": {
+                  "annotation": [],
+                  "localId": "656",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "655",
+                  "type": "Literal",
+                  "value": "2014",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "661",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "662",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameAs"
+          },
+          "localId": "652",
+          "locator": "28:1-28:39",
+          "name": "Null",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

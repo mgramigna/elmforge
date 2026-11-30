@@ -1258,6 +1258,7 @@ impl Checker<'_> {
             Expr::Member(node) => self.member(node),
             Expr::Indexed(node) => self.index(node, range),
             Expr::Component(node) => self.component_from(node, range),
+            Expr::Timing(node) => self.timing(node, range),
             Expr::DurationBetween(node) => {
                 let low = self.expression(&node.low);
                 let high = self.expression(&node.high);
@@ -1407,6 +1408,94 @@ impl Checker<'_> {
             }
         };
         with_precision(self.operator(name, vec![operand], range), precision)
+    }
+
+    /// A timing phrase over two points, spelled as the translator spells it: `same … as` is
+    /// `SameAs`, `same … or before` and `on or before` are `SameOrBefore`, `before` is `Before`,
+    /// and likewise for `after`, each with the phrase's precision. An offset moves the right
+    /// operand by the quantity, back for `before` and forward for `after`: exactly there is
+    /// `SameAs`, `or more` is `SameOrBefore`/`SameOrAfter`, and `more than` is `Before`/`After`.
+    /// Phrases that need an interval (`starts`, `ends`, `start`, `end`, `or less`, and
+    /// `less than`) are left for the interval slice. Comparisons at week precision are errors
+    /// (09-b-cqlreference#same-as).
+    fn timing(&mut self, node: &ast::Timing, range: TextRange) -> (NodeKind, TypeId) {
+        use ast::{OffsetQualifier, PhraseBound, Relation, SameRelation};
+        let phrase = &node.phrase;
+        let less = match &phrase.relation {
+            Relation::BeforeOrAfter {
+                offset: Some(offset),
+                ..
+            } => match offset.qualifier {
+                Some((OffsetQualifier::OrLess | OffsetQualifier::LessThan, range)) => Some(range),
+                _ => None,
+            },
+            _ => None,
+        };
+        let interval = phrase
+            .left_bound
+            .filter(|(bound, _)| *bound != PhraseBound::Occurs)
+            .or(phrase.right_bound)
+            .map(|(_, range)| range)
+            .or(less);
+        if let Some(part) = interval {
+            return self.unsupported(part, "timing phrases over intervals");
+        }
+        if let Some((Precision::Week, week)) = phrase.precision {
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::TypeMismatch,
+                    week.in_source(self.source),
+                    "Date, DateTime, and Time values cannot be compared at week precision",
+                )
+                .with_note("week numbers vary, so the spec does not support comparing by weeks"),
+            );
+            return (NodeKind::Error, TypeId::ERROR);
+        }
+        let left = self.expression(&node.left);
+        let mut right = self.expression(&node.right);
+        let name = match &phrase.relation {
+            Relation::Same(SameRelation::As) => OperatorName::SameAs,
+            Relation::Same(SameRelation::OrBefore) => OperatorName::SameOrBefore,
+            Relation::Same(SameRelation::OrAfter) => OperatorName::SameOrAfter,
+            Relation::BeforeOrAfter {
+                before,
+                inclusive,
+                offset,
+            } => {
+                let qualifier = match offset {
+                    None if *inclusive => Some(OffsetQualifier::OrMore),
+                    None => Some(OffsetQualifier::MoreThan),
+                    Some(offset) => {
+                        let quantity = &offset.quantity;
+                        let (kind, ty) = match self.quantity(quantity, quantity.range) {
+                            Some((value, unit)) => {
+                                (NodeKind::Quantity { value, unit }, TypeId::QUANTITY)
+                            }
+                            None => (NodeKind::Error, TypeId::ERROR),
+                        };
+                        let quantity = self.push(kind, ty, offset.quantity.range);
+                        let moved = if *before {
+                            OperatorName::Subtract
+                        } else {
+                            OperatorName::Add
+                        };
+                        let right_range = node.right.range();
+                        let (kind, ty) = self.operator(moved, vec![right, quantity], right_range);
+                        right = self.push(kind, ty, right_range);
+                        offset.qualifier.map(|(qualifier, _)| qualifier)
+                    }
+                };
+                match (qualifier, *before) {
+                    (None, _) => OperatorName::SameAs,
+                    (Some(OffsetQualifier::OrMore), true) => OperatorName::SameOrBefore,
+                    (Some(OffsetQualifier::OrMore), false) => OperatorName::SameOrAfter,
+                    (Some(_), true) => OperatorName::Before,
+                    (Some(_), false) => OperatorName::After,
+                }
+            }
+        };
+        let checked = self.operator(name, vec![left, right], range);
+        with_precision(checked, phrase.precision.map(|(precision, _)| precision))
     }
 
     /// `operand[index]`: `Indexer`.

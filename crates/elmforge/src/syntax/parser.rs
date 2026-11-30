@@ -28,9 +28,10 @@ use super::ast::{
     Access, AsType, Between, Binary, BinaryOp, Call, Case, CaseItem, CodeDef, CodeSystemDef,
     Component, ComponentFrom, ConceptDef, Convert, ConvertTarget, Definition, DefinitionKind,
     Digits, DurationBetween, Expr, ExpressionDef, FunctionDef, If, Include, Indexed, IsType,
-    Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member, Offset, OperandDef,
-    ParameterDef, Paren, Precision, QualifiedName, QuantityLiteral, TemporalKind, TemporalLiteral,
-    Test, TestKind, Text, TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef,
+    Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member, Offset, OffsetQualifier,
+    OperandDef, ParameterDef, Paren, PhraseBound, Precision, QualifiedName, QuantityLiteral,
+    QuantityOffset, Relation, SameRelation, TemporalKind, TemporalLiteral, Test, TestKind, Text,
+    Timing, TimingPhrase, TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -81,6 +82,9 @@ pub(crate) fn parse(text: &str, source: &SourceId, version: LanguageVersion) -> 
 /// How tightly the operand of a prefix `not` binds: it takes the `is` and `as` suffixes and
 /// term-tier operators, and no other `expression`-tier operator.
 const NOT_POWER: u8 = 18;
+/// The left binding power of a timing phrase (`timingExpression`), which the grammar ranks
+/// between the inequality and equality operators.
+const TIMING_POWER: u8 = 11;
 /// The left binding power of `[properly] between` (`betweenExpression`), whose bounds are terms.
 const BETWEEN_POWER: u8 = 15;
 /// The left binding power of `as <type>` (the grammar's `typeExpression`).
@@ -158,9 +162,12 @@ fn is_term(expr: &Expr) -> bool {
                 | BinaryOp::Concatenate
         ),
         Expr::Unary(unary) => unary.op != UnaryOp::Not,
-        Expr::Test(_) | Expr::Is(_) | Expr::As(_) | Expr::Between(_) | Expr::DurationBetween(_) => {
-            false
-        }
+        Expr::Test(_)
+        | Expr::Is(_)
+        | Expr::As(_)
+        | Expr::Between(_)
+        | Expr::DurationBetween(_)
+        | Expr::Timing(_) => false,
     }
 }
 
@@ -1188,6 +1195,9 @@ impl Parser<'_> {
         } else if self.at_between() && BETWEEN_POWER >= min_power {
             let (between, bounds_height) = self.between_suffix(left)?;
             Ok(Step::Applied(between, bounds_height))
+        } else if TIMING_POWER >= min_power && self.at_timing_phrase() {
+            let (timing, right_height) = self.timing_suffix(left)?;
+            Ok(Step::Applied(timing, right_height))
         } else if let Some((op, left_power, right_power)) = binary_operator(token.kind)
             && left_power >= min_power
             && (left_power < TERM_POWER || is_term(&left))
@@ -1205,6 +1215,158 @@ impl Parser<'_> {
         } else {
             Ok(Step::Stop(left))
         }
+    }
+
+    /// Whether a `same …` or `… before`/`… after` timing phrase starts here. `starts` and `ends`
+    /// count only before one of those, since they are also names.
+    fn at_timing_phrase(&self) -> bool {
+        use Keyword as K;
+        let kind = |ahead| self.peek_kind(ahead);
+        let keyword = |ahead, keyword| kind(ahead) == Some(TokenKind::Keyword(keyword));
+        let relationship = |ahead| {
+            keyword(ahead, K::Before) || keyword(ahead, K::After) || keyword(ahead, K::OnOr)
+        };
+        let skip =
+            usize::from(keyword(0, K::Starts) || keyword(0, K::Ends) || keyword(0, K::Occurs));
+        if keyword(skip, K::Same)
+            || relationship(skip)
+            || keyword(skip, K::LessThan)
+            || keyword(skip, K::MoreThan)
+        {
+            return true;
+        }
+        if kind(skip) != Some(TokenKind::Number) {
+            return false;
+        }
+        // `<quantity> [or more | or less] before`, where the unit is optional.
+        let mut at = skip + 1;
+        if kind(at).is_some_and(|k| is_calendar_unit(k) || k == TokenKind::String) {
+            at += 1;
+        }
+        if keyword(at, K::OrMore) || keyword(at, K::OrLess) {
+            at += 1;
+        }
+        relationship(at)
+    }
+
+    /// `<left> <phrase> <right>` for the `same …` and `… before`/`… after` phrases, with the
+    /// right operand's height.
+    #[inline(never)]
+    fn timing_suffix(&mut self, left: Expr) -> Result<(Expr, u32), Reported> {
+        use Keyword as K;
+        let phrase_start = self.current().map_or(self.eof, |t| t.range);
+        let bound = |parser: &mut Self, start: K, end: K, occurs: bool| {
+            let found = match parser.current()?.kind {
+                TokenKind::Keyword(k) if k == start => PhraseBound::Start,
+                TokenKind::Keyword(k) if k == end => PhraseBound::End,
+                TokenKind::Keyword(K::Occurs) if occurs => PhraseBound::Occurs,
+                _ => return None,
+            };
+            Some((found, parser.bump_range()))
+        };
+        let left_bound = bound(self, K::Starts, K::Ends, true);
+        let mut precision = None;
+        let relation = if self.at(K::Same) {
+            self.pos += 1;
+            precision = self.singular_precision();
+            let relation = match self.peek_kind(0) {
+                Some(TokenKind::Keyword(K::As)) => SameRelation::As,
+                Some(TokenKind::Keyword(K::OrBefore)) => SameRelation::OrBefore,
+                Some(TokenKind::Keyword(K::OrAfter)) => SameRelation::OrAfter,
+                _ => return Err(self.unexpected("`as`, `or before`, or `or after`")),
+            };
+            self.pos += 1;
+            Relation::Same(relation)
+        } else {
+            let offset = self.quantity_offset()?;
+            let mut inclusive = self.at(K::OnOr);
+            if inclusive {
+                self.pos += 1;
+            }
+            let before = match self.peek_kind(0) {
+                Some(TokenKind::Keyword(K::Before)) => true,
+                Some(TokenKind::Keyword(K::After)) => false,
+                _ => return Err(self.unexpected("`before` or `after`")),
+            };
+            self.pos += 1;
+            if !inclusive && self.at(K::OrOn) {
+                inclusive = true;
+                self.pos += 1;
+            }
+            if self.peek_kind(1) == Some(TokenKind::Keyword(K::Of)) {
+                precision = self.singular_precision();
+                if precision.is_some() {
+                    self.pos += 1;
+                }
+            }
+            Relation::BeforeOrAfter {
+                before,
+                inclusive,
+                offset,
+            }
+        };
+        // `start of X` is the right operand, not the phrase's `start`.
+        let right_bound = if self.peek_kind(1) == Some(TokenKind::Keyword(K::Of)) {
+            None
+        } else {
+            bound(self, K::Start, K::End, false)
+        };
+        let phrase_end = self
+            .tokens
+            .get(self.pos - 1)
+            .map_or(phrase_start, |t| t.range);
+        let (right, right_height) = self.nested(TIMING_POWER + 1)?;
+        let timing = Timing {
+            range: left.range().cover(right.range()),
+            left,
+            phrase: TimingPhrase {
+                left_bound,
+                relation,
+                precision,
+                right_bound,
+                range: phrase_start.cover(phrase_end),
+            },
+            right,
+        };
+        Ok((Expr::Timing(Box::new(timing)), right_height))
+    }
+
+    /// The singular precision keyword here, consumed, if there is one.
+    fn singular_precision(&mut self) -> Option<(Precision, TextRange)> {
+        let token = self.current()?;
+        match precision(token.kind) {
+            Some((precision, false)) => Some((precision, self.bump_range())),
+            _ => None,
+        }
+    }
+
+    /// `<quantity> [or more | or less]` or `(more than | less than) <quantity>`, if here.
+    fn quantity_offset(&mut self) -> Result<Option<QuantityOffset>, Reported> {
+        let leading = match self.peek_kind(0) {
+            Some(TokenKind::Keyword(Keyword::MoreThan)) => Some(OffsetQualifier::MoreThan),
+            Some(TokenKind::Keyword(Keyword::LessThan)) => Some(OffsetQualifier::LessThan),
+            _ => None,
+        };
+        let leading = leading.map(|qualifier| (qualifier, self.bump_range()));
+        let token = match self.current() {
+            Some(token) if token.kind == TokenKind::Number => token,
+            _ if leading.is_some() => return Err(self.unexpected("a quantity")),
+            _ => return Ok(None),
+        };
+        let quantity = self.quantity(token);
+        let trailing = match self.peek_kind(0) {
+            Some(TokenKind::Keyword(Keyword::OrMore)) if leading.is_none() => {
+                Some((OffsetQualifier::OrMore, self.bump_range()))
+            }
+            Some(TokenKind::Keyword(Keyword::OrLess)) if leading.is_none() => {
+                Some((OffsetQualifier::OrLess, self.bump_range()))
+            }
+            _ => None,
+        };
+        Ok(Some(QuantityOffset {
+            quantity,
+            qualifier: leading.or(trailing),
+        }))
     }
 
     /// `<operand> is [not] (null | true | false)`, or `<operand> is <type>`.
@@ -2279,6 +2441,19 @@ mod tests {
                 Expr::Component(node) => {
                     format!("({:?} from {})", node.component, write(&node.operand))
                 }
+                Expr::Timing(node) => {
+                    let relation = match &node.phrase.relation {
+                        super::Relation::Same(super::SameRelation::As) => "same as",
+                        super::Relation::Same(super::SameRelation::OrBefore) => "same or-before",
+                        super::Relation::Same(super::SameRelation::OrAfter) => "same or-after",
+                        super::Relation::BeforeOrAfter {
+                            offset: Some(_), ..
+                        } => "offset before",
+                        super::Relation::BeforeOrAfter { before: true, .. } => "before",
+                        super::Relation::BeforeOrAfter { .. } => "after",
+                    };
+                    format!("({} {relation} {})", write(&node.left), write(&node.right))
+                }
                 Expr::DurationBetween(node) => format!(
                     "({}{:?}s between {} and {})",
                     if node.difference {
@@ -2561,6 +2736,32 @@ mod tests {
         assert_eq!(
             shape("library A define B: @T05:15:33.5"),
             "Time(05 15 33 5)"
+        );
+    }
+
+    #[test]
+    fn timing_phrases_bind_between_inequality_and_equality() {
+        assert_eq!(
+            shape("library A define B: X before Y = true"),
+            "((X before Y) Equal true)"
+        );
+        assert_eq!(
+            shape("library A define B: X + 1 same day or after Y and Z"),
+            "(((X Add 1) same or-after Y) And Z)"
+        );
+        assert_eq!(
+            shape("library A define B: X 3 days or more before day of Y"),
+            "(X offset before Y)"
+        );
+        // `start of Y` is the right operand, not the phrase's `start`.
+        assert_eq!(
+            codes("library A define B: X before start of Y"),
+            [(Code::Unsupported, 29)]
+        );
+        // `starts` without a phrase after it is a name, not a timing phrase.
+        assert_eq!(
+            codes("library A define B: X starts Y"),
+            [(Code::Unsupported, 22)]
         );
     }
 

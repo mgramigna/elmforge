@@ -188,6 +188,11 @@ pub(crate) enum OperatorName {
     Time,
     DurationBetween,
     DifferenceBetween,
+    SameAs,
+    SameOrBefore,
+    SameOrAfter,
+    Before,
+    After,
     Now,
     Today,
     TimeOfDay,
@@ -281,6 +286,11 @@ impl OperatorName {
             Self::Time => "Time",
             Self::DurationBetween => "DurationBetween",
             Self::DifferenceBetween => "DifferenceBetween",
+            Self::SameAs => "SameAs",
+            Self::SameOrBefore => "SameOrBefore",
+            Self::SameOrAfter => "SameOrAfter",
+            Self::Before => "Before",
+            Self::After => "After",
             Self::Now => "Now",
             Self::Today => "Today",
             Self::TimeOfDay => "TimeOfDay",
@@ -294,7 +304,7 @@ impl OperatorName {
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 236] = [
+pub(super) static OPERATORS: [Operator; 251] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -1743,6 +1753,111 @@ pub(super) static OPERATORS: [Operator; 236] = [
         generic: Generic::No,
         params: &[Param::Type(TypeId::TIME), Param::Type(TypeId::TIME)],
         result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::SameAs,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE), Param::Type(TypeId::DATE)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::SameAs,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::DATE_TIME),
+            Param::Type(TypeId::DATE_TIME),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::SameAs,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::TIME), Param::Type(TypeId::TIME)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::SameOrBefore,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE), Param::Type(TypeId::DATE)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::SameOrBefore,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::DATE_TIME),
+            Param::Type(TypeId::DATE_TIME),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::SameOrBefore,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::TIME), Param::Type(TypeId::TIME)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::SameOrAfter,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE), Param::Type(TypeId::DATE)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::SameOrAfter,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::DATE_TIME),
+            Param::Type(TypeId::DATE_TIME),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::SameOrAfter,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::TIME), Param::Type(TypeId::TIME)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Before,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE), Param::Type(TypeId::DATE)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Before,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::DATE_TIME),
+            Param::Type(TypeId::DATE_TIME),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Before,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::TIME), Param::Type(TypeId::TIME)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::After,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE), Param::Type(TypeId::DATE)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::After,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::DATE_TIME),
+            Param::Type(TypeId::DATE_TIME),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::After,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::TIME), Param::Type(TypeId::TIME)],
+        result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
         name: OperatorName::Now,
