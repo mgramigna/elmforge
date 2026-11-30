@@ -2,14 +2,13 @@
 //!
 //! It parses the Library header, `using` and `include` declarations, parameter and terminology
 //! declarations with named and `List<…>` type specifiers, and expression definitions whose bodies
-//! are literals (Time literals included), references, parentheses, function calls,
-//! list selectors, `if` and `case`, `is [not] null|true|false`, `as` with a named type, the
-//! logical, comparison, equality, and arithmetic operators, `between`, prefix `+` and `-`,
-//! `predecessor of`
-//! and `successor of`, and `minimum` and `maximum` of a named type. Valid CQL beyond that is
-//! reported as
-//! [`Code::Unsupported`], never as a syntax error, and a declaration Elmforge cannot compile yet
-//! still registers its name so references to it fail silently.
+//! are literals (Time literals included), references, parentheses, function calls, member and
+//! indexer suffixes, list selectors, `if` and `case`, `is [not] null|true|false`, `as` with a
+//! named type, the logical, comparison, equality, arithmetic, and `&` operators, `between`,
+//! prefix `+` and `-`, `predecessor of` and `successor of`, and `minimum` and `maximum` of a
+//! named type. Valid CQL beyond that is reported as [`Code::Unsupported`], never as a syntax
+//! error, and a declaration Elmforge cannot compile yet still registers its name so references
+//! to it fail silently.
 //!
 //! Expressions use precedence climbing over the grammar's two tiers, `expression` and
 //! `expressionTerm`, whose alternatives ANTLR ranks by their order: earlier binds tighter, and
@@ -27,9 +26,10 @@
 
 use super::ast::{
     Access, AsType, Between, Binary, BinaryOp, Call, Case, CaseItem, CodeDef, CodeSystemDef,
-    ConceptDef, Definition, DefinitionKind, Expr, ExpressionDef, FunctionDef, If, Include, Library,
-    LibraryHeader, ListSelector, Literal, LiteralKind, Member, OperandDef, ParameterDef, Paren,
-    QualifiedName, Test, TestKind, Text, TypeExtent, TypeSpec, Unary, UnaryOp, Using, ValueSetDef,
+    ConceptDef, Definition, DefinitionKind, Expr, ExpressionDef, FunctionDef, If, Include, Indexed,
+    Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member, OperandDef, ParameterDef,
+    Paren, QualifiedName, Test, TestKind, Text, TypeExtent, TypeSpec, Unary, UnaryOp, Using,
+    ValueSetDef,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -115,6 +115,7 @@ fn binary_operator(kind: TokenKind) -> Option<(BinaryOp, u8, u8)> {
         TokenKind::Punct(Punct::GreaterEqual) => (BinaryOp::GreaterOrEqual, 13, 14),
         TokenKind::Punct(Punct::Plus) => (BinaryOp::Add, TERM_POWER, TERM_POWER + 1),
         TokenKind::Punct(Punct::Minus) => (BinaryOp::Subtract, TERM_POWER, TERM_POWER + 1),
+        TokenKind::Punct(Punct::Ampersand) => (BinaryOp::Concatenate, TERM_POWER, TERM_POWER + 1),
         TokenKind::Punct(Punct::Star) => (BinaryOp::Multiply, MULTIPLY_POWER, MULTIPLY_POWER + 1),
         TokenKind::Punct(Punct::Slash) => (BinaryOp::Divide, MULTIPLY_POWER, MULTIPLY_POWER + 1),
         TokenKind::Keyword(Keyword::Div) => (
@@ -140,6 +141,7 @@ fn is_term(expr: &Expr) -> bool {
         | Expr::If(_)
         | Expr::Case(_)
         | Expr::Member(_)
+        | Expr::Indexed(_)
         | Expr::Extent(_) => true,
         Expr::Binary(binary) => matches!(
             binary.op,
@@ -150,6 +152,7 @@ fn is_term(expr: &Expr) -> bool {
                 | BinaryOp::TruncatedDivide
                 | BinaryOp::Modulo
                 | BinaryOp::Power
+                | BinaryOp::Concatenate
         ),
         Expr::Unary(unary) => unary.op != UnaryOp::Not,
         Expr::Test(_) | Expr::As(_) | Expr::Between(_) => false,
@@ -788,7 +791,14 @@ impl Parser<'_> {
         &mut self,
         (mut receiver, mut height): (Expr, u32),
     ) -> Result<(Expr, u32), Reported> {
-        while self.at_punct(Punct::Dot) {
+        loop {
+            if self.at_punct(Punct::LBracket) {
+                (receiver, height) = self.index_suffix(receiver, height)?;
+                continue;
+            }
+            if !self.at_punct(Punct::Dot) {
+                break;
+            }
             let dot = self.bump_range();
             if self.depth + height >= NESTING_LIMIT {
                 return Err(self.too_deep(dot));
@@ -814,6 +824,26 @@ impl Parser<'_> {
             }));
         }
         Ok((receiver, height))
+    }
+
+    /// `<operand>[<index>]`, the grammar's `indexedExpressionTerm`.
+    #[inline(never)]
+    fn index_suffix(&mut self, operand: Expr, height: u32) -> Result<(Expr, u32), Reported> {
+        let open = self.bump_range();
+        if self.depth + height >= NESTING_LIMIT {
+            return Err(self.too_deep(open));
+        }
+        let (index, index_height) = self.nested(0)?;
+        if !self.at_punct(Punct::RBracket) {
+            return Err(self.after_expression("`]`"));
+        }
+        let close = self.bump_range();
+        let node = Indexed {
+            range: operand.range().cover(close),
+            operand,
+            index,
+        };
+        Ok((Expr::Indexed(Box::new(node)), height.max(index_height) + 1))
     }
 
     /// After a definition body: the next declaration or the end of the Library.
@@ -1632,11 +1662,11 @@ mod tests {
     #[test]
     fn valid_cql_beyond_the_slice_is_unsupported() {
         assert_eq!(
-            codes("library A define B: 1 & 2"),
+            codes("library A define B: 1 in {1}"),
             [(Code::Unsupported, 22)]
         );
         assert_eq!(
-            codes("library A define B: F(1 & 2)"),
+            codes("library A define B: F(1 in {1})"),
             [(Code::Unsupported, 24)]
         );
         assert_eq!(
@@ -1846,6 +1876,7 @@ mod tests {
                     ),
                     None => format!("{}.{}", write(&member.receiver), member.name.value),
                 },
+                Expr::Indexed(node) => format!("{}[{}]", write(&node.operand), write(&node.index)),
                 Expr::List(list) => format!(
                     "{{{}}}",
                     list.elements
@@ -1987,6 +2018,24 @@ mod tests {
         assert_eq!(
             shape("library A define B: a is not true or null as Boolean"),
             "((a is not True) Or (null as Boolean))"
+        );
+    }
+
+    #[test]
+    fn concatenation_and_indexers_are_terms() {
+        // `&` is additive: left-associative, and looser than `*`.
+        assert_eq!(
+            shape("library A define B: a & b + c & d * 2"),
+            "(((a Concatenate b) Add c) Concatenate (d Multiply 2))"
+        );
+        // An indexer binds like a member suffix, tighter than every operator.
+        assert_eq!(
+            shape("library A define B: -a[0 + 1].x[2] & c"),
+            "((Negate a[(0 Add 1)].x[2]) Concatenate c)"
+        );
+        assert_eq!(
+            codes("library A define B: a[0"),
+            [(Code::UnexpectedToken, 23)]
         );
     }
 

@@ -9,16 +9,17 @@
 
 use elmforge_elm::{
     Abs, AccessModifier, Add, And, AnyExpressionDef, As, Case, CaseItem, Ceiling, Coalesce,
-    CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, ConceptDef, ConceptRef, Date, DateTime, Divide,
-    Equal, Equivalent, Exp, Expression, ExpressionDef, ExpressionRef, Floor, FunctionDef,
-    FunctionRef, Greater, GreaterOrEqual, HighBoundary, If, Implies, IncludeDef, IsFalse, IsNull,
-    IsTrue, Less, LessOrEqual, Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts,
-    LibraryIncludes, LibraryParameters, LibraryStatements, LibraryUsings, LibraryValueSets, List,
-    ListTypeSpecifier, Literal, Ln, Log, LowBoundary, MaxValue, Message, MinValue, Modulo,
-    Multiply, NamedTypeSpecifier, Negate, Not, Null, OperandDef, OperandRef, Or, ParameterDef,
-    ParameterRef, Power, Precision, Predecessor, QName, Round, Subtract, Successor, Time,
-    ToDecimal, Truncate, TruncatedDivide, TypeSpecifier, UsingDef, ValueSetDef, ValueSetRef,
-    VersionedIdentifier, Xor,
+    CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, Combine, Concatenate, ConceptDef, ConceptRef,
+    Date, DateTime, Divide, EndsWith, Equal, Equivalent, Exp, Expression, ExpressionDef,
+    ExpressionRef, Floor, FunctionDef, FunctionRef, Greater, GreaterOrEqual, HighBoundary, If,
+    Implies, IncludeDef, Indexer, IsFalse, IsNull, IsTrue, LastPositionOf, Length, Less,
+    LessOrEqual, Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryIncludes,
+    LibraryParameters, LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier,
+    Literal, Ln, Log, LowBoundary, Lower, Matches, MaxValue, Message, MinValue, Modulo, Multiply,
+    NamedTypeSpecifier, Negate, Not, Null, OperandDef, OperandRef, Or, ParameterDef, ParameterRef,
+    PositionOf, Power, Precision, Predecessor, QName, ReplaceMatches, Round, Split, SplitOnMatches,
+    StartsWith, Substring, Subtract, Successor, Time, ToDecimal, Truncate, TruncatedDivide,
+    TypeSpecifier, Upper, UsingDef, ValueSetDef, ValueSetRef, VersionedIdentifier, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
@@ -793,12 +794,13 @@ impl Lowerer<'_> {
                 })
             }};
         }
-        // A selector's operands fill its component fields in order; the first is required.
-        macro_rules! selector {
-            ($node:ident { $first:ident $(, $rest:ident)* }) => {{
+        // A node whose operands fill named fields in order: the required ones, then, after `;`,
+        // the optional ones.
+        macro_rules! named {
+            ($node:ident { $($required:ident),+ $(; $($optional:ident),+)? }) => {{
                 let mut operands = operands.into_iter().map(Box::new);
-                let $first = operands.next().ok_or_else(arity)?;
-                $(let $rest = operands.next();)*
+                $(let $required = operands.next().ok_or_else(arity)?;)+
+                $($(let $optional = operands.next();)+)?
                 if operands.next().is_some() {
                     return Err(arity());
                 }
@@ -809,12 +811,48 @@ impl Lowerer<'_> {
                     annotation: Vec::new(),
                     result_type_specifier,
                     signature,
-                    $first,
-                    $($rest,)*
+                    $($required,)+
+                    $($($optional,)+)?
                 })
             }};
         }
         Ok(match name {
+            OperatorName::Combine => named!(Combine { source; separator }),
+            OperatorName::Concatenate => Expression::Concatenate(Concatenate {
+                local_id,
+                locator,
+                result_type_name,
+                annotation: Vec::new(),
+                result_type_specifier,
+                signature,
+                operand: operands,
+            }),
+            OperatorName::EndsWith => binary!(EndsWith),
+            OperatorName::Indexer => binary!(Indexer),
+            OperatorName::LastPositionOf => named!(LastPositionOf { pattern, string }),
+            OperatorName::Length => unary!(Length),
+            OperatorName::Lower => unary!(Lower),
+            OperatorName::Matches => binary!(Matches),
+            OperatorName::PositionOf => named!(PositionOf { pattern, string }),
+            OperatorName::ReplaceMatches => Expression::ReplaceMatches(ReplaceMatches {
+                local_id,
+                locator,
+                result_type_name,
+                annotation: Vec::new(),
+                result_type_specifier,
+                signature,
+                operand: Box::new(<[Expression; 3]>::try_from(operands).map_err(|_| arity())?),
+            }),
+            OperatorName::Split => named!(Split { string_to_split; separator }),
+            OperatorName::SplitOnMatches => {
+                named!(SplitOnMatches {
+                    string_to_split,
+                    separator_pattern
+                })
+            }
+            OperatorName::StartsWith => binary!(StartsWith),
+            OperatorName::Substring => named!(Substring { string_to_sub, start_index; length }),
+            OperatorName::Upper => unary!(Upper),
             OperatorName::And => binary!(And),
             OperatorName::Or => binary!(Or),
             OperatorName::Xor => binary!(Xor),
@@ -878,9 +916,9 @@ impl Lowerer<'_> {
             OperatorName::Truncate => unary!(Truncate),
             OperatorName::TruncatedDivide => binary!(TruncatedDivide),
             OperatorName::ToDecimal => unary!(ToDecimal),
-            OperatorName::Date => selector!(Date { year, month, day }),
-            OperatorName::DateTime => selector!(DateTime {
-                year,
+            OperatorName::Date => named!(Date { year; month, day }),
+            OperatorName::DateTime => named!(DateTime {
+                year;
                 month,
                 day,
                 hour,
@@ -889,14 +927,14 @@ impl Lowerer<'_> {
                 millisecond,
                 timezone_offset
             }),
-            OperatorName::Time => selector!(Time {
-                hour,
+            OperatorName::Time => named!(Time {
+                hour;
                 minute,
                 second,
                 millisecond
             }),
-            OperatorName::Message => selector!(Message {
-                source,
+            OperatorName::Message => named!(Message {
+                source;
                 condition,
                 code,
                 severity,

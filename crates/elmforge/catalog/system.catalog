@@ -12,10 +12,11 @@
 #       type-precedence category, used to break ties between equally scored overloads.
 #
 #   operator <Name>[<T>|<T first>](<Param>, ...) <Result>
-#       One overload. `<Name>` is the ELM node it lowers to. A `<T>` after the name makes the
-#       overload generic in `T`, which may then appear as a parameter or the result, alone or as
-#       `List<T>`. `T` binds symmetrically over every operand (ADR 0008); `<T first>` binds it
-#       from the first operand alone, where the spec says so.
+#       One overload. `<Name>` is the ELM node it lowers to. A parameter or the result may be a
+#       named type or `List<…>` of one. A `<T>` after the name makes the overload generic in `T`,
+#       which may then appear as a parameter or the result, alone or as `List<T>`. `T` binds
+#       symmetrically over every operand (ADR 0008); `<T first>` binds it from the first operand
+#       alone, where the spec says so.
 #
 #   conversion <Operator>(<From>) <To>
 #       An implicit conversion, applied by invoking the named System operator.
@@ -140,6 +141,27 @@ operator Successor(Time) Time
 operator Truncate(Decimal) Integer
 operator TruncatedDivide(Integer, Integer) Integer
 operator TruncatedDivide(Decimal, Decimal) Decimal
+
+# String Operators. `+` on two Strings resolves to `Add(String, String)`, which the checker
+# spells `Concatenate`, as the translator does.
+operator Add(String, String) String
+operator Combine(List<String>) String
+operator Combine(List<String>, String) String
+operator Concatenate(String, String) String
+operator EndsWith(String, String) Boolean
+operator Indexer(String, Integer) String
+operator LastPositionOf(String, String) Integer
+operator Length(String) Integer
+operator Lower(String) String
+operator Matches(String, String) Boolean
+operator PositionOf(String, String) Integer
+operator ReplaceMatches(String, String, String) String
+operator Split(String, String) List<String>
+operator SplitOnMatches(String, String) List<String>
+operator StartsWith(String, String) Boolean
+operator Substring(String, Integer) String
+operator Substring(String, Integer, Integer) String
+operator Upper(String) String
 
 # Type Conversion Operators. Only the conversions to types in the catalog are here.
 operator ToDecimal(Boolean) Decimal

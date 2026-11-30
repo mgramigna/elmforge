@@ -55,7 +55,7 @@ function parse(text: string): { types: NamedType[]; operators: Operator[]; conve
     let match: RegExpMatchArray | null;
     if ((match = content.match(/^type (\w+) (simple|class)(?: : (\w+))?$/))) {
       types.push({ name: match[1], kind: match[2] as NamedType["kind"], base: match[3] ?? null });
-    } else if ((match = content.match(/^operator (\w+)(<T( first)?>)?\(([\w<>, ]*)\) (\w+)$/))) {
+    } else if ((match = content.match(/^operator (\w+)(<T( first)?>)?\(([\w<>, ]*)\) ([\w<>]+)$/))) {
       const params = match[4].trim() === "" ? [] : match[4].split(",").map((p) => p.trim());
       const generic = match[2] === undefined ? null : match[3] === undefined ? "symmetric" : "first";
       operators.push({ name: match[1], generic, params, result: match[5], line });

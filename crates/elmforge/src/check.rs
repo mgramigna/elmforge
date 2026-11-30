@@ -1154,6 +1154,7 @@ impl Checker<'_> {
             Expr::Extent(node) => self.extent(node),
             Expr::Between(node) => self.between(node, range),
             Expr::Member(node) => self.member(node),
+            Expr::Indexed(node) => self.index(node, range),
             Expr::Paren(_) => (NodeKind::Error, TypeId::ERROR),
         };
         self.push(kind, ty, range)
@@ -1185,6 +1186,9 @@ impl Checker<'_> {
     fn binary(&mut self, binary: &ast::Binary, range: TextRange) -> (NodeKind, TypeId) {
         let left = self.expression(&binary.left);
         let right = self.expression(&binary.right);
+        if binary.op == BinaryOp::Concatenate {
+            return self.concatenate(left, right, range);
+        }
         let (name, negated) = match binary.op {
             BinaryOp::And => (OperatorName::And, false),
             BinaryOp::Or => (OperatorName::Or, false),
@@ -1205,9 +1209,65 @@ impl Checker<'_> {
             BinaryOp::TruncatedDivide => (OperatorName::TruncatedDivide, false),
             BinaryOp::Modulo => (OperatorName::Modulo, false),
             BinaryOp::Power => (OperatorName::Power, false),
+            BinaryOp::Concatenate => (OperatorName::Concatenate, false),
         };
         let compared = self.operator(name, vec![left, right], range);
+        // `+` on two Strings is concatenation; the translator spells it `Concatenate`, with no
+        // signature.
+        let compared = match compared {
+            (
+                NodeKind::Operator {
+                    name: OperatorName::Add,
+                    operands,
+                    ..
+                },
+                TypeId::STRING,
+            ) => (
+                NodeKind::Operator {
+                    name: OperatorName::Concatenate,
+                    operands,
+                    signature: Vec::new(),
+                },
+                TypeId::STRING,
+            ),
+            other => other,
+        };
         self.negated(compared, negated, range)
+    }
+
+    /// `left & right`: `Concatenate` of each operand, as a String, coalesced with `''`, so a null
+    /// operand is the empty string (09-b#concatenate). Each operand converts to String before
+    /// `Coalesce` sees it, so `null` becomes `Coalesce(As(null), '')` wherever it is. The
+    /// translator spells it that way after any String operand of `&`, through its instantiation
+    /// cache; in a fresh Library it spells `null & 'a'` as the equivalent `As(Coalesce(null, ''))`.
+    /// Only acceptance is a Deviation (ADR 0001), so this shape is not one.
+    fn concatenate(&mut self, left: NodeId, right: NodeId, range: TextRange) -> (NodeKind, TypeId) {
+        let mut operands = Vec::with_capacity(2);
+        for operand in [left, right] {
+            if self.ty(operand) == TypeId::ERROR {
+                return (NodeKind::Error, TypeId::ERROR);
+            }
+            let operand = self.converted(operand, TypeId::STRING, "an operand of `&`");
+            if self.ty(operand) == TypeId::ERROR {
+                return (NodeKind::Error, TypeId::ERROR);
+            }
+            let operand_range = self.nodes[operand.index()].range;
+            let empty = self.push(
+                NodeKind::Literal(String::new()),
+                TypeId::STRING,
+                operand_range,
+            );
+            let (kind, ty) = self.operator(OperatorName::Coalesce, vec![operand, empty], range);
+            operands.push(self.push(kind, ty, operand_range));
+        }
+        self.operator(OperatorName::Concatenate, operands, range)
+    }
+
+    /// `operand[index]`: `Indexer`.
+    fn index(&mut self, node: &ast::Indexed, range: TextRange) -> (NodeKind, TypeId) {
+        let operand = self.expression(&node.operand);
+        let index = self.expression(&node.index);
+        self.operator(OperatorName::Indexer, vec![operand, index], range)
     }
 
     /// `is [not] null|true|false`.
@@ -2198,6 +2258,14 @@ impl Checker<'_> {
         };
         let resolution = match resolve::resolve(&SYSTEM, self.types, name, &args) {
             Outcome::Resolved(resolution) => resolution,
+            // `{}` and `{null}` are lists of Any, whose elements need converting one by one.
+            Outcome::NoMatch
+                if args
+                    .iter()
+                    .any(|&arg| self.types.element(arg) == Some(TypeId::ANY)) =>
+            {
+                return self.unsupported(range, "converting the elements of a list");
+            }
             Outcome::NoMatch => {
                 let mut diagnostic = Diagnostic::error(
                     Code::NoMatchingOverload,

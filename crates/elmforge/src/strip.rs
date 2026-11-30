@@ -181,14 +181,16 @@ fn strip_node<'a>(
             pending.extend(node.operand.iter_mut());
         }};
     }
-    macro_rules! selector {
-        ($node:expr, $first:ident $(, $rest:ident)*) => {{
+    // An invocation whose operands are named fields: the required ones, then, after `;`, the
+    // optional ones.
+    macro_rules! named {
+        ($node:expr, $($required:ident),+ $(; $($optional:ident),+)?) => {{
             let node = node!($node);
             strip_signature(&mut node.signature, options);
-            pending.push(&mut node.$first);
-            $(if let Some(component) = &mut node.$rest {
+            $(pending.push(&mut node.$required);)+
+            $($(if let Some(component) = &mut node.$optional {
                 pending.push(component);
-            })*
+            })+)?
         }};
     }
     match expression {
@@ -276,10 +278,10 @@ fn strip_node<'a>(
         Expression::LowBoundary(node) => invocation!(node, many),
         Expression::HighBoundary(node) => invocation!(node, many),
         Expression::Coalesce(node) => invocation!(node, many),
-        Expression::Date(node) => selector!(node, year, month, day),
-        Expression::DateTime(node) => selector!(
+        Expression::Date(node) => named!(node, year; month, day),
+        Expression::DateTime(node) => named!(
             node,
-            year,
+            year;
             month,
             day,
             hour,
@@ -288,8 +290,23 @@ fn strip_node<'a>(
             millisecond,
             timezone_offset
         ),
-        Expression::Time(node) => selector!(node, hour, minute, second, millisecond),
-        Expression::Message(node) => selector!(node, source, condition, code, severity, message),
+        Expression::Time(node) => named!(node, hour; minute, second, millisecond),
+        Expression::Message(node) => named!(node, source; condition, code, severity, message),
+        Expression::Length(node) => invocation!(node, unary),
+        Expression::Upper(node) => invocation!(node, unary),
+        Expression::Lower(node) => invocation!(node, unary),
+        Expression::Concatenate(node) => invocation!(node, many),
+        Expression::Indexer(node) => invocation!(node, many),
+        Expression::StartsWith(node) => invocation!(node, many),
+        Expression::EndsWith(node) => invocation!(node, many),
+        Expression::Matches(node) => invocation!(node, many),
+        Expression::ReplaceMatches(node) => invocation!(node, many),
+        Expression::Combine(node) => named!(node, source; separator),
+        Expression::Split(node) => named!(node, string_to_split; separator),
+        Expression::SplitOnMatches(node) => named!(node, string_to_split, separator_pattern),
+        Expression::PositionOf(node) => named!(node, pattern, string),
+        Expression::LastPositionOf(node) => named!(node, pattern, string),
+        Expression::Substring(node) => named!(node, string_to_sub, start_index; length),
         Expression::List(node) => {
             let node = node!(node);
             pending.extend(node.element.iter_mut());
