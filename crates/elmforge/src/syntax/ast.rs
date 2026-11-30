@@ -230,6 +230,8 @@ pub(crate) enum Expr {
     Indexed(Box<Indexed>),
     /// `<component> from <operand>`.
     Component(Box<ComponentFrom>),
+    /// `[duration in] <precisions> between <low> and <high>`, or with `difference in`.
+    DurationBetween(Box<DurationBetween>),
 }
 
 impl Expr {
@@ -253,6 +255,7 @@ impl Expr {
             Self::Member(node) => node.range,
             Self::Indexed(node) => node.range,
             Self::Component(node) => node.range,
+            Self::DurationBetween(node) => node.range,
         }
     }
 
@@ -282,6 +285,7 @@ impl Expr {
                 .collect(),
             Self::Indexed(node) => vec![&node.operand, &node.index],
             Self::Component(node) => vec![&node.operand],
+            Self::DurationBetween(node) => vec![&node.low, &node.high],
         }
     }
 }
@@ -488,6 +492,17 @@ pub(crate) struct ComponentFrom {
     pub(crate) component: Component,
     pub(crate) component_range: TextRange,
     pub(crate) operand: Expr,
+    pub(crate) range: TextRange,
+}
+
+/// `[duration in] <precisions> between <low> and <high>`, or `difference in <precisions>
+/// between <low> and <high>` when `difference`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DurationBetween {
+    pub(crate) precision: Precision,
+    pub(crate) difference: bool,
+    pub(crate) low: Expr,
+    pub(crate) high: Expr,
     pub(crate) range: TextRange,
 }
 

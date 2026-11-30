@@ -1358,3 +1358,16 @@ fn component_from_sets_the_precision() {
     assert_eq!(defs[1]["expression"]["type"], "DateFrom");
     assert!(defs[1]["expression"].get("precision").is_none());
 }
+
+#[test]
+fn duration_and_difference_between_set_the_precision() {
+    let text = "library Foo\ndefine A: days between @2014 and @2015\n\
+                define B: difference in weeks between @T10 and @T11 = 0";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    assert_eq!(defs[0]["expression"]["type"], "DurationBetween");
+    assert_eq!(defs[0]["expression"]["precision"], "Day");
+    let difference = &defs[1]["expression"]["operand"][0];
+    assert_eq!(difference["type"], "DifferenceBetween");
+    assert_eq!(difference["precision"], "Week");
+}

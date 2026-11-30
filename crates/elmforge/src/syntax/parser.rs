@@ -27,10 +27,10 @@
 use super::ast::{
     Access, AsType, Between, Binary, BinaryOp, Call, Case, CaseItem, CodeDef, CodeSystemDef,
     Component, ComponentFrom, ConceptDef, Convert, ConvertTarget, Definition, DefinitionKind,
-    Digits, Expr, ExpressionDef, FunctionDef, If, Include, Indexed, IsType, Library, LibraryHeader,
-    ListSelector, Literal, LiteralKind, Member, Offset, OperandDef, ParameterDef, Paren, Precision,
-    QualifiedName, QuantityLiteral, TemporalKind, TemporalLiteral, Test, TestKind, Text,
-    TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef,
+    Digits, DurationBetween, Expr, ExpressionDef, FunctionDef, If, Include, Indexed, IsType,
+    Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member, Offset, OperandDef,
+    ParameterDef, Paren, Precision, QualifiedName, QuantityLiteral, TemporalKind, TemporalLiteral,
+    Test, TestKind, Text, TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -158,7 +158,9 @@ fn is_term(expr: &Expr) -> bool {
                 | BinaryOp::Concatenate
         ),
         Expr::Unary(unary) => unary.op != UnaryOp::Not,
-        Expr::Test(_) | Expr::Is(_) | Expr::As(_) | Expr::Between(_) => false,
+        Expr::Test(_) | Expr::Is(_) | Expr::As(_) | Expr::Between(_) | Expr::DurationBetween(_) => {
+            false
+        }
     }
 }
 
@@ -980,6 +982,10 @@ impl Parser<'_> {
             self.not()?
         } else if self.at(Keyword::Cast) && min_power < TERM_POWER {
             self.cast()?
+        } else if let Some(prefix) = self.duration_between_prefix()
+            && min_power < TERM_POWER
+        {
+            self.duration_between(prefix)?
         } else {
             // Member suffixes are read here rather than in `term`, which would add a frame
             // to every level of nesting.
@@ -999,6 +1005,60 @@ impl Parser<'_> {
             }
         }
         Ok((left, height))
+    }
+
+    /// Whether `[duration in] <precisions> between` or `difference in <precisions> between`
+    /// comes next: its length in tokens, and whether it is a difference.
+    fn duration_between_prefix(&self) -> Option<(usize, bool)> {
+        let (skip, difference) = if self.at(Keyword::Duration) {
+            (2, false)
+        } else if self.at(Keyword::Difference) {
+            (2, true)
+        } else {
+            (0, false)
+        };
+        let introduced = skip == 0 || self.peek_kind(1) == Some(TokenKind::Keyword(Keyword::In));
+        let plural = self
+            .peek_kind(skip)
+            .and_then(precision)
+            .is_some_and(|(_, plural)| plural);
+        let between = self.peek_kind(skip + 1) == Some(TokenKind::Keyword(Keyword::Between));
+        (introduced && plural && between).then_some((skip + 2, difference))
+    }
+
+    /// `[duration in] <precisions> between <low> and <high>`, or with `difference in`, whose
+    /// bounds are terms, as for `between`.
+    #[inline(never)]
+    fn duration_between(
+        &mut self,
+        (tokens, difference): (usize, bool),
+    ) -> Result<(Expr, u32), Reported> {
+        let start = self.current().map_or(self.eof, |t| t.range);
+        let precision = self
+            .peek_kind(tokens - 2)
+            .and_then(precision)
+            .map(|(precision, _)| precision)
+            .ok_or_else(|| self.internal())?;
+        self.pos += tokens;
+        let (low, low_height) = self.nested(TERM_POWER)?;
+        if !self.at(Keyword::And) {
+            // The bound is a term, and every term-tier suffix is parsed, so only `and` may
+            // follow it.
+            return Err(self.unexpected("`and`"));
+        }
+        self.pos += 1;
+        let (high, high_height) = self.nested(TERM_POWER)?;
+        let node = DurationBetween {
+            precision,
+            difference,
+            range: start.cover(high.range()),
+            low,
+            high,
+        };
+        Ok((
+            Expr::DurationBetween(Box::new(node)),
+            low_height.max(high_height) + 1,
+        ))
     }
 
     /// A prefix `not` and its operand.
@@ -1190,7 +1250,9 @@ impl Parser<'_> {
         self.pos += if proper { 2 } else { 1 };
         let (low, low_height) = self.nested(TERM_POWER)?;
         if !self.at(Keyword::And) {
-            return Err(self.after_expression("`and`"));
+            // The bound is a term, and every term-tier suffix is parsed, so only `and` may
+            // follow it.
+            return Err(self.unexpected("`and`"));
         }
         self.pos += 1;
         let (high, high_height) = self.nested(TERM_POWER)?;
@@ -2129,6 +2191,10 @@ mod tests {
         }
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per expression kind, each writing its shape"
+    )]
     fn shape(text: &str) -> String {
         fn write(expr: &Expr) -> String {
             match expr {
@@ -2213,6 +2279,17 @@ mod tests {
                 Expr::Component(node) => {
                     format!("({:?} from {})", node.component, write(&node.operand))
                 }
+                Expr::DurationBetween(node) => format!(
+                    "({}{:?}s between {} and {})",
+                    if node.difference {
+                        "difference in "
+                    } else {
+                        ""
+                    },
+                    node.precision,
+                    write(&node.low),
+                    write(&node.high)
+                ),
             }
         }
         let parsed = parsed(text);
@@ -2484,6 +2561,27 @@ mod tests {
         assert_eq!(
             shape("library A define B: @T05:15:33.5"),
             "Time(05 15 33 5)"
+        );
+    }
+
+    #[test]
+    fn duration_and_difference_between_take_term_bounds() {
+        assert_eq!(
+            shape("library A define B: days between X and Y + 1 > 5"),
+            "((Days between X and (Y Add 1)) Greater 5)"
+        );
+        assert_eq!(
+            shape("library A define B: duration in months between X and Y"),
+            "(Months between X and Y)"
+        );
+        assert_eq!(
+            shape("library A define B: difference in weeks between X and Y = 0"),
+            "((difference in Weeks between X and Y) Equal 0)"
+        );
+        // A term-tier operand cannot start with it.
+        assert_eq!(
+            codes("library A define B: 1 + days between X and Y"),
+            [(Code::UnexpectedToken, 24)]
         );
     }
 

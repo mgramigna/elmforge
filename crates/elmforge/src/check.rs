@@ -1258,6 +1258,17 @@ impl Checker<'_> {
             Expr::Member(node) => self.member(node),
             Expr::Indexed(node) => self.index(node, range),
             Expr::Component(node) => self.component_from(node, range),
+            Expr::DurationBetween(node) => {
+                let low = self.expression(&node.low);
+                let high = self.expression(&node.high);
+                let name = if node.difference {
+                    OperatorName::DifferenceBetween
+                } else {
+                    OperatorName::DurationBetween
+                };
+                let checked = self.operator(name, vec![low, high], range);
+                with_precision(checked, Some(node.precision))
+            }
             Expr::Paren(_) | Expr::Convert(_) => (NodeKind::Error, TypeId::ERROR),
         };
         self.push(kind, ty, range)

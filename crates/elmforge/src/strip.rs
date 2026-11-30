@@ -334,6 +334,8 @@ fn strip_node<'a>(
         Expression::Today(node) => strip_signature(&mut node!(node).signature, options),
         Expression::TimeOfDay(node) => strip_signature(&mut node!(node).signature, options),
         Expression::DateFrom(node) => invocation!(node, unary),
+        Expression::DurationBetween(node) => invocation!(node, many),
+        Expression::DifferenceBetween(node) => invocation!(node, many),
         Expression::TimeFrom(node) => invocation!(node, unary),
         Expression::TimezoneOffsetFrom(node) => invocation!(node, unary),
         Expression::DateTimeComponentFrom(node) => invocation!(node, unary),
