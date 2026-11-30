@@ -19,7 +19,10 @@
 //! of a negation. A Decimal beyond 28 digits of precision or 8 of scale, Quantity and Ratio values
 //! included, compiles with a warning. A Quantity's unit, and the unit of `convert … to`, is a
 //! calendar-duration keyword, bare or quoted and matched exactly, or must be valid UCUM; a unit
-//! with an arbitrary UCUM unit gets a warning.
+//! with an arbitrary UCUM unit gets a warning. A Date, `DateTime`, or Time literal with a component
+//! the calendar or clock lacks, or a timezone offset outside -13:00..+14:00, is an error; year
+//! `0000` and more than three fractional-second digits, which are cut to milliseconds, compile
+//! with warnings. Selectors such as `DateTime(10000, 1, 1)` are never checked.
 //! `!=` and `!~` become `Not` around `Equal` and `Equivalent`, and `x between a and b` becomes
 //! `x >= a and x <= b` with a copy of `x`'s tree in each comparison, as the translator spells
 //! them.
@@ -51,7 +54,8 @@ use crate::resolve::{self, Choice, Conversion, Outcome};
 use crate::source::{SourceId, TextRange};
 use crate::syntax::NESTING_LIMIT;
 use crate::syntax::ast::{
-    self, Access, BinaryOp, DefinitionKind, Expr, LiteralKind, TestKind, UnaryOp,
+    self, Access, BinaryOp, DefinitionKind, Digits, Expr, LiteralKind, Offset, TemporalKind,
+    TestKind, UnaryOp,
 };
 
 impl RefKind {
@@ -247,8 +251,14 @@ pub(crate) enum NodeKind {
     /// A Boolean, Integer, Decimal, or String literal, with its ELM value text.
     Literal(String),
     Null,
-    /// A Time literal: the hour and each later component present, as Integer text.
-    Time(Vec<String>),
+    /// A Date, `DateTime`, or Time literal: each component present, as Integer text, from the
+    /// year (the hour for a Time) to the millisecond, and a `DateTime`'s offset in hours, as
+    /// Decimal text.
+    Temporal {
+        kind: TemporalKind,
+        components: Vec<String>,
+        offset: Option<String>,
+    },
     /// A Quantity literal: its value as written and its unit.
     Quantity {
         value: String,
@@ -590,6 +600,18 @@ fn calendar_ucum(unit: &str) -> Option<&'static str> {
         .iter()
         .find(|(keyword, _)| *keyword == unit)
         .map(|&(_, ucum)| ucum)
+}
+
+/// The days in `month` of `year`, in the proleptic Gregorian calendar.
+fn days_in_month(year: u32, month: u32) -> u32 {
+    match month {
+        2 if year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400)) => {
+            29
+        }
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    }
 }
 
 /// The most Checked Tree nodes `between` copies. Each nested `between` doubles its operand, so
@@ -1453,7 +1475,7 @@ impl Checker<'_> {
                 },
                 leaf @ (NodeKind::Literal(_)
                 | NodeKind::Null
-                | NodeKind::Time(_)
+                | NodeKind::Temporal { .. }
                 | NodeKind::Quantity { .. }
                 | NodeKind::Ratio { .. }
                 | NodeKind::Ref { .. }
@@ -1500,7 +1522,7 @@ impl Checker<'_> {
                 (NodeKind::Literal(digits.clone()), TypeId::DECIMAL)
             }
             LiteralKind::String(value) => (NodeKind::Literal(value.clone()), TypeId::STRING),
-            LiteralKind::Time(components) => (NodeKind::Time(components.clone()), TypeId::TIME),
+            LiteralKind::Temporal(temporal) => self.temporal(temporal),
             LiteralKind::Quantity(quantity) => match self.quantity(quantity, literal.range) {
                 Some((value, unit)) => (NodeKind::Quantity { value, unit }, TypeId::QUANTITY),
                 None => (NodeKind::Error, TypeId::ERROR),
@@ -1649,6 +1671,192 @@ impl Checker<'_> {
                 "a Decimal is only required to hold 28 digits of precision, 8 of them after the \
                  point",
             ),
+        );
+    }
+
+    /// A Date, `DateTime`, or Time literal, after its Literal Checks (ADR 0011). A component the
+    /// calendar or clock lacks, such as month `00`, February 30, hour `24`, or second `60`, is an
+    /// error, and so is an offset outside -13:00..+14:00 or with more than 59 minutes. Year
+    /// `0000` is beyond the required range and compiles with a warning. More than three
+    /// fractional-second digits are cut to milliseconds, as the translator does, with a warning.
+    fn temporal(&mut self, literal: &ast::TemporalLiteral) -> (NodeKind, TypeId) {
+        let (names, ty): (&[&str], _) = match literal.kind {
+            TemporalKind::Date => (&["year", "month", "day"], TypeId::DATE),
+            TemporalKind::DateTime => (
+                &["year", "month", "day", "hour", "minute", "second"],
+                TypeId::DATE_TIME,
+            ),
+            TemporalKind::Time => (&["hour", "minute", "second"], TypeId::TIME),
+        };
+        let mut valid = true;
+        let mut components = Vec::with_capacity(literal.components.len() + 1);
+        let mut year = 0;
+        let mut month = None;
+        for (digits, &name) in literal.components.iter().zip(names) {
+            // The lexer matched two or four digits.
+            let value: u32 = digits.text.parse().unwrap_or(u32::MAX);
+            let max = match name {
+                "year" => {
+                    year = value;
+                    if value == 0 {
+                        self.warn_year_zero(digits);
+                    }
+                    9999
+                }
+                "month" => 12,
+                "day" => month.map_or(31, |month| days_in_month(year, month)),
+                "hour" => 23,
+                _ => 59,
+            };
+            let min = u32::from(matches!(name, "month" | "day"));
+            if value < min || value > max {
+                valid = false;
+                self.report_component(digits, name, literal.kind, min, max);
+            }
+            if name == "month" {
+                month = (min..=max).contains(&value).then_some(value);
+            }
+            components.push(value.to_string());
+        }
+        if let Some(fraction) = &literal.fraction {
+            if fraction.text.len() > 3 {
+                self.warn_truncated(fraction);
+            }
+            let digits: String = fraction.text.chars().chain("000".chars()).take(3).collect();
+            components.push(digits.parse::<u32>().unwrap_or_default().to_string());
+        }
+        let offset = match &literal.offset {
+            None => None,
+            Some(Offset::Utc) => Some("0".to_owned()),
+            Some(Offset::Hours {
+                negative,
+                hours,
+                minutes,
+                range,
+            }) => self.offset(*negative, hours, minutes, *range),
+        };
+        if !valid || literal.offset.is_some() && offset.is_none() {
+            return (NodeKind::Error, TypeId::ERROR);
+        }
+        (
+            NodeKind::Temporal {
+                kind: literal.kind,
+                components,
+                offset,
+            },
+            ty,
+        )
+    }
+
+    /// A `DateTime` literal's offset in hours, as the translator writes it: the shortest Decimal
+    /// that round-trips the double nearest `hours + minutes / 60`. `None` once reported.
+    fn offset(
+        &mut self,
+        negative: bool,
+        hours: &Digits,
+        minutes: &Digits,
+        range: TextRange,
+    ) -> Option<String> {
+        let whole: u32 = hours.text.parse().unwrap_or(u32::MAX);
+        let part: u32 = minutes.text.parse().unwrap_or(u32::MAX);
+        if part > 59 {
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::LiteralOutOfRange,
+                    minutes.range.in_source(self.source),
+                    format!("`{}` is not a valid number of offset minutes", minutes.text),
+                )
+                .with_note("offset minutes are from 00 to 59"),
+            );
+            return None;
+        }
+        let total = whole * 60 + part;
+        if total > if negative { 13 * 60 } else { 14 * 60 } {
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::LiteralOutOfRange,
+                    range.in_source(self.source),
+                    format!(
+                        "`{}{}:{}` is outside the range of timezone offsets",
+                        if negative { "-" } else { "+" },
+                        hours.text,
+                        minutes.text
+                    ),
+                )
+                .with_note("a timezone offset is from -13:00 to +14:00"),
+            );
+            return None;
+        }
+        if total == 0 {
+            return Some("0".to_owned());
+        }
+        let value = f64::from(whole) + f64::from(part) / 60.0;
+        Some(format!("{}", if negative { -value } else { value }))
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn report_component(
+        &mut self,
+        digits: &Digits,
+        name: &str,
+        kind: TemporalKind,
+        min: u32,
+        max: u32,
+    ) {
+        let what = match kind {
+            TemporalKind::Date => "a Date",
+            TemporalKind::DateTime => "a DateTime",
+            TemporalKind::Time => "a Time",
+        };
+        let note = if name == "day" {
+            format!("this month has days 01 to {max:02}")
+        } else {
+            format!("{name}s are from {min:02} to {max:02}")
+        };
+        let mut diagnostic = Diagnostic::error(
+            Code::LiteralOutOfRange,
+            digits.range.in_source(self.source),
+            format!("`{}` is not a valid {name} in {what} literal", digits.text),
+        )
+        .with_note(note);
+        if name == "hour" && digits.text == "24" {
+            diagnostic =
+                diagnostic.with_note("midnight at the end of a day is `00` of the next day");
+        }
+        self.diagnostics.push(diagnostic);
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn warn_year_zero(&mut self, digits: &Digits) {
+        self.diagnostics.push(
+            Diagnostic::warning(
+                Code::LiteralBeyondRequiredRange,
+                digits.range.in_source(self.source),
+                "year `0000` is before 0001, the earliest year every engine must support",
+            )
+            .with_note("Date and DateTime values are only required to range from 0001 to 9999"),
+        );
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn warn_truncated(&mut self, fraction: &Digits) {
+        self.diagnostics.push(
+            Diagnostic::warning(
+                Code::LiteralPrecisionTruncated,
+                fraction.range.in_source(self.source),
+                format!(
+                    "`.{}` has {} fractional-second digits; only milliseconds are kept",
+                    fraction.text,
+                    fraction.text.len()
+                ),
+            )
+            .with_note(format!(
+                "the literal compiles as `.{}`, its first three digits",
+                &fraction.text[..3]
+            )),
         );
     }
 

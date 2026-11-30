@@ -1,5 +1,6 @@
 //! The spanned syntax tree (ADR 0002). It covers the Library header, `using` and `include`
-//! declarations, parameter and terminology declarations, and expression definitions over literals, references, parentheses, function
+//! declarations, parameter and terminology declarations, and expression definitions over literals
+//! (Date, `DateTime`, and Time literals included), references, parentheses, function
 //! calls, member and indexer suffixes, list selectors, `if` and `case`, the logical, nullological, comparison, arithmetic, and
 //! concatenation operators, `between`, `predecessor of` and `successor of`, `minimum` and `maximum`, `is`, `as`,
 //! `cast`, and `convert`.
@@ -299,12 +300,56 @@ pub(crate) enum LiteralKind {
     Decimal(String),
     /// The value, with escapes applied.
     String(String),
-    /// `@T…`: the hour and each later component present, as ELM Integer text.
-    Time(Vec<String>),
+    /// `@…`: a Date, `DateTime`, or Time literal, as written.
+    Temporal(Box<TemporalLiteral>),
     /// `<number> <unit>`.
     Quantity(Box<QuantityLiteral>),
     /// `<quantity> : <quantity>`, whose terms may have no unit.
     Ratio(Box<[QuantityLiteral; 2]>),
+}
+
+/// Which System type a temporal literal is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TemporalKind {
+    /// `@2014-01-25`: a year, then optionally a month and a day.
+    Date,
+    /// `@2014-01-25T14:30`: a date, `T`, then optionally a time and an offset.
+    DateTime,
+    /// `@T14:30`: an hour, then optionally a minute, a second, and a fraction.
+    Time,
+}
+
+/// A digit group of a temporal literal, as written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Digits {
+    pub(crate) text: String,
+    pub(crate) range: TextRange,
+}
+
+/// A Date, `DateTime`, or Time literal, split into its parts as written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct TemporalLiteral {
+    pub(crate) kind: TemporalKind,
+    /// The year, month, day, hour, minute, and second present, in that order; a Time starts at
+    /// the hour.
+    pub(crate) components: Vec<Digits>,
+    /// The digits after the seconds' `.`.
+    pub(crate) fraction: Option<Digits>,
+    pub(crate) offset: Option<Offset>,
+}
+
+/// A `DateTime` literal's timezone offset.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Offset {
+    /// `Z`.
+    Utc,
+    /// `+hh:mm` or `-hh:mm`, over its whole range.
+    Hours {
+        negative: bool,
+        hours: Digits,
+        minutes: Digits,
+        range: TextRange,
+    },
 }
 
 /// A Quantity, or a term of a Ratio, as written.

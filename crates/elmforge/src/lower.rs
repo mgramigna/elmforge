@@ -5,7 +5,7 @@
 //! An implicit conversion has no source of its own, so, as in the translator, it gets no
 //! locator; it keeps its result type, which is part of Elmforge's metadata superset (ADR 0004).
 //! A named type is written as `resultTypeName` and a list type as `resultTypeSpecifier`, as the
-//! translator writes them. Neither do the components of a Time literal get locators.
+//! translator writes them. Neither do the components of a Date, `DateTime`, or Time literal get locators.
 
 use elmforge_elm::{
     Abs, AccessModifier, Add, And, AnyExpressionDef, As, CanConvertQuantity, Case, CaseItem,
@@ -34,7 +34,7 @@ use crate::check::{
 use crate::diagnostic::{Code, Diagnostic};
 use crate::source::{SourceId, TextRange};
 use crate::syntax::Locator;
-use crate::syntax::ast::Access;
+use crate::syntax::ast::{Access, TemporalKind};
 use crate::types::{SYSTEM_URI, Shape, TypeId, Types};
 
 /// The context every definition is in while Libraries cannot declare one.
@@ -502,7 +502,11 @@ impl Lowerer<'_> {
                 annotation: Vec::new(),
                 result_type_specifier: meta.result_type_specifier,
             }),
-            NodeKind::Time(components) => self.time_literal(meta, components, node.range)?,
+            NodeKind::Temporal {
+                kind,
+                components,
+                offset,
+            } => self.temporal_literal(meta, *kind, components, offset.as_deref(), node.range)?,
             NodeKind::Quantity { value, unit } => Expression::Quantity(Quantity {
                 value: Some(self.decimal(value, node.range)?),
                 unit: Some(unit.clone()),
@@ -742,45 +746,92 @@ impl Lowerer<'_> {
         })
     }
 
-    /// A Time literal: a `Time` node whose components are Integer literals with no locators,
-    /// and no signature.
-    fn time_literal(
+    /// A Date, `DateTime`, or Time literal: a selector node whose components are Integer
+    /// literals, and whose offset is a Decimal literal, with no locators, and no signature.
+    fn temporal_literal(
         &mut self,
         meta: Meta,
+        kind: TemporalKind,
         components: &[String],
+        offset: Option<&str>,
         range: TextRange,
     ) -> Result<Expression, Box<Diagnostic>> {
-        let literals: Vec<Expression> = components
+        let mut literal = |value: &str, ty: &str| {
+            Box::new(Expression::Literal(Literal {
+                local_id: Some(self.ids.next()),
+                locator: None,
+                result_type_name: Some(QName::new(SYSTEM_URI, ty)),
+                value_type: QName::new(SYSTEM_URI, ty),
+                value: Some(value.to_owned()),
+                annotation: Vec::new(),
+                result_type_specifier: None,
+            }))
+        };
+        let parts: Vec<_> = components
             .iter()
-            .map(|value| {
-                Expression::Literal(Literal {
-                    local_id: Some(self.ids.next()),
-                    locator: None,
-                    result_type_name: Some(QName::new(SYSTEM_URI, "Integer")),
-                    value_type: QName::new(SYSTEM_URI, "Integer"),
-                    value: Some(value.clone()),
-                    annotation: Vec::new(),
-                    result_type_specifier: None,
-                })
-            })
+            .map(|value| literal(value, "Integer"))
             .collect();
-        let mut literals = literals.into_iter();
-        let hour = literals
-            .next()
-            .ok_or_else(|| Box::new(self.internal(range, "a Time literal without an hour")))?;
-        let (minute, second, millisecond) = (literals.next(), literals.next(), literals.next());
-        Ok(Expression::Time(Time {
-            hour: Box::new(hour),
-            minute: minute.map(Box::new),
-            second: second.map(Box::new),
-            millisecond: millisecond.map(Box::new),
-            signature: Vec::new(),
-            local_id: meta.local_id,
-            locator: meta.locator,
-            result_type_name: meta.result_type_name,
-            annotation: Vec::new(),
-            result_type_specifier: meta.result_type_specifier,
-        }))
+        let timezone_offset = offset.map(|value| literal(value, "Decimal"));
+        let mut parts = parts.into_iter();
+        let first = parts.next().ok_or_else(|| {
+            Box::new(internal(
+                self.source,
+                range,
+                "a temporal literal with no components",
+            ))
+        })?;
+        let mut next = || parts.next();
+        let Meta {
+            local_id,
+            locator,
+            result_type_name,
+            result_type_specifier,
+        } = meta;
+        Ok(match kind {
+            TemporalKind::Date => Expression::Date(Date {
+                year: first,
+                month: next(),
+                day: next(),
+                signature: Vec::new(),
+                local_id,
+                locator,
+                result_type_name,
+                annotation: Vec::new(),
+                result_type_specifier,
+            }),
+            TemporalKind::DateTime => {
+                let (month, day, hour, minute, second, millisecond) =
+                    (next(), next(), next(), next(), next(), next());
+                Expression::DateTime(DateTime {
+                    year: first,
+                    month,
+                    day,
+                    hour,
+                    minute,
+                    second,
+                    millisecond,
+                    timezone_offset,
+                    signature: Vec::new(),
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                })
+            }
+            TemporalKind::Time => Expression::Time(Time {
+                hour: first,
+                minute: next(),
+                second: next(),
+                millisecond: next(),
+                signature: Vec::new(),
+                local_id,
+                locator,
+                result_type_name,
+                annotation: Vec::new(),
+                result_type_specifier,
+            }),
+        })
     }
 
     /// The `All`-level signature: one type specifier per parameter.

@@ -123,6 +123,9 @@ pub enum Code {
     /// support, such as a Decimal with more than 8 digits of scale. It compiles unchanged, but
     /// some engines may not hold its value.
     LiteralBeyondRequiredRange,
+    /// A warning on a literal written more precisely than its type holds, such as a `DateTime`
+    /// with more than three fractional-second digits. It compiles with the extra digits cut.
+    LiteralPrecisionTruncated,
     /// A unit that is neither valid UCUM, in its case-sensitive form, nor a calendar-duration
     /// keyword.
     UnitInvalid,
@@ -188,6 +191,7 @@ impl Code {
             Self::DuplicateName => "name/duplicate",
             Self::LiteralOutOfRange => "literal/out-of-range",
             Self::LiteralBeyondRequiredRange => "literal/beyond-required-range",
+            Self::LiteralPrecisionTruncated => "literal/precision-truncated",
             Self::UnitInvalid => "unit/invalid",
             Self::UnitArbitrary => "unit/arbitrary",
             Self::UnresolvedName => "name/unresolved",
