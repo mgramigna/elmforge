@@ -85,9 +85,9 @@ fn lexical_errors_are_diagnostics() {
 
 #[test]
 fn syntax_not_yet_compiled_is_unsupported_not_a_syntax_error() {
-    let compilation = compile_with(Options::default(), "library Foo\ndefine X: 1 overlaps {1}");
+    let compilation = compile_with(Options::default(), "library Foo\ndefine X: Tuple { a: 1 }");
     assert!(compilation.elm.is_none());
-    assert_eq!(found(&compilation), [(Code::Unsupported, 24, 32)]);
+    assert_eq!(found(&compilation), [(Code::Unsupported, 22, 27)]);
 }
 
 #[test]
@@ -252,7 +252,7 @@ fn a_syntax_error_leaves_the_other_definitions_checked() {
 
 #[test]
 fn unsupported_declarations_still_register_their_names() {
-    let text = "library Foo\nparameter P Interval<Integer>\ndefine A: P";
+    let text = "library Foo\nparameter P Tuple { a Integer }\ndefine A: P";
     let compilation = compile_with(Options::default(), text);
     let codes: Vec<_> = compilation.diagnostics.iter().map(|d| d.code).collect();
     assert_eq!(codes, [Code::Unsupported]);
@@ -1392,20 +1392,19 @@ fn week_precision_comparisons_are_errors_on_the_precision() {
 }
 
 #[test]
-fn interval_timing_phrases_are_unsupported() {
+fn interval_phrase_parts_need_interval_operands() {
     for (expression, part) in [
         ("@2014 starts before @2015", "starts"),
         ("@2014 ends same day as @2015", "ends"),
         ("@2014 before start @2015", "start"),
-        ("@2014 3 days or less before @2015", "or less"),
-        ("@2014 less than 3 days after @2015", "less than"),
+        ("{ @2014 } starts during { @2014 }", "starts"),
     ] {
         let text = format!("library Foo\ndefine A: {expression}");
         let compilation = compile_with(Options::default(), &text);
         let (start, end) = at(&text, part, 0);
         assert_eq!(
             found(&compilation),
-            [(Code::Unsupported, start, end)],
+            [(Code::NoMatchingOverload, start, end)],
             "{expression}"
         );
     }
@@ -1493,22 +1492,32 @@ fn set_operators_over_unrelated_lists_are_unsupported() {
 }
 
 #[test]
-fn includes_and_membership_at_a_precision_are_unsupported() {
-    for (expression, part) in [
-        ("{ @2014 } includes day of @2014", "day"),
-        ("@2014 during day of { @2014 }", "day"),
-        ("@2014 in day of { @2014 }", "day"),
-        ("{ @2014 } starts during { @2014 }", "starts"),
-    ] {
-        let text = format!("library Foo\ndefine A: {expression}");
-        let compilation = compile_with(Options::default(), &text);
-        let (start, end) = at(&text, part, 0);
-        assert_eq!(
-            found(&compilation),
-            [(Code::Unsupported, start, end)],
-            "{expression}"
-        );
-    }
+fn includes_and_membership_take_a_precision() {
+    let text = "library Foo\ndefine A: Interval[@2014, @2015] includes day of @2014\n\
+                define B: @2014 during month of Interval[@2014, @2015]\n\
+                define C: @2014 in year of Interval[@2014, @2015]\n\
+                define D: Interval[@2014, @2015] properly includes start Interval[@2014, @2015]";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    let kinds: Vec<_> = (0..4)
+        .map(|i| {
+            let expression = &defs[i]["expression"];
+            (expression["type"].clone(), expression["precision"].clone())
+        })
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            ("Contains".into(), "Day".into()),
+            ("In".into(), "Month".into()),
+            ("In".into(), "Year".into()),
+            ("ProperContains".into(), serde_json::Value::Null),
+        ]
+    );
+    let text = "library Foo\ndefine A: @2014 in week of Interval[@2014, @2015]";
+    let compilation = compile_with(Options::default(), text);
+    let (start, end) = at(text, "week", 0);
+    assert_eq!(found(&compilation), [(Code::TypeMismatch, start, end)]);
 }
 
 #[test]
@@ -1558,4 +1567,157 @@ fn skip_take_and_tail_are_slices() {
     assert_eq!(tail["startIndex"]["value"], "1");
     assert_eq!(tail["endIndex"]["type"], "Null");
     assert_eq!(tail["signature"].as_array().map(Vec::len), Some(1));
+}
+
+#[test]
+fn interval_selectors_take_their_bounds_common_type() {
+    let text = "library Foo\ndefine A: Interval[1, 2.5)\ndefine B: Interval[null, @2014]";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    let a = &defs[0]["expression"];
+    assert_eq!(a["type"], "Interval");
+    assert_eq!(
+        (&a["lowClosed"], &a["highClosed"]),
+        (&true.into(), &false.into())
+    );
+    assert_eq!(a["low"]["type"], "ToDecimal");
+    assert_eq!(
+        a["resultTypeSpecifier"]["pointType"]["name"],
+        "{urn:hl7-org:elm-types:r1}Decimal"
+    );
+    assert_eq!(defs[1]["expression"]["low"]["type"], "As");
+
+    let text = "library Foo\ndefine A: Interval[1, 'a']";
+    let compilation = compile_with(Options::default(), text);
+    let (start, end) = at(text, "Interval[1, 'a']", 0);
+    assert_eq!(found(&compilation), [(Code::TypeMismatch, start, end)]);
+}
+
+#[test]
+fn intervals_convert_point_by_point() {
+    // A selector is rebuilt with converted bounds; any other interval goes through its
+    // properties, as the translator spells it.
+    let text = "library Foo\ndefine I: Interval[1, 2)\n\
+                define A: Interval[1, 2) = Interval[1.0, 2.0]\n\
+                define B: I = Interval[1.0, 2.0]";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    let a = &defs[1]["expression"]["operand"][0];
+    assert_eq!(a["type"], "Interval");
+    assert_eq!(a["highClosed"], false);
+    assert_eq!(a["low"]["type"], "ToDecimal");
+    assert_eq!(a["low"]["operand"]["type"], "Literal");
+    let b = &defs[2]["expression"]["operand"][0];
+    assert_eq!(b["type"], "Interval");
+    assert!(b.get("lowClosed").is_none(), "{b}");
+    assert_eq!(b["low"]["type"], "ToDecimal");
+    assert_eq!(b["low"]["operand"]["type"], "Property");
+    assert_eq!(b["low"]["operand"]["path"], "low");
+    assert_eq!(b["low"]["operand"]["source"]["type"], "ExpressionRef");
+    assert_eq!(b["highClosedExpression"]["path"], "highClosed");
+}
+
+#[test]
+fn only_same_or_before_and_after_promote_a_point() {
+    let text = "library Foo\ndefine A: Interval[1, 2] on or before 3\n\
+                define B: Interval[1, 2] before 3\n\
+                define C: 3 same or after Interval[1, 2]";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    let a = &defs[0]["expression"];
+    assert_eq!(a["type"], "SameOrBefore");
+    let promoted = &a["operand"][1];
+    assert_eq!(promoted["type"], "If");
+    // The translator gives the promotion's `IsNull` no signature.
+    assert_eq!(promoted["condition"]["type"], "IsNull");
+    assert_eq!(promoted["condition"]["signature"], serde_json::json!([]));
+    assert_eq!(promoted["then"]["type"], "Null");
+    assert_eq!(promoted["else"]["type"], "Interval");
+    // `before` takes the spec's interval-point overload (ADR 0008).
+    let b = &defs[1]["expression"];
+    assert_eq!(b["type"], "Before");
+    assert_eq!(b["operand"][1]["type"], "Literal");
+    assert_eq!(
+        b["signature"][1]["name"],
+        "{urn:hl7-org:elm-types:r1}Integer"
+    );
+    assert_eq!(defs[2]["expression"]["operand"][0]["type"], "If");
+}
+
+#[test]
+fn offsets_and_within_build_intervals() {
+    let text = "library Foo\ndefine A: @2014 3 years or less before @2015\n\
+                define B: @2014 less than 3 years after @2015\n\
+                define C: @2014 within 1 year of @2015\n\
+                define D: Interval[@2014, @2015] starts 1 year before start Interval[@2014, @2016]\n\
+                define E: @2014 properly within 1 year of Interval[@2014, @2015]";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    let or_less = &defs[0]["expression"];
+    assert_eq!(or_less["type"], "And");
+    let within = &or_less["operand"][0];
+    assert_eq!(within["type"], "In");
+    assert_eq!(within["operand"][1]["low"]["type"], "Subtract");
+    assert_eq!(
+        (
+            &within["operand"][1]["lowClosed"],
+            &within["operand"][1]["highClosed"]
+        ),
+        (&true.into(), &false.into())
+    );
+    assert_eq!(or_less["operand"][1]["operand"]["type"], "IsNull");
+    let less_than = &defs[1]["expression"];
+    assert_eq!(less_than["type"], "In");
+    assert_eq!(less_than["operand"][1]["high"]["type"], "Add");
+    let close = &defs[2]["expression"];
+    assert_eq!(close["type"], "And");
+    assert_eq!(close["operand"][0]["operand"][1]["lowClosed"], true);
+    let offset = &defs[3]["expression"];
+    assert_eq!(offset["type"], "SameAs");
+    assert_eq!(offset["operand"][0]["type"], "Start");
+    assert_eq!(offset["operand"][1]["operand"][0]["type"], "Start");
+    let proper = &defs[4]["expression"];
+    assert_eq!(proper["type"], "In");
+    assert_eq!(proper["operand"][1]["low"]["operand"][0]["type"], "Start");
+    assert_eq!(proper["operand"][1]["high"]["operand"][0]["type"], "End");
+    assert_eq!(proper["operand"][1]["lowClosed"], false);
+}
+
+#[test]
+fn expand_and_collapse_always_take_a_per() {
+    let text = "library Foo\ndefine A: expand Interval[1, 3]\n\
+                define B: collapse { Interval[1, 3] } per 2\n\
+                define C: expand { Interval[@2014, @2015] } per month\n\
+                define D: duration in days of Interval[@2014-01-01, @2014-02-01]";
+    let library = &json(&compile_with(Options::default(), text))["library"];
+    let defs = &library["statements"]["def"];
+    let a = &defs[0]["expression"];
+    assert_eq!(a["type"], "Expand");
+    assert_eq!(a["operand"][1]["type"], "Null");
+    assert_eq!(
+        a["operand"][1]["resultTypeName"],
+        "{urn:hl7-org:elm-types:r1}Quantity"
+    );
+    let b = &defs[1]["expression"]["operand"][1];
+    assert_eq!((&b["type"], &b["unit"]), (&"Quantity".into(), &"1".into()));
+    let c = &defs[2]["expression"]["operand"][1];
+    assert_eq!((&c["unit"], &c["value"]), (&"month".into(), &1.0.into()));
+    let d = &defs[3]["expression"];
+    assert_eq!(
+        (&d["type"], &d["precision"]),
+        (&"DurationBetween".into(), &"Day".into())
+    );
+    assert_eq!(d["operand"][0]["type"], "Start");
+    assert_eq!(d["operand"][1]["type"], "End");
+}
+
+#[test]
+fn width_is_not_defined_for_date_and_time_intervals() {
+    let text = "library Foo\ndefine A: width of Interval[@2014, @2015]";
+    let compilation = compile_with(Options::default(), text);
+    let (start, end) = at(text, "width of Interval[@2014, @2015]", 0);
+    assert_eq!(found(&compilation), [(Code::TypeMismatch, start, end)]);
+    let text = "library Foo\nparameter P Interval<Decimal>\ndefine A: width of P";
+    let compilation = compile_with(Options::default(), text);
+    assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
 }

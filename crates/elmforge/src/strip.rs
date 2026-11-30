@@ -420,6 +420,41 @@ fn strip_node<'a>(
         Expression::AliasRef(node) => {
             node!(node);
         }
+        Expression::Interval(node) => {
+            let node = node!(node);
+            for bound in [
+                &mut node.low,
+                &mut node.low_closed_expression,
+                &mut node.high,
+                &mut node.high_closed_expression,
+            ]
+            .into_iter()
+            .flatten()
+            {
+                pending.push(bound);
+            }
+        }
+        Expression::Property(node) => {
+            let node = node!(node);
+            if let Some(source) = &mut node.source {
+                pending.push(source);
+            }
+        }
+        Expression::Start(node) => invocation!(node, unary),
+        Expression::End(node) => invocation!(node, unary),
+        Expression::Width(node) => invocation!(node, unary),
+        Expression::Size(node) => invocation!(node, unary),
+        Expression::PointFrom(node) => invocation!(node, unary),
+        Expression::Collapse(node) => invocation!(node, many),
+        Expression::Expand(node) => invocation!(node, many),
+        Expression::Starts(node) => invocation!(node, many),
+        Expression::Ends(node) => invocation!(node, many),
+        Expression::Meets(node) => invocation!(node, many),
+        Expression::MeetsBefore(node) => invocation!(node, many),
+        Expression::MeetsAfter(node) => invocation!(node, many),
+        Expression::Overlaps(node) => invocation!(node, many),
+        Expression::OverlapsBefore(node) => invocation!(node, many),
+        Expression::OverlapsAfter(node) => invocation!(node, many),
         // Only the Query that converts a list element by element: one aliased source and a
         // return clause.
         Expression::Query(node) => {
@@ -481,6 +516,22 @@ fn strip_specifier(specifier: &mut TypeSpecifier, options: &Options) {
                 strip_specifier(result_type, options);
             }
             strip_specifier(&mut list.element_type, options);
+        }
+        TypeSpecifier::IntervalTypeSpecifier(interval) => {
+            if !options.local_ids {
+                interval.local_id = None;
+            }
+            if !options.locators {
+                interval.locator = None;
+            }
+            if !options.result_types {
+                interval.result_type_name = None;
+                interval.result_type_specifier = None;
+            }
+            if let Some(result_type) = &mut interval.result_type_specifier {
+                strip_specifier(result_type, options);
+            }
+            strip_specifier(&mut interval.point_type, options);
         }
         _ => {}
     }

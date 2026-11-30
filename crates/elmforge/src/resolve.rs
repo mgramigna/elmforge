@@ -5,8 +5,9 @@
 //! conversion from the argument to the parameter: Exact 0, Subtype 1, Compatible 2 (an `Any`
 //! argument, cast with `As`), simple conversion 4, class conversion 5. A list converts to another
 //! list element by element, as the translator's list conversion does: 4 for a simple element
-//! type, else 5, plus the element conversion's cost. List promotion and demotion are never
-//! candidates. The lowest total wins; a tie goes to the lower summed type precedence of the
+//! type, else 5, plus the element conversion's cost. An interval converts to another interval
+//! point by point, scored the same way. List promotion and demotion, and interval promotion and
+//! demotion, are never candidates. The lowest total wins; a tie goes to the lower summed type precedence of the
 //! parameters, and a remaining tie is ambiguous.
 //!
 //! A generic candidate binds `T` symmetrically: `Any` arguments never bind it while a concrete
@@ -35,6 +36,9 @@ pub(crate) enum Conversion {
     /// A list converted element by element; each element converts implicitly to the target's
     /// element type.
     List,
+    /// An interval converted point by point; each bound converts implicitly to the target's
+    /// point type.
+    Interval,
 }
 
 /// The chosen overload.
@@ -233,9 +237,12 @@ pub(crate) fn resolve_signatures(
 fn binds(types: &Types, param: Param, arg: TypeId) -> Option<Binds> {
     match param {
         Param::Type(_) => Some(Binds::Nothing),
-        Param::T | Param::List(_) if arg == TypeId::ANY => Some(Binds::Nothing),
+        Param::T | Param::List(_) | Param::Interval(_) if arg == TypeId::ANY => {
+            Some(Binds::Nothing)
+        }
         Param::T => Some(Binds::To(arg)),
         Param::List(inner) => binds(types, *inner, types.element(arg)?),
+        Param::Interval(inner) => binds(types, *inner, types.point(arg)?),
     }
 }
 
@@ -247,6 +254,10 @@ fn instantiate(types: &Types, param: Param, bound: Option<TypeId>) -> Option<Typ
         Param::List(inner) => {
             let element = instantiate(types, *inner, bound)?;
             Some(types.list(element))
+        }
+        Param::Interval(inner) => {
+            let point = instantiate(types, *inner, bound)?;
+            Some(types.interval(point))
         }
     }
 }
@@ -281,6 +292,13 @@ fn convert(
             _ => CLASS_CONVERSION,
         };
         Some((base + cost, Conversion::List))
+    } else if let (Some(from), Some(to)) = (types.point(arg), types.point(param)) {
+        let (cost, _) = convert(catalog, types, from, to)?;
+        let base = match catalog.named(to).map(|named| named.kind) {
+            Some(Kind::Simple) => SIMPLE_CONVERSION,
+            _ => CLASS_CONVERSION,
+        };
+        Some((base + cost, Conversion::Interval))
     } else {
         let conversion = catalog.conversion(arg, param)?;
         let cost = match catalog.named(param).map(|named| named.kind) {
@@ -560,6 +578,45 @@ mod tests {
         assert_eq!(super::convert(&SYSTEM, &types, INTEGER, integers), None);
         assert_eq!(super::convert(&SYSTEM, &types, integers, INTEGER), None);
         assert_eq!(super::convert(&SYSTEM, &types, decimals, integers), None);
+    }
+
+    #[test]
+    fn intervals_convert_point_by_point_and_never_promote_or_demote() {
+        let types = Types::default();
+        let integers = types.interval(INTEGER);
+        let decimals = types.interval(DECIMAL);
+        assert_eq!(
+            super::convert(&SYSTEM, &types, integers, decimals),
+            Some((8, Conversion::Interval))
+        );
+        assert_eq!(
+            super::convert(&SYSTEM, &types, integers, types.interval(ANY)),
+            Some((1, Conversion::None))
+        );
+        assert_eq!(super::convert(&SYSTEM, &types, INTEGER, integers), None);
+        assert_eq!(super::convert(&SYSTEM, &types, integers, INTEGER), None);
+        assert_eq!(
+            super::convert(&SYSTEM, &types, integers, types.list(INTEGER)),
+            None
+        );
+    }
+
+    #[test]
+    fn a_point_operand_picks_the_mixed_overload() {
+        let types = Types::default();
+        let integers = types.interval(INTEGER);
+        let Outcome::Resolved(resolution) =
+            super::resolve(&SYSTEM, &types, OperatorName::Before, &[integers, INTEGER])
+        else {
+            unreachable!("Before(Interval<Integer>, Integer) resolves")
+        };
+        assert_eq!(resolution.params, [integers, INTEGER]);
+        let Outcome::Resolved(resolution) =
+            super::resolve(&SYSTEM, &types, OperatorName::In, &[INTEGER, integers])
+        else {
+            unreachable!("In(Integer, Interval<Integer>) resolves")
+        };
+        assert_eq!(resolution.params, [INTEGER, integers]);
     }
 
     #[test]

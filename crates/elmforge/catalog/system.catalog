@@ -13,9 +13,9 @@
 #
 #   operator <Name>[<T>|<T first>](<Param>, ...) <Result>
 #       One overload. `<Name>` is the ELM node it lowers to. A parameter or the result may be a
-#       named type or `List<…>` of one, nested to any depth. A `<T>` after the name makes the
+#       named type, or `List<…>` or `Interval<…>` of one, nested to any depth. A `<T>` after the name makes the
 #       overload generic in `T`, which may then appear as a parameter or the result, alone or in
-#       `List<…>`. `T` binds
+#       `List<…>` or `Interval<…>`. `T` binds
 #       symmetrically over every operand (ADR 0008); `<T first>` binds it from the first operand
 #       alone, where the spec says so.
 #
@@ -425,3 +425,46 @@ operator Sum(List<Decimal>) Decimal
 operator Sum(List<Quantity>) Quantity
 operator Variance(List<Decimal>) Decimal
 operator Variance(List<Quantity>) Quantity
+
+# Interval Operators (09-b#interval-operators). `Expand` and `Collapse` always take a `per`, a null
+# Quantity when none is written, as the translator spells them. `before` and `after` have the
+# spec's point-interval overloads, so a point is never promoted to an interval for them (ADR
+# 0008); the checker promotes one only for `same or before` and `same or after`.
+operator After<T>(Interval<T>, Interval<T>) Boolean
+operator After<T>(Interval<T>, T) Boolean
+operator After<T>(T, Interval<T>) Boolean
+operator Before<T>(Interval<T>, Interval<T>) Boolean
+operator Before<T>(Interval<T>, T) Boolean
+operator Before<T>(T, Interval<T>) Boolean
+operator Collapse<T>(List<Interval<T>>, Quantity) List<Interval<T>>
+operator Contains<T>(Interval<T>, T) Boolean
+operator End<T>(Interval<T>) T
+operator Ends<T>(Interval<T>, Interval<T>) Boolean
+operator Equal<T>(Interval<T>, Interval<T>) Boolean
+operator Equivalent<T>(Interval<T>, Interval<T>) Boolean
+operator Except<T>(Interval<T>, Interval<T>) Interval<T>
+operator Expand<T>(List<Interval<T>>, Quantity) List<Interval<T>>
+operator Expand<T>(Interval<T>, Quantity) List<T>
+operator In<T>(T, Interval<T>) Boolean
+operator Includes<T>(Interval<T>, Interval<T>) Boolean
+operator IncludedIn<T>(Interval<T>, Interval<T>) Boolean
+operator Intersect<T>(Interval<T>, Interval<T>) Interval<T>
+operator Meets<T>(Interval<T>, Interval<T>) Boolean
+operator MeetsBefore<T>(Interval<T>, Interval<T>) Boolean
+operator MeetsAfter<T>(Interval<T>, Interval<T>) Boolean
+operator Overlaps<T>(Interval<T>, Interval<T>) Boolean
+operator OverlapsBefore<T>(Interval<T>, Interval<T>) Boolean
+operator OverlapsAfter<T>(Interval<T>, Interval<T>) Boolean
+operator PointFrom<T>(Interval<T>) T
+operator ProperContains<T>(Interval<T>, T) Boolean
+operator ProperIn<T>(T, Interval<T>) Boolean
+operator ProperIncludes<T>(Interval<T>, Interval<T>) Boolean
+operator ProperIncludedIn<T>(Interval<T>, Interval<T>) Boolean
+operator SameAs<T>(Interval<T>, Interval<T>) Boolean
+operator SameOrAfter<T>(Interval<T>, Interval<T>) Boolean
+operator SameOrBefore<T>(Interval<T>, Interval<T>) Boolean
+operator Size<T>(Interval<T>) T
+operator Start<T>(Interval<T>) T
+operator Starts<T>(Interval<T>, Interval<T>) Boolean
+operator Union<T>(Interval<T>, Interval<T>) Interval<T>
+operator Width<T>(Interval<T>) T

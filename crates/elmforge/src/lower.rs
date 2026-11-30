@@ -5,39 +5,42 @@
 //! An implicit conversion has no source of its own, so, as in the translator, it gets no
 //! locator, and neither does the Query that converts a list element by element, or its alias. It
 //! keeps its result type, which is part of Elmforge's metadata superset (ADR 0004).
-//! A named type is written as `resultTypeName` and a list type as `resultTypeSpecifier`, as the
+//! So does an interval a conversion or a promotion builds, and the properties a conversion reads.
+//! A named type is written as `resultTypeName` and a list or interval type as `resultTypeSpecifier`, as the
 //! translator writes them. Neither do the components of a Date, `DateTime`, or Time literal get locators.
 
 use elmforge_elm::{
     Abs, AccessModifier, Add, After, AliasRef, AliasedQuerySource, AllTrue, And,
     AnyAliasedQuerySource, AnyExpressionDef, AnyTrue, As, Avg, Before, CanConvertQuantity, Case,
-    CaseItem, Ceiling, Coalesce, CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, Combine,
+    CaseItem, Ceiling, Coalesce, CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, Collapse, Combine,
     Concatenate, ConceptDef, ConceptRef, Contains, ConvertQuantity, ConvertsToBoolean,
     ConvertsToDate, ConvertsToDateTime, ConvertsToDecimal, ConvertsToInteger, ConvertsToLong,
     ConvertsToQuantity, ConvertsToRatio, ConvertsToString, ConvertsToTime, Count, Date, DateFrom,
     DateTime, DateTimeComponentFrom, DateTimePrecision, Decimal, DifferenceBetween, Distinct,
-    Divide, DurationBetween, EndsWith, Equal, Equivalent, Except, Exists, Exp, Expression,
-    ExpressionDef, ExpressionRef, First, Flatten, Floor, FunctionDef, FunctionRef, GeometricMean,
-    Greater, GreaterOrEqual, HighBoundary, If, Implies, In, IncludeDef, IncludedIn, Includes,
-    IndexOf, Indexer, Intersect, Is, IsFalse, IsNull, IsTrue, Last, LastPositionOf, Length, Less,
-    LessOrEqual, Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryIncludes,
-    LibraryParameters, LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier,
-    Literal, Ln, Log, LowBoundary, Lower, Matches, Max, MaxValue, Median, Message, Min, MinValue,
-    Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef, OperandRef, Or,
-    ParameterDef, ParameterRef, PopulationStdDev, PopulationVariance, PositionOf, Power, Precision,
-    Predecessor, Product, ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, QName,
-    Quantity, Query, Ratio, ReplaceMatches, ReturnClause, Round, SameAs, SameOrAfter, SameOrBefore,
-    SingletonFrom, Slice, Split, SplitOnMatches, StartsWith, StdDev, Substring, Subtract,
+    Divide, DurationBetween, End, Ends, EndsWith, Equal, Equivalent, Except, Exists, Exp, Expand,
+    Expression, ExpressionDef, ExpressionRef, First, Flatten, Floor, FunctionDef, FunctionRef,
+    GeometricMean, Greater, GreaterOrEqual, HighBoundary, If, Implies, In, IncludeDef, IncludedIn,
+    Includes, IndexOf, Indexer, Intersect, Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull,
+    IsTrue, Last, LastPositionOf, Length, Less, LessOrEqual, Library, LibraryCodeSystems,
+    LibraryCodes, LibraryConcepts, LibraryIncludes, LibraryParameters, LibraryStatements,
+    LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log, LowBoundary, Lower,
+    Matches, Max, MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message, Min, MinValue, Mode,
+    Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef, OperandRef, Or,
+    Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom,
+    PopulationStdDev, PopulationVariance, PositionOf, Power, Precision, Predecessor, Product,
+    ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query,
+    Ratio, ReplaceMatches, ReturnClause, Round, SameAs, SameOrAfter, SameOrBefore, SingletonFrom,
+    Size, Slice, Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, Subtract,
     Successor, Sum, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept,
     ToDate, ToDateTime, ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today,
     Truncate, TruncatedDivide, TypeSpecifier, Union, Upper, UsingDef, ValueSetDef, ValueSetRef,
-    Variance, VersionedIdentifier, Xor,
+    Variance, VersionedIdentifier, Width, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
 use crate::check::{
-    CheckedDef, CheckedKind, CheckedLibrary, CheckedTypeSpec, ConvertKind, Node, NodeId, NodeKind,
-    RefKind, TermRef, Tree,
+    CheckedDef, CheckedKind, CheckedLibrary, CheckedTypeSpec, Closed, ConvertKind, Node, NodeId,
+    NodeKind, RefKind, TermRef, Tree,
 };
 use crate::diagnostic::{Code, Diagnostic};
 use crate::source::{SourceId, TextRange};
@@ -197,6 +200,20 @@ impl Lowerer<'_> {
                     element_type,
                 }))
             }
+            Some(Shape::Interval(point)) => {
+                let local_id = Some(self.ids.next());
+                let point_type = Box::new(self.type_specifier(point, range)?);
+                Ok(TypeSpecifier::IntervalTypeSpecifier(
+                    IntervalTypeSpecifier {
+                        local_id,
+                        locator: None,
+                        result_type_name: None,
+                        annotation: Vec::new(),
+                        result_type_specifier: None,
+                        point_type,
+                    },
+                ))
+            }
             _ => Ok(TypeSpecifier::NamedTypeSpecifier(NamedTypeSpecifier {
                 local_id: Some(self.ids.next()),
                 locator: None,
@@ -217,7 +234,9 @@ impl Lowerer<'_> {
     ) -> Result<(Option<QName>, Option<TypeSpecifier>), Box<Diagnostic>> {
         match self.types.shape(ty) {
             Some(Shape::Named(_)) => Ok((Some(self.type_name(ty, range)?), None)),
-            Some(Shape::List(_)) => Ok((None, Some(self.type_specifier(ty, range)?))),
+            Some(Shape::List(_) | Shape::Interval(_)) => {
+                Ok((None, Some(self.type_specifier(ty, range)?)))
+            }
             None => Err(Box::new(
                 self.internal(range, "an expression with the error type"),
             )),
@@ -413,7 +432,21 @@ impl Lowerer<'_> {
     fn declared_type(&mut self, spec: &CheckedTypeSpec) -> Result<TypeSpecifier, Box<Diagnostic>> {
         let local_id = Some(self.ids.next());
         let locator = Some(self.locator.locate(spec.range));
-        if let Some(element) = &spec.element {
+        if let (Some(point), Some(Shape::Interval(_))) = (&spec.element, self.types.shape(spec.ty))
+        {
+            let result_type_specifier = Some(Box::new(self.type_specifier(spec.ty, spec.range)?));
+            let point_type = Box::new(self.declared_type(point)?);
+            Ok(TypeSpecifier::IntervalTypeSpecifier(
+                IntervalTypeSpecifier {
+                    local_id,
+                    locator,
+                    result_type_name: None,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    point_type,
+                },
+            ))
+        } else if let Some(element) = &spec.element {
             let result_type_specifier = Some(Box::new(self.type_specifier(spec.ty, spec.range)?));
             let element_type = Box::new(self.declared_type(element)?);
             Ok(TypeSpecifier::ListTypeSpecifier(ListTypeSpecifier {
@@ -454,6 +487,10 @@ impl Lowerer<'_> {
     fn tree(&mut self, tree: &Tree) -> Result<Expression, Box<Diagnostic>> {
         let mut lowered: Vec<Option<Expression>> = Vec::with_capacity(tree.len());
         for node in tree.nodes() {
+            if node.kind == NodeKind::Moved {
+                lowered.push(None);
+                continue;
+            }
             let expression = self.node(tree, node, &mut lowered)?;
             lowered.push(Some(expression));
         }
@@ -491,6 +528,8 @@ impl Lowerer<'_> {
             NodeKind::Convert { implicit: true, .. }
                 | NodeKind::Alias
                 | NodeKind::ListConvert { .. }
+                | NodeKind::Interval { implicit: true, .. }
+                | NodeKind::Property { .. }
         );
         let locator = (!implicit).then(|| self.locator.locate(node.range));
         let (result_type_name, result_type_specifier) = self.result_type(node.ty, node.range)?;
@@ -705,7 +744,10 @@ impl Lowerer<'_> {
                 };
                 match self.list_call(*name, call, node.range)? {
                     Ok(expression) => expression,
-                    Err(call) => self.call(*name, call, node.range)?,
+                    Err(call) => match self.interval_call(*name, call, node.range)? {
+                        Ok(expression) => expression,
+                        Err(call) => self.call(*name, call, node.range)?,
+                    },
                 }
             }
             NodeKind::Convert {
@@ -792,7 +834,46 @@ impl Lowerer<'_> {
                     sort: None,
                 })
             }
-            NodeKind::Error => {
+            NodeKind::Interval {
+                low,
+                low_closed,
+                high,
+                high_closed,
+                ..
+            } => {
+                let low = Box::new(operand(*low)?);
+                let high = Box::new(operand(*high)?);
+                let mut closed = |closed: Closed| match closed {
+                    Closed::Fixed(fixed) => Ok((Some(fixed), None)),
+                    Closed::Expr(id) => operand(id).map(|expr| (None, Some(Box::new(expr)))),
+                };
+                let (low_closed, low_closed_expression) = closed(*low_closed)?;
+                let (high_closed, high_closed_expression) = closed(*high_closed)?;
+                Expression::Interval(Interval {
+                    local_id: meta.local_id,
+                    locator: meta.locator,
+                    result_type_name: meta.result_type_name,
+                    low_closed,
+                    high_closed,
+                    annotation: Vec::new(),
+                    result_type_specifier: meta.result_type_specifier,
+                    low: Some(low),
+                    low_closed_expression,
+                    high: Some(high),
+                    high_closed_expression,
+                })
+            }
+            NodeKind::Property { source, path } => Expression::Property(Property {
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                path: (*path).to_owned(),
+                scope: None,
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+                source: Some(Box::new(operand(*source)?)),
+            }),
+            NodeKind::Error | NodeKind::Moved => {
                 return Err(Box::new(self.internal(node.range, "a failed expression")));
             }
         })
@@ -1249,6 +1330,26 @@ impl Lowerer<'_> {
                     self.internal(range, "a list operator outside `list_call`"),
                 ));
             }
+            // Built by `interval_call`.
+            OperatorName::Collapse
+            | OperatorName::End
+            | OperatorName::Ends
+            | OperatorName::Expand
+            | OperatorName::Meets
+            | OperatorName::MeetsBefore
+            | OperatorName::MeetsAfter
+            | OperatorName::Overlaps
+            | OperatorName::OverlapsBefore
+            | OperatorName::OverlapsAfter
+            | OperatorName::PointFrom
+            | OperatorName::Size
+            | OperatorName::Start
+            | OperatorName::Starts
+            | OperatorName::Width => {
+                return Err(Box::new(
+                    self.internal(range, "an interval operator outside `interval_call`"),
+                ));
+            }
         })
     }
 
@@ -1422,6 +1523,107 @@ impl Lowerer<'_> {
             OperatorName::StdDev => aggregate!(StdDev),
             OperatorName::Sum => aggregate!(Sum),
             OperatorName::Variance => aggregate!(Variance),
+            _ => {
+                return Ok(Err(Call {
+                    meta: Meta {
+                        local_id,
+                        locator,
+                        result_type_name,
+                        result_type_specifier,
+                    },
+                    signature,
+                    operands,
+                    precision,
+                }));
+            }
+        }))
+    }
+}
+
+impl Lowerer<'_> {
+    /// Builds the ELM node for an interval operator that only intervals have, or gives `call`
+    /// back for any other. Like [`Self::list_call`], it is apart to keep each frame small.
+    fn interval_call(
+        &self,
+        name: OperatorName,
+        call: Call,
+        range: TextRange,
+    ) -> Result<Result<Expression, Call>, Box<Diagnostic>> {
+        let Call {
+            meta,
+            signature,
+            operands,
+            precision,
+        } = call;
+        let arity = || {
+            Box::new(self.internal(
+                range,
+                &format!("{} with the wrong operand count", name.as_str()),
+            ))
+        };
+        let Meta {
+            local_id,
+            locator,
+            result_type_name,
+            result_type_specifier,
+        } = meta;
+        macro_rules! precise_binary {
+            ($node:ident) => {
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    precision,
+                    operand: Box::new(<[Expression; 2]>::try_from(operands).map_err(|_| arity())?),
+                })
+            };
+        }
+        macro_rules! binary {
+            ($node:ident) => {
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    operand: Box::new(<[Expression; 2]>::try_from(operands).map_err(|_| arity())?),
+                })
+            };
+        }
+        macro_rules! unary {
+            ($node:ident) => {{
+                let [operand] = <[Expression; 1]>::try_from(operands).map_err(|_| arity())?;
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    operand: Box::new(operand),
+                })
+            }};
+        }
+        Ok(Ok(match name {
+            OperatorName::Collapse => binary!(Collapse),
+            OperatorName::Expand => binary!(Expand),
+            OperatorName::End => unary!(End),
+            OperatorName::Start => unary!(Start),
+            OperatorName::PointFrom => unary!(PointFrom),
+            OperatorName::Size => unary!(Size),
+            OperatorName::Width => unary!(Width),
+            OperatorName::Ends => precise_binary!(Ends),
+            OperatorName::Starts => precise_binary!(Starts),
+            OperatorName::Meets => precise_binary!(Meets),
+            OperatorName::MeetsBefore => precise_binary!(MeetsBefore),
+            OperatorName::MeetsAfter => precise_binary!(MeetsAfter),
+            OperatorName::Overlaps => precise_binary!(Overlaps),
+            OperatorName::OverlapsBefore => precise_binary!(OverlapsBefore),
+            OperatorName::OverlapsAfter => precise_binary!(OverlapsAfter),
             _ => {
                 return Ok(Err(Call {
                     meta: Meta {
