@@ -19,6 +19,8 @@ pub(crate) enum Kind {
 }
 
 impl Kind {
+    /// The translator's precedence for interval types.
+    pub(crate) const INTERVAL_PRECEDENCE: u32 = 4;
     /// The translator's precedence for list types.
     pub(crate) const LIST_PRECEDENCE: u32 = 5;
     /// The translator's precedence for anything without a category.
@@ -48,6 +50,8 @@ pub(crate) enum Param {
     T,
     /// A list of the inner parameter.
     List(&'static Param),
+    /// An interval of the inner parameter.
+    Interval(&'static Param),
 }
 
 impl Param {
@@ -56,7 +60,7 @@ impl Param {
         match self {
             Self::Type(_) => false,
             Self::T => true,
-            Self::List(inner) => inner.mentions_t(),
+            Self::List(inner) | Self::Interval(inner) => inner.mentions_t(),
         }
     }
 }

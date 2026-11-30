@@ -36,52 +36,66 @@ impl TypeId {
 }
 
 /// What a [`TypeId`] stands for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum Shape {
     /// A named type, such as `System.Integer`.
     Named(TypeId),
     /// `List<element>`.
     List(TypeId),
+    /// `Interval<point>`.
+    Interval(TypeId),
 }
 
 /// The composite types of every compile sharing one cache. Interning makes equal types equal
 /// ids. The table only grows, so an id, once handed out, never changes meaning.
 #[derive(Debug, Default)]
 pub(crate) struct Types {
-    lists: RwLock<Lists>,
+    composites: RwLock<Composites>,
 }
 
 #[derive(Debug, Default)]
-struct Lists {
-    /// The element type of each list type, by composite index.
-    elements: Vec<TypeId>,
-    /// Each element type's list type.
-    ids: HashMap<TypeId, TypeId>,
+struct Composites {
+    /// Each composite type's shape, by composite index.
+    shapes: Vec<Shape>,
+    /// Each shape's id.
+    ids: HashMap<Shape, TypeId>,
 }
 
 impl Types {
     /// `List<element>`. A list of the error type is the error type.
     pub(crate) fn list(&self, element: TypeId) -> TypeId {
-        if element == TypeId::ERROR {
+        self.intern(element, Shape::List(element))
+    }
+
+    /// `Interval<point>`. An interval of the error type is the error type.
+    pub(crate) fn interval(&self, point: TypeId) -> TypeId {
+        self.intern(point, Shape::Interval(point))
+    }
+
+    fn intern(&self, inner: TypeId, shape: Shape) -> TypeId {
+        if inner == TypeId::ERROR {
             return TypeId::ERROR;
         }
         if let Some(&id) = self
-            .lists
+            .composites
             .read()
             .unwrap_or_else(PoisonError::into_inner)
             .ids
-            .get(&element)
+            .get(&shape)
         {
             return id;
         }
-        let mut lists = self.lists.write().unwrap_or_else(PoisonError::into_inner);
-        if let Some(&id) = lists.ids.get(&element) {
+        let mut composites = self
+            .composites
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
+        if let Some(&id) = composites.ids.get(&shape) {
             return id;
         }
-        let index = u32::try_from(lists.elements.len()).unwrap_or(u32::MAX - COMPOSITE_BASE - 1);
+        let index = u32::try_from(composites.shapes.len()).unwrap_or(u32::MAX - COMPOSITE_BASE - 1);
         let id = TypeId(COMPOSITE_BASE + index);
-        lists.elements.push(element);
-        lists.ids.insert(element, id);
+        composites.shapes.push(shape);
+        composites.ids.insert(shape, id);
         id
     }
 
@@ -93,12 +107,12 @@ impl Types {
         match ty.named_index() {
             Some(_) => Some(Shape::Named(ty)),
             None => self
-                .lists
+                .composites
                 .read()
                 .unwrap_or_else(PoisonError::into_inner)
-                .elements
+                .shapes
                 .get((ty.0 - COMPOSITE_BASE) as usize)
-                .map(|&element| Shape::List(element)),
+                .copied(),
         }
     }
 
@@ -110,8 +124,16 @@ impl Types {
         }
     }
 
+    /// The point type, if `ty` is an interval.
+    pub(crate) fn point(&self, ty: TypeId) -> Option<TypeId> {
+        match self.shape(ty) {
+            Some(Shape::Interval(point)) => Some(point),
+            _ => None,
+        }
+    }
+
     /// Whether `sub` is `sup` or one of its subtypes. Every type is a subtype of `Any`, and
-    /// lists are covariant.
+    /// lists and intervals are covariant.
     pub(crate) fn is_subtype(&self, catalog: &Catalog, sub: TypeId, sup: TypeId) -> bool {
         if sub == TypeId::ERROR || sup == TypeId::ERROR {
             return false;
@@ -121,7 +143,10 @@ impl Types {
         }
         match (self.shape(sub), self.shape(sup)) {
             (Some(Shape::Named(_)), Some(Shape::Named(_))) => catalog.is_subtype(sub, sup),
-            (Some(Shape::List(sub)), Some(Shape::List(sup))) => self.is_subtype(catalog, sub, sup),
+            (Some(Shape::List(sub)), Some(Shape::List(sup)))
+            | (Some(Shape::Interval(sub)), Some(Shape::Interval(sup))) => {
+                self.is_subtype(catalog, sub, sup)
+            }
             _ => false,
         }
     }
@@ -131,6 +156,7 @@ impl Types {
         match self.shape(ty) {
             Some(Shape::Named(named)) => catalog.precedence(named),
             Some(Shape::List(_)) => Kind::LIST_PRECEDENCE,
+            Some(Shape::Interval(_)) => Kind::INTERVAL_PRECEDENCE,
             None => Kind::OTHER_PRECEDENCE,
         }
     }
@@ -142,6 +168,9 @@ impl Types {
                 .named(named)
                 .map_or_else(|| "<error>".to_owned(), |named| named.name.to_owned()),
             Some(Shape::List(element)) => format!("List<{}>", self.display(catalog, element)),
+            Some(Shape::Interval(point)) => {
+                format!("Interval<{}>", self.display(catalog, point))
+            }
             None => "<error>".to_owned(),
         }
     }
@@ -166,5 +195,24 @@ mod tests {
         assert_eq!(types.list(TypeId::ERROR), TypeId::ERROR);
         let nested = types.list(strings);
         assert_eq!(types.display(&SYSTEM, nested), "List<List<String>>");
+    }
+
+    #[test]
+    fn intervals_are_interned_apart_from_lists_and_covariant() {
+        let types = Types::default();
+        let integers = types.interval(TypeId::INTEGER);
+        assert_eq!(types.interval(TypeId::INTEGER), integers);
+        assert_ne!(types.list(TypeId::INTEGER), integers);
+        assert_eq!(
+            types.shape(integers),
+            Some(Shape::Interval(TypeId::INTEGER))
+        );
+        assert_eq!(types.point(integers), Some(TypeId::INTEGER));
+        assert_eq!(types.element(integers), None);
+        assert!(types.is_subtype(&SYSTEM, integers, types.interval(TypeId::ANY)));
+        assert!(!types.is_subtype(&SYSTEM, integers, types.list(TypeId::INTEGER)));
+        assert_eq!(types.interval(TypeId::ERROR), TypeId::ERROR);
+        let nested = types.list(integers);
+        assert_eq!(types.display(&SYSTEM, nested), "List<Interval<Integer>>");
     }
 }

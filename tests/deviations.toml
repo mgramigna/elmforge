@@ -391,3 +391,46 @@ at run time, and the spec defines arithmetic over uncertainties without excludin
 suite marks the test `invalid="true"`. Elmforge accepts it, as the translator does.\
 """
 expected = "accept"
+
+[[deviation]]
+id = "width-of-date-time-interval"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = "09-b-cqlreference#width (https://cql.hl7.org/09-b-cqlreference.html#width)"
+reason = """
+The spec says that because CQL defines duration and difference operations for date and time \
+valued intervals, width is not defined for intervals of Date, DateTime, or Time. The point type \
+is static, so `width of` such an interval is a compile-time error; the suite marks these tests \
+`invalid="true"`. The translator binds `Width<T>` to any point type and accepts them.\
+"""
+expected = "reject"
+diagnostic = "type/mismatch"
+
+[[deviation]]
+id = "interval-selector-bounds-out-of-order"
+kind = "rejects-valid"
+departs_from = ["conformance-suite"]
+spec = """\
+02-authorsguide#interval-values (https://cql.hl7.org/02-authorsguide.html#interval-values); \
+09-b-cqlreference#interval-operators (https://cql.hl7.org/09-b-cqlreference.html#interval-operators)\
+"""
+reason = """
+`Interval[5, 3]` and `Interval[5, 5)` are interval selectors whose bounds are expressions; a \
+selector whose low bound ends up after its high bound fails when it runs. Literal Checks never \
+evaluate a selector (ADR 0011), and catching these would need constant folding. The suite marks \
+the tests `invalid="true"`. Elmforge accepts them, as the translator does.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "point-from-max-interval"
+kind = "rejects-valid"
+departs_from = ["conformance-suite"]
+spec = "09-b-cqlreference#point-from (https://cql.hl7.org/09-b-cqlreference.html#point-from)"
+reason = """
+`point from Interval[null, null]` is a well-typed `PointFrom`, and the spec makes extracting a \
+point from the maximum interval a run-time error. Finding it statically would need evaluating the \
+operand, which Elmforge never does. The suite marks the test `invalid="true"`. Elmforge accepts \
+it, as the translator does.\
+"""
+expected = "accept"

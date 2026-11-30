@@ -1,8 +1,9 @@
 //! The spanned syntax tree (ADR 0002). It covers the Library header, `using` and `include`
 //! declarations, parameter and terminology declarations, and expression definitions over literals
 //! (Date, `DateTime`, and Time literals included), references, parentheses, function
-//! calls, member and indexer suffixes, list selectors, `if` and `case`, the logical, nullological, comparison, arithmetic, and
-//! concatenation operators, `between`, `predecessor of` and `successor of`, `minimum` and `maximum`, `is`, `as`,
+//! calls, member and indexer suffixes, list and interval selectors, `if` and `case`, the logical, nullological,
+//! comparison, arithmetic, and concatenation operators, `between`, `predecessor of` and `successor of`, `start of`,
+//! `end of`, `width of`, `point from`, `expand` and `collapse`, timing phrases, `minimum` and `maximum`, `is`, `as`,
 //! `cast`, and `convert`.
 
 use crate::source::TextRange;
@@ -182,18 +183,19 @@ pub(crate) struct OperandDef {
     pub(crate) type_spec: TypeSpec,
 }
 
-/// A type specifier: a named type or `List<…>`.
+/// A type specifier: a named type, `List<…>`, or `Interval<…>`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TypeSpec {
     Named(QualifiedName),
     List(Box<TypeSpec>, TextRange),
+    Interval(Box<TypeSpec>, TextRange),
 }
 
 impl TypeSpec {
     pub(crate) fn range(&self) -> TextRange {
         match self {
             Self::Named(name) => name.range,
-            Self::List(_, range) => *range,
+            Self::List(_, range) | Self::Interval(_, range) => *range,
         }
     }
 }
@@ -214,6 +216,10 @@ pub(crate) enum Expr {
     Binary(Box<Binary>),
     Call(Box<Call>),
     List(Box<ListSelector>),
+    /// `Interval[<low>, <high>]`, with `(` or `)` for an open bound.
+    Interval(Box<IntervalSelector>),
+    /// `expand <source> [per …]` or `collapse <source> [per …]`.
+    SetAggregate(Box<SetAggregate>),
     If(Box<If>),
     Case(Box<Case>),
     Test(Box<Test>),
@@ -232,6 +238,8 @@ pub(crate) enum Expr {
     Component(Box<ComponentFrom>),
     /// `[duration in] <precisions> between <low> and <high>`, or with `difference in`.
     DurationBetween(Box<DurationBetween>),
+    /// `duration in <precisions> of <interval>`, or with `difference in`.
+    DurationOf(Box<DurationOf>),
     /// `<left> <timing phrase> <right>`.
     Timing(Box<Timing>),
 }
@@ -246,6 +254,8 @@ impl Expr {
             Self::Binary(binary) => binary.range,
             Self::Call(call) => call.range,
             Self::List(list) => list.range,
+            Self::Interval(node) => node.range,
+            Self::SetAggregate(node) => node.range,
             Self::If(node) => node.range,
             Self::Case(node) => node.range,
             Self::Test(test) => test.range,
@@ -258,6 +268,7 @@ impl Expr {
             Self::Indexed(node) => node.range,
             Self::Component(node) => node.range,
             Self::DurationBetween(node) => node.range,
+            Self::DurationOf(node) => node.range,
             Self::Timing(node) => node.range,
         }
     }
@@ -271,6 +282,11 @@ impl Expr {
             Self::Binary(binary) => vec![&binary.left, &binary.right],
             Self::Call(call) => call.args.iter().collect(),
             Self::List(list) => list.elements.iter().collect(),
+            Self::Interval(node) => vec![&node.low, &node.high],
+            Self::SetAggregate(node) => match &node.per {
+                Some(Per::Expr(per)) => vec![&node.source, per],
+                _ => vec![&node.source],
+            },
             Self::If(node) => vec![&node.condition, &node.then, &node.otherwise],
             Self::Case(node) => node
                 .comparand
@@ -289,6 +305,7 @@ impl Expr {
             Self::Indexed(node) => vec![&node.operand, &node.index],
             Self::Component(node) => vec![&node.operand],
             Self::DurationBetween(node) => vec![&node.low, &node.high],
+            Self::DurationOf(node) => vec![&node.operand],
             Self::Timing(node) => vec![&node.left, &node.right],
         }
     }
@@ -410,6 +427,14 @@ pub(crate) enum UnaryOp {
     Flatten,
     /// `singleton from`.
     SingletonFrom,
+    /// `start of`.
+    Start,
+    /// `end of`.
+    End,
+    /// `width of`.
+    Width,
+    /// `point from`.
+    PointFrom,
 }
 
 /// `<op> <operand>`.
@@ -464,6 +489,8 @@ pub(crate) struct Binary {
     pub(crate) op: BinaryOp,
     pub(crate) left: Expr,
     pub(crate) right: Expr,
+    /// The `<precision> of` after `in` or `contains`.
+    pub(crate) precision: Option<(Precision, TextRange)>,
     pub(crate) range: TextRange,
 }
 
@@ -526,6 +553,16 @@ pub(crate) struct DurationBetween {
     pub(crate) range: TextRange,
 }
 
+/// `duration in <precisions> of <operand>`, or `difference in <precisions> of <operand>` when
+/// `difference`: the periods between the interval's start and end.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DurationOf {
+    pub(crate) precision: Precision,
+    pub(crate) difference: bool,
+    pub(crate) operand: Expr,
+    pub(crate) range: TextRange,
+}
+
 /// `<left> <phrase> <right>`, a timing expression. It is generic over points and intervals; the
 /// checker decides what each phrase means for its operands (ADR 0002).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -577,6 +614,26 @@ pub(crate) enum Relation {
     Includes { proper: bool },
     /// `[properly] included in` or `[properly] during`.
     IncludedIn { proper: bool },
+    /// `[properly] within <quantity> of`.
+    Within {
+        proper: bool,
+        quantity: QuantityLiteral,
+    },
+    /// `meets`, `meets before`, or `meets after`.
+    Meets(Option<Side>),
+    /// `overlaps`, `overlaps before`, or `overlaps after`.
+    Overlaps(Option<Side>),
+    /// `starts` as the whole phrase: the operands start together.
+    Starts,
+    /// `ends` as the whole phrase: the operands end together.
+    Ends,
+}
+
+/// `before` or `after` after `meets` or `overlaps`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Side {
+    Before,
+    After,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -616,6 +673,33 @@ pub(crate) struct ListSelector {
     pub(crate) element_type: Option<TypeSpec>,
     pub(crate) elements: Vec<Expr>,
     pub(crate) range: TextRange,
+}
+
+/// `Interval[<low>, <high>]`, with `(` or `)` for an open bound.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct IntervalSelector {
+    pub(crate) low: Expr,
+    pub(crate) low_closed: bool,
+    pub(crate) high: Expr,
+    pub(crate) high_closed: bool,
+    pub(crate) range: TextRange,
+}
+
+/// `expand <source> [per …]`, or `collapse <source> [per …]` when `collapse`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SetAggregate {
+    pub(crate) collapse: bool,
+    pub(crate) source: Expr,
+    pub(crate) per: Option<Per>,
+    pub(crate) range: TextRange,
+}
+
+/// What follows `per`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Per {
+    /// A precision keyword, such as `day`.
+    Precision(Precision, TextRange),
+    Expr(Expr),
 }
 
 /// `if <condition> then <then> else <otherwise>`.

@@ -17,6 +17,16 @@
 //! with the translator's bounds. A call with no matching overload gets one Diagnostic and the
 //! error type, and nothing that depends on it reports again.
 //!
+//! An interval selector's bounds take their common type, and bounds with none are an error. An
+//! interval converts point by point: a selector is rebuilt with converted bounds, and any other
+//! interval becomes a selector over its `low`, `lowClosed`, `high`, and `highClosed` properties, as
+//! the translator spells it. Interval promotion applies only to `same or before` and `same or
+//! after` (ADR 0008); `before` and `after` take the spec's point-interval overloads. Timing
+//! phrases with an offset, `or less`, `less than`, and `within` are spelled out with `Start`, `End`,
+//! `Add`, `Subtract`, and `In` an interval, copying an operand wherever the translator uses it
+//! twice. `width of` an interval of Date, `DateTime`, or Time is an error, as the spec leaves it
+//! undefined.
+//!
 //! Literals get their Literal Checks (ADR 0011). An Integer literal outside the 32-bit range or
 //! a Long literal outside the 64-bit range is an error, although the translator accepts it;
 //! `-2147483648` and `-9223372036854775808L` are valid because the literal is the direct operand
@@ -179,7 +189,7 @@ struct Header {
 pub(crate) struct CheckedTypeSpec {
     pub(crate) ty: TypeId,
     pub(crate) range: TextRange,
-    /// The element specifier of a `List<…>`.
+    /// The element specifier of a `List<…>`, or the point specifier of an `Interval<…>`.
     pub(crate) element: Option<Box<CheckedTypeSpec>>,
 }
 
@@ -341,8 +351,207 @@ pub(crate) enum NodeKind {
         source: NodeId,
         element: NodeId,
     },
+    /// An interval selector; this node's type is the interval type. An `implicit` one was built
+    /// by a conversion or a promotion and has no source of its own.
+    Interval {
+        low: NodeId,
+        low_closed: Closed,
+        high: NodeId,
+        high_closed: Closed,
+        implicit: bool,
+    },
+    /// A property of `source`, an interval being converted point by point: `low`, `high`,
+    /// `lowClosed`, or `highClosed`.
+    Property {
+        source: NodeId,
+        path: &'static str,
+    },
+    /// A node whose operands moved into a later node, as an interval selector does when a
+    /// conversion rebuilds it. It lowers to nothing.
+    Moved,
     /// A failed expression, already reported.
     Error,
+}
+
+/// Whether a bound of an interval is closed: fixed, or computed at run time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Closed {
+    Fixed(bool),
+    Expr(NodeId),
+}
+
+impl NodeKind {
+    /// The nodes this one uses, in operand order.
+    fn children(&self) -> Vec<NodeId> {
+        match self {
+            Self::List(elements) => elements.clone(),
+            Self::If {
+                condition,
+                then,
+                otherwise,
+            } => vec![*condition, *then, *otherwise],
+            Self::Case {
+                comparand,
+                items,
+                otherwise,
+            } => comparand
+                .iter()
+                .copied()
+                .chain(items.iter().flat_map(|item| [item.when, item.then]))
+                .chain([*otherwise])
+                .collect(),
+            Self::Cast { operand, .. }
+            | Self::Is { operand, .. }
+            | Self::Convert { operand, .. } => vec![*operand],
+            Self::Operator { operands, .. } | Self::FunctionRef { operands, .. } => {
+                operands.clone()
+            }
+            Self::ListConvert { source, element } => vec![*source, *element],
+            Self::Interval {
+                low,
+                low_closed,
+                high,
+                high_closed,
+                ..
+            } => {
+                let mut children = vec![*low, *high];
+                for closed in [low_closed, high_closed] {
+                    if let Closed::Expr(id) = closed {
+                        children.push(*id);
+                    }
+                }
+                children
+            }
+            Self::Property { source, .. } => vec![*source],
+            Self::Literal(_)
+            | Self::Null
+            | Self::Temporal { .. }
+            | Self::Quantity { .. }
+            | Self::Ratio { .. }
+            | Self::Ref { .. }
+            | Self::OperandRef(_)
+            | Self::Extent { .. }
+            | Self::Alias
+            | Self::Moved
+            | Self::Error => Vec::new(),
+        }
+    }
+
+    /// This node with every node it uses replaced by `map` of it.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per Checked Tree node kind, each rebuilding its operands"
+    )]
+    fn remap(self, map: impl Fn(NodeId) -> NodeId) -> Self {
+        let closed = |closed: Closed| match closed {
+            Closed::Expr(id) => Closed::Expr(map(id)),
+            fixed @ Closed::Fixed(_) => fixed,
+        };
+        match self {
+            Self::List(elements) => Self::List(elements.into_iter().map(&map).collect()),
+            Self::If {
+                condition,
+                then,
+                otherwise,
+            } => Self::If {
+                condition: map(condition),
+                then: map(then),
+                otherwise: map(otherwise),
+            },
+            Self::Case {
+                comparand,
+                items,
+                otherwise,
+            } => Self::Case {
+                comparand: comparand.map(&map),
+                items: items
+                    .into_iter()
+                    .map(|item| CaseItem {
+                        when: map(item.when),
+                        then: map(item.then),
+                        range: item.range,
+                    })
+                    .collect(),
+                otherwise: map(otherwise),
+            },
+            Self::Cast {
+                operand,
+                type_spec,
+                strict,
+            } => Self::Cast {
+                operand: map(operand),
+                type_spec,
+                strict,
+            },
+            Self::Is { operand, type_spec } => Self::Is {
+                operand: map(operand),
+                type_spec,
+            },
+            Self::Operator {
+                name,
+                operands,
+                signature,
+                precision,
+            } => Self::Operator {
+                name,
+                operands: operands.into_iter().map(&map).collect(),
+                signature,
+                precision,
+            },
+            Self::Convert {
+                conversion,
+                operand,
+                implicit,
+            } => Self::Convert {
+                conversion,
+                operand: map(operand),
+                implicit,
+            },
+            Self::FunctionRef {
+                name,
+                library,
+                operands,
+                signature,
+            } => Self::FunctionRef {
+                name,
+                library,
+                operands: operands.into_iter().map(&map).collect(),
+                signature,
+            },
+            Self::ListConvert { source, element } => Self::ListConvert {
+                source: map(source),
+                element: map(element),
+            },
+            Self::Interval {
+                low,
+                low_closed,
+                high,
+                high_closed,
+                implicit,
+            } => Self::Interval {
+                low: map(low),
+                low_closed: closed(low_closed),
+                high: map(high),
+                high_closed: closed(high_closed),
+                implicit,
+            },
+            Self::Property { source, path } => Self::Property {
+                source: map(source),
+                path,
+            },
+            leaf @ (Self::Literal(_)
+            | Self::Null
+            | Self::Temporal { .. }
+            | Self::Quantity { .. }
+            | Self::Ratio { .. }
+            | Self::Ref { .. }
+            | Self::OperandRef(_)
+            | Self::Extent { .. }
+            | Self::Alias
+            | Self::Moved
+            | Self::Error) => leaf,
+        }
+    }
 }
 
 /// One `when … then …` of a `case`.
@@ -1132,6 +1341,14 @@ impl Checker<'_> {
                     element: Some(Box::new(element)),
                 })
             }
+            ast::TypeSpec::Interval(point, range) => {
+                let point = self.type_spec(point)?;
+                Some(CheckedTypeSpec {
+                    ty: self.types.interval(point.ty),
+                    range: *range,
+                    element: Some(Box::new(point)),
+                })
+            }
         }
     }
 
@@ -1256,6 +1473,8 @@ impl Checker<'_> {
             Expr::Binary(binary) => self.binary(binary, range),
             Expr::Call(call) => self.call(call),
             Expr::List(list) => self.list(list),
+            Expr::Interval(node) => self.interval_selector(node),
+            Expr::SetAggregate(node) => self.set_aggregate(node, range),
             Expr::If(node) => self.if_then_else(node),
             Expr::Case(node) => self.case(node),
             Expr::Test(test) => self.test(test, range),
@@ -1278,6 +1497,7 @@ impl Checker<'_> {
                 let checked = self.operator(name, vec![low, high], range);
                 with_precision(checked, Some(node.precision))
             }
+            Expr::DurationOf(node) => self.duration_of(node, range),
             Expr::Paren(_) | Expr::Convert(_) => (NodeKind::Error, TypeId::ERROR),
         };
         self.push(kind, ty, range)
@@ -1303,6 +1523,10 @@ impl Checker<'_> {
             UnaryOp::Distinct => OperatorName::Distinct,
             UnaryOp::Flatten => OperatorName::Flatten,
             UnaryOp::SingletonFrom => OperatorName::SingletonFrom,
+            UnaryOp::Start => OperatorName::Start,
+            UnaryOp::End => OperatorName::End,
+            UnaryOp::Width => OperatorName::Width,
+            UnaryOp::PointFrom => OperatorName::PointFrom,
             // `expression` skips a prefix `+`; it never reaches here.
             UnaryOp::Plus => return (NodeKind::Error, TypeId::ERROR),
         };
@@ -1350,7 +1574,11 @@ impl Checker<'_> {
         {
             return self.unsupported(range, "set operators over lists of different types");
         }
+        if let Some((Precision::Week, week)) = binary.precision {
+            return self.week_precision(week);
+        }
         let compared = self.operator(name, vec![left, right], range);
+        let compared = with_precision(compared, binary.precision.map(|(p, _)| p));
         // `+` on two Strings is concatenation; the translator spells it `Concatenate`, with no
         // signature.
         let compared = match compared {
@@ -1445,114 +1673,573 @@ impl Checker<'_> {
         with_precision(self.operator(name, vec![operand], range), precision)
     }
 
-    /// A timing phrase over two points, spelled as the translator spells it: `same … as` is
-    /// `SameAs`, `same … or before` and `on or before` are `SameOrBefore`, `before` is `Before`,
-    /// and likewise for `after`, each with the phrase's precision. An offset moves the right
-    /// operand by the quantity, back for `before` and forward for `after`: exactly there is
-    /// `SameAs`, `or more` is `SameOrBefore`/`SameOrAfter`, and `more than` is `Before`/`After`.
-    /// Phrases that need an interval (`starts`, `ends`, `start`, `end`, `or less`, and
-    /// `less than`) are left for the interval slice. Comparisons at week precision are errors
-    /// (09-b-cqlreference#same-as).
+    /// A timing phrase, spelled as the translator spells it. `starts`/`ends` before the phrase
+    /// and `start`/`end` after it take `Start` or `End` of that operand; `occurs` changes
+    /// nothing.
+    ///
+    /// `same … as` is `SameAs`, `same … or before` and `on or before` are `SameOrBefore`,
+    /// `before` is `Before`, and likewise for `after`, each with the phrase's precision. Only
+    /// `SameOrBefore` and `SameOrAfter` promote a point compared with an interval (ADR 0008);
+    /// `Before` and `After` take the spec's point-interval overloads. `[properly] includes` and
+    /// `[properly] included in` resolve both their list or interval form and their point form,
+    /// unless a `start`, `end`, `starts`, or `ends` makes the operand a point. `meets`,
+    /// `overlaps`, `starts`, and `ends` as whole phrases are the operators of those names. An
+    /// offset and `within` are spelled out in [`Self::offset_phrase`] and [`Self::within`].
+    /// Comparing at week precision is an error (09-b-cqlreference#same-as).
     #[inline(never)]
     fn timing(&mut self, node: &ast::Timing, range: TextRange) -> (NodeKind, TypeId) {
-        use ast::{OffsetQualifier, PhraseBound, Relation, SameRelation};
+        use ast::{PhraseBound, Relation, SameRelation, Side};
         let phrase = &node.phrase;
-        let less = match &phrase.relation {
-            Relation::BeforeOrAfter {
-                offset: Some(offset),
-                ..
-            } => match offset.qualifier {
-                Some((OffsetQualifier::OrLess | OffsetQualifier::LessThan, range)) => Some(range),
-                _ => None,
-            },
-            _ => None,
-        };
-        let interval = phrase
-            .left_bound
-            .filter(|(bound, _)| *bound != PhraseBound::Occurs)
-            .or(phrase.right_bound)
-            .map(|(_, range)| range)
-            .or(less);
-        if let Some(part) = interval {
-            return self.unsupported(part, "timing phrases over intervals");
-        }
-        if let Relation::Includes { proper } | Relation::IncludedIn { proper } = phrase.relation {
-            if let Some((_, precision)) = phrase.precision {
-                return self.unsupported(precision, "`includes` and `included in` at a precision");
-            }
-            let left = self.expression(&node.left);
-            let right = self.expression(&node.right);
-            let includes = matches!(phrase.relation, Relation::Includes { .. });
-            let (collection, point) = match (includes, proper) {
-                (true, false) => (OperatorName::Includes, OperatorName::Contains),
-                (true, true) => (OperatorName::ProperIncludes, OperatorName::ProperContains),
-                (false, false) => (OperatorName::IncludedIn, OperatorName::In),
-                (false, true) => (OperatorName::ProperIncludedIn, OperatorName::ProperIn),
-            };
-            return self.either(collection, point, vec![left, right], range);
-        }
         if let Some((Precision::Week, week)) = phrase.precision {
-            self.diagnostics.push(
-                Diagnostic::error(
-                    Code::TypeMismatch,
-                    week.in_source(self.source),
-                    "Date, DateTime, and Time values cannot be compared at week precision",
-                )
-                .with_note("week numbers vary, so the spec does not support comparing by weeks"),
-            );
-            return (NodeKind::Error, TypeId::ERROR);
+            return self.week_precision(week);
         }
-        let left = self.expression(&node.left);
+        let precision = phrase.precision.map(|(precision, _)| precision);
+        let mut left = self.expression(&node.left);
         let mut right = self.expression(&node.right);
+        if let Some((bound, at)) = phrase.left_bound {
+            left = self.bound_of(left, bound, at);
+        }
+        if let Some((bound, at)) = phrase.right_bound {
+            right = self.bound_of(right, bound, at);
+        }
+        let to_point = |bound: Option<(PhraseBound, TextRange)>| {
+            bound.is_some_and(|(b, _)| b != PhraseBound::Occurs)
+        };
         let name = match &phrase.relation {
             Relation::Same(SameRelation::As) => OperatorName::SameAs,
-            Relation::Same(SameRelation::OrBefore) => OperatorName::SameOrBefore,
-            Relation::Same(SameRelation::OrAfter) => OperatorName::SameOrAfter,
+            Relation::Same(SameRelation::OrBefore) => {
+                return self.promoted(OperatorName::SameOrBefore, left, right, precision, range);
+            }
+            Relation::Same(SameRelation::OrAfter) => {
+                return self.promoted(OperatorName::SameOrAfter, left, right, precision, range);
+            }
+            Relation::Includes { proper } | Relation::IncludedIn { proper } => {
+                let includes = matches!(phrase.relation, Relation::Includes { .. });
+                let (collection, point) = match (includes, proper) {
+                    (true, false) => (OperatorName::Includes, OperatorName::Contains),
+                    (true, true) => (OperatorName::ProperIncludes, OperatorName::ProperContains),
+                    (false, false) => (OperatorName::IncludedIn, OperatorName::In),
+                    (false, true) => (OperatorName::ProperIncludedIn, OperatorName::ProperIn),
+                };
+                let operands = vec![left, right];
+                let pointed = if includes {
+                    to_point(phrase.right_bound)
+                } else {
+                    to_point(phrase.left_bound)
+                };
+                let checked = if pointed {
+                    self.operator(point, operands, range)
+                } else {
+                    self.either(collection, point, operands, range)
+                };
+                return with_precision(checked, precision);
+            }
             Relation::BeforeOrAfter {
                 before,
                 inclusive,
-                offset,
+                offset: None,
             } => {
-                let qualifier = match offset {
-                    None if *inclusive => Some(OffsetQualifier::OrMore),
-                    None => Some(OffsetQualifier::MoreThan),
-                    Some(offset) => {
-                        let quantity = &offset.quantity;
-                        let (kind, ty) = match self.quantity(quantity, quantity.range) {
-                            Some((value, unit)) => {
-                                (NodeKind::Quantity { value, unit }, TypeId::QUANTITY)
-                            }
-                            None => (NodeKind::Error, TypeId::ERROR),
-                        };
-                        let quantity = self.push(kind, ty, offset.quantity.range);
-                        let moved = if *before {
-                            OperatorName::Subtract
-                        } else {
-                            OperatorName::Add
-                        };
-                        let right_range = node.right.range();
-                        let (kind, ty) = self.operator(moved, vec![right, quantity], right_range);
-                        right = self.push(kind, ty, right_range);
-                        offset.qualifier.map(|(qualifier, _)| qualifier)
-                    }
+                let name = match (before, inclusive) {
+                    (true, true) => OperatorName::SameOrBefore,
+                    (false, true) => OperatorName::SameOrAfter,
+                    (true, false) => OperatorName::Before,
+                    (false, false) => OperatorName::After,
                 };
-                match (qualifier, *before) {
-                    (None, _) => OperatorName::SameAs,
-                    (Some(OffsetQualifier::OrMore), true) => OperatorName::SameOrBefore,
-                    (Some(OffsetQualifier::OrMore), false) => OperatorName::SameOrAfter,
-                    (Some(_), true) => OperatorName::Before,
-                    (Some(_), false) => OperatorName::After,
+                if *inclusive {
+                    return self.promoted(name, left, right, precision, range);
                 }
+                name
             }
-            // Handled above.
-            Relation::Includes { .. } | Relation::IncludedIn { .. } => {
-                return (NodeKind::Error, TypeId::ERROR);
+            Relation::BeforeOrAfter {
+                before,
+                inclusive,
+                offset: Some(offset),
+            } => {
+                return self.offset_phrase(
+                    [left, right],
+                    (*before, *inclusive),
+                    offset,
+                    precision,
+                    (node.right.range(), range),
+                );
             }
+            Relation::Within { proper, quantity } => {
+                return self.within(left, right, *proper, quantity, range);
+            }
+            Relation::Meets(None) => OperatorName::Meets,
+            Relation::Meets(Some(Side::Before)) => OperatorName::MeetsBefore,
+            Relation::Meets(Some(Side::After)) => OperatorName::MeetsAfter,
+            Relation::Overlaps(None) => OperatorName::Overlaps,
+            Relation::Overlaps(Some(Side::Before)) => OperatorName::OverlapsBefore,
+            Relation::Overlaps(Some(Side::After)) => OperatorName::OverlapsAfter,
+            Relation::Starts => OperatorName::Starts,
+            Relation::Ends => OperatorName::Ends,
         };
         let checked = self.operator(name, vec![left, right], range);
-        with_precision(checked, phrase.precision.map(|(precision, _)| precision))
+        with_precision(checked, precision)
     }
 
+    #[cold]
+    #[inline(never)]
+    fn week_precision(&mut self, week: TextRange) -> (NodeKind, TypeId) {
+        self.diagnostics.push(
+            Diagnostic::error(
+                Code::TypeMismatch,
+                week.in_source(self.source),
+                "Date, DateTime, and Time values cannot be compared at week precision",
+            )
+            .with_note("week numbers vary, so the spec does not support comparing by weeks"),
+        );
+        (NodeKind::Error, TypeId::ERROR)
+    }
+
+    /// `Start` or `End` of `operand`, for a `starts`, `ends`, `start`, or `end` at `at`;
+    /// `operand` itself for `occurs`.
+    fn bound_of(&mut self, operand: NodeId, bound: ast::PhraseBound, at: TextRange) -> NodeId {
+        let name = match bound {
+            ast::PhraseBound::Start => OperatorName::Start,
+            ast::PhraseBound::End => OperatorName::End,
+            ast::PhraseBound::Occurs => return operand,
+        };
+        let (kind, ty) = self.operator(name, vec![operand], at);
+        self.push(kind, ty, at)
+    }
+
+    /// `name`, which is `SameOrBefore` or `SameOrAfter`, over `left` and `right`, with a point
+    /// compared with an interval promoted to an interval (03-developersguide#promotion-and-
+    /// demotion), as the translator spells it.
+    fn promoted(
+        &mut self,
+        name: OperatorName,
+        left: NodeId,
+        right: NodeId,
+        precision: Option<Precision>,
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
+        let mut operands = [left, right];
+        let is_point = |checker: &Self, id: NodeId| {
+            let ty = checker.ty(id);
+            ty != TypeId::ERROR && ty != TypeId::ANY && checker.types.point(ty).is_none()
+        };
+        let intervals = operands.map(|id| self.types.point(self.ty(id)).is_some());
+        if intervals[0] != intervals[1] {
+            for (operand, interval) in operands.iter_mut().zip(intervals) {
+                if !interval && is_point(self, *operand) {
+                    match self.promote(*operand) {
+                        Some(promoted) => *operand = promoted,
+                        None => return (NodeKind::Error, TypeId::ERROR),
+                    }
+                }
+            }
+        }
+        let checked = self.operator(name, operands.to_vec(), range);
+        with_precision(checked, precision)
+    }
+
+    /// `point` promoted to an interval: null when it is null, else the closed interval from it to
+    /// itself. `None` once reported.
+    fn promote(&mut self, point: NodeId) -> Option<NodeId> {
+        let ty = self.ty(point);
+        let interval = self.types.interval(ty);
+        let range = self.nodes[point.index()].range;
+        let low = self.duplicate(point)?;
+        let high = self.duplicate(point)?;
+        // The translator gives this `IsNull` no signature.
+        let condition = NodeKind::Operator {
+            name: OperatorName::IsNull,
+            operands: vec![point],
+            signature: Vec::new(),
+            precision: None,
+        };
+        let condition = self.push(condition, TypeId::BOOLEAN, range);
+        let then = self.push(NodeKind::Null, interval, range);
+        let otherwise = NodeKind::Interval {
+            low,
+            low_closed: Closed::Fixed(true),
+            high,
+            high_closed: Closed::Fixed(true),
+            implicit: true,
+        };
+        let otherwise = self.push(otherwise, interval, range);
+        let kind = NodeKind::If {
+            condition,
+            then,
+            otherwise,
+        };
+        Some(self.push(kind, interval, range))
+    }
+
+    /// `<left> <offset> before|after <right>`. An interval operand compares at its end nearer the
+    /// other operand: before, the left one's end and the right one's start. The right operand
+    /// moves by the quantity, back for `before` and forward for `after`: exactly there is
+    /// `SameAs`, `or more` is `SameOrBefore`/`SameOrAfter`, and `more than` is
+    /// `Before`/`After`. `or less` and `less than` are `In` the interval between the right
+    /// operand and where it moved to, closed at the moved end for `or less` and at the right
+    /// operand for `on or`; when either is closed, the right operand must also not be null.
+    #[inline(never)]
+    fn offset_phrase(
+        &mut self,
+        [mut left, mut right]: [NodeId; 2],
+        (before, inclusive): (bool, bool),
+        offset: &ast::QuantityOffset,
+        precision: Option<Precision>,
+        (right_range, range): (TextRange, TextRange),
+    ) -> (NodeKind, TypeId) {
+        use ast::OffsetQualifier;
+        let (near_left, near_right) = if before {
+            (OperatorName::End, OperatorName::Start)
+        } else {
+            (OperatorName::Start, OperatorName::End)
+        };
+        for (operand, name) in [(&mut left, near_left), (&mut right, near_right)] {
+            if self.types.point(self.ty(*operand)).is_some() {
+                let at = self.nodes[operand.index()].range;
+                let (kind, ty) = self.operator(name, vec![*operand], at);
+                *operand = self.push(kind, ty, at);
+            }
+        }
+        let quantity = self.offset_quantity(&offset.quantity);
+        let moved = if before {
+            OperatorName::Subtract
+        } else {
+            OperatorName::Add
+        };
+        let qualifier = offset.qualifier.map(|(qualifier, _)| qualifier);
+        let name = match (qualifier, before) {
+            (None, _) => OperatorName::SameAs,
+            (Some(OffsetQualifier::OrMore), true) => OperatorName::SameOrBefore,
+            (Some(OffsetQualifier::OrMore), false) => OperatorName::SameOrAfter,
+            (Some(OffsetQualifier::MoreThan), true) => OperatorName::Before,
+            (Some(OffsetQualifier::MoreThan), false) => OperatorName::After,
+            (Some(OffsetQualifier::OrLess | OffsetQualifier::LessThan), _) => {
+                let closed_at_offset = qualifier == Some(OffsetQualifier::OrLess);
+                let offset_range = offset.qualifier.map_or(offset.quantity.range, |(_, at)| {
+                    offset.quantity.range.cover(at)
+                });
+                return self.offset_within(
+                    [left, right, quantity],
+                    (before, inclusive, closed_at_offset),
+                    precision,
+                    (right_range, offset_range),
+                );
+            }
+        };
+        let (kind, ty) = self.operator(moved, vec![right, quantity], right_range);
+        let right = self.push(kind, ty, right_range);
+        let checked = self.operator(name, vec![left, right], range);
+        with_precision(checked, precision)
+    }
+
+    /// `In` for `or less` and `less than`: see [`Self::offset_phrase`].
+    fn offset_within(
+        &mut self,
+        [left, right, quantity]: [NodeId; 3],
+        (before, inclusive, closed_at_offset): (bool, bool, bool),
+        precision: Option<Precision>,
+        (right_range, offset_range): (TextRange, TextRange),
+    ) -> (NodeKind, TypeId) {
+        let error = (NodeKind::Error, TypeId::ERROR);
+        let Some(other) = self.duplicate(right) else {
+            return error;
+        };
+        let checked_null = inclusive || closed_at_offset;
+        let tested = if checked_null {
+            let Some(tested) = self.duplicate(right) else {
+                return error;
+            };
+            Some(tested)
+        } else {
+            None
+        };
+        let interval = if before {
+            let (kind, ty) =
+                self.operator(OperatorName::Subtract, vec![right, quantity], right_range);
+            let low = self.push(kind, ty, right_range);
+            self.make_interval((low, closed_at_offset), (other, inclusive), offset_range)
+        } else {
+            let (kind, ty) = self.operator(OperatorName::Add, vec![other, quantity], right_range);
+            let high = self.push(kind, ty, right_range);
+            self.make_interval((right, inclusive), (high, closed_at_offset), offset_range)
+        };
+        let within = self.operator(OperatorName::In, vec![left, interval], offset_range);
+        let within = with_precision(within, precision);
+        match tested {
+            Some(tested) => self.and_not_null(within, tested, offset_range),
+            None => within,
+        }
+    }
+
+    /// `checked and not (tested is null)`, each part at `range`.
+    fn and_not_null(
+        &mut self,
+        (kind, ty): (NodeKind, TypeId),
+        tested: NodeId,
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
+        let checked = self.push(kind, ty, range);
+        let (kind, ty) = self.operator(OperatorName::IsNull, vec![tested], range);
+        let null = self.push(kind, ty, range);
+        let (kind, ty) = self.operator(OperatorName::Not, vec![null], range);
+        let not_null = self.push(kind, ty, range);
+        self.operator(OperatorName::And, vec![checked, not_null], range)
+    }
+
+    /// The quantity of an offset or a `within`, after its Literal Checks.
+    fn offset_quantity(&mut self, quantity: &ast::QuantityLiteral) -> NodeId {
+        let (kind, ty) = match self.quantity(quantity, quantity.range) {
+            Some((value, unit)) => (NodeKind::Quantity { value, unit }, TypeId::QUANTITY),
+            None => (NodeKind::Error, TypeId::ERROR),
+        };
+        self.push(kind, ty, quantity.range)
+    }
+
+    /// `<left> [properly] within <quantity> of <right>`: `In` the interval from the quantity
+    /// before the right operand's start to the quantity after its end, closed unless `properly`.
+    /// A point right operand is both ends, and without `properly` it must also not be null.
+    #[inline(never)]
+    fn within(
+        &mut self,
+        left: NodeId,
+        right: NodeId,
+        proper: bool,
+        quantity: &ast::QuantityLiteral,
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
+        let error = (NodeKind::Error, TypeId::ERROR);
+        let at = quantity.range;
+        let Some(other) = self.duplicate(right) else {
+            return error;
+        };
+        let (low, high, tested) = if self.types.point(self.ty(right)).is_some() {
+            let (kind, ty) = self.operator(OperatorName::Start, vec![right], at);
+            let low = self.push(kind, ty, at);
+            let (kind, ty) = self.operator(OperatorName::End, vec![other], at);
+            (low, self.push(kind, ty, at), None)
+        } else if proper {
+            (right, other, None)
+        } else {
+            let Some(tested) = self.duplicate(right) else {
+                return error;
+            };
+            (right, other, Some(tested))
+        };
+        let before = self.offset_quantity(quantity);
+        let (kind, ty) = self.operator(OperatorName::Subtract, vec![low, before], at);
+        let low = self.push(kind, ty, at);
+        let after = self.offset_quantity(quantity);
+        let (kind, ty) = self.operator(OperatorName::Add, vec![high, after], at);
+        let high = self.push(kind, ty, at);
+        let interval = self.make_interval((low, !proper), (high, !proper), at);
+        match tested {
+            Some(tested) => {
+                let within = self.operator(OperatorName::In, vec![left, interval], range);
+                self.and_not_null(within, tested, at)
+            }
+            None => self.operator(OperatorName::In, vec![left, interval], range),
+        }
+    }
+
+    /// An interval a phrase builds from `low` and `high`, each with whether it is closed, at
+    /// `range`, whose point type is the bounds' common type.
+    fn make_interval(
+        &mut self,
+        (low, low_closed): (NodeId, bool),
+        (high, high_closed): (NodeId, bool),
+        range: TextRange,
+    ) -> NodeId {
+        let (kind, ty) = self.interval_of([low, high], [low_closed, high_closed], false, range);
+        self.push(kind, ty, range)
+    }
+
+    /// `Interval[low, high]`, with the bounds converted to their common type (ADR 0008); bounds
+    /// without one are an error.
+    fn interval_of(
+        &mut self,
+        bounds: [NodeId; 2],
+        [low_closed, high_closed]: [bool; 2],
+        implicit: bool,
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
+        let types = bounds.map(|id| self.ty(id));
+        let Some((converted, point)) = self.unify(bounds.to_vec()) else {
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::TypeMismatch,
+                    range.in_source(self.source),
+                    format!(
+                        "the bounds of the interval, {} and {}, have no common type",
+                        self.display(types[0]),
+                        self.display(types[1])
+                    ),
+                )
+                .with_note("both bounds of an interval must have the same point type"),
+            );
+            return (NodeKind::Error, TypeId::ERROR);
+        };
+        let &[low, high] = converted.as_slice() else {
+            return (NodeKind::Error, TypeId::ERROR);
+        };
+        if point == TypeId::ERROR {
+            return (NodeKind::Error, TypeId::ERROR);
+        }
+        (
+            NodeKind::Interval {
+                low,
+                low_closed: Closed::Fixed(low_closed),
+                high,
+                high_closed: Closed::Fixed(high_closed),
+                implicit,
+            },
+            self.types.interval(point),
+        )
+    }
+
+    /// `duration in <precisions> of X`: `DurationBetween` the start and the end of `X`, with a
+    /// copy of `X`'s tree in each, as the translator spells it; likewise for `difference`.
+    #[inline(never)]
+    fn duration_of(&mut self, node: &ast::DurationOf, range: TextRange) -> (NodeKind, TypeId) {
+        let operand = self.expression(&node.operand);
+        if self.ty(operand) == TypeId::ERROR {
+            return (NodeKind::Error, TypeId::ERROR);
+        }
+        let Some(copy) = self.duplicate(operand) else {
+            return (NodeKind::Error, TypeId::ERROR);
+        };
+        let (kind, ty) = self.operator(OperatorName::Start, vec![operand], range);
+        let start = self.push(kind, ty, range);
+        let (kind, ty) = self.operator(OperatorName::End, vec![copy], range);
+        let end = self.push(kind, ty, range);
+        let name = if node.difference {
+            OperatorName::DifferenceBetween
+        } else {
+            OperatorName::DurationBetween
+        };
+        let checked = self.operator(name, vec![start, end], range);
+        with_precision(checked, Some(node.precision))
+    }
+
+    /// An interval selector, `Interval[low, high]`.
+    #[inline(never)]
+    fn interval_selector(&mut self, node: &ast::IntervalSelector) -> (NodeKind, TypeId) {
+        let low = self.expression(&node.low);
+        let high = self.expression(&node.high);
+        self.interval_of(
+            [low, high],
+            [node.low_closed, node.high_closed],
+            false,
+            node.range,
+        )
+    }
+
+    /// `expand` or `collapse` of a source, `per` a quantity, as the translator spells them:
+    /// without `per`, a null Quantity; `per <precision>`, `1.0` of that precision; and `per` a
+    /// number literal, that many of unit `1`.
+    #[inline(never)]
+    fn set_aggregate(&mut self, node: &ast::SetAggregate, range: TextRange) -> (NodeKind, TypeId) {
+        let source = self.expression(&node.source);
+        let per = match &node.per {
+            None => self.push(NodeKind::Null, TypeId::QUANTITY, range),
+            Some(ast::Per::Precision(precision, at)) => {
+                let unit = format!("{precision:?}").to_lowercase();
+                let kind = NodeKind::Quantity {
+                    value: "1.0".to_owned(),
+                    unit,
+                };
+                self.push(kind, TypeId::QUANTITY, *at)
+            }
+            Some(ast::Per::Expr(per)) => match per {
+                Expr::Literal(ast::Literal {
+                    kind: LiteralKind::Integer(digits) | LiteralKind::Decimal(digits),
+                    range,
+                }) => {
+                    self.check_decimal(digits, *range);
+                    let kind = NodeKind::Quantity {
+                        value: digits.clone(),
+                        unit: "1".to_owned(),
+                    };
+                    self.push(kind, TypeId::QUANTITY, *range)
+                }
+                per => self.expression(per),
+            },
+        };
+        let name = if node.collapse {
+            OperatorName::Collapse
+        } else {
+            OperatorName::Expand
+        };
+        self.operator(name, vec![source, per], range)
+    }
+
+    /// `operand`, an interval, converted point by point to the interval type `to`, as the
+    /// translator spells it: a selector, also under an `As`, is rebuilt with each bound
+    /// converted; any other interval becomes a selector over its `low`, `lowClosed`, `high`, and
+    /// `highClosed` properties, with `low` and `high` converted.
+    fn convert_interval(&mut self, operand: NodeId, to: TypeId) -> NodeId {
+        let from = self.types.point(self.ty(operand));
+        let (Some(from), Some(point)) = (from, self.types.point(to)) else {
+            return operand;
+        };
+        let Some(conversion) = resolve::implicit(&SYSTEM, self.types, from, point) else {
+            return operand;
+        };
+        let range = self.nodes[operand.index()].range;
+        let selector = match &self.nodes[operand.index()].kind {
+            NodeKind::Interval { .. } => Some(operand),
+            NodeKind::Convert {
+                conversion: ConvertKind::As,
+                operand: inner,
+                ..
+            } if matches!(self.nodes[inner.index()].kind, NodeKind::Interval { .. }) => {
+                Some(*inner)
+            }
+            _ => None,
+        };
+        let (low, low_closed, high, high_closed) = if let Some(selector) = selector {
+            let NodeKind::Interval {
+                low,
+                low_closed,
+                high,
+                high_closed,
+                ..
+            } = std::mem::replace(&mut self.nodes[selector.index()].kind, NodeKind::Moved)
+            else {
+                return operand;
+            };
+            self.nodes[operand.index()].kind = NodeKind::Moved;
+            (low, low_closed, high, high_closed)
+        } else {
+            let mut sources = vec![operand];
+            for _ in 0..3 {
+                match self.duplicate(operand) {
+                    Some(copy) => sources.push(copy),
+                    None => return self.push(NodeKind::Error, TypeId::ERROR, range),
+                }
+            }
+            let property = |checker: &mut Self, source: NodeId, path, ty| {
+                checker.push(NodeKind::Property { source, path }, ty, range)
+            };
+            let low = property(self, sources[0], "low", from);
+            let low_closed = property(self, sources[1], "lowClosed", TypeId::BOOLEAN);
+            let high = property(self, sources[2], "high", from);
+            let high_closed = property(self, sources[3], "highClosed", TypeId::BOOLEAN);
+            (
+                low,
+                Closed::Expr(low_closed),
+                high,
+                Closed::Expr(high_closed),
+            )
+        };
+        let low = self.convert(low, conversion, point);
+        let high = self.convert(high, conversion, point);
+        let kind = NodeKind::Interval {
+            low,
+            low_closed,
+            high,
+            high_closed,
+            implicit: true,
+        };
+        self.push(kind, to, range)
+    }
     /// `operand[index]`: `Indexer`.
     fn index(&mut self, node: &ast::Indexed, range: TextRange) -> (NodeKind, TypeId) {
         let operand = self.expression(&node.operand);
@@ -1616,97 +2303,43 @@ impl Checker<'_> {
         let shift = |id: NodeId| NodeId(id.0 + offset);
         for index in start..end {
             let Node { kind, ty, range } = self.nodes[index].clone();
-            let kind = match kind {
-                NodeKind::List(elements) => {
-                    NodeKind::List(elements.into_iter().map(shift).collect())
-                }
-                NodeKind::If {
-                    condition,
-                    then,
-                    otherwise,
-                } => NodeKind::If {
-                    condition: shift(condition),
-                    then: shift(then),
-                    otherwise: shift(otherwise),
-                },
-                NodeKind::Case {
-                    comparand,
-                    items,
-                    otherwise,
-                } => NodeKind::Case {
-                    comparand: comparand.map(shift),
-                    items: items
-                        .into_iter()
-                        .map(|item| CaseItem {
-                            when: shift(item.when),
-                            then: shift(item.then),
-                            range: item.range,
-                        })
-                        .collect(),
-                    otherwise: shift(otherwise),
-                },
-                NodeKind::Cast {
-                    operand,
-                    type_spec,
-                    strict,
-                } => NodeKind::Cast {
-                    operand: shift(operand),
-                    type_spec,
-                    strict,
-                },
-                NodeKind::Is { operand, type_spec } => NodeKind::Is {
-                    operand: shift(operand),
-                    type_spec,
-                },
-                NodeKind::Operator {
-                    name,
-                    operands,
-                    signature,
-                    precision,
-                } => NodeKind::Operator {
-                    name,
-                    operands: operands.into_iter().map(shift).collect(),
-                    signature,
-                    precision,
-                },
-                NodeKind::Convert {
-                    conversion,
-                    operand,
-                    implicit,
-                } => NodeKind::Convert {
-                    conversion,
-                    operand: shift(operand),
-                    implicit,
-                },
-                NodeKind::FunctionRef {
-                    name,
-                    library,
-                    operands,
-                    signature,
-                } => NodeKind::FunctionRef {
-                    name,
-                    library,
-                    operands: operands.into_iter().map(shift).collect(),
-                    signature,
-                },
-                NodeKind::ListConvert { source, element } => NodeKind::ListConvert {
-                    source: shift(source),
-                    element: shift(element),
-                },
-                leaf @ (NodeKind::Literal(_)
-                | NodeKind::Null
-                | NodeKind::Temporal { .. }
-                | NodeKind::Quantity { .. }
-                | NodeKind::Ratio { .. }
-                | NodeKind::Ref { .. }
-                | NodeKind::OperandRef(_)
-                | NodeKind::Extent { .. }
-                | NodeKind::Alias
-                | NodeKind::Error) => leaf,
-            };
-            self.push(kind, ty, range);
+            self.push(kind.remap(shift), ty, range);
         }
         shift(root)
+    }
+
+    /// Appends a copy of the subtree rooted at `root`, wherever its nodes are in the arena, and
+    /// returns the copy's root; `None` once reported, when the subtree is too large to copy.
+    fn duplicate(&mut self, root: NodeId) -> Option<NodeId> {
+        let mut members = Vec::new();
+        let mut stack = vec![root];
+        while let Some(id) = stack.pop() {
+            members.push(id.index());
+            stack.extend(self.nodes[id.index()].kind.children());
+        }
+        members.sort_unstable();
+        members.dedup();
+        if members.len() > MAX_COPIED_NODES {
+            let range = self.nodes[root.index()].range;
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::ExpressionTooLarge,
+                    range.in_source(self.source),
+                    "this operand is too large to copy into each place the phrase uses it",
+                )
+                .with_note("move the operand into its own definition and refer to it"),
+            );
+            return None;
+        }
+        let mut copies: std::collections::HashMap<usize, NodeId> =
+            std::collections::HashMap::with_capacity(members.len());
+        for index in members {
+            let Node { kind, ty, range } = self.nodes[index].clone();
+            let kind = kind.remap(|id| copies.get(&id.index()).copied().unwrap_or(id));
+            let copy = self.push(kind, ty, range);
+            copies.insert(index, copy);
+        }
+        copies.get(&root.index()).copied()
     }
 
     /// `checked` wrapped in `Not` when `negated`, as `!=`, `!~`, and `is not` are spelled.
@@ -2973,6 +3606,7 @@ impl Checker<'_> {
             Conversion::As => ConvertKind::As,
             Conversion::Operator(operator) => ConvertKind::Operator(operator),
             Conversion::List => return self.convert_list(operand, to),
+            Conversion::Interval => return self.convert_interval(operand, to),
         };
         let range = self.nodes[operand.index()].range;
         let kind = NodeKind::Convert {
@@ -3161,6 +3795,11 @@ impl Checker<'_> {
         resolution: resolve::Resolution,
         range: TextRange,
     ) -> (NodeKind, TypeId) {
+        if name == OperatorName::Width
+            && [TypeId::DATE, TypeId::DATE_TIME, TypeId::TIME].contains(&resolution.result)
+        {
+            return self.width_of_temporal(resolution.result, range);
+        }
         for ((operand, &conversion), &param) in operands
             .iter_mut()
             .zip(&resolution.conversions)
@@ -3183,6 +3822,28 @@ impl Checker<'_> {
             },
             resolution.result,
         )
+    }
+
+    /// `width of` an interval of `point`, a Date, `DateTime`, or Time, which the spec leaves
+    /// undefined (09-b-cqlreference#width).
+    #[cold]
+    #[inline(never)]
+    fn width_of_temporal(&mut self, point: TypeId, range: TextRange) -> (NodeKind, TypeId) {
+        self.diagnostics.push(
+            Diagnostic::error(
+                Code::TypeMismatch,
+                range.in_source(self.source),
+                format!(
+                    "`width of` is not defined for intervals of {}",
+                    self.display(point)
+                ),
+            )
+            .with_note(
+                "use `duration in <precisions> of` or `difference in <precisions> of` for date and \
+                 time intervals",
+            ),
+        );
+        (NodeKind::Error, TypeId::ERROR)
     }
 
     /// The operands of the `Slice` that `Skip`, `Take`, or `Tail` is, as the translator spells
@@ -3229,6 +3890,7 @@ impl Checker<'_> {
             Param::Type(ty) => self.display(ty),
             Param::T => "T".to_owned(),
             Param::List(inner) => format!("List<{}>", self.display_param(*inner)),
+            Param::Interval(inner) => format!("Interval<{}>", self.display_param(*inner)),
         }
     }
 

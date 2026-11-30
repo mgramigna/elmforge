@@ -27,11 +27,12 @@
 use super::ast::{
     Access, AsType, Between, Binary, BinaryOp, Call, Case, CaseItem, CodeDef, CodeSystemDef,
     Component, ComponentFrom, ConceptDef, Convert, ConvertTarget, Definition, DefinitionKind,
-    Digits, DurationBetween, Expr, ExpressionDef, FunctionDef, If, Include, Indexed, IsType,
-    Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member, Offset, OffsetQualifier,
-    OperandDef, ParameterDef, Paren, PhraseBound, Precision, QualifiedName, QuantityLiteral,
-    QuantityOffset, Relation, SameRelation, TemporalKind, TemporalLiteral, Test, TestKind, Text,
-    Timing, TimingPhrase, TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef,
+    Digits, DurationBetween, DurationOf, Expr, ExpressionDef, FunctionDef, If, Include, Indexed,
+    IntervalSelector, IsType, Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member,
+    Offset, OffsetQualifier, OperandDef, ParameterDef, Paren, Per, PhraseBound, Precision,
+    QualifiedName, QuantityLiteral, QuantityOffset, Relation, SameRelation, SetAggregate, Side,
+    TemporalKind, TemporalLiteral, Test, TestKind, Text, Timing, TimingPhrase, TypeExtent,
+    TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -157,12 +158,15 @@ fn is_term(expr: &Expr) -> bool {
         | Expr::Paren(_)
         | Expr::Call(_)
         | Expr::List(_)
+        | Expr::Interval(_)
+        | Expr::SetAggregate(_)
         | Expr::If(_)
         | Expr::Case(_)
         | Expr::Member(_)
         | Expr::Indexed(_)
         | Expr::Component(_)
         | Expr::Convert(_)
+        | Expr::DurationOf(_)
         | Expr::Extent(_) => true,
         Expr::Binary(binary) => matches!(
             binary.op,
@@ -670,7 +674,7 @@ impl Parser<'_> {
         }
     }
 
-    /// A type specifier: a named type or `List<…>`. Interval, Tuple, and Choice types are not
+    /// A type specifier: a named type, `List<…>`, or `Interval<…>`. Tuple and Choice types are not
     /// compiled yet.
     fn type_spec(&mut self) -> Result<TypeSpec, Reported> {
         if self.depth >= NESTING_LIMIT {
@@ -679,23 +683,27 @@ impl Parser<'_> {
         }
         match self.current() {
             Some(Token {
-                kind: TokenKind::Keyword(Keyword::List),
+                kind: TokenKind::Keyword(keyword @ (Keyword::List | Keyword::Interval)),
                 range,
             }) => {
                 self.pos += 1;
                 self.expect(Punct::Less, "`<`")?;
                 self.depth += 1;
-                let element = self.type_spec();
+                let inner = self.type_spec();
                 self.depth -= 1;
-                let element = element?;
+                let inner = Box::new(inner?);
                 if !self.at_punct(Punct::Greater) {
                     return Err(self.unexpected("`>`"));
                 }
-                let close = self.bump_range();
-                Ok(TypeSpec::List(Box::new(element), range.cover(close)))
+                let range = range.cover(self.bump_range());
+                Ok(if keyword == Keyword::List {
+                    TypeSpec::List(inner, range)
+                } else {
+                    TypeSpec::Interval(inner, range)
+                })
             }
             Some(Token {
-                kind: TokenKind::Keyword(Keyword::Interval | Keyword::Tuple | Keyword::Choice),
+                kind: TokenKind::Keyword(Keyword::Tuple | Keyword::Choice),
                 range,
             }) => Err(self.unsupported(range, "this type specifier")),
             _ => self.type_name().map(TypeSpec::Named),
@@ -1215,18 +1223,18 @@ impl Parser<'_> {
             && (left_power < TERM_POWER || is_term(&left))
         {
             self.pos += 1;
-            if matches!(op, BinaryOp::In | BinaryOp::Contains)
-                && self.peek_kind(1) == Some(TokenKind::Keyword(Keyword::Of))
-                && let Some(unit) = self.current().filter(|t| precision(t.kind).is_some())
-            {
-                return Err(self.unsupported(unit.range, "membership at a precision"));
-            }
+            let precision = if matches!(op, BinaryOp::In | BinaryOp::Contains) {
+                self.precision_of()
+            } else {
+                None
+            };
             let (right, right_height) = self.nested(right_power)?;
             let range = left.range().cover(right.range());
             let binary = Expr::Binary(Box::new(Binary {
                 op,
                 left,
                 right,
+                precision,
                 range,
             }));
             Ok(Step::Applied(binary, right_height))
@@ -1235,21 +1243,32 @@ impl Parser<'_> {
         }
     }
 
-    /// Whether a `same …` or `… before`/`… after` timing phrase starts here. `starts` and `ends`
-    /// count only before one of those, since they are also names.
+    /// Whether a timing phrase starts here. After an operand, `starts`, `ends`, `meets`, and
+    /// `overlaps` always do; `occurs` only before a relation.
     fn at_timing_phrase(&self) -> bool {
+        use Keyword as K;
+        let keyword = |keyword| self.peek_kind(0) == Some(TokenKind::Keyword(keyword));
+        keyword(K::Starts)
+            || keyword(K::Ends)
+            || keyword(K::Meets)
+            || keyword(K::Overlaps)
+            || self.at_relation(usize::from(keyword(K::Occurs)))
+    }
+
+    /// Whether the relation of a timing phrase, after any `starts`, `ends`, or `occurs`, starts
+    /// `ahead` tokens on: `same`, an inclusion, `within`, or a `before`/`after` with any offset.
+    fn at_relation(&self, skip: usize) -> bool {
         use Keyword as K;
         let kind = |ahead| self.peek_kind(ahead);
         let keyword = |ahead, keyword| kind(ahead) == Some(TokenKind::Keyword(keyword));
         let relationship = |ahead| {
             keyword(ahead, K::Before) || keyword(ahead, K::After) || keyword(ahead, K::OnOr)
         };
-        let skip =
-            usize::from(keyword(0, K::Starts) || keyword(0, K::Ends) || keyword(0, K::Occurs));
         let inclusion = |ahead| {
             keyword(ahead, K::Includes)
                 || keyword(ahead, K::IncludedIn)
                 || keyword(ahead, K::During)
+                || keyword(ahead, K::Within)
         };
         if keyword(skip, K::Same)
             || inclusion(skip)
@@ -1274,12 +1293,15 @@ impl Parser<'_> {
         relationship(at)
     }
 
-    /// `<left> <phrase> <right>` for the `same …`, `… before`/`… after`, `[properly] includes`,
-    /// and `[properly] included in`/`during` phrases, with the right operand's height.
+    /// `<left> <phrase> <right>` for every timing phrase (the grammar's `intervalOperatorPhrase`),
+    /// with the right operand's height.
     #[inline(never)]
     fn timing_suffix(&mut self, left: Expr) -> Result<(Expr, u32), Reported> {
         use Keyword as K;
         let phrase_start = self.current().map_or(self.eof, |t| t.range);
+        if let Some(phrase) = self.whole_phrase(phrase_start) {
+            return self.timing_right(left, phrase);
+        }
         let bound = |parser: &mut Self, start: K, end: K, occurs: bool| {
             let found = match parser.current()?.kind {
                 TokenKind::Keyword(k) if k == start => PhraseBound::Start,
@@ -1294,6 +1316,18 @@ impl Parser<'_> {
         let relation = if let Some((relation, at)) = self.inclusion(left_bound.is_some())? {
             precision = at;
             relation
+        } else if self.at(K::Within) || self.at(K::Properly) {
+            let proper = self.at(K::Properly);
+            self.pos += 1 + usize::from(proper);
+            let quantity = match self.current() {
+                Some(token) if token.kind == TokenKind::Number => self.quantity(token),
+                _ => return Err(self.unexpected("a quantity")),
+            };
+            if !self.at(K::Of) {
+                return Err(self.unexpected("`of`"));
+            }
+            self.pos += 1;
+            Relation::Within { proper, quantity }
         } else if self.at(K::Same) {
             self.pos += 1;
             precision = self.singular_precision();
@@ -1321,12 +1355,7 @@ impl Parser<'_> {
                 inclusive = true;
                 self.pos += 1;
             }
-            if self.peek_kind(1) == Some(TokenKind::Keyword(K::Of)) {
-                precision = self.singular_precision();
-                if precision.is_some() {
-                    self.pos += 1;
-                }
-            }
+            precision = self.precision_of();
             Relation::BeforeOrAfter {
                 before,
                 inclusive,
@@ -1342,24 +1371,78 @@ impl Parser<'_> {
         } else {
             bound(self, K::Start, K::End, false)
         };
-        let phrase_end = self
-            .tokens
-            .get(self.pos - 1)
-            .map_or(phrase_start, |t| t.range);
+        let phrase = TimingPhrase {
+            left_bound,
+            relation,
+            precision,
+            right_bound,
+            range: phrase_start.cover(self.previous_range(phrase_start)),
+        };
+        self.timing_right(left, phrase)
+    }
+
+    /// A phrase that is one keyword and an optional precision, consumed, if one is here:
+    /// `meets` or `overlaps`, optionally `before` or `after`, or `starts` or `ends` with no
+    /// relation after it.
+    fn whole_phrase(&mut self, phrase_start: TextRange) -> Option<TimingPhrase> {
+        use Keyword as K;
+        let mut relation = match self.peek_kind(0) {
+            Some(TokenKind::Keyword(K::Meets)) => Relation::Meets(None),
+            Some(TokenKind::Keyword(K::Overlaps)) => Relation::Overlaps(None),
+            Some(TokenKind::Keyword(K::Starts)) if !self.at_relation(1) => Relation::Starts,
+            Some(TokenKind::Keyword(K::Ends)) if !self.at_relation(1) => Relation::Ends,
+            _ => return None,
+        };
+        self.pos += 1;
+        if let Relation::Meets(side) | Relation::Overlaps(side) = &mut relation {
+            *side = match self.peek_kind(0) {
+                Some(TokenKind::Keyword(K::Before)) => Some(Side::Before),
+                Some(TokenKind::Keyword(K::After)) => Some(Side::After),
+                _ => None,
+            };
+            if side.is_some() {
+                self.pos += 1;
+            }
+        }
+        let precision = self.precision_of();
+        Some(TimingPhrase {
+            left_bound: None,
+            relation,
+            precision,
+            right_bound: None,
+            range: phrase_start.cover(self.previous_range(phrase_start)),
+        })
+    }
+
+    /// The range of the token just consumed, or `fallback` at the start.
+    fn previous_range(&self, fallback: TextRange) -> TextRange {
+        self.pos
+            .checked_sub(1)
+            .and_then(|at| self.tokens.get(at))
+            .map_or(fallback, |t| t.range)
+    }
+
+    /// The right operand of a timing phrase, and the timing expression of `left`, `phrase`, and
+    /// it, with the right operand's height.
+    fn timing_right(&mut self, left: Expr, phrase: TimingPhrase) -> Result<(Expr, u32), Reported> {
         let (right, right_height) = self.nested(TIMING_POWER + 1)?;
         let timing = Timing {
             range: left.range().cover(right.range()),
             left,
-            phrase: TimingPhrase {
-                left_bound,
-                relation,
-                precision,
-                right_bound,
-                range: phrase_start.cover(phrase_end),
-            },
+            phrase,
             right,
         };
         Ok((Expr::Timing(Box::new(timing)), right_height))
+    }
+
+    /// `<precision> of`, consumed, if it is here: the grammar's `dateTimePrecisionSpecifier`.
+    fn precision_of(&mut self) -> Option<(Precision, TextRange)> {
+        if self.peek_kind(1) != Some(TokenKind::Keyword(Keyword::Of)) {
+            return None;
+        }
+        let precision = self.singular_precision()?;
+        self.pos += 1;
+        Some(precision)
     }
 
     /// `[properly] includes`, `[properly] included in`, or `[properly] during`, then an optional
@@ -1384,13 +1467,7 @@ impl Parser<'_> {
             return Err(self.unexpected("`same`, `before`, `after`, `included in`, or `during`"));
         }
         self.pos += 1 + usize::from(proper);
-        let mut precision = None;
-        if self.peek_kind(1) == Some(TokenKind::Keyword(K::Of)) {
-            precision = self.singular_precision();
-            if precision.is_some() {
-                self.pos += 1;
-            }
-        }
+        let precision = self.precision_of();
         let relation = if includes {
             Relation::Includes { proper }
         } else {
@@ -1543,6 +1620,11 @@ impl Parser<'_> {
         {
             return self.component_from(component);
         }
+        if let TokenKind::Keyword(keyword) = token.kind
+            && let Some(term) = self.interval_term(keyword)
+        {
+            return term;
+        }
         match token.kind {
             TokenKind::Keyword(Keyword::True) => {
                 self.bump_then(literal(LiteralKind::Boolean(true)))
@@ -1561,21 +1643,16 @@ impl Parser<'_> {
                 if Self::starts_declaration(keyword) && !self.reference_ends_definition() {
                     return Err(self.unexpected("an expression"));
                 }
-                let next = self.peek_kind(1);
-                let of = matches!(
-                    keyword,
-                    Keyword::Start
-                        | Keyword::End
-                        | Keyword::Width
-                        | Keyword::Successor
-                        | Keyword::Predecessor
-                ) && next == Some(TokenKind::Keyword(Keyword::Of));
-                match keyword {
-                    Keyword::Predecessor if of => self.prefix(UnaryOp::Predecessor, 2),
-                    Keyword::Successor if of => self.prefix(UnaryOp::Successor, 2),
-                    _ if of => Err(self.unsupported(token.range, "this expression")),
-                    _ => self.name(),
-                }
+                let of = self.peek_kind(1) == Some(TokenKind::Keyword(Keyword::Of));
+                let op = match keyword {
+                    Keyword::Predecessor => UnaryOp::Predecessor,
+                    Keyword::Successor => UnaryOp::Successor,
+                    Keyword::Start => UnaryOp::Start,
+                    Keyword::End => UnaryOp::End,
+                    Keyword::Width => UnaryOp::Width,
+                    _ => return self.name(),
+                };
+                if of { self.prefix(op, 2) } else { self.name() }
             }
             TokenKind::LongNumber => {
                 let digits = text.trim_end_matches('L').to_owned();
@@ -1648,6 +1725,123 @@ impl Parser<'_> {
             operand,
         };
         Ok((Expr::Unary(Box::new(unary)), height + 1))
+    }
+
+    /// The interval term that `keyword` starts, if it starts one: an interval selector, `point
+    /// from`, `duration in … of` or `difference in … of`, `expand`, or `collapse`.
+    #[inline(never)]
+    fn interval_term(&mut self, keyword: Keyword) -> Option<Result<(Expr, u32), Reported>> {
+        let next = |ahead| self.peek_kind(ahead);
+        Some(match keyword {
+            Keyword::Interval
+                if matches!(
+                    next(1),
+                    Some(TokenKind::Punct(Punct::LBracket | Punct::LParen))
+                ) =>
+            {
+                self.interval_selector()
+            }
+            Keyword::Point if next(1) == Some(TokenKind::Keyword(Keyword::From)) => {
+                self.prefix(UnaryOp::PointFrom, 2)
+            }
+            Keyword::Duration | Keyword::Difference
+                if next(1) == Some(TokenKind::Keyword(Keyword::In))
+                    && next(2)
+                        .and_then(precision)
+                        .is_some_and(|(_, plural)| plural)
+                    && next(3) == Some(TokenKind::Keyword(Keyword::Of)) =>
+            {
+                self.duration_of(keyword == Keyword::Difference)
+            }
+            Keyword::Expand => self.set_aggregate(false),
+            Keyword::Collapse => self.set_aggregate(true),
+            _ => return None,
+        })
+    }
+
+    /// `duration in <precisions> of <operand>` or `difference in <precisions> of <operand>`, whose
+    /// operand, like a prefix operator's, is a term.
+    #[inline(never)]
+    fn duration_of(&mut self, difference: bool) -> Result<(Expr, u32), Reported> {
+        let start = self.bump_range();
+        let precision = self
+            .peek_kind(1)
+            .and_then(precision)
+            .map(|(precision, _)| precision)
+            .ok_or_else(|| self.internal())?;
+        self.pos += 3;
+        let (operand, height) = self.nested(PREFIX_POWER)?;
+        let node = DurationOf {
+            precision,
+            difference,
+            range: start.cover(operand.range()),
+            operand,
+        };
+        Ok((Expr::DurationOf(Box::new(node)), height + 1))
+    }
+
+    /// `Interval[<low>, <high>]`, where `(` or `)` makes a bound open.
+    #[inline(never)]
+    fn interval_selector(&mut self) -> Result<(Expr, u32), Reported> {
+        let start = self.bump_range();
+        let low_closed = self.at_punct(Punct::LBracket);
+        self.pos += 1;
+        let (low, low_height) = self.nested(0)?;
+        if !self.at_punct(Punct::Comma) {
+            return Err(self.after_expression("`,`"));
+        }
+        self.pos += 1;
+        let (high, high_height) = self.nested(0)?;
+        let high_closed = match self.peek_kind(0) {
+            Some(TokenKind::Punct(Punct::RBracket)) => true,
+            Some(TokenKind::Punct(Punct::RParen)) => false,
+            _ => return Err(self.after_expression("`]` or `)`")),
+        };
+        let close = self.bump_range();
+        let node = IntervalSelector {
+            low,
+            low_closed,
+            high,
+            high_closed,
+            range: start.cover(close),
+        };
+        Ok((
+            Expr::Interval(Box::new(node)),
+            low_height.max(high_height) + 1,
+        ))
+    }
+
+    /// `expand <source> [per …]` or `collapse <source> [per …]`, whose source is a whole
+    /// expression, as for `distinct`. `per` takes a singular precision keyword or an expression.
+    #[inline(never)]
+    fn set_aggregate(&mut self, collapse: bool) -> Result<(Expr, u32), Reported> {
+        let start = self.bump_range();
+        let (source, mut height) = self.nested(0)?;
+        let mut end = source.range();
+        let per = if self.at(Keyword::Per) {
+            self.pos += 1;
+            let keyword = self
+                .current()
+                .filter(|_| self.peek_kind(1) != Some(TokenKind::Keyword(Keyword::From)));
+            if let Some((precision, range)) = keyword.and_then(|_| self.singular_precision()) {
+                end = range;
+                Some(Per::Precision(precision, range))
+            } else {
+                let (per, per_height) = self.nested(0)?;
+                end = per.range();
+                height = height.max(per_height);
+                Some(Per::Expr(per))
+            }
+        } else {
+            None
+        };
+        let node = SetAggregate {
+            collapse,
+            source,
+            per,
+            range: start.cover(end),
+        };
+        Ok((Expr::SetAggregate(Box::new(node)), height + 1))
     }
 
     /// `<component> from <operand>`, whose operand, like a prefix operator's, takes no binary
@@ -1764,7 +1958,7 @@ impl Parser<'_> {
         } else if self.peek_kind(1) == Some(TokenKind::Punct(Punct::Less)) {
             match self.type_spec()? {
                 TypeSpec::List(element, _) => Some(*element),
-                TypeSpec::Named(_) => return Err(self.internal()),
+                TypeSpec::Named(_) | TypeSpec::Interval(..) => return Err(self.internal()),
             }
         } else {
             self.pos += 1;
@@ -2218,34 +2412,22 @@ mod tests {
     #[test]
     fn valid_cql_beyond_the_slice_is_unsupported() {
         assert_eq!(
-            codes("library A define B: X overlaps Y"),
-            [(Code::Unsupported, 22)]
-        );
-        assert_eq!(
-            codes("library A define B: F(X overlaps Y)"),
-            [(Code::Unsupported, 24)]
-        );
-        assert_eq!(
-            codes("library A define B: 1 in day of {1}"),
-            [(Code::Unsupported, 25)]
-        );
-        assert_eq!(
-            codes("library A define B: width of X"),
+            codes("library A define B: Tuple { a: 1 }"),
             [(Code::Unsupported, 20)]
         );
         assert_eq!(
-            codes("library A define B: X is Interval<Integer>"),
+            codes("library A define B: F(Tuple { a: 1 })"),
+            [(Code::Unsupported, 22)]
+        );
+        assert_eq!(
+            codes("library A define B: X is Tuple { a Integer }"),
             [(Code::Unsupported, 25)]
         );
         assert_eq!(
-            codes("library A define B: start of X"),
-            [(Code::Unsupported, 20)]
-        );
-        assert_eq!(
-            codes("library A parameter P Interval<Integer> define Q: P"),
+            codes("library A parameter P Choice<Integer, String> define Q: P"),
             [(Code::Unsupported, 22)]
         );
-        let parsed = parsed("library A parameter P Interval<Integer> define Q: P");
+        let parsed = parsed("library A parameter P Choice<Integer, String> define Q: P");
         assert_eq!(parsed.library.definitions[0].name.value, "P");
         assert!(matches!(
             parsed.library.definitions[0].kind,
@@ -2397,6 +2579,7 @@ mod tests {
         match type_spec {
             TypeSpec::Named(name) => name.name.value.clone(),
             TypeSpec::List(element, _) => format!("List<{}>", spec(element)),
+            TypeSpec::Interval(point, _) => format!("Interval<{}>", spec(point)),
         }
     }
 
@@ -2513,6 +2696,23 @@ mod tests {
                         .collect::<Vec<_>>()
                         .join(", ")
                 ),
+                Expr::Interval(node) => format!(
+                    "Interval{}{}, {}{}",
+                    if node.low_closed { "[" } else { "(" },
+                    write(&node.low),
+                    write(&node.high),
+                    if node.high_closed { "]" } else { ")" }
+                ),
+                Expr::SetAggregate(node) => format!(
+                    "({} {}{})",
+                    if node.collapse { "collapse" } else { "expand" },
+                    write(&node.source),
+                    match &node.per {
+                        None => String::new(),
+                        Some(super::Per::Precision(precision, _)) => format!(" per {precision:?}"),
+                        Some(super::Per::Expr(per)) => format!(" per {}", write(per)),
+                    }
+                ),
                 Expr::If(node) => format!(
                     "(if {} then {} else {})",
                     write(&node.condition),
@@ -2573,9 +2773,42 @@ mod tests {
                         super::Relation::Includes { proper: true } => "properly includes",
                         super::Relation::IncludedIn { proper: false } => "included in",
                         super::Relation::IncludedIn { proper: true } => "properly included in",
+                        super::Relation::Within { proper: false, .. } => "within",
+                        super::Relation::Within { proper: true, .. } => "properly within",
+                        super::Relation::Meets(None) => "meets",
+                        super::Relation::Meets(Some(super::Side::Before)) => "meets before",
+                        super::Relation::Meets(Some(super::Side::After)) => "meets after",
+                        super::Relation::Overlaps(None) => "overlaps",
+                        super::Relation::Overlaps(Some(super::Side::Before)) => "overlaps before",
+                        super::Relation::Overlaps(Some(super::Side::After)) => "overlaps after",
+                        super::Relation::Starts => "starts",
+                        super::Relation::Ends => "ends",
                     };
-                    format!("({} {relation} {})", write(&node.left), write(&node.right))
+                    let phrase = &node.phrase;
+                    let bound = |bound: Option<(super::PhraseBound, TextRange)>| {
+                        bound.map_or_else(String::new, |(bound, _)| format!("{bound:?} "))
+                    };
+                    let precision = phrase
+                        .precision
+                        .map_or_else(String::new, |(precision, _)| format!(" {precision:?}"));
+                    format!(
+                        "({} {}{relation}{precision} {}{})",
+                        write(&node.left),
+                        bound(phrase.left_bound),
+                        bound(phrase.right_bound),
+                        write(&node.right)
+                    )
                 }
+                Expr::DurationOf(node) => format!(
+                    "({}{:?}s of {})",
+                    if node.difference {
+                        "difference in "
+                    } else {
+                        "duration in "
+                    },
+                    node.precision,
+                    write(&node.operand)
+                ),
                 Expr::DurationBetween(node) => format!(
                     "({}{:?}s between {} and {})",
                     if node.difference {
@@ -2869,21 +3102,88 @@ mod tests {
         );
         assert_eq!(
             shape("library A define B: X + 1 same day or after Y and Z"),
-            "(((X Add 1) same or-after Y) And Z)"
+            "(((X Add 1) same or-after Day Y) And Z)"
         );
         assert_eq!(
             shape("library A define B: X 3 days or more before day of Y"),
-            "(X offset before Y)"
+            "(X offset before Day Y)"
         );
         // `start of Y` is the right operand, not the phrase's `start`.
         assert_eq!(
-            codes("library A define B: X before start of Y"),
-            [(Code::Unsupported, 29)]
+            shape("library A define B: X before start of Y"),
+            "(X before (Start Y))"
         );
-        // `starts` without a phrase after it is a name, not a timing phrase.
         assert_eq!(
-            codes("library A define B: X starts Y"),
-            [(Code::Unsupported, 22)]
+            shape("library A define B: X ends before start Y"),
+            "(X End before Start Y)"
+        );
+        // `starts` with no relation after it is the whole phrase.
+        assert_eq!(shape("library A define B: X starts Y"), "(X starts Y)");
+        assert_eq!(
+            shape("library A define B: X starts day of Y"),
+            "(X starts Day Y)"
+        );
+        assert_eq!(
+            shape("library A define B: X starts same as Y"),
+            "(X Start same as Y)"
+        );
+        assert_eq!(
+            shape("library A define B: X overlaps after month of Y = true"),
+            "((X overlaps after Month Y) Equal true)"
+        );
+        assert_eq!(
+            shape("library A define B: X meets before Y"),
+            "(X meets before Y)"
+        );
+        assert_eq!(
+            shape("library A define B: X occurs properly within 3 days of start Y"),
+            "(X Occurs properly within Start Y)"
+        );
+        assert_eq!(
+            shape("library A define B: X ends within 1 day of Y"),
+            "(X End within Y)"
+        );
+        assert_eq!(
+            shape("library A define B: X includes end Y"),
+            "(X includes End Y)"
+        );
+    }
+
+    #[test]
+    fn reads_interval_selectors_and_operators() {
+        assert_eq!(
+            shape("library A define B: Interval[1, 2 + 3)"),
+            "Interval[1, (2 Add 3))"
+        );
+        assert_eq!(
+            shape("library A define B: Interval (null, X]"),
+            "Interval(null, X]"
+        );
+        assert_eq!(
+            shape("library A define B: start of X + width of Y"),
+            "((Start X) Add (Width Y))"
+        );
+        assert_eq!(shape("library A define B: point from X"), "(PointFrom X)");
+        assert_eq!(
+            shape("library A define B: expand X union Y per day"),
+            "(expand (X Union Y) per Day)"
+        );
+        assert_eq!(
+            shape("library A define B: collapse X per 2 days"),
+            "(collapse X per 2 days)"
+        );
+        assert_eq!(shape("library A define B: expand X"), "(expand X)");
+        assert_eq!(
+            shape("library A define B: duration in days of X + 1"),
+            "((duration in Days of X) Add 1)"
+        );
+        assert_eq!(
+            shape("library A define B: X as Interval<List<Integer>>"),
+            "(X as Interval<List<Integer>>)"
+        );
+        assert_eq!(
+            shape("library A define B: 1 in day of X and Y"),
+            "((1 In X) And Y)"
         );
     }
 

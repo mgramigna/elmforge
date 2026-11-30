@@ -237,6 +237,21 @@ pub(crate) enum OperatorName {
     StdDev,
     Sum,
     Variance,
+    Collapse,
+    End,
+    Ends,
+    Expand,
+    Meets,
+    MeetsBefore,
+    MeetsAfter,
+    Overlaps,
+    OverlapsBefore,
+    OverlapsAfter,
+    PointFrom,
+    Size,
+    Start,
+    Starts,
+    Width,
 }
 
 impl OperatorName {
@@ -372,12 +387,27 @@ impl OperatorName {
             Self::StdDev => "StdDev",
             Self::Sum => "Sum",
             Self::Variance => "Variance",
+            Self::Collapse => "Collapse",
+            Self::End => "End",
+            Self::Ends => "Ends",
+            Self::Expand => "Expand",
+            Self::Meets => "Meets",
+            Self::MeetsBefore => "MeetsBefore",
+            Self::MeetsAfter => "MeetsAfter",
+            Self::Overlaps => "Overlaps",
+            Self::OverlapsBefore => "OverlapsBefore",
+            Self::OverlapsAfter => "OverlapsAfter",
+            Self::PointFrom => "PointFrom",
+            Self::Size => "Size",
+            Self::Start => "Start",
+            Self::Starts => "Starts",
+            Self::Width => "Width",
         }
     }
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 317] = [
+pub(super) static OPERATORS: [Operator; 355] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -526,6 +556,12 @@ pub(super) static OPERATORS: [Operator; 317] = [
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
+        name: OperatorName::Equal,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
         name: OperatorName::Equivalent,
         generic: Generic::No,
         params: &[Param::Type(TypeId::BOOLEAN), Param::Type(TypeId::BOOLEAN)],
@@ -592,6 +628,12 @@ pub(super) static OPERATORS: [Operator; 317] = [
         name: OperatorName::Equivalent,
         generic: Generic::Symmetric,
         params: &[Param::List(&Param::T), Param::List(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Equivalent,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
@@ -1873,6 +1915,12 @@ pub(super) static OPERATORS: [Operator; 317] = [
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
+        name: OperatorName::SameAs,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
         name: OperatorName::SameOrBefore,
         generic: Generic::No,
         params: &[Param::Type(TypeId::DATE), Param::Type(TypeId::DATE)],
@@ -1891,6 +1939,12 @@ pub(super) static OPERATORS: [Operator; 317] = [
         name: OperatorName::SameOrBefore,
         generic: Generic::No,
         params: &[Param::Type(TypeId::TIME), Param::Type(TypeId::TIME)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::SameOrBefore,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
@@ -1915,6 +1969,12 @@ pub(super) static OPERATORS: [Operator; 317] = [
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
+        name: OperatorName::SameOrAfter,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
         name: OperatorName::Before,
         generic: Generic::No,
         params: &[Param::Type(TypeId::DATE), Param::Type(TypeId::DATE)],
@@ -1936,6 +1996,24 @@ pub(super) static OPERATORS: [Operator; 317] = [
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
+        name: OperatorName::Before,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Before,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::T],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Before,
+        generic: Generic::Symmetric,
+        params: &[Param::T, Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
         name: OperatorName::After,
         generic: Generic::No,
         params: &[Param::Type(TypeId::DATE), Param::Type(TypeId::DATE)],
@@ -1954,6 +2032,24 @@ pub(super) static OPERATORS: [Operator; 317] = [
         name: OperatorName::After,
         generic: Generic::No,
         params: &[Param::Type(TypeId::TIME), Param::Type(TypeId::TIME)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::After,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::After,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::T],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::After,
+        generic: Generic::Symmetric,
+        params: &[Param::T, Param::Interval(&Param::T)],
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
@@ -2029,6 +2125,12 @@ pub(super) static OPERATORS: [Operator; 317] = [
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
+        name: OperatorName::Contains,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::T],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
         name: OperatorName::Distinct,
         generic: Generic::Symmetric,
         params: &[Param::List(&Param::T)],
@@ -2039,6 +2141,12 @@ pub(super) static OPERATORS: [Operator; 317] = [
         generic: Generic::Symmetric,
         params: &[Param::List(&Param::T), Param::List(&Param::T)],
         result: Param::List(&Param::T),
+    },
+    Operator {
+        name: OperatorName::Except,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Interval(&Param::T),
     },
     Operator {
         name: OperatorName::Exists,
@@ -2065,7 +2173,25 @@ pub(super) static OPERATORS: [Operator; 317] = [
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
+        name: OperatorName::In,
+        generic: Generic::Symmetric,
+        params: &[Param::T, Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
         name: OperatorName::Includes,
+        generic: Generic::Symmetric,
+        params: &[Param::List(&Param::T), Param::List(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Includes,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::IncludedIn,
         generic: Generic::Symmetric,
         params: &[Param::List(&Param::T), Param::List(&Param::T)],
         result: Param::Type(TypeId::BOOLEAN),
@@ -2073,7 +2199,7 @@ pub(super) static OPERATORS: [Operator; 317] = [
     Operator {
         name: OperatorName::IncludedIn,
         generic: Generic::Symmetric,
-        params: &[Param::List(&Param::T), Param::List(&Param::T)],
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
@@ -2089,6 +2215,12 @@ pub(super) static OPERATORS: [Operator; 317] = [
         result: Param::List(&Param::T),
     },
     Operator {
+        name: OperatorName::Intersect,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Interval(&Param::T),
+    },
+    Operator {
         name: OperatorName::Last,
         generic: Generic::Symmetric,
         params: &[Param::List(&Param::T)],
@@ -2101,9 +2233,21 @@ pub(super) static OPERATORS: [Operator; 317] = [
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
+        name: OperatorName::ProperContains,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::T],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
         name: OperatorName::ProperIn,
         generic: Generic::Symmetric,
         params: &[Param::T, Param::List(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ProperIn,
+        generic: Generic::Symmetric,
+        params: &[Param::T, Param::Interval(&Param::T)],
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
@@ -2113,9 +2257,21 @@ pub(super) static OPERATORS: [Operator; 317] = [
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
+        name: OperatorName::ProperIncludes,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
         name: OperatorName::ProperIncludedIn,
         generic: Generic::Symmetric,
         params: &[Param::List(&Param::T), Param::List(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::ProperIncludedIn,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
@@ -2147,6 +2303,12 @@ pub(super) static OPERATORS: [Operator; 317] = [
         generic: Generic::Symmetric,
         params: &[Param::List(&Param::T), Param::List(&Param::T)],
         result: Param::List(&Param::T),
+    },
+    Operator {
+        name: OperatorName::Union,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Interval(&Param::T),
     },
     Operator {
         name: OperatorName::AllTrue,
@@ -2393,6 +2555,108 @@ pub(super) static OPERATORS: [Operator; 317] = [
         generic: Generic::No,
         params: &[Param::List(&Param::Type(TypeId::QUANTITY))],
         result: Param::Type(TypeId::QUANTITY),
+    },
+    Operator {
+        name: OperatorName::Collapse,
+        generic: Generic::Symmetric,
+        params: &[
+            Param::List(&Param::Interval(&Param::T)),
+            Param::Type(TypeId::QUANTITY),
+        ],
+        result: Param::List(&Param::Interval(&Param::T)),
+    },
+    Operator {
+        name: OperatorName::End,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T)],
+        result: Param::T,
+    },
+    Operator {
+        name: OperatorName::Ends,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Expand,
+        generic: Generic::Symmetric,
+        params: &[
+            Param::List(&Param::Interval(&Param::T)),
+            Param::Type(TypeId::QUANTITY),
+        ],
+        result: Param::List(&Param::Interval(&Param::T)),
+    },
+    Operator {
+        name: OperatorName::Expand,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Type(TypeId::QUANTITY)],
+        result: Param::List(&Param::T),
+    },
+    Operator {
+        name: OperatorName::Meets,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::MeetsBefore,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::MeetsAfter,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Overlaps,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::OverlapsBefore,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::OverlapsAfter,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::PointFrom,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T)],
+        result: Param::T,
+    },
+    Operator {
+        name: OperatorName::Size,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T)],
+        result: Param::T,
+    },
+    Operator {
+        name: OperatorName::Start,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T)],
+        result: Param::T,
+    },
+    Operator {
+        name: OperatorName::Starts,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Width,
+        generic: Generic::Symmetric,
+        params: &[Param::Interval(&Param::T)],
+        result: Param::T,
     },
 ];
 

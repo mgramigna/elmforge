@@ -105,15 +105,20 @@ function validate(types: NamedType[], operators: Operator[], conversions: Conver
   }
 }
 
-/** `X` for `List<X>`, otherwise `null`. `X` may itself be a list. */
+/** `X` for `List<X>`, otherwise `null`. `X` may itself be a list or an interval. */
 function listElement(ref: string): string | null {
   return ref.match(/^List<([\w<>]+)>$/)?.[1] ?? null;
 }
 
-/** The named type or `T` inside any number of `List<…>`. */
+/** `X` for `Interval<X>`, otherwise `null`. */
+function intervalPoint(ref: string): string | null {
+  return ref.match(/^Interval<([\w<>]+)>$/)?.[1] ?? null;
+}
+
+/** The named type or `T` inside any number of `List<…>` and `Interval<…>`. */
 function innermost(ref: string): string {
-  const element = listElement(ref);
-  return element === null ? ref : innermost(element);
+  const inner = listElement(ref) ?? intervalPoint(ref);
+  return inner === null ? ref : innermost(inner);
 }
 
 function constName(name: string): string {
@@ -127,6 +132,8 @@ function generate(): string {
   const param = (name: string): string => {
     const element = listElement(name);
     if (element !== null) return `Param::List(&${param(element)})`;
+    const point = intervalPoint(name);
+    if (point !== null) return `Param::Interval(&${param(point)})`;
     return name === TYPE_PARAMETER ? "Param::T" : `Param::Type(${typeRef(name)})`;
   };
   const generic = (op: Operator) =>
