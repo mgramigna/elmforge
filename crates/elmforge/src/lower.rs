@@ -3,30 +3,35 @@
 //! ones the options turn off.
 //!
 //! An implicit conversion has no source of its own, so, as in the translator, it gets no
-//! locator; it keeps its result type, which is part of Elmforge's metadata superset (ADR 0004).
+//! locator, and neither does the Query that converts a list element by element, or its alias. It
+//! keeps its result type, which is part of Elmforge's metadata superset (ADR 0004).
 //! A named type is written as `resultTypeName` and a list type as `resultTypeSpecifier`, as the
 //! translator writes them. Neither do the components of a Date, `DateTime`, or Time literal get locators.
 
 use elmforge_elm::{
-    Abs, AccessModifier, Add, After, And, AnyExpressionDef, As, Before, CanConvertQuantity, Case,
+    Abs, AccessModifier, Add, After, AliasRef, AliasedQuerySource, AllTrue, And,
+    AnyAliasedQuerySource, AnyExpressionDef, AnyTrue, As, Avg, Before, CanConvertQuantity, Case,
     CaseItem, Ceiling, Coalesce, CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, Combine,
-    Concatenate, ConceptDef, ConceptRef, ConvertQuantity, ConvertsToBoolean, ConvertsToDate,
-    ConvertsToDateTime, ConvertsToDecimal, ConvertsToInteger, ConvertsToLong, ConvertsToQuantity,
-    ConvertsToRatio, ConvertsToString, ConvertsToTime, Date, DateFrom, DateTime,
-    DateTimeComponentFrom, DateTimePrecision, Decimal, DifferenceBetween, Divide, DurationBetween,
-    EndsWith, Equal, Equivalent, Exp, Expression, ExpressionDef, ExpressionRef, Floor, FunctionDef,
-    FunctionRef, Greater, GreaterOrEqual, HighBoundary, If, Implies, IncludeDef, Indexer, Is,
-    IsFalse, IsNull, IsTrue, LastPositionOf, Length, Less, LessOrEqual, Library,
-    LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryIncludes, LibraryParameters,
-    LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log,
-    LowBoundary, Lower, Matches, MaxValue, Message, MinValue, Modulo, Multiply, NamedTypeSpecifier,
-    Negate, Not, Now, Null, OperandDef, OperandRef, Or, ParameterDef, ParameterRef, PositionOf,
-    Power, Precision, Predecessor, QName, Quantity, Ratio, ReplaceMatches, Round, SameAs,
-    SameOrAfter, SameOrBefore, Split, SplitOnMatches, StartsWith, Substring, Subtract, Successor,
-    Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept, ToDate,
-    ToDateTime, ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today,
-    Truncate, TruncatedDivide, TypeSpecifier, Upper, UsingDef, ValueSetDef, ValueSetRef,
-    VersionedIdentifier, Xor,
+    Concatenate, ConceptDef, ConceptRef, Contains, ConvertQuantity, ConvertsToBoolean,
+    ConvertsToDate, ConvertsToDateTime, ConvertsToDecimal, ConvertsToInteger, ConvertsToLong,
+    ConvertsToQuantity, ConvertsToRatio, ConvertsToString, ConvertsToTime, Count, Date, DateFrom,
+    DateTime, DateTimeComponentFrom, DateTimePrecision, Decimal, DifferenceBetween, Distinct,
+    Divide, DurationBetween, EndsWith, Equal, Equivalent, Except, Exists, Exp, Expression,
+    ExpressionDef, ExpressionRef, First, Flatten, Floor, FunctionDef, FunctionRef, GeometricMean,
+    Greater, GreaterOrEqual, HighBoundary, If, Implies, In, IncludeDef, IncludedIn, Includes,
+    IndexOf, Indexer, Intersect, Is, IsFalse, IsNull, IsTrue, Last, LastPositionOf, Length, Less,
+    LessOrEqual, Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryIncludes,
+    LibraryParameters, LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier,
+    Literal, Ln, Log, LowBoundary, Lower, Matches, Max, MaxValue, Median, Message, Min, MinValue,
+    Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef, OperandRef, Or,
+    ParameterDef, ParameterRef, PopulationStdDev, PopulationVariance, PositionOf, Power, Precision,
+    Predecessor, Product, ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, QName,
+    Quantity, Query, Ratio, ReplaceMatches, ReturnClause, Round, SameAs, SameOrAfter, SameOrBefore,
+    SingletonFrom, Slice, Split, SplitOnMatches, StartsWith, StdDev, Substring, Subtract,
+    Successor, Sum, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept,
+    ToDate, ToDateTime, ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today,
+    Truncate, TruncatedDivide, TypeSpecifier, Union, Upper, UsingDef, ValueSetDef, ValueSetRef,
+    Variance, VersionedIdentifier, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
@@ -39,6 +44,9 @@ use crate::source::{SourceId, TextRange};
 use crate::syntax::Locator;
 use crate::syntax::ast::{self, Access, TemporalKind};
 use crate::types::{SYSTEM_URI, Shape, TypeId, Types};
+
+/// The alias of the Query that converts a list element by element, as the translator names it.
+const LIST_ALIAS: &str = "X";
 
 /// The context every definition is in while Libraries cannot declare one.
 const UNFILTERED: &str = "Unfiltered";
@@ -478,7 +486,12 @@ impl Lowerer<'_> {
                 })
         };
         let local_id = Some(self.ids.next());
-        let implicit = matches!(node.kind, NodeKind::Convert { implicit: true, .. });
+        let implicit = matches!(
+            node.kind,
+            NodeKind::Convert { implicit: true, .. }
+                | NodeKind::Alias
+                | NodeKind::ListConvert { .. }
+        );
         let locator = (!implicit).then(|| self.locator.locate(node.range));
         let (result_type_name, result_type_specifier) = self.result_type(node.ty, node.range)?;
         let meta = Meta {
@@ -690,7 +703,10 @@ impl Lowerer<'_> {
                     operands,
                     precision: precision.map(elm_precision),
                 };
-                self.call(*name, call, node.range)?
+                match self.list_call(*name, call, node.range)? {
+                    Ok(expression) => expression,
+                    Err(call) => self.call(*name, call, node.range)?,
+                }
             }
             NodeKind::Convert {
                 conversion: ConvertKind::As,
@@ -731,6 +747,50 @@ impl Lowerer<'_> {
                     precision: None,
                 };
                 self.call(*name, call, node.range)?
+            }
+            NodeKind::Alias => Expression::AliasRef(AliasRef {
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                name: Some(LIST_ALIAS.to_owned()),
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+            }),
+            NodeKind::ListConvert { source, element } => {
+                // The translator's list conversion: `X` from the source, returning each `X`
+                // converted.
+                let source = AnyAliasedQuerySource::AliasedQuerySource(AliasedQuerySource {
+                    local_id: Some(self.ids.next()),
+                    locator: None,
+                    result_type_name: None,
+                    alias: LIST_ALIAS.to_owned(),
+                    annotation: Vec::new(),
+                    result_type_specifier: None,
+                    expression: Box::new(operand(*source)?),
+                });
+                let r#return = ReturnClause {
+                    local_id: Some(self.ids.next()),
+                    locator: None,
+                    result_type_name: None,
+                    distinct: Some(false),
+                    annotation: Vec::new(),
+                    result_type_specifier: None,
+                    expression: Box::new(operand(*element)?),
+                };
+                Expression::Query(Query {
+                    local_id: meta.local_id,
+                    locator: meta.locator,
+                    result_type_name: meta.result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier: meta.result_type_specifier,
+                    source: vec![source],
+                    r#let: Vec::new(),
+                    relationship: Vec::new(),
+                    r#where: None,
+                    r#return: Some(Box::new(r#return)),
+                    aggregate: None,
+                    sort: None,
+                })
             }
             NodeKind::Error => {
                 return Err(Box::new(self.internal(node.range, "a failed expression")));
@@ -1148,7 +1208,234 @@ impl Lowerer<'_> {
                 severity,
                 message
             }),
+            // Built by `list_call`.
+            OperatorName::Contains
+            | OperatorName::In
+            | OperatorName::Includes
+            | OperatorName::IncludedIn
+            | OperatorName::ProperContains
+            | OperatorName::ProperIn
+            | OperatorName::ProperIncludes
+            | OperatorName::ProperIncludedIn
+            | OperatorName::Distinct
+            | OperatorName::Exists
+            | OperatorName::Flatten
+            | OperatorName::SingletonFrom
+            | OperatorName::Union
+            | OperatorName::Intersect
+            | OperatorName::Except
+            | OperatorName::First
+            | OperatorName::Last
+            | OperatorName::IndexOf
+            | OperatorName::Skip
+            | OperatorName::Take
+            | OperatorName::Tail
+            | OperatorName::AllTrue
+            | OperatorName::AnyTrue
+            | OperatorName::Avg
+            | OperatorName::Count
+            | OperatorName::GeometricMean
+            | OperatorName::Max
+            | OperatorName::Min
+            | OperatorName::Median
+            | OperatorName::Mode
+            | OperatorName::PopulationStdDev
+            | OperatorName::PopulationVariance
+            | OperatorName::Product
+            | OperatorName::StdDev
+            | OperatorName::Sum
+            | OperatorName::Variance => {
+                return Err(Box::new(
+                    self.internal(range, "a list operator outside `list_call`"),
+                ));
+            }
         })
+    }
+
+    /// Builds the ELM node for a list or aggregate operator, or gives `call` back for any other.
+    /// It is apart from [`Self::call`] to keep that frame small: an unoptimized build gives every
+    /// arm of a `match` its own stack slots, so one function for every operator needs most of a
+    /// megabyte, and the nesting tests run on small stacks.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per list or aggregate operator, each naming its ELM node"
+    )]
+    fn list_call(
+        &self,
+        name: OperatorName,
+        call: Call,
+        range: TextRange,
+    ) -> Result<Result<Expression, Call>, Box<Diagnostic>> {
+        let Call {
+            meta,
+            signature,
+            operands,
+            precision,
+        } = call;
+        let arity = || {
+            Box::new(self.internal(
+                range,
+                &format!("{} with the wrong operand count", name.as_str()),
+            ))
+        };
+        let Meta {
+            local_id,
+            locator,
+            result_type_name,
+            result_type_specifier,
+        } = meta;
+        // A binary node that takes a date and time precision.
+        macro_rules! precise_binary {
+            ($node:ident) => {
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    precision,
+                    operand: Box::new(<[Expression; 2]>::try_from(operands).map_err(|_| arity())?),
+                })
+            };
+        }
+        macro_rules! unary {
+            ($node:ident) => {{
+                let [operand] = <[Expression; 1]>::try_from(operands).map_err(|_| arity())?;
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    operand: Box::new(operand),
+                })
+            }};
+        }
+        // A node whose operands fill named fields in order.
+        macro_rules! named {
+            ($node:ident { $($field:ident),+ }) => {{
+                let mut operands = operands.into_iter().map(Box::new);
+                $(let $field = operands.next().ok_or_else(arity)?;)+
+                if operands.next().is_some() {
+                    return Err(arity());
+                }
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    $($field,)+
+                })
+            }};
+        }
+        // A node with any number of operands, such as `Union`.
+        macro_rules! many {
+            ($node:ident) => {
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    operand: operands,
+                    all: None,
+                    ordered: None,
+                })
+            };
+        }
+        // An aggregate function: its list is `source`, and it has no `path`.
+        macro_rules! aggregate {
+            ($node:ident) => {{
+                let [source] = <[Expression; 1]>::try_from(operands).map_err(|_| arity())?;
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    source: Box::new(source),
+                    path: None,
+                })
+            }};
+        }
+        // `First` or `Last`, of a list in its own order.
+        macro_rules! end_of_list {
+            ($node:ident) => {{
+                let [source] = <[Expression; 1]>::try_from(operands).map_err(|_| arity())?;
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    source: Box::new(source),
+                    order_by: None,
+                })
+            }};
+        }
+        Ok(Ok(match name {
+            OperatorName::Contains => precise_binary!(Contains),
+            OperatorName::In => precise_binary!(In),
+            OperatorName::Includes => precise_binary!(Includes),
+            OperatorName::IncludedIn => precise_binary!(IncludedIn),
+            OperatorName::ProperContains => precise_binary!(ProperContains),
+            OperatorName::ProperIn => precise_binary!(ProperIn),
+            OperatorName::ProperIncludes => precise_binary!(ProperIncludes),
+            OperatorName::ProperIncludedIn => precise_binary!(ProperIncludedIn),
+            OperatorName::Distinct => unary!(Distinct),
+            OperatorName::Exists => unary!(Exists),
+            OperatorName::Flatten => unary!(Flatten),
+            OperatorName::SingletonFrom => unary!(SingletonFrom),
+            OperatorName::Union => many!(Union),
+            OperatorName::Intersect => many!(Intersect),
+            OperatorName::Except => many!(Except),
+            OperatorName::First => end_of_list!(First),
+            OperatorName::Last => end_of_list!(Last),
+            OperatorName::IndexOf => named!(IndexOf { source, element }),
+            // The checker gives each the start and end indexes.
+            OperatorName::Skip | OperatorName::Take | OperatorName::Tail => {
+                named!(Slice {
+                    source,
+                    start_index,
+                    end_index
+                })
+            }
+            OperatorName::AllTrue => aggregate!(AllTrue),
+            OperatorName::AnyTrue => aggregate!(AnyTrue),
+            OperatorName::Avg => aggregate!(Avg),
+            OperatorName::Count => aggregate!(Count),
+            OperatorName::GeometricMean => aggregate!(GeometricMean),
+            OperatorName::Max => aggregate!(Max),
+            OperatorName::Min => aggregate!(Min),
+            OperatorName::Median => aggregate!(Median),
+            OperatorName::Mode => aggregate!(Mode),
+            OperatorName::PopulationStdDev => aggregate!(PopulationStdDev),
+            OperatorName::PopulationVariance => aggregate!(PopulationVariance),
+            OperatorName::Product => aggregate!(Product),
+            OperatorName::StdDev => aggregate!(StdDev),
+            OperatorName::Sum => aggregate!(Sum),
+            OperatorName::Variance => aggregate!(Variance),
+            _ => {
+                return Ok(Err(Call {
+                    meta: Meta {
+                        local_id,
+                        locator,
+                        result_type_name,
+                        result_type_specifier,
+                    },
+                    signature,
+                    operands,
+                    precision,
+                }));
+            }
+        }))
     }
 }
 

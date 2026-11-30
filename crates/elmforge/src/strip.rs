@@ -3,7 +3,9 @@
 //! It visits exactly the node kinds lowering builds. A node kind it does not know means lowering
 //! grew without it, so it is reported as an `internal` error rather than left half-stripped.
 
-use elmforge_elm::{AnyExpressionDef, Expression, Library, QName, TypeSpecifier};
+use elmforge_elm::{
+    AnyAliasedQuerySource, AnyExpressionDef, Expression, Library, QName, TypeSpecifier,
+};
 
 use crate::options::Options;
 
@@ -380,6 +382,59 @@ fn strip_node<'a>(
                 pending.push(&mut item.then);
             }
             pending.push(&mut node.r#else);
+        }
+        Expression::Contains(node) => invocation!(node, many),
+        Expression::In(node) => invocation!(node, many),
+        Expression::Includes(node) => invocation!(node, many),
+        Expression::IncludedIn(node) => invocation!(node, many),
+        Expression::ProperContains(node) => invocation!(node, many),
+        Expression::ProperIn(node) => invocation!(node, many),
+        Expression::ProperIncludes(node) => invocation!(node, many),
+        Expression::ProperIncludedIn(node) => invocation!(node, many),
+        Expression::Union(node) => invocation!(node, many),
+        Expression::Intersect(node) => invocation!(node, many),
+        Expression::Except(node) => invocation!(node, many),
+        Expression::Distinct(node) => invocation!(node, unary),
+        Expression::Exists(node) => invocation!(node, unary),
+        Expression::Flatten(node) => invocation!(node, unary),
+        Expression::SingletonFrom(node) => invocation!(node, unary),
+        Expression::First(node) => named!(node, source),
+        Expression::Last(node) => named!(node, source),
+        Expression::IndexOf(node) => named!(node, source, element),
+        Expression::Slice(node) => named!(node, source, start_index, end_index),
+        Expression::AllTrue(node) => named!(node, source),
+        Expression::AnyTrue(node) => named!(node, source),
+        Expression::Avg(node) => named!(node, source),
+        Expression::Count(node) => named!(node, source),
+        Expression::GeometricMean(node) => named!(node, source),
+        Expression::Max(node) => named!(node, source),
+        Expression::Min(node) => named!(node, source),
+        Expression::Median(node) => named!(node, source),
+        Expression::Mode(node) => named!(node, source),
+        Expression::PopulationStdDev(node) => named!(node, source),
+        Expression::PopulationVariance(node) => named!(node, source),
+        Expression::Product(node) => named!(node, source),
+        Expression::StdDev(node) => named!(node, source),
+        Expression::Sum(node) => named!(node, source),
+        Expression::Variance(node) => named!(node, source),
+        Expression::AliasRef(node) => {
+            node!(node);
+        }
+        // Only the Query that converts a list element by element: one aliased source and a
+        // return clause.
+        Expression::Query(node) => {
+            let node = node!(node);
+            for source in &mut node.source {
+                let AnyAliasedQuerySource::AliasedQuerySource(source) = source else {
+                    return Err("this query source");
+                };
+                metadata!(source).strip(options);
+                pending.push(&mut source.expression);
+            }
+            if let Some(clause) = &mut node.r#return {
+                metadata!(clause).strip(options);
+                pending.push(&mut clause.expression);
+            }
         }
         _ => return Err("this expression"),
     }

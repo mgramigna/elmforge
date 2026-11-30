@@ -13,8 +13,9 @@
 #
 #   operator <Name>[<T>|<T first>](<Param>, ...) <Result>
 #       One overload. `<Name>` is the ELM node it lowers to. A parameter or the result may be a
-#       named type or `List<…>` of one. A `<T>` after the name makes the overload generic in `T`,
-#       which may then appear as a parameter or the result, alone or as `List<T>`. `T` binds
+#       named type or `List<…>` of one, nested to any depth. A `<T>` after the name makes the
+#       overload generic in `T`, which may then appear as a parameter or the result, alone or in
+#       `List<…>`. `T` binds
 #       symmetrically over every operand (ADR 0008); `<T first>` binds it from the first operand
 #       alone, where the spec says so.
 #
@@ -352,3 +353,75 @@ operator DateTimeComponentFrom(Time) Integer
 # Errors and Messaging
 # The source passes through unchanged, so the result has its type (09-b#message).
 operator Message<T>(T, Boolean, String, String, String) T
+
+# List Operators (09-b#list-operators). List promotion and demotion are never candidates (ADR
+# 0008). `includes`, `included in`, and their `properly` forms try the list form and the point
+# form (`Contains`, `In`) and keep the cheaper; `Skip`, `Take`, and `Tail` lower to `Slice`.
+operator Contains<T>(List<T>, T) Boolean
+operator Distinct<T>(List<T>) List<T>
+operator Equal<T>(List<T>, List<T>) Boolean
+operator Equivalent<T>(List<T>, List<T>) Boolean
+operator Except<T>(List<T>, List<T>) List<T>
+operator Exists<T>(List<T>) Boolean
+operator Flatten<T>(List<List<T>>) List<T>
+operator First<T>(List<T>) T
+operator In<T>(T, List<T>) Boolean
+operator Includes<T>(List<T>, List<T>) Boolean
+operator IncludedIn<T>(List<T>, List<T>) Boolean
+operator Indexer<T>(List<T>, Integer) T
+operator IndexOf<T>(List<T>, T) Integer
+operator Intersect<T>(List<T>, List<T>) List<T>
+operator Last<T>(List<T>) T
+operator Length<T>(List<T>) Integer
+operator ProperContains<T>(List<T>, T) Boolean
+operator ProperIn<T>(T, List<T>) Boolean
+operator ProperIncludes<T>(List<T>, List<T>) Boolean
+operator ProperIncludedIn<T>(List<T>, List<T>) Boolean
+operator SingletonFrom<T>(List<T>) T
+operator Skip<T>(List<T>, Integer) List<T>
+operator Tail<T>(List<T>) List<T>
+operator Take<T>(List<T>, Integer) List<T>
+operator Union<T>(List<T>, List<T>) List<T>
+
+# Aggregate Functions (09-b#aggregate-functions).
+operator AllTrue(List<Boolean>) Boolean
+operator AnyTrue(List<Boolean>) Boolean
+operator Avg(List<Decimal>) Decimal
+operator Avg(List<Quantity>) Quantity
+operator Count<T>(List<T>) Integer
+operator GeometricMean(List<Decimal>) Decimal
+operator Max(List<Integer>) Integer
+operator Max(List<Long>) Long
+operator Max(List<Decimal>) Decimal
+operator Max(List<Quantity>) Quantity
+operator Max(List<DateTime>) DateTime
+operator Max(List<Date>) Date
+operator Max(List<Time>) Time
+operator Max(List<String>) String
+operator Min(List<Integer>) Integer
+operator Min(List<Long>) Long
+operator Min(List<Decimal>) Decimal
+operator Min(List<Quantity>) Quantity
+operator Min(List<DateTime>) DateTime
+operator Min(List<Date>) Date
+operator Min(List<Time>) Time
+operator Min(List<String>) String
+operator Median(List<Decimal>) Decimal
+operator Median(List<Quantity>) Quantity
+operator Mode<T>(List<T>) T
+operator PopulationStdDev(List<Decimal>) Decimal
+operator PopulationStdDev(List<Quantity>) Quantity
+operator PopulationVariance(List<Decimal>) Decimal
+operator PopulationVariance(List<Quantity>) Quantity
+operator Product(List<Integer>) Integer
+operator Product(List<Long>) Long
+operator Product(List<Decimal>) Decimal
+operator Product(List<Quantity>) Quantity
+operator StdDev(List<Decimal>) Decimal
+operator StdDev(List<Quantity>) Quantity
+operator Sum(List<Integer>) Integer
+operator Sum(List<Long>) Long
+operator Sum(List<Decimal>) Decimal
+operator Sum(List<Quantity>) Quantity
+operator Variance(List<Decimal>) Decimal
+operator Variance(List<Quantity>) Quantity

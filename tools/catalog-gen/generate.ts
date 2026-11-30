@@ -83,10 +83,10 @@ function validate(types: NamedType[], operators: Operator[], conversions: Conver
   });
   for (const op of operators) {
     for (const ref of [...op.params, op.result]) {
-      const inner = listElement(ref) ?? ref;
+      const inner = innermost(ref);
       if (inner === TYPE_PARAMETER ? !op.generic : !names.has(inner)) fail(op.line, `unknown type \`${ref}\``);
     }
-    if (op.generic && !op.params.some((p) => (listElement(p) ?? p) === TYPE_PARAMETER)) {
+    if (op.generic && !op.params.some((p) => innermost(p) === TYPE_PARAMETER)) {
       fail(op.line, "a generic operator must take `T`");
     }
     const twin = operators.find((o) => o !== op && o.name === op.name && o.params.join() === op.params.join());
@@ -105,9 +105,15 @@ function validate(types: NamedType[], operators: Operator[], conversions: Conver
   }
 }
 
-/** `X` for `List<X>`, otherwise `null`. */
+/** `X` for `List<X>`, otherwise `null`. `X` may itself be a list. */
 function listElement(ref: string): string | null {
-  return ref.match(/^List<(\w+)>$/)?.[1] ?? null;
+  return ref.match(/^List<([\w<>]+)>$/)?.[1] ?? null;
+}
+
+/** The named type or `T` inside any number of `List<…>`. */
+function innermost(ref: string): string {
+  const element = listElement(ref);
+  return element === null ? ref : innermost(element);
 }
 
 function constName(name: string): string {
@@ -153,6 +159,7 @@ function generate(): string {
     "}",
     "",
     "impl OperatorName {",
+    "    #[expect(clippy::too_many_lines, reason = \"one arm per System operator\")]",
     "    pub(crate) fn as_str(self) -> &'static str {",
     "        match self {",
     ...opNames.map((name) => `            Self::${name} => ${JSON.stringify(name)},`),
