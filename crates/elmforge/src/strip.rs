@@ -200,6 +200,15 @@ fn strip_node<'a>(
         Expression::Null(node) => {
             node!(node);
         }
+        Expression::Quantity(node) => {
+            node!(node);
+        }
+        Expression::Ratio(node) => {
+            let node = node!(node);
+            for term in [&mut node.numerator, &mut node.denominator] {
+                metadata!(term).strip(options);
+            }
+        }
         Expression::ExpressionRef(node) => {
             node!(node);
         }

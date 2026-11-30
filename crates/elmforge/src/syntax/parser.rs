@@ -2,7 +2,7 @@
 //!
 //! It parses the Library header, `using` and `include` declarations, parameter and terminology
 //! declarations with named and `List<…>` type specifiers, and expression definitions whose bodies
-//! are literals (Long and Time literals included), references, parentheses, function calls,
+//! are literals (Long, Quantity, Ratio, and Time literals included), references, parentheses, function calls,
 //! member and indexer suffixes, list selectors, `if` and `case`, `is [not] null|true|false`,
 //! `is`, `as`, and `cast` with a named or `List<…>` type, `convert … to`, the logical,
 //! comparison, equality, arithmetic, and `&` operators, `between`, prefix `+` and `-`,
@@ -28,8 +28,8 @@ use super::ast::{
     Access, AsType, Between, Binary, BinaryOp, Call, Case, CaseItem, CodeDef, CodeSystemDef,
     ConceptDef, Convert, ConvertTarget, Definition, DefinitionKind, Expr, ExpressionDef,
     FunctionDef, If, Include, Indexed, IsType, Library, LibraryHeader, ListSelector, Literal,
-    LiteralKind, Member, OperandDef, ParameterDef, Paren, QualifiedName, Test, TestKind, Text,
-    TypeExtent, TypeSpec, Unary, UnaryOp, Using, ValueSetDef,
+    LiteralKind, Member, OperandDef, ParameterDef, Paren, QualifiedName, QuantityLiteral, Test,
+    TestKind, Text, TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -975,16 +975,13 @@ impl Parser<'_> {
             return Err(self.after_expression("`to`"));
         }
         self.pos += 1;
-        let target = match self.current() {
-            Some(token) if token.kind == TokenKind::String || is_calendar_unit(token.kind) => {
-                self.pos += 1;
-                ConvertTarget::Unit(self.text_of(token))
-            }
-            _ => ConvertTarget::Type(self.type_spec()?),
+        let target = match self.unit() {
+            Some(unit) => ConvertTarget::Unit(unit),
+            None => ConvertTarget::Type(self.type_spec()?),
         };
         let end = match &target {
             ConvertTarget::Type(spec) => spec.range(),
-            ConvertTarget::Unit(unit) => unit.range,
+            ConvertTarget::Unit(unit) => unit.text.range,
         };
         let convert = Convert {
             operand,
@@ -992,6 +989,61 @@ impl Parser<'_> {
             range: start.cover(end),
         };
         Ok((Expr::Convert(Box::new(convert)), height + 1))
+    }
+
+    /// The unit here, consumed, if there is one: a string or a calendar-duration keyword.
+    fn unit(&mut self) -> Option<Unit> {
+        let token = self.current()?;
+        let keyword = is_calendar_unit(token.kind);
+        if !keyword && token.kind != TokenKind::String {
+            return None;
+        }
+        self.pos += 1;
+        Some(Unit {
+            text: self.text_of(token),
+            keyword,
+        })
+    }
+
+    /// The number `token`, consumed, and its unit, if any: a Quantity, or a Ratio term.
+    fn quantity(&mut self, token: Token) -> QuantityLiteral {
+        self.pos += 1;
+        let unit = self.unit();
+        QuantityLiteral {
+            value: token.range.slice(self.text).to_owned(),
+            value_range: token.range,
+            range: unit
+                .as_ref()
+                .map_or(token.range, |unit| token.range.cover(unit.text.range)),
+            unit,
+        }
+    }
+
+    /// A number: a Quantity when a unit follows, a Ratio when `:` follows, else an Integer or a
+    /// Decimal. Out of line, so the recursion through `term` stays small.
+    #[inline(never)]
+    fn number(&mut self, token: Token) -> Result<(Expr, u32), Reported> {
+        let numerator = self.quantity(token);
+        let kind = if self.at_punct(Punct::Colon) {
+            self.pos += 1;
+            let denominator = match self.current() {
+                Some(token) if token.kind == TokenKind::Number => self.quantity(token),
+                _ => return Err(self.unexpected("a number")),
+            };
+            LiteralKind::Ratio(Box::new([numerator, denominator]))
+        } else if numerator.unit.is_some() {
+            LiteralKind::Quantity(Box::new(numerator))
+        } else if numerator.value.contains('.') {
+            LiteralKind::Decimal(numerator.value)
+        } else {
+            LiteralKind::Integer(numerator.value)
+        };
+        let range = match &kind {
+            LiteralKind::Ratio(terms) => terms[0].range.cover(terms[1].range),
+            LiteralKind::Quantity(quantity) => quantity.range,
+            _ => token.range,
+        };
+        Ok((Expr::Literal(Literal { kind, range }), 1))
     }
 
     /// Applies the suffix or binary operator at `token` to `left`, if one binds at least as
@@ -1131,10 +1183,7 @@ impl Parser<'_> {
                 self.bump_then(literal(LiteralKind::Boolean(false)))
             }
             TokenKind::Keyword(Keyword::Null) => self.bump_then(literal(LiteralKind::Null)),
-            TokenKind::Number if text.contains('.') => {
-                self.bump_then(literal(LiteralKind::Decimal(text.to_owned())))
-            }
-            TokenKind::Number => self.bump_then(literal(LiteralKind::Integer(text.to_owned()))),
+            TokenKind::Number => self.number(token),
             TokenKind::String => self.bump_then(literal(LiteralKind::String(unquote(text)))),
             TokenKind::Punct(Punct::LParen) => self.paren(),
             TokenKind::Identifier
@@ -1760,10 +1809,6 @@ mod tests {
             [(Code::Unsupported, 25)]
         );
         assert_eq!(
-            codes("library A define B: 5 'mg'"),
-            [(Code::Unsupported, 22)]
-        );
-        assert_eq!(
             codes("library A define B: start of X"),
             [(Code::Unsupported, 20)]
         );
@@ -1930,6 +1975,25 @@ mod tests {
         }
     }
 
+    /// `shape` of a literal.
+    fn literal_shape(kind: &LiteralKind) -> String {
+        match kind {
+            LiteralKind::Boolean(value) => value.to_string(),
+            LiteralKind::Integer(digits) => digits.clone(),
+            LiteralKind::Null => "null".to_owned(),
+            LiteralKind::Time(components) => format!("@T{}", components.join(":")),
+            LiteralKind::Quantity(quantity) => format!(
+                "{} {}",
+                quantity.value,
+                quantity
+                    .unit
+                    .as_ref()
+                    .map_or("", |unit| unit.text.value.as_str())
+            ),
+            _ => "?".to_owned(),
+        }
+    }
+
     /// `shape` of a type operator, writing its operand with `write`.
     fn typed(expr: &Expr, write: fn(&Expr) -> String) -> String {
         match expr {
@@ -1945,7 +2009,11 @@ mod tests {
                     format!("(convert {} to {})", write(&node.operand), spec(target))
                 }
                 ConvertTarget::Unit(unit) => {
-                    format!("(convert {} to '{}')", write(&node.operand), unit.value)
+                    format!(
+                        "(convert {} to '{}')",
+                        write(&node.operand),
+                        unit.text.value
+                    )
                 }
             },
             _ => write(expr),
@@ -1955,13 +2023,7 @@ mod tests {
     fn shape(text: &str) -> String {
         fn write(expr: &Expr) -> String {
             match expr {
-                Expr::Literal(literal) => match &literal.kind {
-                    LiteralKind::Boolean(value) => value.to_string(),
-                    LiteralKind::Integer(digits) => digits.clone(),
-                    LiteralKind::Null => "null".to_owned(),
-                    LiteralKind::Time(components) => format!("@T{}", components.join(":")),
-                    _ => "?".to_owned(),
-                },
+                Expr::Literal(literal) => literal_shape(&literal.kind),
                 Expr::Name(name) => name.value.clone(),
                 Expr::Paren(paren) => write(&paren.inner),
                 Expr::Unary(unary) => format!("({:?} {})", unary.op, write(&unary.operand)),
@@ -2125,6 +2187,50 @@ mod tests {
         assert_eq!(
             shape("library A define B: a is not true or null as Boolean"),
             "((a is not True) Or (null as Boolean))"
+        );
+    }
+
+    #[test]
+    fn reads_quantities_and_ratios() {
+        let literal = |text: &str| {
+            let parsed = parsed(&format!("library A define B: {text}"));
+            assert!(
+                parsed.diagnostics.is_empty(),
+                "{text}: {:?}",
+                parsed.diagnostics
+            );
+            match &parsed.library.definitions[0].kind {
+                DefinitionKind::Expression(def) => match &def.body {
+                    Expr::Literal(literal) => literal.kind.clone(),
+                    other => unreachable!("{other:?}"),
+                },
+                other => unreachable!("{other:?}"),
+            }
+        };
+        let LiteralKind::Quantity(quantity) = literal("5.0 'mg'") else {
+            unreachable!("a quantity")
+        };
+        assert_eq!(quantity.value, "5.0");
+        let unit = quantity.unit.as_ref().unwrap();
+        assert_eq!((unit.text.value.as_str(), unit.keyword), ("mg", false));
+        let LiteralKind::Quantity(quantity) = literal("3 days") else {
+            unreachable!("a quantity")
+        };
+        assert!(quantity.unit.as_ref().unwrap().keyword);
+        let LiteralKind::Ratio(terms) = literal("1 'mg':2") else {
+            unreachable!("a ratio")
+        };
+        assert_eq!(terms[0].unit.as_ref().unwrap().text.value, "mg");
+        assert!(terms[1].unit.is_none());
+        assert_eq!(literal("5"), LiteralKind::Integer("5".to_owned()));
+        // A unit binds to its number, tighter than any operator.
+        assert_eq!(
+            shape("library A define B: -1 'cm' + 2 days"),
+            "((Negate 1 cm) Add 2 days)"
+        );
+        assert_eq!(
+            codes("library A define B: 1 'mg':'mL'"),
+            [(Code::UnexpectedToken, 27)]
         );
     }
 

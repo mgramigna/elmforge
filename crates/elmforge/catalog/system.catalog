@@ -64,6 +64,8 @@ operator Equal(Boolean, Boolean) Boolean
 operator Equal(Integer, Integer) Boolean
 operator Equal(Long, Long) Boolean
 operator Equal(Decimal, Decimal) Boolean
+operator Equal(Quantity, Quantity) Boolean
+operator Equal(Ratio, Ratio) Boolean
 operator Equal(String, String) Boolean
 operator Equal(Date, Date) Boolean
 operator Equal(DateTime, DateTime) Boolean
@@ -72,6 +74,8 @@ operator Equivalent(Boolean, Boolean) Boolean
 operator Equivalent(Integer, Integer) Boolean
 operator Equivalent(Long, Long) Boolean
 operator Equivalent(Decimal, Decimal) Boolean
+operator Equivalent(Quantity, Quantity) Boolean
+operator Equivalent(Ratio, Ratio) Boolean
 operator Equivalent(String, String) Boolean
 operator Equivalent(Date, Date) Boolean
 operator Equivalent(DateTime, DateTime) Boolean
@@ -79,6 +83,7 @@ operator Equivalent(Time, Time) Boolean
 operator Less(Integer, Integer) Boolean
 operator Less(Long, Long) Boolean
 operator Less(Decimal, Decimal) Boolean
+operator Less(Quantity, Quantity) Boolean
 operator Less(String, String) Boolean
 operator Less(Date, Date) Boolean
 operator Less(DateTime, DateTime) Boolean
@@ -86,6 +91,7 @@ operator Less(Time, Time) Boolean
 operator LessOrEqual(Integer, Integer) Boolean
 operator LessOrEqual(Long, Long) Boolean
 operator LessOrEqual(Decimal, Decimal) Boolean
+operator LessOrEqual(Quantity, Quantity) Boolean
 operator LessOrEqual(String, String) Boolean
 operator LessOrEqual(Date, Date) Boolean
 operator LessOrEqual(DateTime, DateTime) Boolean
@@ -93,6 +99,7 @@ operator LessOrEqual(Time, Time) Boolean
 operator Greater(Integer, Integer) Boolean
 operator Greater(Long, Long) Boolean
 operator Greater(Decimal, Decimal) Boolean
+operator Greater(Quantity, Quantity) Boolean
 operator Greater(String, String) Boolean
 operator Greater(Date, Date) Boolean
 operator Greater(DateTime, DateTime) Boolean
@@ -100,6 +107,7 @@ operator Greater(Time, Time) Boolean
 operator GreaterOrEqual(Integer, Integer) Boolean
 operator GreaterOrEqual(Long, Long) Boolean
 operator GreaterOrEqual(Decimal, Decimal) Boolean
+operator GreaterOrEqual(Quantity, Quantity) Boolean
 operator GreaterOrEqual(String, String) Boolean
 operator GreaterOrEqual(Date, Date) Boolean
 operator GreaterOrEqual(DateTime, DateTime) Boolean
@@ -109,11 +117,14 @@ operator GreaterOrEqual(Time, Time) Boolean
 operator Abs(Integer) Integer
 operator Abs(Long) Long
 operator Abs(Decimal) Decimal
+operator Abs(Quantity) Quantity
 operator Add(Integer, Integer) Integer
 operator Add(Long, Long) Long
 operator Add(Decimal, Decimal) Decimal
+operator Add(Quantity, Quantity) Quantity
 operator Ceiling(Decimal) Integer
 operator Divide(Decimal, Decimal) Decimal
+operator Divide(Quantity, Quantity) Quantity
 operator Exp(Decimal) Decimal
 operator Floor(Decimal) Integer
 operator HighBoundary(Decimal, Integer) Decimal
@@ -129,12 +140,15 @@ operator Ln(Decimal) Decimal
 operator Modulo(Integer, Integer) Integer
 operator Modulo(Long, Long) Long
 operator Modulo(Decimal, Decimal) Decimal
+operator Modulo(Quantity, Quantity) Quantity
 operator Multiply(Integer, Integer) Integer
 operator Multiply(Long, Long) Long
 operator Multiply(Decimal, Decimal) Decimal
+operator Multiply(Quantity, Quantity) Quantity
 operator Negate(Integer) Integer
 operator Negate(Long) Long
 operator Negate(Decimal) Decimal
+operator Negate(Quantity) Quantity
 operator Precision(Decimal) Integer
 operator Precision(Date) Integer
 operator Precision(DateTime) Integer
@@ -142,6 +156,7 @@ operator Precision(Time) Integer
 operator Predecessor(Integer) Integer
 operator Predecessor(Long) Long
 operator Predecessor(Decimal) Decimal
+operator Predecessor(Quantity) Quantity
 operator Predecessor(Date) Date
 operator Predecessor(DateTime) DateTime
 operator Predecessor(Time) Time
@@ -153,9 +168,11 @@ operator Round(Decimal, Integer) Decimal
 operator Subtract(Integer, Integer) Integer
 operator Subtract(Long, Long) Long
 operator Subtract(Decimal, Decimal) Decimal
+operator Subtract(Quantity, Quantity) Quantity
 operator Successor(Integer) Integer
 operator Successor(Long) Long
 operator Successor(Decimal) Decimal
+operator Successor(Quantity) Quantity
 operator Successor(Date) Date
 operator Successor(DateTime) DateTime
 operator Successor(Time) Time
@@ -163,6 +180,7 @@ operator Truncate(Decimal) Integer
 operator TruncatedDivide(Integer, Integer) Integer
 operator TruncatedDivide(Long, Long) Long
 operator TruncatedDivide(Decimal, Decimal) Decimal
+operator TruncatedDivide(Quantity, Quantity) Quantity
 
 # String Operators. `+` on two Strings resolves to `Add(String, String)`, which the checker
 # spells `Concatenate`, as the translator does.
@@ -222,6 +240,7 @@ operator ToLong(Integer) Long
 operator ToLong(String) Long
 operator ToQuantity(Decimal) Quantity
 operator ToQuantity(Integer) Quantity
+operator ToQuantity(Long) Quantity
 operator ToQuantity(Ratio) Quantity
 operator ToQuantity(String) Quantity
 operator ToRatio(String) Ratio
@@ -242,6 +261,9 @@ conversion ToDecimal(Long) Decimal
 conversion ToLong(Integer) Long
 conversion ToQuantity(Decimal) Quantity
 conversion ToQuantity(Integer) Quantity
+# Table 3-J makes Long to Quantity implicit; the translator lacks it (Deviation
+# `long-to-quantity-implicit`).
+conversion ToQuantity(Long) Quantity
 explicit ToBoolean(Decimal) Boolean
 explicit ToBoolean(Integer) Boolean
 explicit ToBoolean(Long) Boolean

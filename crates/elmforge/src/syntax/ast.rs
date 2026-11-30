@@ -301,6 +301,30 @@ pub(crate) enum LiteralKind {
     String(String),
     /// `@T…`: the hour and each later component present, as ELM Integer text.
     Time(Vec<String>),
+    /// `<number> <unit>`.
+    Quantity(Box<QuantityLiteral>),
+    /// `<quantity> : <quantity>`, whose terms may have no unit.
+    Ratio(Box<[QuantityLiteral; 2]>),
+}
+
+/// A Quantity, or a term of a Ratio, as written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct QuantityLiteral {
+    /// The digits as written.
+    pub(crate) value: String,
+    pub(crate) value_range: TextRange,
+    pub(crate) unit: Option<Unit>,
+    /// The number and its unit.
+    pub(crate) range: TextRange,
+}
+
+/// The unit of a Quantity literal or of `convert … to`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Unit {
+    /// The unit as written, quotes removed and escapes applied.
+    pub(crate) text: Text,
+    /// Whether it is a bare calendar-duration keyword, such as `days`, rather than a string.
+    pub(crate) keyword: bool,
 }
 
 /// `( <expression> )`.
@@ -473,8 +497,7 @@ pub(crate) struct Convert {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ConvertTarget {
     Type(TypeSpec),
-    /// A unit: a UCUM string or a calendar-duration keyword, as written.
-    Unit(Text),
+    Unit(Unit),
 }
 
 /// `<operand> [properly] between <low> and <high>`.

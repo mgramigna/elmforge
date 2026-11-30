@@ -31,13 +31,6 @@ mod source;
 mod strip;
 mod syntax;
 mod types;
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "Quantity literals start calling it in the next change"
-    )
-)]
 mod unit;
 
 /// The ELM wire types that [`Compilation::elm`] is built from.
