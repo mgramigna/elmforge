@@ -19,6 +19,8 @@ pub(crate) enum Kind {
 }
 
 impl Kind {
+    /// The translator's precedence for tuple types.
+    pub(crate) const TUPLE_PRECEDENCE: u32 = 2;
     /// The translator's precedence for interval types.
     pub(crate) const INTERVAL_PRECEDENCE: u32 = 4;
     /// The translator's precedence for list types.
@@ -74,6 +76,9 @@ pub(crate) enum Generic {
     Symmetric,
     /// From the first operand alone, where the spec says so (`Coalesce`).
     FirstOperand,
+    /// Symmetrically, as [`Generic::Symmetric`], but only to a tuple type (`Equal` and
+    /// `Equivalent` of tuples).
+    Tuple,
 }
 
 /// One overload.

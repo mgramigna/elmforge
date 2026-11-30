@@ -4,7 +4,8 @@
 //! grew without it, so it is reported as an `internal` error rather than left half-stripped.
 
 use elmforge_elm::{
-    AnyAliasedQuerySource, AnyExpressionDef, Expression, Library, QName, TypeSpecifier,
+    AnyAliasedQuerySource, AnyExpressionDef, Expression, Library, QName, RelationshipClause,
+    SortByItem, TypeSpecifier,
 };
 
 use crate::options::Options;
@@ -169,6 +170,16 @@ fn strip_node<'a>(
                 strip_specifier(specifier, options);
             }
             node
+        }};
+    }
+    // A query clause: its own metadata and result type, but no operands of its own.
+    macro_rules! clause {
+        ($clause:expr) => {{
+            let clause = $clause;
+            metadata!(clause).strip(options);
+            if let Some(specifier) = &mut clause.result_type_specifier {
+                strip_specifier(specifier, options);
+            }
         }};
     }
     macro_rules! invocation {
@@ -455,20 +466,80 @@ fn strip_node<'a>(
         Expression::Overlaps(node) => invocation!(node, many),
         Expression::OverlapsBefore(node) => invocation!(node, many),
         Expression::OverlapsAfter(node) => invocation!(node, many),
-        // Only the Query that converts a list element by element: one aliased source and a
-        // return clause.
+        Expression::QueryLetRef(node) => {
+            node!(node);
+        }
+        Expression::IdentifierRef(node) => {
+            node!(node);
+        }
+        Expression::Iteration(node) => {
+            node!(node);
+        }
+        Expression::Tuple(node) => {
+            let node = node!(node);
+            pending.extend(node.element.iter_mut().map(|element| &mut *element.value));
+        }
+        Expression::Instance(node) => {
+            let node = node!(node);
+            pending.extend(node.element.iter_mut().map(|element| &mut *element.value));
+        }
         Expression::Query(node) => {
             let node = node!(node);
             for source in &mut node.source {
                 let AnyAliasedQuerySource::AliasedQuerySource(source) = source else {
                     return Err("this query source");
                 };
-                metadata!(source).strip(options);
+                clause!(&mut *source);
                 pending.push(&mut source.expression);
             }
+            for item in &mut node.r#let {
+                clause!(&mut *item);
+                pending.push(&mut item.expression);
+            }
+            for relationship in &mut node.relationship {
+                let (expression, such_that) = match relationship {
+                    RelationshipClause::With(with) => {
+                        clause!(&mut *with);
+                        (&mut with.expression, &mut with.such_that)
+                    }
+                    RelationshipClause::Without(without) => {
+                        clause!(&mut *without);
+                        (&mut without.expression, &mut without.such_that)
+                    }
+                };
+                pending.push(expression);
+                pending.push(such_that);
+            }
+            if let Some(condition) = &mut node.r#where {
+                pending.push(condition);
+            }
             if let Some(clause) = &mut node.r#return {
-                metadata!(clause).strip(options);
+                clause!(&mut *clause);
                 pending.push(&mut clause.expression);
+            }
+            if let Some(clause) = &mut node.aggregate {
+                clause!(&mut *clause);
+                if let Some(starting) = &mut clause.starting {
+                    pending.push(starting);
+                }
+                pending.push(&mut clause.expression);
+            }
+            if let Some(clause) = &mut node.sort {
+                clause!(&mut *clause);
+                for item in &mut clause.by {
+                    match item {
+                        SortByItem::ByDirection(item) => {
+                            clause!(&mut *item);
+                        }
+                        SortByItem::ByColumn(item) => {
+                            clause!(&mut *item);
+                        }
+                        SortByItem::ByExpression(item) => {
+                            clause!(&mut *item);
+                            pending.push(&mut item.expression);
+                        }
+                    }
+                }
             }
         }
         _ => return Err("this expression"),
@@ -532,6 +603,36 @@ fn strip_specifier(specifier: &mut TypeSpecifier, options: &Options) {
                 strip_specifier(result_type, options);
             }
             strip_specifier(&mut interval.point_type, options);
+        }
+        TypeSpecifier::TupleTypeSpecifier(tuple) => {
+            if !options.local_ids {
+                tuple.local_id = None;
+            }
+            if !options.locators {
+                tuple.locator = None;
+            }
+            if !options.result_types {
+                tuple.result_type_name = None;
+                tuple.result_type_specifier = None;
+            }
+            if let Some(result_type) = &mut tuple.result_type_specifier {
+                strip_specifier(result_type, options);
+            }
+            for element in &mut tuple.element {
+                if !options.local_ids {
+                    element.local_id = None;
+                }
+                if !options.locators {
+                    element.locator = None;
+                }
+                if !options.result_types {
+                    element.result_type_name = None;
+                    element.result_type_specifier = None;
+                }
+                if let Some(element_type) = &mut element.element_type {
+                    strip_specifier(element_type, options);
+                }
+            }
         }
         _ => {}
     }

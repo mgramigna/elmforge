@@ -58,8 +58,15 @@
 //! `L.f(…)` reach `L`'s public declarations; a private one is an error. A fluent call that no
 //! local function takes falls back to each include's public fluent functions in order.
 //!
+//! Tuple selectors take a tuple type of their elements, in order, and tuples compare with `=` and
+//! `~` through the System Catalog's tuple overloads. `x.name` reads an element of a tuple or of a
+//! System class instance. Queries, their scopes, and `$this`, `$index`, and `$total` are in
+//! [`query`].
+//!
 //! Everything this slice cannot compile yet is reported as [`Code::Unsupported`], so a Library is
 //! never silently half-compiled.
+
+mod query;
 
 use crate::bind::{Binding, Bound};
 use crate::catalog::{OperatorName, Param, SYSTEM};
@@ -366,11 +373,179 @@ pub(crate) enum NodeKind {
         source: NodeId,
         path: &'static str,
     },
+    /// A reference to a query source's alias.
+    AliasRef(String),
+    /// A reference to a query's `let` item, or to an aggregate clause's accumulator.
+    QueryLetRef(String),
+    /// A reference, in a sort clause, to an element of the query's result, or to the result
+    /// itself as `$this`.
+    IdentifierRef(String),
+    /// `$index` in a sort clause: the 0-based index of the current iteration.
+    Iteration,
+    /// A tuple selector; this node's type is the tuple type.
+    Tuple(Vec<(String, NodeId)>),
+    /// An instance selector of this node's class type.
+    Instance(Vec<(String, NodeId)>),
+    /// An element of a tuple or an instance: of `source`, or, as `scope`, of a query alias.
+    Element {
+        source: ElementOf,
+        path: String,
+    },
+    Query(Box<QueryNode>),
     /// A node whose operands moved into a later node, as an interval selector does when a
     /// conversion rebuilds it. It lowers to nothing.
     Moved,
     /// A failed expression, already reported.
     Error,
+}
+
+/// What an element access reads from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ElementOf {
+    Node(NodeId),
+    /// A query alias, named directly.
+    Alias(String),
+}
+
+/// A checked query. Every clause's nodes come before it in the arena.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct QueryNode {
+    /// Each primary source: its alias, expression, and range with the alias.
+    pub(crate) sources: Vec<(String, NodeId, TextRange)>,
+    /// Each `let` item: its name, value, and range.
+    pub(crate) lets: Vec<(String, NodeId, TextRange)>,
+    pub(crate) relationships: Vec<RelationshipNode>,
+    pub(crate) r#where: Option<NodeId>,
+    pub(crate) r#return: Option<ReturnNode>,
+    pub(crate) aggregate: Option<AggregateNode>,
+    pub(crate) sort: Option<SortNode>,
+    /// Whether every primary source is a single value rather than a list, so the query is one
+    /// value too.
+    pub(crate) singular: bool,
+}
+
+/// A `with` or `without` clause.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct RelationshipNode {
+    pub(crate) without: bool,
+    pub(crate) alias: String,
+    pub(crate) source: NodeId,
+    pub(crate) such_that: NodeId,
+    pub(crate) range: TextRange,
+}
+
+/// A return clause; an implicit one, which a multi-source query without one gets, has no range.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ReturnNode {
+    pub(crate) distinct: Option<bool>,
+    pub(crate) value: NodeId,
+    pub(crate) range: Option<TextRange>,
+}
+
+/// An aggregate clause. Without `starting`, `starting` is an implicit `null`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct AggregateNode {
+    pub(crate) name: String,
+    pub(crate) distinct: Option<bool>,
+    pub(crate) starting: NodeId,
+    pub(crate) value: NodeId,
+    pub(crate) range: TextRange,
+}
+
+/// A sort clause.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SortNode {
+    pub(crate) items: Vec<SortItemNode>,
+    pub(crate) range: TextRange,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SortItemNode {
+    pub(crate) key: SortKey,
+    pub(crate) direction: ast::SortDirection,
+    pub(crate) range: TextRange,
+}
+
+/// What a sort item orders by.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum SortKey {
+    /// The result elements themselves, as `sort asc` has it.
+    Direction,
+    /// An element of the result, or `$this`, by name, with its type.
+    Column(String, TypeId),
+    Expression(NodeId),
+}
+
+impl QueryNode {
+    /// The nodes the query uses, in clause order.
+    fn children(&self) -> Vec<NodeId> {
+        let mut children: Vec<NodeId> = self.sources.iter().map(|s| s.1).collect();
+        children.extend(self.lets.iter().map(|l| l.1));
+        for relationship in &self.relationships {
+            children.extend([relationship.source, relationship.such_that]);
+        }
+        children.extend(self.r#where);
+        children.extend(self.r#return.as_ref().map(|r| r.value));
+        if let Some(aggregate) = &self.aggregate {
+            children.extend([aggregate.starting, aggregate.value]);
+        }
+        for item in self.sort.iter().flat_map(|sort| &sort.items) {
+            if let SortKey::Expression(id) = item.key {
+                children.push(id);
+            }
+        }
+        children
+    }
+
+    /// This query with every node it uses replaced by `map` of it.
+    fn remap(self, map: &impl Fn(NodeId) -> NodeId) -> Self {
+        Self {
+            sources: self
+                .sources
+                .into_iter()
+                .map(|(alias, id, range)| (alias, map(id), range))
+                .collect(),
+            lets: self
+                .lets
+                .into_iter()
+                .map(|(name, id, range)| (name, map(id), range))
+                .collect(),
+            relationships: self
+                .relationships
+                .into_iter()
+                .map(|r| RelationshipNode {
+                    source: map(r.source),
+                    such_that: map(r.such_that),
+                    ..r
+                })
+                .collect(),
+            r#where: self.r#where.map(map),
+            r#return: self.r#return.map(|r| ReturnNode {
+                value: map(r.value),
+                ..r
+            }),
+            aggregate: self.aggregate.map(|a| AggregateNode {
+                starting: map(a.starting),
+                value: map(a.value),
+                ..a
+            }),
+            sort: self.sort.map(|sort| SortNode {
+                items: sort
+                    .items
+                    .into_iter()
+                    .map(|item| SortItemNode {
+                        key: match item.key {
+                            SortKey::Expression(id) => SortKey::Expression(map(id)),
+                            key => key,
+                        },
+                        ..item
+                    })
+                    .collect(),
+                range: sort.range,
+            }),
+            singular: self.singular,
+        }
+    }
 }
 
 /// Whether a bound of an interval is closed: fixed, or computed at run time.
@@ -422,8 +597,24 @@ impl NodeKind {
                 }
                 children
             }
-            Self::Property { source, .. } => vec![*source],
-            Self::Literal(_)
+            Self::Property { source, .. }
+            | Self::Element {
+                source: ElementOf::Node(source),
+                ..
+            } => vec![*source],
+            Self::Tuple(elements) | Self::Instance(elements) => {
+                elements.iter().map(|(_, id)| *id).collect()
+            }
+            Self::Query(query) => query.children(),
+            Self::Element {
+                source: ElementOf::Alias(_),
+                ..
+            }
+            | Self::AliasRef(_)
+            | Self::QueryLetRef(_)
+            | Self::IdentifierRef(_)
+            | Self::Iteration
+            | Self::Literal(_)
             | Self::Null
             | Self::Temporal { .. }
             | Self::Quantity { .. }
@@ -539,7 +730,35 @@ impl NodeKind {
                 source: map(source),
                 path,
             },
-            leaf @ (Self::Literal(_)
+            Self::Tuple(elements) => Self::Tuple(
+                elements
+                    .into_iter()
+                    .map(|(name, id)| (name, map(id)))
+                    .collect(),
+            ),
+            Self::Instance(elements) => Self::Instance(
+                elements
+                    .into_iter()
+                    .map(|(name, id)| (name, map(id)))
+                    .collect(),
+            ),
+            Self::Element {
+                source: ElementOf::Node(source),
+                path,
+            } => Self::Element {
+                source: ElementOf::Node(map(source)),
+                path,
+            },
+            Self::Query(query) => Self::Query(Box::new(query.remap(&map))),
+            leaf @ (Self::Element {
+                source: ElementOf::Alias(_),
+                ..
+            }
+            | Self::AliasRef(_)
+            | Self::QueryLetRef(_)
+            | Self::IdentifierRef(_)
+            | Self::Iteration
+            | Self::Literal(_)
             | Self::Null
             | Self::Temporal { .. }
             | Self::Quantity { .. }
@@ -635,6 +854,7 @@ pub(crate) fn check(
         constant: false,
         headers: vec![None; library.definitions.len()],
         operands: Vec::new(),
+        scopes: Vec::new(),
     };
     checker.headers();
     for index in post_order(&bound.references) {
@@ -935,6 +1155,25 @@ struct Checker<'a> {
     headers: Vec<Option<Header>>,
     /// The operands of the function whose body is being checked.
     operands: Vec<(String, TypeId)>,
+    /// The queries enclosing the expression being checked, outermost first. Only those owned by
+    /// the innermost definition in progress are in scope.
+    scopes: Vec<QueryScope>,
+}
+
+/// The names one query brings into scope.
+#[derive(Debug, Default)]
+struct QueryScope {
+    /// How many definitions were in progress when the query started. A definition checked on
+    /// demand from inside the query sees none of its names.
+    owner: usize,
+    /// Its aliases, each with its element type: the primary sources, and a `with` or `without`
+    /// source's alias inside its `such that`.
+    aliases: Vec<(String, TypeId)>,
+    /// Its `let` items so far, and an aggregate clause's accumulator, each with its type.
+    lets: Vec<(String, TypeId)>,
+    /// In the sort clause, the type of each element of the query's result. The query's own
+    /// aliases and `let`s are out of scope there; names resolve against this type first.
+    sort_element: Option<TypeId>,
 }
 
 impl Checker<'_> {
@@ -1466,6 +1705,12 @@ impl Checker<'_> {
         if let Expr::Convert(node) = inner {
             return self.convert_to(node, range);
         }
+        if matches!(
+            inner,
+            Expr::Tuple(_) | Expr::Instance(_) | Expr::Query(_) | Expr::Special(..)
+        ) {
+            return self.structured(inner, range);
+        }
         let (kind, ty) = match inner {
             Expr::Literal(literal) => self.literal(literal, false),
             Expr::Name(name) => self.reference(name),
@@ -1498,7 +1743,12 @@ impl Checker<'_> {
                 with_precision(checked, Some(node.precision))
             }
             Expr::DurationOf(node) => self.duration_of(node, range),
-            Expr::Paren(_) | Expr::Convert(_) => (NodeKind::Error, TypeId::ERROR),
+            Expr::Paren(_)
+            | Expr::Convert(_)
+            | Expr::Tuple(_)
+            | Expr::Instance(_)
+            | Expr::Query(_)
+            | Expr::Special(..) => (NodeKind::Error, TypeId::ERROR),
         };
         self.push(kind, ty, range)
     }
@@ -2827,13 +3077,14 @@ impl Checker<'_> {
     /// has it, which is not compiled yet; so is a member without arguments.
     fn member(&mut self, member: &ast::Member) -> (NodeKind, TypeId) {
         if let Expr::Name(receiver) = &member.receiver
+            && self.local(&receiver.value).is_none()
             && !self.operands.iter().any(|(n, _)| *n == receiver.value)
             && let Some(Binding::Library(_)) = self.bound.lookup(&receiver.value)
         {
             return self.qualified(receiver, member);
         }
         let Some(args) = &member.args else {
-            return self.unsupported(member.range, "property access");
+            return self.element_access(member);
         };
         let name = &member.name;
         if FHIRPATH_METHODS.contains(&name.value.as_str()) {
@@ -3896,6 +4147,9 @@ impl Checker<'_> {
 
     fn reference(&mut self, name: &ast::Text) -> (NodeKind, TypeId) {
         let error = (NodeKind::Error, TypeId::ERROR);
+        if let Some(local) = self.local(&name.value) {
+            return local;
+        }
         // An operand hides any Library-level declaration of the same name.
         if let Some(&(_, ty)) = self.operands.iter().find(|(n, _)| *n == name.value) {
             return (NodeKind::OperandRef(name.value.clone()), ty);

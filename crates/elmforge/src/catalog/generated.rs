@@ -407,7 +407,7 @@ impl OperatorName {
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 355] = [
+pub(super) static OPERATORS: [Operator; 357] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -551,6 +551,12 @@ pub(super) static OPERATORS: [Operator; 355] = [
     },
     Operator {
         name: OperatorName::Equal,
+        generic: Generic::Tuple,
+        params: &[Param::T, Param::T],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Equal,
         generic: Generic::Symmetric,
         params: &[Param::List(&Param::T), Param::List(&Param::T)],
         result: Param::Type(TypeId::BOOLEAN),
@@ -622,6 +628,12 @@ pub(super) static OPERATORS: [Operator; 355] = [
         name: OperatorName::Equivalent,
         generic: Generic::No,
         params: &[Param::Type(TypeId::TIME), Param::Type(TypeId::TIME)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Equivalent,
+        generic: Generic::Tuple,
+        params: &[Param::T, Param::T],
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {

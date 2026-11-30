@@ -6,7 +6,8 @@
 //! member and indexer suffixes, list selectors, `if` and `case`, `is [not] null|true|false`,
 //! `is`, `as`, and `cast` with a named or `List<…>` type, `convert … to`, the logical,
 //! comparison, equality, arithmetic, and `&` operators, `between`, prefix `+` and `-`,
-//! `predecessor of` and `successor of`, and `minimum` and `maximum` of a named type. Valid CQL
+//! `predecessor of` and `successor of`, `minimum` and `maximum` of a named type, tuple and
+//! instance selectors, queries, and `$this`, `$index`, and `$total`. Valid CQL
 //! beyond that is reported as [`Code::Unsupported`], never as a syntax error, and a declaration
 //! Elmforge cannot compile yet still registers its name so references to it fail silently.
 //!
@@ -20,18 +21,25 @@
 //! the grammar ranks those alternatives above `^`, `*`, and `+`. The trailing
 //! expressions of `if` and `case` are full expressions, so they are greedy.
 //!
+//! A query is an `expression`-tier alternative: a query source (a name, a dotted name, or a
+//! parenthesized expression) followed by an alias, or `from` and one or more aliased sources.
+//! Its clause expressions are greedy too, so `where` takes a whole `and` chain; a `,` continues a
+//! `let` clause only before another `<name>:`, and a sort key is an `expressionTerm`.
+//!
 //! A syntax error makes its definition syntax-failed and resynchronizes at the next top-level
 //! declaration, so each definition reports at most one syntax error and the others are still
 //! checked. Expression nesting is capped at [`NESTING_LIMIT`] levels (ADR 0009).
 
 use super::ast::{
-    Access, AsType, Between, Binary, BinaryOp, Call, Case, CaseItem, CodeDef, CodeSystemDef,
-    Component, ComponentFrom, ConceptDef, Convert, ConvertTarget, Definition, DefinitionKind,
-    Digits, DurationBetween, DurationOf, Expr, ExpressionDef, FunctionDef, If, Include, Indexed,
-    IntervalSelector, IsType, Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member,
-    Offset, OffsetQualifier, OperandDef, ParameterDef, Paren, Per, PhraseBound, Precision,
-    QualifiedName, QuantityLiteral, QuantityOffset, Relation, SameRelation, SetAggregate, Side,
-    TemporalKind, TemporalLiteral, Test, TestKind, Text, Timing, TimingPhrase, TypeExtent,
+    Access, AggregateClause, AliasedSource, AsType, Between, Binary, BinaryOp, Call, Case,
+    CaseItem, CodeDef, CodeSystemDef, Component, ComponentFrom, ConceptDef, Convert, ConvertTarget,
+    Definition, DefinitionKind, Digits, DurationBetween, DurationOf, ElementSelector, Expr,
+    ExpressionDef, FunctionDef, If, Include, Indexed, InstanceSelector, IntervalSelector, IsType,
+    LetItem, Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member, Offset,
+    OffsetQualifier, OperandDef, ParameterDef, Paren, Per, PhraseBound, Precision, QualifiedName,
+    QuantityLiteral, QuantityOffset, Query, QueryResult, Relation, Relationship, ReturnClause,
+    SameRelation, SetAggregate, Side, Sort, SortBy, SortDirection, SortItem, Special, TemporalKind,
+    TemporalLiteral, Test, TestKind, Text, Timing, TimingPhrase, TupleSelector, TypeExtent,
     TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef,
 };
 use super::keywords::{Keyword, Tier};
@@ -68,6 +76,7 @@ pub(crate) fn parse(text: &str, source: &SourceId, version: LanguageVersion) -> 
         pos: 0,
         eof: TextRange::new(end, end),
         depth: 0,
+        queries_allowed: false,
         diagnostics,
     };
     let library = parser.library();
@@ -167,7 +176,10 @@ fn is_term(expr: &Expr) -> bool {
         | Expr::Component(_)
         | Expr::Convert(_)
         | Expr::DurationOf(_)
-        | Expr::Extent(_) => true,
+        | Expr::Extent(_)
+        | Expr::Tuple(_)
+        | Expr::Instance(_)
+        | Expr::Special(..) => true,
         Expr::Binary(binary) => matches!(
             binary.op,
             BinaryOp::Add
@@ -185,8 +197,38 @@ fn is_term(expr: &Expr) -> bool {
         | Expr::As(_)
         | Expr::Between(_)
         | Expr::DurationBetween(_)
-        | Expr::Timing(_) => false,
+        | Expr::Timing(_)
+        | Expr::Query(_) => false,
     }
+}
+
+/// Whether `expr` can be a query source: the grammar's `qualifiedIdentifierExpression` or a
+/// parenthesized expression. Retrieves are reported before this is asked.
+fn is_query_source(expr: &Expr) -> bool {
+    match expr {
+        Expr::Paren(_) | Expr::Name(_) => true,
+        Expr::Member(member) => member.args.is_none() && is_query_source(&member.receiver),
+        _ => false,
+    }
+}
+
+/// The sort direction `kind` spells, if any.
+fn sort_direction(kind: TokenKind) -> Option<SortDirection> {
+    match kind {
+        TokenKind::Keyword(Keyword::Asc) => Some(SortDirection::Asc),
+        TokenKind::Keyword(Keyword::Ascending) => Some(SortDirection::Ascending),
+        TokenKind::Keyword(Keyword::Desc) => Some(SortDirection::Desc),
+        TokenKind::Keyword(Keyword::Descending) => Some(SortDirection::Descending),
+        _ => None,
+    }
+}
+
+/// Whether `kind` is a plain `identifier`, as an alias must be.
+fn is_identifier(kind: Option<TokenKind>) -> bool {
+    matches!(
+        kind,
+        Some(TokenKind::Identifier | TokenKind::QuotedIdentifier | TokenKind::DelimitedIdentifier)
+    )
 }
 
 /// Whether `kind` is a calendar-duration keyword, singular or plural (the grammar's
@@ -329,6 +371,9 @@ struct Parser<'a> {
     eof: TextRange,
     /// How many expressions enclose the current position.
     depth: u32,
+    /// Whether the term being read may start a query with `from`: it is not the operand of a
+    /// term-tier operator. Set just before each term.
+    queries_allowed: bool,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -920,6 +965,7 @@ impl Parser<'_> {
     fn members(
         &mut self,
         (mut receiver, mut height): (Expr, u32),
+        min_power: u8,
     ) -> Result<(Expr, u32), Reported> {
         loop {
             if self.at_punct(Punct::LBracket) {
@@ -952,6 +998,11 @@ impl Parser<'_> {
                 name,
                 args,
             }));
+        }
+        // A source followed by an alias starts a query, an `expression`-tier alternative.
+        if min_power < TERM_POWER && is_identifier(self.peek_kind(0)) && is_query_source(&receiver)
+        {
+            return self.query(Some((receiver, height)));
         }
         Ok((receiver, height))
     }
@@ -1018,10 +1069,11 @@ impl Parser<'_> {
         {
             self.duration_between(prefix)?
         } else {
-            // Member suffixes are read here rather than in `term`, which would add a frame
-            // to every level of nesting.
+            // Member suffixes, and the alias that makes a term a query's source, are read here
+            // rather than in `term`, which would add a frame to every level of nesting.
+            self.queries_allowed = min_power < TERM_POWER;
             let term = self.term()?;
-            self.members(term)?
+            self.members(term, min_power)?
         };
         while let Some(token) = self.current() {
             match self.suffix(left, token, min_power)? {
@@ -1181,8 +1233,13 @@ impl Parser<'_> {
     /// Decimal. Out of line, so the recursion through `term` stays small.
     #[inline(never)]
     fn number(&mut self, token: Token) -> Result<(Expr, u32), Reported> {
+        self.number_literal(token, true)
+    }
+
+    /// A number literal at `token`: a Ratio too when `ratio` allows one.
+    fn number_literal(&mut self, token: Token, ratio: bool) -> Result<(Expr, u32), Reported> {
         let numerator = self.quantity(token);
-        let kind = if self.at_punct(Punct::Colon) {
+        let kind = if ratio && self.at_punct(Punct::Colon) {
             self.pos += 1;
             let denominator = match self.current() {
                 Some(token) if token.kind == TokenKind::Number => self.quantity(token),
@@ -1667,7 +1724,7 @@ impl Parser<'_> {
                 let temporal = temporal_literal(text, token.range, kind);
                 self.bump_then(literal(LiteralKind::Temporal(Box::new(temporal))))
             }
-            TokenKind::Punct(Punct::LBrace) => self.list_selector(),
+            TokenKind::Punct(Punct::LBrace) => self.braces(),
             TokenKind::Keyword(Keyword::List)
                 if matches!(
                     self.peek_kind(1),
@@ -1691,11 +1748,11 @@ impl Parser<'_> {
             TokenKind::Punct(Punct::Minus) => self.prefix(UnaryOp::Negate, 1),
             TokenKind::Punct(Punct::Plus) => self.prefix(UnaryOp::Plus, 1),
             TokenKind::Keyword(keyword) if Self::starts_expression(keyword) => {
-                Err(self.unsupported(token.range, "this expression"))
+                self.keyword_term(keyword, token)
             }
             TokenKind::Punct(
                 Punct::LBracket | Punct::Percent | Punct::This | Punct::Index | Punct::Total,
-            ) => Err(self.unsupported(token.range, "this expression")),
+            ) => self.punct_term(token),
             _ => Err(self.unexpected("an expression")),
         }
     }
@@ -1910,6 +1967,9 @@ impl Parser<'_> {
         let token = self.current().ok_or_else(|| self.unexpected("a name"))?;
         self.pos += 1;
         let name = self.text_of(token);
+        if self.at_punct(Punct::LBrace) {
+            return self.instance_selector(name);
+        }
         if !self.at_punct(Punct::LParen) {
             return Ok((Expr::Name(name), 1));
         }
@@ -2042,6 +2102,365 @@ impl Parser<'_> {
             range: start.cover(end),
         };
         Ok((Expr::Case(Box::new(node)), height.max(else_height) + 1))
+    }
+
+    /// Whether the tokens from `ahead` on start the body of a tuple selector: `:` then `}`, or
+    /// a name then `:`.
+    fn at_tuple_body(&self, ahead: usize) -> bool {
+        let name = match self.peek_kind(ahead) {
+            Some(TokenKind::Punct(Punct::Colon)) => {
+                return self.peek_kind(ahead + 1) == Some(TokenKind::Punct(Punct::RBrace));
+            }
+            Some(TokenKind::Keyword(keyword)) => keyword.is_referential(),
+            kind => is_identifier(kind),
+        };
+        name && self.peek_kind(ahead + 1) == Some(TokenKind::Punct(Punct::Colon))
+    }
+
+    /// `{ … }`: a tuple selector when a name and `:`, or `:` and `}`, come first, else a list
+    /// selector. Out of line, as are [`Self::keyword_term`] and [`Self::punct_term`], so these
+    /// terms add nothing to the frame of every level of nesting.
+    #[inline(never)]
+    fn braces(&mut self) -> Result<(Expr, u32), Reported> {
+        if self.at_tuple_body(1) {
+            self.tuple_selector()
+        } else {
+            self.list_selector()
+        }
+    }
+
+    /// A term starting with `keyword`, at `token`, that no identifier-like term starts with: a
+    /// query at `from`, `Tuple { … }`, or an instance selector whose type name is a keyword
+    /// (`Code { … }` or `Concept { … }`).
+    #[inline(never)]
+    fn keyword_term(&mut self, keyword: Keyword, token: Token) -> Result<(Expr, u32), Reported> {
+        let brace = self.peek_kind(1) == Some(TokenKind::Punct(Punct::LBrace));
+        match keyword {
+            Keyword::From if self.queries_allowed => self.query(None),
+            Keyword::Tuple if brace => self.tuple_selector(),
+            Keyword::Code | Keyword::Concept if brace => self.name(),
+            _ => Err(self.unsupported(token.range, "this expression")),
+        }
+    }
+
+    /// `$this`, `$index`, or `$total` at `token`; any other punctuation that starts a term is
+    /// valid CQL Elmforge does not compile yet.
+    #[inline(never)]
+    fn punct_term(&mut self, token: Token) -> Result<(Expr, u32), Reported> {
+        let special = match token.kind {
+            TokenKind::Punct(Punct::This) => Special::This,
+            TokenKind::Punct(Punct::Index) => Special::Index,
+            TokenKind::Punct(Punct::Total) => Special::Total,
+            _ => return Err(self.unsupported(token.range, "this expression")),
+        };
+        self.bump_then(Ok((Expr::Special(special, token.range), 1)))
+    }
+
+    /// `[Tuple] { <name>: <value>, … }` or `[Tuple] { : }`.
+    #[inline(never)]
+    fn tuple_selector(&mut self) -> Result<(Expr, u32), Reported> {
+        let start = self.current().map_or(self.eof, |t| t.range);
+        if self.at(Keyword::Tuple) {
+            self.pos += 1;
+        }
+        let (elements, height, close) = self.element_selectors()?;
+        let node = TupleSelector {
+            elements,
+            range: start.cover(close),
+        };
+        Ok((Expr::Tuple(Box::new(node)), height + 1))
+    }
+
+    /// `<type> { <name>: <value>, … }`, after the type name.
+    #[inline(never)]
+    fn instance_selector(&mut self, name: Text) -> Result<(Expr, u32), Reported> {
+        let (elements, height, close) = self.element_selectors()?;
+        let node = InstanceSelector {
+            range: name.range.cover(close),
+            type_name: QualifiedName {
+                qualifiers: Vec::new(),
+                range: name.range,
+                name,
+            },
+            elements,
+        };
+        Ok((Expr::Instance(Box::new(node)), height + 1))
+    }
+
+    /// `{ <name>: <value>, … }` or `{ : }`: the elements, their greatest height, and the range
+    /// of the `}`.
+    fn element_selectors(&mut self) -> Result<(Vec<ElementSelector>, u32, TextRange), Reported> {
+        self.expect(Punct::LBrace, "`{`")?;
+        let mut elements = Vec::new();
+        let mut height = 0;
+        if self.at_punct(Punct::Colon) {
+            self.pos += 1;
+            if !self.at_punct(Punct::RBrace) {
+                return Err(self.unexpected("`}`"));
+            }
+            return Ok((elements, height, self.bump_range()));
+        }
+        loop {
+            let name = self.referential_name("an element name")?;
+            self.expect(Punct::Colon, "`:`")?;
+            let (value, value_height) = self.nested(0)?;
+            height = height.max(value_height);
+            elements.push(ElementSelector { name, value });
+            if self.at_punct(Punct::Comma) {
+                self.pos += 1;
+            } else if self.at_punct(Punct::RBrace) {
+                return Ok((elements, height, self.bump_range()));
+            } else {
+                return Err(self.after_expression("`,` or `}`"));
+            }
+        }
+    }
+
+    /// A query: after its first source when that has been read, else at `from`. Multiple
+    /// sources need `from`, so a `,` after an alias otherwise ends the query.
+    #[inline(never)]
+    fn query(&mut self, first: Option<(Expr, u32)>) -> Result<(Expr, u32), Reported> {
+        let mut sources = Vec::new();
+        let mut height = 0;
+        let start = if let Some((source, source_height)) = first {
+            height = source_height;
+            let alias = self.identifier("an alias")?;
+            let start = source.range();
+            sources.push(AliasedSource { source, alias });
+            start
+        } else {
+            let start = self.bump_range();
+            loop {
+                let (source, source_height) = self.aliased_source()?;
+                height = height.max(source_height);
+                sources.push(source);
+                if !self.at_punct(Punct::Comma) {
+                    break;
+                }
+                self.pos += 1;
+            }
+            start
+        };
+        let mut end = sources.last().map_or(start, AliasedSource::range);
+        let track = |(expr, expr_height): &(Expr, u32), height: &mut u32, end: &mut TextRange| {
+            *height = (*height).max(*expr_height);
+            *end = expr.range();
+        };
+        let lets = self.let_clause(&mut height, &mut end)?;
+        let mut relationships = Vec::new();
+        while self.at(Keyword::With) || self.at(Keyword::Without) {
+            let (relationship, relationship_height) = self.relationship()?;
+            height = height.max(relationship_height);
+            end = relationship.range;
+            relationships.push(relationship);
+        }
+        let r#where = if self.at(Keyword::Where) {
+            self.pos += 1;
+            let condition = self.nested(0)?;
+            track(&condition, &mut height, &mut end);
+            Some(condition.0)
+        } else {
+            None
+        };
+        let result = if self.at(Keyword::Return) {
+            let clause_start = self.bump_range();
+            let distinct = self.all_or_distinct();
+            let value = self.nested(0)?;
+            track(&value, &mut height, &mut end);
+            Some(QueryResult::Return(ReturnClause {
+                distinct,
+                value: value.0,
+                range: clause_start.cover(end),
+            }))
+        } else if self.at(Keyword::Aggregate) {
+            let clause_start = self.bump_range();
+            let distinct = self.all_or_distinct();
+            let name = self.identifier("a name")?;
+            let starting = if self.at(Keyword::Starting) {
+                self.pos += 1;
+                let starting = self.starting()?;
+                height = height.max(starting.1);
+                Some(starting.0)
+            } else {
+                None
+            };
+            self.expect(Punct::Colon, "`:`")?;
+            let value = self.nested(0)?;
+            track(&value, &mut height, &mut end);
+            Some(QueryResult::Aggregate(AggregateClause {
+                distinct,
+                name,
+                starting,
+                value: value.0,
+                range: clause_start.cover(end),
+            }))
+        } else {
+            None
+        };
+        let sort = if self.at(Keyword::Sort) {
+            let (sort, sort_height) = self.sort()?;
+            height = height.max(sort_height);
+            end = sort.range;
+            Some(sort)
+        } else {
+            None
+        };
+        let query = Query {
+            sources,
+            lets,
+            relationships,
+            r#where,
+            result,
+            sort,
+            range: start.cover(end),
+        };
+        Ok((Expr::Query(Box::new(query)), height + 1))
+    }
+
+    /// `let <name>: <value>, …`, if one comes next. Inside a list or a call, a `,` continues the
+    /// clause only before another `<name>:`. Updates the query's `height` and `end`.
+    fn let_clause(
+        &mut self,
+        height: &mut u32,
+        end: &mut TextRange,
+    ) -> Result<Vec<LetItem>, Reported> {
+        let mut lets = Vec::new();
+        if !self.at(Keyword::Let) {
+            return Ok(lets);
+        }
+        self.pos += 1;
+        loop {
+            let name = self.identifier("a name")?;
+            self.expect(Punct::Colon, "`:`")?;
+            let (value, value_height) = self.nested(0)?;
+            *height = (*height).max(value_height);
+            *end = value.range();
+            lets.push(LetItem { name, value });
+            let another = self.at_punct(Punct::Comma)
+                && is_identifier(self.peek_kind(1))
+                && self.peek_kind(2) == Some(TokenKind::Punct(Punct::Colon));
+            if !another {
+                return Ok(lets);
+            }
+            self.pos += 1;
+        }
+    }
+
+    /// `with <source> <alias> such that <condition>`, or `without`, at the keyword.
+    fn relationship(&mut self) -> Result<(Relationship, u32), Reported> {
+        let without = self.at(Keyword::Without);
+        let start = self.bump_range();
+        let (source, source_height) = self.aliased_source()?;
+        if !self.at(Keyword::SuchThat) {
+            return Err(self.unexpected("`such that`"));
+        }
+        self.pos += 1;
+        let (such_that, height) = self.nested(0)?;
+        let relationship = Relationship {
+            without,
+            source,
+            range: start.cover(such_that.range()),
+            such_that,
+        };
+        Ok((relationship, height.max(source_height)))
+    }
+
+    /// `<source> <alias>`, whose source is a qualified identifier or a parenthesized expression.
+    fn aliased_source(&mut self) -> Result<(AliasedSource, u32), Reported> {
+        let start = self.pos;
+        self.queries_allowed = false;
+        let term = self.term()?;
+        let (source, height) = self.members(term, TERM_POWER)?;
+        if !is_query_source(&source) {
+            self.pos = start;
+            return Err(self.unexpected("a query source: a name or a parenthesized expression"));
+        }
+        let alias = self.identifier("an alias")?;
+        Ok((AliasedSource { source, alias }, height))
+    }
+
+    /// `all` or `distinct` after `return` or `aggregate`, consumed.
+    fn all_or_distinct(&mut self) -> Option<bool> {
+        let distinct = if self.at(Keyword::All) {
+            false
+        } else if self.at(Keyword::Distinct) {
+            true
+        } else {
+            return None;
+        };
+        self.pos += 1;
+        Some(distinct)
+    }
+
+    /// The `starting` value of an aggregate clause: a string, number, or quantity literal, or a
+    /// parenthesized expression.
+    fn starting(&mut self) -> Result<(Expr, u32), Reported> {
+        let start = self.pos;
+        // The `:` after a number ends the clause; it never makes a Ratio here.
+        self.queries_allowed = false;
+        let term = match self.current() {
+            Some(token) if token.kind == TokenKind::Number => self.number_literal(token, false)?,
+            _ => self.term()?,
+        };
+        let valid = match &term.0 {
+            Expr::Paren(_) => true,
+            Expr::Literal(literal) => matches!(
+                literal.kind,
+                LiteralKind::String(_)
+                    | LiteralKind::Integer(_)
+                    | LiteralKind::Decimal(_)
+                    | LiteralKind::Quantity(_)
+            ),
+            _ => false,
+        };
+        if !valid {
+            self.pos = start;
+            return Err(self.unexpected("a literal or a parenthesized expression"));
+        }
+        Ok(term)
+    }
+
+    /// `sort <direction>` or `sort by <item>, …`, at `sort`.
+    fn sort(&mut self) -> Result<(Sort, u32), Reported> {
+        let start = self.bump_range();
+        if let Some(direction) = self.peek_kind(0).and_then(sort_direction) {
+            let range = self.bump_range();
+            let sort = Sort {
+                by: SortBy::Direction(direction, range),
+                range: start.cover(range),
+            };
+            return Ok((sort, 0));
+        }
+        if !self.at(Keyword::By) {
+            return Err(self.unexpected("`by` or a sort direction"));
+        }
+        self.pos += 1;
+        let mut items = Vec::new();
+        let mut height = 0;
+        loop {
+            let (key, key_height) = self.nested(TERM_POWER)?;
+            height = height.max(key_height);
+            let mut range = key.range();
+            let direction = self.peek_kind(0).and_then(sort_direction);
+            if direction.is_some() {
+                range = range.cover(self.bump_range());
+            }
+            items.push(SortItem {
+                key,
+                direction,
+                range,
+            });
+            if !self.at_punct(Punct::Comma) {
+                break;
+            }
+            self.pos += 1;
+        }
+        let end = items.last().map_or(start, |item| item.range);
+        let sort = Sort {
+            by: SortBy::Items(items),
+            range: start.cover(end),
+        };
+        Ok((sort, height))
     }
 
     /// `( <expression> )`, with its height in levels.
@@ -2412,11 +2831,11 @@ mod tests {
     #[test]
     fn valid_cql_beyond_the_slice_is_unsupported() {
         assert_eq!(
-            codes("library A define B: Tuple { a: 1 }"),
+            codes("library A define B: [Condition] C"),
             [(Code::Unsupported, 20)]
         );
         assert_eq!(
-            codes("library A define B: F(Tuple { a: 1 })"),
+            codes("library A define B: F([Condition])"),
             [(Code::Unsupported, 22)]
         );
         assert_eq!(
@@ -2820,7 +3239,20 @@ mod tests {
                     write(&node.low),
                     write(&node.high)
                 ),
+                Expr::Tuple(node) => format!("Tuple{}", elements(&node.elements)),
+                Expr::Instance(node) => {
+                    format!("{}{}", node.type_name.name.value, elements(&node.elements))
+                }
+                Expr::Special(special, _) => format!("{special:?}"),
+                Expr::Query(query) => query_shape(query, write),
             }
+        }
+        fn elements(elements: &[super::ElementSelector]) -> String {
+            let elements: Vec<String> = elements
+                .iter()
+                .map(|e| format!("{}: {}", e.name.value, write(&e.value)))
+                .collect();
+            format!("{{{}}}", elements.join(", "))
         }
         let parsed = parsed(text);
         assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
@@ -2828,6 +3260,146 @@ mod tests {
             DefinitionKind::Expression(def) => write(&def.body),
             _ => unreachable!(),
         }
+    }
+
+    /// A query as `[<sources> <clauses>]`, each clause tagged by its keyword.
+    fn query_shape(query: &super::Query, write: fn(&Expr) -> String) -> String {
+        let source = |s: &super::AliasedSource| format!("{} {}", write(&s.source), s.alias.value);
+        let mut parts = vec![
+            query
+                .sources
+                .iter()
+                .map(source)
+                .collect::<Vec<_>>()
+                .join(", "),
+        ];
+        for item in &query.lets {
+            parts.push(format!("let {}: {}", item.name.value, write(&item.value)));
+        }
+        for relationship in &query.relationships {
+            parts.push(format!(
+                "{} {} such that {}",
+                if relationship.without {
+                    "without"
+                } else {
+                    "with"
+                },
+                source(&relationship.source),
+                write(&relationship.such_that)
+            ));
+        }
+        if let Some(condition) = &query.r#where {
+            parts.push(format!("where {}", write(condition)));
+        }
+        match &query.result {
+            Some(super::QueryResult::Return(clause)) => {
+                parts.push(format!(
+                    "return{:?} {}",
+                    clause.distinct,
+                    write(&clause.value)
+                ));
+            }
+            Some(super::QueryResult::Aggregate(clause)) => parts.push(format!(
+                "aggregate{:?} {} starting {}: {}",
+                clause.distinct,
+                clause.name.value,
+                clause
+                    .starting
+                    .as_ref()
+                    .map_or_else(|| "-".to_owned(), write),
+                write(&clause.value)
+            )),
+            None => {}
+        }
+        match query.sort.as_ref().map(|sort| &sort.by) {
+            Some(super::SortBy::Direction(direction, _)) => {
+                parts.push(format!("sort {direction:?}"));
+            }
+            Some(super::SortBy::Items(items)) => parts.push(format!(
+                "sort by {}",
+                items
+                    .iter()
+                    .map(|item| format!("{} {:?}", write(&item.key), item.direction))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )),
+            None => {}
+        }
+        format!("[{}]", parts.join(" | "))
+    }
+
+    #[test]
+    fn reads_queries_and_their_clauses() {
+        assert_eq!(
+            shape("library A define B: ({1, 2}) X let Y: X + 1, Z: Y where Z > 1 return all Z"),
+            "[{1, 2} X | let Y: (X Add 1) | let Z: Y | where (Z Greater 1) | returnSome(false) Z]"
+        );
+        assert_eq!(
+            shape(
+                "library A define B: from S A, (T) B with U C such that C = A without L.V D such that true"
+            ),
+            "[S A, T B | with U C such that (C Equal A) | without L.V D such that true]"
+        );
+        // `starting 1:` is a literal and the clause's `:`, never a Ratio.
+        assert_eq!(
+            shape("library A define B: S X aggregate distinct R starting 1: R + X"),
+            "[S X | aggregateSome(true) R starting 1: (R Add X)]"
+        );
+        assert_eq!(
+            shape("library A define B: S X aggregate R: R"),
+            "[S X | aggregateNone R starting -: R]"
+        );
+        // A sort key is a term: `desc` ends it, and `,` starts the next.
+        assert_eq!(
+            shape("library A define B: S X sort by a + 1 desc, $this"),
+            "[S X | sort by (a Add 1) Some(Desc), This None]"
+        );
+        assert_eq!(
+            shape("library A define B: S X sort ascending"),
+            "[S X | sort Ascending]"
+        );
+    }
+
+    #[test]
+    fn a_query_is_an_expression_tier_operand() {
+        // The `where` condition is greedy, so `and` belongs to it.
+        assert_eq!(
+            shape("library A define B: S X where X > 1 and X < 3"),
+            "[S X | where ((X Greater 1) And (X Less 3))]"
+        );
+        assert_eq!(
+            shape("library A define B: exists (S X) and true"),
+            "((Exists [S X]) And true)"
+        );
+        // Inside a list, a `,` after a `let` item ends the query unless a name and `:` follow.
+        assert_eq!(
+            shape("library A define B: { S X let Y: 1, Z: 2, T Q }"),
+            "{[S X | let Y: 1 | let Z: 2], [T Q]}"
+        );
+        assert_eq!(
+            shape("library A define B: 1 + (S X return X)"),
+            "(1 Add [S X | returnNone X])"
+        );
+    }
+
+    #[test]
+    fn reads_tuple_and_instance_selectors() {
+        assert_eq!(
+            shape("library A define B: Tuple { a: 1, b: 2 }"),
+            "Tuple{a: 1, b: 2}"
+        );
+        assert_eq!(shape("library A define B: { a: 1 }"), "Tuple{a: 1}");
+        assert_eq!(shape("library A define B: { : }"), "Tuple{}");
+        assert_eq!(shape("library A define B: { }"), "{}");
+        assert_eq!(shape("library A define B: { a }"), "{a}");
+        assert_eq!(
+            shape("library A define B: Quantity { value: 1, unit: u }.value"),
+            "Quantity{value: 1, unit: u}.value"
+        );
+        assert_eq!(
+            shape("library A define B: Code { code: c }"),
+            "Code{code: c}"
+        );
     }
 
     #[test]

@@ -17,7 +17,7 @@
 #       overload generic in `T`, which may then appear as a parameter or the result, alone or in
 #       `List<…>` or `Interval<…>`. `T` binds
 #       symmetrically over every operand (ADR 0008); `<T first>` binds it from the first operand
-#       alone, where the spec says so.
+#       alone, where the spec says so; `<T tuple>` binds it symmetrically and only to a tuple type.
 #
 #   conversion <Operator>(<From>) <To>
 #       An implicit conversion, applied by invoking the named System operator.
@@ -81,6 +81,9 @@ operator Equivalent(String, String) Boolean
 operator Equivalent(Date, Date) Boolean
 operator Equivalent(DateTime, DateTime) Boolean
 operator Equivalent(Time, Time) Boolean
+# The translator's `Equal<R : tuple>(R, R)` and `Equivalent<R : tuple>(R, R)`.
+operator Equal<T tuple>(T, T) Boolean
+operator Equivalent<T tuple>(T, T) Boolean
 operator Less(Integer, Integer) Boolean
 operator Less(Long, Long) Boolean
 operator Less(Decimal, Decimal) Boolean

@@ -10,37 +10,40 @@
 //! translator writes them. Neither do the components of a Date, `DateTime`, or Time literal get locators.
 
 use elmforge_elm::{
-    Abs, AccessModifier, Add, After, AliasRef, AliasedQuerySource, AllTrue, And,
-    AnyAliasedQuerySource, AnyExpressionDef, AnyTrue, As, Avg, Before, CanConvertQuantity, Case,
-    CaseItem, Ceiling, Coalesce, CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, Collapse, Combine,
-    Concatenate, ConceptDef, ConceptRef, Contains, ConvertQuantity, ConvertsToBoolean,
-    ConvertsToDate, ConvertsToDateTime, ConvertsToDecimal, ConvertsToInteger, ConvertsToLong,
-    ConvertsToQuantity, ConvertsToRatio, ConvertsToString, ConvertsToTime, Count, Date, DateFrom,
-    DateTime, DateTimeComponentFrom, DateTimePrecision, Decimal, DifferenceBetween, Distinct,
-    Divide, DurationBetween, End, Ends, EndsWith, Equal, Equivalent, Except, Exists, Exp, Expand,
-    Expression, ExpressionDef, ExpressionRef, First, Flatten, Floor, FunctionDef, FunctionRef,
-    GeometricMean, Greater, GreaterOrEqual, HighBoundary, If, Implies, In, IncludeDef, IncludedIn,
-    Includes, IndexOf, Indexer, Intersect, Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull,
-    IsTrue, Last, LastPositionOf, Length, Less, LessOrEqual, Library, LibraryCodeSystems,
-    LibraryCodes, LibraryConcepts, LibraryIncludes, LibraryParameters, LibraryStatements,
-    LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log, LowBoundary, Lower,
-    Matches, Max, MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message, Min, MinValue, Mode,
-    Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef, OperandRef, Or,
-    Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom,
+    Abs, AccessModifier, Add, After, AggregateClause, AliasRef, AliasedQuerySource, AllTrue, And,
+    AnyAliasedQuerySource, AnyExpressionDef, AnyTrue, As, Avg, Before, ByColumn, ByDirection,
+    ByExpression, CanConvertQuantity, Case, CaseItem, Ceiling, Coalesce, CodeDef, CodeRef,
+    CodeSystemDef, CodeSystemRef, Collapse, Combine, Concatenate, ConceptDef, ConceptRef, Contains,
+    ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime, ConvertsToDecimal,
+    ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio, ConvertsToString,
+    ConvertsToTime, Count, Date, DateFrom, DateTime, DateTimeComponentFrom, DateTimePrecision,
+    Decimal, DifferenceBetween, Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal,
+    Equivalent, Except, Exists, Exp, Expand, Expression, ExpressionDef, ExpressionRef, First,
+    Flatten, Floor, FunctionDef, FunctionRef, GeometricMean, Greater, GreaterOrEqual, HighBoundary,
+    IdentifierRef, If, Implies, In, IncludeDef, IncludedIn, Includes, IndexOf, Indexer, Instance,
+    InstanceElement, Intersect, Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull, IsTrue,
+    Iteration, Last, LastPositionOf, Length, Less, LessOrEqual, LetClause, Library,
+    LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryIncludes, LibraryParameters,
+    LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log,
+    LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message,
+    Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef,
+    OperandRef, Or, Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom,
     PopulationStdDev, PopulationVariance, PositionOf, Power, Precision, Predecessor, Product,
     ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query,
-    Ratio, ReplaceMatches, ReturnClause, Round, SameAs, SameOrAfter, SameOrBefore, SingletonFrom,
-    Size, Slice, Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, Subtract,
-    Successor, Sum, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept,
-    ToDate, ToDateTime, ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today,
-    Truncate, TruncatedDivide, TypeSpecifier, Union, Upper, UsingDef, ValueSetDef, ValueSetRef,
-    Variance, VersionedIdentifier, Width, Xor,
+    QueryLetRef, Ratio, RelationshipClause, ReplaceMatches, ReturnClause, Round, SameAs,
+    SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause, SortDirection,
+    Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, Subtract, Successor, Sum,
+    Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept, ToDate,
+    ToDateTime, ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today,
+    Truncate, TruncatedDivide, Tuple, TupleElement, TupleElementDefinition, TupleTypeSpecifier,
+    TypeSpecifier, Union, Upper, UsingDef, ValueSetDef, ValueSetRef, Variance, VersionedIdentifier,
+    Width, With, Without, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
 use crate::check::{
-    CheckedDef, CheckedKind, CheckedLibrary, CheckedTypeSpec, Closed, ConvertKind, Node, NodeId,
-    NodeKind, RefKind, TermRef, Tree,
+    CheckedDef, CheckedKind, CheckedLibrary, CheckedTypeSpec, Closed, ConvertKind, ElementOf, Node,
+    NodeId, NodeKind, QueryNode, RefKind, SortKey, TermRef, Tree,
 };
 use crate::diagnostic::{Code, Diagnostic};
 use crate::source::{SourceId, TextRange};
@@ -214,6 +217,31 @@ impl Lowerer<'_> {
                     },
                 ))
             }
+            Some(Shape::Tuple(elements)) => {
+                let local_id = Some(self.ids.next());
+                let element = elements
+                    .iter()
+                    .map(|(name, ty)| {
+                        Ok(TupleElementDefinition {
+                            local_id: Some(self.ids.next()),
+                            locator: None,
+                            result_type_name: None,
+                            name: name.clone(),
+                            annotation: Vec::new(),
+                            result_type_specifier: None,
+                            element_type: Some(Box::new(self.type_specifier(*ty, range)?)),
+                        })
+                    })
+                    .collect::<Result<_, Box<Diagnostic>>>()?;
+                Ok(TypeSpecifier::TupleTypeSpecifier(TupleTypeSpecifier {
+                    local_id,
+                    locator: None,
+                    result_type_name: None,
+                    annotation: Vec::new(),
+                    result_type_specifier: None,
+                    element,
+                }))
+            }
             _ => Ok(TypeSpecifier::NamedTypeSpecifier(NamedTypeSpecifier {
                 local_id: Some(self.ids.next()),
                 locator: None,
@@ -234,7 +262,7 @@ impl Lowerer<'_> {
     ) -> Result<(Option<QName>, Option<TypeSpecifier>), Box<Diagnostic>> {
         match self.types.shape(ty) {
             Some(Shape::Named(_)) => Ok((Some(self.type_name(ty, range)?), None)),
-            Some(Shape::List(_) | Shape::Interval(_)) => {
+            Some(Shape::List(_) | Shape::Interval(_) | Shape::Tuple(_)) => {
                 Ok((None, Some(self.type_specifier(ty, range)?)))
             }
             None => Err(Box::new(
@@ -873,10 +901,283 @@ impl Lowerer<'_> {
                 result_type_specifier: meta.result_type_specifier,
                 source: Some(Box::new(operand(*source)?)),
             }),
+            NodeKind::AliasRef(name) => Expression::AliasRef(AliasRef {
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                name: Some(name.clone()),
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+            }),
+            NodeKind::QueryLetRef(name) => Expression::QueryLetRef(QueryLetRef {
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                name: Some(name.clone()),
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+            }),
+            NodeKind::IdentifierRef(name) => Expression::IdentifierRef(IdentifierRef {
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                name: Some(name.clone()),
+                library_name: None,
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+            }),
+            NodeKind::Iteration => Expression::Iteration(Iteration {
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                scope: None,
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+            }),
+            NodeKind::Tuple(elements) => Expression::Tuple(Tuple {
+                element: elements
+                    .iter()
+                    .map(|(name, id)| {
+                        Ok(TupleElement {
+                            name: name.clone(),
+                            value: Box::new(operand(*id)?),
+                        })
+                    })
+                    .collect::<Result<_, Box<Diagnostic>>>()?,
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+            }),
+            NodeKind::Instance(elements) => Expression::Instance(Instance {
+                element: elements
+                    .iter()
+                    .map(|(name, id)| {
+                        Ok(InstanceElement {
+                            name: name.clone(),
+                            value: Box::new(operand(*id)?),
+                        })
+                    })
+                    .collect::<Result<_, Box<Diagnostic>>>()?,
+                class_type: self.type_name(node.ty, node.range)?,
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+            }),
+            NodeKind::Element { source, path } => {
+                let (scope, source) = match source {
+                    ElementOf::Alias(alias) => (Some(alias.clone()), None),
+                    ElementOf::Node(id) => (None, Some(Box::new(operand(*id)?))),
+                };
+                Expression::Property(Property {
+                    local_id: meta.local_id,
+                    locator: meta.locator,
+                    result_type_name: meta.result_type_name,
+                    path: path.clone(),
+                    scope,
+                    annotation: Vec::new(),
+                    result_type_specifier: meta.result_type_specifier,
+                    source,
+                })
+            }
+            NodeKind::Query(query) => {
+                let mut take = |id: NodeId| operand(id);
+                self.query(tree, query, meta, &mut take)?
+            }
             NodeKind::Error | NodeKind::Moved => {
                 return Err(Box::new(self.internal(node.range, "a failed expression")));
             }
         })
+    }
+
+    /// The ELM of a query, whose clauses' nodes `take` hands over.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one block per query clause, each building its ELM element"
+    )]
+    fn query(
+        &mut self,
+        tree: &Tree,
+        query: &QueryNode,
+        meta: Meta,
+        take: &mut dyn FnMut(NodeId) -> Result<Expression, Box<Diagnostic>>,
+    ) -> Result<Expression, Box<Diagnostic>> {
+        let mut source = Vec::with_capacity(query.sources.len());
+        for (alias, id, range) in &query.sources {
+            let (result_type_name, result_type_specifier) =
+                self.result_type(tree.node(*id).ty, *range)?;
+            source.push(AnyAliasedQuerySource::AliasedQuerySource(
+                AliasedQuerySource {
+                    local_id: Some(self.ids.next()),
+                    locator: Some(self.locator.locate(*range)),
+                    result_type_name,
+                    alias: alias.clone(),
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    expression: Box::new(take(*id)?),
+                },
+            ));
+        }
+        let mut r#let = Vec::with_capacity(query.lets.len());
+        for (identifier, id, range) in &query.lets {
+            let (result_type_name, result_type_specifier) =
+                self.result_type(tree.node(*id).ty, *range)?;
+            r#let.push(LetClause {
+                local_id: Some(self.ids.next()),
+                locator: Some(self.locator.locate(*range)),
+                result_type_name,
+                identifier: identifier.clone(),
+                annotation: Vec::new(),
+                result_type_specifier,
+                expression: Box::new(take(*id)?),
+            });
+        }
+        let mut relationship = Vec::with_capacity(query.relationships.len());
+        for clause in &query.relationships {
+            let (result_type_name, result_type_specifier) =
+                self.result_type(tree.node(clause.source).ty, clause.range)?;
+            let local_id = Some(self.ids.next());
+            let locator = Some(self.locator.locate(clause.range));
+            let alias = clause.alias.clone();
+            let expression = Box::new(take(clause.source)?);
+            let such_that = Box::new(take(clause.such_that)?);
+            relationship.push(if clause.without {
+                RelationshipClause::Without(Without {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    alias,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    expression,
+                    such_that,
+                })
+            } else {
+                RelationshipClause::With(With {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    alias,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    expression,
+                    such_that,
+                })
+            });
+        }
+        let r#where = query.r#where.map(&mut *take).transpose()?.map(Box::new);
+        let r#return = match &query.r#return {
+            Some(clause) => {
+                let value = tree.node(clause.value);
+                let ty = if query.singular {
+                    value.ty
+                } else {
+                    self.types.list(value.ty)
+                };
+                let (result_type_name, result_type_specifier) =
+                    self.result_type(ty, value.range)?;
+                Some(Box::new(ReturnClause {
+                    local_id: Some(self.ids.next()),
+                    locator: clause.range.map(|range| self.locator.locate(range)),
+                    result_type_name,
+                    distinct: clause.distinct,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    expression: Box::new(take(clause.value)?),
+                }))
+            }
+            None => None,
+        };
+        let aggregate = match &query.aggregate {
+            Some(clause) => {
+                let (result_type_name, result_type_specifier) =
+                    self.result_type(tree.node(clause.value).ty, clause.range)?;
+                Some(Box::new(AggregateClause {
+                    local_id: Some(self.ids.next()),
+                    locator: Some(self.locator.locate(clause.range)),
+                    result_type_name,
+                    identifier: clause.name.clone(),
+                    distinct: clause.distinct,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    starting: Some(Box::new(take(clause.starting)?)),
+                    expression: Box::new(take(clause.value)?),
+                }))
+            }
+            None => None,
+        };
+        let sort = match &query.sort {
+            Some(clause) => {
+                let mut by = Vec::with_capacity(clause.items.len());
+                for item in &clause.items {
+                    let local_id = Some(self.ids.next());
+                    let locator = Some(self.locator.locate(item.range));
+                    let direction = Some(sort_direction(item.direction));
+                    by.push(match &item.key {
+                        SortKey::Direction => SortByItem::ByDirection(ByDirection {
+                            local_id,
+                            locator,
+                            result_type_name: None,
+                            direction,
+                            annotation: Vec::new(),
+                            result_type_specifier: None,
+                        }),
+                        SortKey::Column(path, ty) => {
+                            let (result_type_name, result_type_specifier) =
+                                self.result_type(*ty, item.range)?;
+                            SortByItem::ByColumn(ByColumn {
+                                local_id,
+                                locator,
+                                result_type_name,
+                                direction,
+                                path: Some(path.clone()),
+                                annotation: Vec::new(),
+                                result_type_specifier,
+                            })
+                        }
+                        SortKey::Expression(id) => {
+                            let (result_type_name, result_type_specifier) =
+                                self.result_type(tree.node(*id).ty, item.range)?;
+                            SortByItem::ByExpression(ByExpression {
+                                local_id,
+                                locator,
+                                result_type_name,
+                                direction,
+                                annotation: Vec::new(),
+                                result_type_specifier,
+                                expression: Box::new(take(*id)?),
+                            })
+                        }
+                    });
+                }
+                Some(Box::new(SortClause {
+                    local_id: Some(self.ids.next()),
+                    locator: Some(self.locator.locate(clause.range)),
+                    result_type_name: None,
+                    annotation: Vec::new(),
+                    result_type_specifier: None,
+                    by,
+                }))
+            }
+            None => None,
+        };
+        Ok(Expression::Query(Query {
+            local_id: meta.local_id,
+            locator: meta.locator,
+            result_type_name: meta.result_type_name,
+            annotation: Vec::new(),
+            result_type_specifier: meta.result_type_specifier,
+            source,
+            r#let,
+            relationship,
+            r#where,
+            r#return,
+            aggregate,
+            sort,
+        }))
     }
 
     /// The canonical Decimal of a literal's digits (ADR 0005).
@@ -1638,6 +1939,15 @@ impl Lowerer<'_> {
                 }));
             }
         }))
+    }
+}
+
+fn sort_direction(direction: ast::SortDirection) -> SortDirection {
+    match direction {
+        ast::SortDirection::Asc => SortDirection::Asc,
+        ast::SortDirection::Ascending => SortDirection::Ascending,
+        ast::SortDirection::Desc => SortDirection::Desc,
+        ast::SortDirection::Descending => SortDirection::Descending,
     }
 }
 
