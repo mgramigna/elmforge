@@ -1,0 +1,136 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "ProperContains2"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "14",
+            "locator": "4:3-4:26",
+            "operand": [
+              {
+                "annotation": [],
+                "let": [],
+                "localId": "9",
+                "relationship": [],
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "11",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "10",
+                  "type": "ListTypeSpecifier"
+                },
+                "return": {
+                  "annotation": [],
+                  "distinct": false,
+                  "expression": {
+                    "annotation": [],
+                    "asType": "{urn:hl7-org:elm-types:r1}String",
+                    "localId": "8",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "7",
+                      "name": "X",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                      "type": "AliasRef"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "signature": [],
+                    "type": "As"
+                  },
+                  "localId": "13"
+                },
+                "source": [
+                  {
+                    "alias": "X",
+                    "annotation": [],
+                    "expression": {
+                      "annotation": [],
+                      "element": [],
+                      "localId": "3",
+                      "locator": "4:3-4:4",
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "5",
+                          "name": "{urn:hl7-org:elm-types:r1}Any",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "4",
+                        "type": "ListTypeSpecifier"
+                      },
+                      "type": "List"
+                    },
+                    "localId": "12"
+                  }
+                ],
+                "type": "Query"
+              },
+              {
+                "annotation": [],
+                "localId": "6",
+                "locator": "4:24-4:26",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                "type": "Literal",
+                "value": "a",
+                "valueType": "{urn:hl7-org:elm-types:r1}String"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "16",
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "15",
+                "type": "ListTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "17",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "ProperContains"
+          },
+          "localId": "2",
+          "locator": "3:1-4:26",
+          "name": "ProperContains.ProperContains2",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

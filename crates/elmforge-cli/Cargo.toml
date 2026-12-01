@@ -22,4 +22,11 @@ serde_json = "1.0.154"
 workspace = true
 
 [dev-dependencies]
+# Benchmarks (`benches/`).
+divan = "0.1.21"
 tempfile = "3.27.0"
+
+# (c) of the M1 baseline (#64): `tools/bench/run.sh` runs it against the Reference Translator.
+[[bench]]
+name = "cold_start"
+harness = false

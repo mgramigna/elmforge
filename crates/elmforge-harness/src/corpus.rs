@@ -5,8 +5,8 @@
 //! Conformance Suite case does, the name stops at the directory
 //! (`conformance/CqlLogicalOperatorsTest/TrueAndTrue`). Beside it the Oracle tool writes
 //! `<stem>.status.json` and, when the translator accepts, `<stem>.elm.json`. A case citing a
-//! Deviation that accepts what the translator rejects commits a hand-written
-//! `<stem>.expected-elm.json` instead. An optional `case.toml` in the directory describes every
+//! Deviation that accepts what the translator rejects, or a `wrong-elm` one, commits a
+//! hand-written `<stem>.expected-elm.json` instead. An optional `case.toml` in the directory describes every
 //! case in it.
 
 use std::fmt;
@@ -18,12 +18,12 @@ use elmforge::{
 };
 
 use crate::case_file::CaseFile;
-use crate::deviations::{Deviation, Expected, Reference, Registry};
+use crate::deviations::{Deviation, Expected, Kind, Reference, Registry};
 use crate::json::{self, Json};
 use crate::normalize::{compare, normalize};
 
 /// The suffix of a case's hand-written expected ELM, `<stem>.expected-elm.json`. Only a case
-/// citing a Deviation that accepts what the translator rejects has one. The name must not end
+/// citing a Deviation that departs from the translator and accepts has one. The name must not end
 /// in `.elm.json`, which the Oracle tool deletes as stale output.
 const EXPECTED_ELM_SUFFIX: &str = ".expected-elm.json";
 
@@ -244,9 +244,6 @@ pub fn run_case(case: &Case, cache: &Cache, registry: &Registry) -> Result<(), S
         None => None,
     };
     let (expected, decided_by) = expected_status(case, &oracle, deviation)?;
-    let departs = |reference: Reference| {
-        deviation.is_some_and(|deviation| deviation.departs_from.contains(&reference))
-    };
     if ours != expected {
         return Err(format!(
             "acceptance differs: {decided_by} expects it {expected}, Elmforge {ours} it\n  \
@@ -270,28 +267,41 @@ pub fn run_case(case: &Case, cache: &Cache, registry: &Registry) -> Result<(), S
     let Some(library) = &compilation.elm else {
         return Ok(());
     };
-    let Some((mut expected, hand_written)) = expected_elm(
-        case,
-        oracle,
-        deviation.filter(|_| departs(Reference::Translator)),
-    )?
-    else {
+    let departing =
+        deviation.filter(|deviation| deviation.departs_from.contains(&Reference::Translator));
+    let mut oracle_elm = oracle.elm.clone();
+    let Some((mut expected, hand_written)) = expected_elm(case, oracle, departing)? else {
         return Ok(());
     };
     let mut actual = json::parse(&elmforge::to_json(library))
         .map_err(|e| format!("Elmforge wrote invalid JSON: {e}"))?;
     normalize(&mut expected);
     normalize(&mut actual);
-    compare(&expected, &actual).map_err(|mismatch| match hand_written {
+    compare(&expected, &actual).map_err(|mismatch| match &hand_written {
         Some(path) => format!("{mismatch}\n  (the Oracle side is {})", path.display()),
         None => mismatch.to_string(),
-    })
+    })?;
+    // A `wrong-elm` Deviation holds only while the translator's ELM still differs.
+    if let (Some(deviation), Some(oracle_elm)) = (
+        departing.filter(|deviation| deviation.kind == Kind::WrongElm),
+        oracle_elm.as_mut(),
+    ) {
+        normalize(oracle_elm);
+        if compare(oracle_elm, &expected).is_ok() {
+            return Err(format!(
+                "the Reference Translator now emits the ELM Deviation {} expects; remove the \
+                 Deviation",
+                deviation.id
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// The ELM an accepted case must match, and the hand-written file it came from, if any.
 /// `departing` is the cited Deviation when it departs from the translator: the translator
-/// rejects the Library, so there is no Oracle ELM and the case commits a hand-written one
-/// instead (ADR 0006).
+/// rejects the Library or, for `wrong-elm`, emits other ELM, so the case commits a hand-written
+/// expected ELM instead (ADR 0006).
 fn expected_elm(
     case: &Case,
     oracle: Oracle,
@@ -301,14 +311,14 @@ fn expected_elm(
     match (departing, path.exists()) {
         (Some(_), true) => Ok(Some((read_json(&path)?, Some(path)))),
         (Some(deviation), false) => Err(format!(
-            "Deviation {} accepts a Library the translator rejects, so the case needs a \
-             hand-written {}",
+            "Deviation {} departs from the translator's ELM or its rejection, so the case \
+             needs a hand-written {}",
             deviation.id,
             path.display(),
         )),
         (None, true) => Err(format!(
-            "{} is only for a case citing a Deviation that accepts what the translator \
-             rejects; remove it",
+            "{} is only for a case citing a Deviation that accepts where the translator \
+             rejects or emits other ELM; remove it",
             path.display(),
         )),
         (None, false) => Ok(oracle.elm.map(|elm| (elm, None))),
@@ -347,7 +357,7 @@ fn expected_status(
         (None, None) => (oracle.status, Reference::Translator.describe().to_owned()),
     };
     let departs = |reference: Reference| {
-        deviation.is_some_and(|deviation| deviation.departs_from.contains(&reference))
+        deviation.is_some_and(|deviation| deviation.departs_on_status(reference))
     };
     let mut sources = vec![(Reference::Translator, oracle.status)];
     sources.extend(suite.map(|suite| (Reference::ConformanceSuite, suite)));
@@ -371,6 +381,7 @@ fn expected_status(
         }
     }
     if let Some(deviation) = deviation
+        && deviation.kind != Kind::WrongElm
         && !sources.iter().any(|(reference, _)| departs(*reference))
     {
         return Err(format!(

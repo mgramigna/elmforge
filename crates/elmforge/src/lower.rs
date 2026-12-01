@@ -12,30 +12,31 @@
 use elmforge_elm::{
     Abs, AccessModifier, Add, After, AggregateClause, AliasRef, AliasedQuerySource, AllTrue, And,
     AnyAliasedQuerySource, AnyExpressionDef, AnyTrue, As, Avg, Before, ByColumn, ByDirection,
-    ByExpression, CanConvertQuantity, Case, CaseItem, Ceiling, Coalesce, CodeDef, CodeRef,
-    CodeSystemDef, CodeSystemRef, Collapse, Combine, Concatenate, ConceptDef, ConceptRef, Contains,
-    ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime, ConvertsToDecimal,
-    ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio, ConvertsToString,
-    ConvertsToTime, Count, Date, DateFrom, DateTime, DateTimeComponentFrom, DateTimePrecision,
-    Decimal, DifferenceBetween, Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal,
-    Equivalent, Except, Exists, Exp, Expand, Expression, ExpressionDef, ExpressionRef, First,
-    Flatten, Floor, FunctionDef, FunctionRef, GeometricMean, Greater, GreaterOrEqual, HighBoundary,
-    IdentifierRef, If, Implies, In, IncludeDef, IncludedIn, Includes, IndexOf, Indexer, Instance,
-    InstanceElement, Intersect, Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull, IsTrue,
-    Iteration, Last, LastPositionOf, Length, Less, LessOrEqual, LetClause, Library,
-    LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryIncludes, LibraryParameters,
-    LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log,
-    LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message,
-    Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef,
-    OperandRef, Or, Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom,
-    PopulationStdDev, PopulationVariance, PositionOf, Power, Precision, Predecessor, Product,
-    ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query,
-    QueryLetRef, Ratio, RelationshipClause, ReplaceMatches, ReturnClause, Round, SameAs,
-    SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause, SortDirection,
-    Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, Subtract, Successor, Sum,
-    Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept, ToDate,
-    ToDateTime, ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today,
-    Truncate, TruncatedDivide, Tuple, TupleElement, TupleElementDefinition, TupleTypeSpecifier,
+    ByExpression, CanConvertQuantity, Case, CaseItem, Ceiling, Children, Coalesce, CodeDef,
+    CodeRef, CodeSystemDef, CodeSystemRef, Collapse, Combine, Concatenate, ConceptDef, ConceptRef,
+    Contains, ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime,
+    ConvertsToDecimal, ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio,
+    ConvertsToString, ConvertsToTime, Count, Date, DateFrom, DateTime, DateTimeComponentFrom,
+    DateTimePrecision, Decimal, Descendants, Descendents, DifferenceBetween, Distinct, Divide,
+    DurationBetween, End, Ends, EndsWith, Equal, Equivalent, Except, Exists, Exp, Expand,
+    Expression, ExpressionDef, ExpressionRef, First, Flatten, Floor, FunctionDef, FunctionRef,
+    GeometricMean, Greater, GreaterOrEqual, HighBoundary, IdentifierRef, If, Implies, In,
+    IncludeDef, IncludedIn, Includes, IndexOf, Indexer, Instance, InstanceElement, Intersect,
+    Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull, IsTrue, Iteration, Last, LastPositionOf,
+    Length, Less, LessOrEqual, LetClause, Library, LibraryCodeSystems, LibraryCodes,
+    LibraryConcepts, LibraryIncludes, LibraryParameters, LibraryStatements, LibraryUsings,
+    LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log, LowBoundary, Lower, Matches, Max,
+    MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message, Min, MinValue, Mode, Modulo,
+    Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef, OperandRef, Or, Overlaps,
+    OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom, PopulationStdDev,
+    PopulationVariance, PositionOf, Power, Precision, Predecessor, Product, ProperContains,
+    ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query, QueryLetRef,
+    Ratio, RelationshipClause, ReplaceMatches, ReturnClause, Round, SameAs, SameOrAfter,
+    SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause, SortDirection, Split,
+    SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, Subtract, Successor, Sum, Time,
+    TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept, ToDate, ToDateTime,
+    ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today, Truncate,
+    TruncatedDivide, Tuple, TupleElement, TupleElementDefinition, TupleTypeSpecifier,
     TypeSpecifier, Union, Upper, UsingDef, ValueSetDef, ValueSetRef, Variance, VersionedIdentifier,
     Width, With, Without, Xor,
 };
@@ -43,7 +44,7 @@ use elmforge_elm::{
 use crate::catalog::{OperatorName, SYSTEM};
 use crate::check::{
     CheckedDef, CheckedKind, CheckedLibrary, CheckedTypeSpec, Closed, ConvertKind, ElementOf, Node,
-    NodeId, NodeKind, QueryNode, RefKind, SortKey, TermRef, Tree,
+    NodeId, NodeKind, QueryNode, RefKind, SortKey, StructureOperator, TermRef, Tree,
 };
 use crate::diagnostic::{Code, Diagnostic};
 use crate::source::{SourceId, TextRange};
@@ -982,6 +983,28 @@ impl Lowerer<'_> {
                     result_type_specifier: meta.result_type_specifier,
                     source,
                 })
+            }
+            NodeKind::Structure { operator, source } => {
+                let source = Box::new(operand(*source)?);
+                // Each node has the same fields; the translator emits an empty signature.
+                macro_rules! structure {
+                    ($node:ident) => {
+                        Expression::$node($node {
+                            local_id: meta.local_id,
+                            locator: meta.locator,
+                            result_type_name: meta.result_type_name,
+                            annotation: Vec::new(),
+                            result_type_specifier: meta.result_type_specifier,
+                            signature: Vec::new(),
+                            source,
+                        })
+                    };
+                }
+                match operator {
+                    StructureOperator::Children => structure!(Children),
+                    StructureOperator::Descendents => structure!(Descendents),
+                    StructureOperator::Descendants => structure!(Descendants),
+                }
             }
             NodeKind::Query(query) => {
                 let mut take = |id: NodeId| operand(id);

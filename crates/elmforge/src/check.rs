@@ -392,11 +392,25 @@ pub(crate) enum NodeKind {
         path: String,
     },
     Query(Box<QueryNode>),
+    /// `.children()`, `.descendents()`, or `.descendants()`: the element values of `source`.
+    Structure {
+        operator: StructureOperator,
+        source: NodeId,
+    },
     /// A node whose operands moved into a later node, as an interval selector does when a
     /// conversion rebuilds it. It lowers to nothing.
     Moved,
     /// A failed expression, already reported.
     Error,
+}
+
+/// The `FHIRPath` methods that read a value's structure, each its own ELM node.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StructureOperator {
+    Children,
+    /// The deprecated spelling, which the translator still emits for `descendents()`.
+    Descendents,
+    Descendants,
 }
 
 /// What an element access reads from.
@@ -598,6 +612,7 @@ impl NodeKind {
                 children
             }
             Self::Property { source, .. }
+            | Self::Structure { source, .. }
             | Self::Element {
                 source: ElementOf::Node(source),
                 ..
@@ -729,6 +744,10 @@ impl NodeKind {
             Self::Property { source, path } => Self::Property {
                 source: map(source),
                 path,
+            },
+            Self::Structure { operator, source } => Self::Structure {
+                operator,
+                source: map(source),
             },
             Self::Tuple(elements) => Self::Tuple(
                 elements
@@ -920,6 +939,16 @@ fn assemble(
         version: header.version.as_ref().map(|v| v.value.clone()),
         includes,
         definitions,
+    }
+}
+
+/// The `FHIRPath` method `name` that reads a value's structure, if it is one.
+fn structure_operator(name: &str) -> Option<StructureOperator> {
+    match name {
+        "children" => Some(StructureOperator::Children),
+        "descendents" => Some(StructureOperator::Descendents),
+        "descendants" => Some(StructureOperator::Descendants),
+        _ => None,
     }
 }
 
@@ -3087,6 +3116,9 @@ impl Checker<'_> {
             return self.element_access(member);
         };
         let name = &member.name;
+        if let Some(operator) = structure_operator(&name.value) {
+            return self.structure(operator, member, args);
+        }
         if FHIRPATH_METHODS.contains(&name.value.as_str()) {
             return self.unsupported(name.range, "FHIRPath method invocations");
         }
@@ -3124,6 +3156,81 @@ impl Checker<'_> {
             self.report_no_overload(local, &operands, name);
         }
         (NodeKind::Error, TypeId::ERROR)
+    }
+
+    /// `<receiver>.children()`, `.descendents()`, or `.descendants()`. The result is a list of
+    /// the receiver's child types, gathered as the translator does (`SystemMethodResolver.kt`
+    /// at v5.7.0); a list of a Choice of several is not compiled yet.
+    #[inline(never)]
+    fn structure(
+        &mut self,
+        operator: StructureOperator,
+        member: &ast::Member,
+        args: &[Expr],
+    ) -> (NodeKind, TypeId) {
+        let error = (NodeKind::Error, TypeId::ERROR);
+        let source = self.expression(&member.receiver);
+        let name = &member.name;
+        if !args.is_empty() {
+            self.diagnostics.push(Diagnostic::error(
+                Code::NoMatchingOverload,
+                name.range.in_source(self.source),
+                format!("`{}()` takes no arguments", name.value),
+            ));
+            return error;
+        }
+        let ty = self.ty(source);
+        if ty == TypeId::ERROR {
+            return error;
+        }
+        let recurse = operator != StructureOperator::Children;
+        match self.child_types(ty, recurse).as_slice() {
+            [child] => (
+                NodeKind::Structure { operator, source },
+                self.types.list(*child),
+            ),
+            _ => self.unsupported(
+                name.range,
+                "`children()` and `descendants()` of values whose elements differ in type",
+            ),
+        }
+    }
+
+    /// The distinct types of the elements of `ty`, and of theirs when `recurse`. A list-valued
+    /// element counts as its element type. A list's child is its element type; any other type
+    /// without elements has `Any`. `ValueSet` and `CodeSystem` declare no elements of their own
+    /// in the translator's System Model Info, so they contribute none.
+    fn child_types(&self, ty: TypeId, recurse: bool) -> Vec<TypeId> {
+        let mut found: Vec<TypeId> = Vec::new();
+        let mut pending = vec![ty];
+        while let Some(ty) = pending.pop() {
+            let children: Vec<TypeId> = if let Some(elements) = self.types.elements(ty) {
+                elements
+                    .iter()
+                    .map(|&(_, element)| self.types.element(element).unwrap_or(element))
+                    .collect()
+            } else if [TypeId::VALUE_SET, TypeId::CODE_SYSTEM].contains(&ty) {
+                Vec::new()
+            } else if let Some(elements) = self.class_elements(ty) {
+                elements
+                    .into_iter()
+                    .map(|(_, element)| self.types.element(element).unwrap_or(element))
+                    .collect()
+            } else if let Some(element) = self.types.element(ty) {
+                vec![element]
+            } else {
+                vec![TypeId::ANY]
+            };
+            for child in children {
+                if !found.contains(&child) {
+                    found.push(child);
+                    if recurse {
+                        pending.push(child);
+                    }
+                }
+            }
+        }
+        found
     }
 
     /// `L.name` or `L.name(…)`, where `L` is an included Library.

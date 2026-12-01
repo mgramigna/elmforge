@@ -212,6 +212,20 @@ fn is_query_source(expr: &Expr) -> bool {
     }
 }
 
+/// The names of a dotted chain of bare names, `A` or `A.B.C`: the qualifiers of a type name
+/// that an instance selector's `{` follows. `None` for anything else.
+fn qualifiers_of(expr: &Expr) -> Option<Vec<Text>> {
+    match expr {
+        Expr::Name(name) => Some(vec![name.clone()]),
+        Expr::Member(member) if member.args.is_none() => {
+            let mut qualifiers = qualifiers_of(&member.receiver)?;
+            qualifiers.push(member.name.clone());
+            Some(qualifiers)
+        }
+        _ => None,
+    }
+}
+
 /// The sort direction `kind` spells, if any.
 fn sort_direction(kind: TokenKind) -> Option<SortDirection> {
     match kind {
@@ -979,11 +993,24 @@ impl Parser<'_> {
             if self.depth + height >= NESTING_LIMIT {
                 return Err(self.too_deep(dot));
             }
-            let name = if self.peek_kind(1) == Some(TokenKind::Punct(Punct::LParen)) {
+            // The grammar's `typeNameIdentifier` keywords name a type only before an instance
+            // selector's `{`.
+            let type_keyword = matches!(
+                self.peek_kind(0),
+                Some(TokenKind::Keyword(Keyword::Code | Keyword::Concept))
+            ) && self.peek_kind(1) == Some(TokenKind::Punct(Punct::LBrace));
+            let name = if type_keyword || self.peek_kind(1) == Some(TokenKind::Punct(Punct::LParen))
+            {
                 self.function_name("a member name")?
             } else {
                 self.referential_name("a member name")?
             };
+            // `Q.Name { … }`: a qualified type name starts an instance selector.
+            if self.at_punct(Punct::LBrace)
+                && let Some(qualifiers) = qualifiers_of(&receiver)
+            {
+                return self.qualified_instance_selector(qualifiers, name);
+            }
             let (args, end, args_height) = if self.at_punct(Punct::LParen) {
                 self.pos += 1;
                 let (args, args_height, close) = self.comma_list(Punct::RParen, "`,` or `)`")?;
@@ -2174,12 +2201,23 @@ impl Parser<'_> {
     /// `<type> { <name>: <value>, … }`, after the type name.
     #[inline(never)]
     fn instance_selector(&mut self, name: Text) -> Result<(Expr, u32), Reported> {
+        self.qualified_instance_selector(Vec::new(), name)
+    }
+
+    /// `<qualifier>.….<type> { <name>: <value>, … }`, after the type name.
+    #[inline(never)]
+    fn qualified_instance_selector(
+        &mut self,
+        qualifiers: Vec<Text>,
+        name: Text,
+    ) -> Result<(Expr, u32), Reported> {
         let (elements, height, close) = self.element_selectors()?;
+        let start = qualifiers.first().map_or(name.range, |first| first.range);
         let node = InstanceSelector {
-            range: name.range.cover(close),
+            range: start.cover(close),
             type_name: QualifiedName {
-                qualifiers: Vec::new(),
-                range: name.range,
+                qualifiers,
+                range: start.cover(name.range),
                 name,
             },
             elements,
