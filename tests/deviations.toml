@@ -3,10 +3,14 @@
 # `case.toml`. The case then asserts that Elmforge produces `expected`, and that every source in
 # `departs_from` still disagrees with it, so an upstream fix fails the case.
 #
-# Fields: `id`; `kind` (`accepts-invalid`, `rejects-valid`, or `spec-silent`: what the departed-from
-# source gets wrong); `departs_from` (`translator`, `conformance-suite`); `spec`, the deciding spec
-# text; optional `upstream`; `reason`; `expected` (`accept` or `reject`); and, for `reject`,
-# `diagnostic`, the code of the error Elmforge must report.
+# Fields: `id`; `kind` (`accepts-invalid`, `rejects-valid`, `spec-silent`, or `wrong-elm`: what the
+# departed-from source gets wrong); `departs_from` (`translator`, `conformance-suite`); `spec`, the
+# deciding spec text; optional `upstream`; `reason`; `expected` (`accept` or `reject`); and, for
+# `reject`, `diagnostic`, the code of the error Elmforge must report.
+#
+# A `wrong-elm` entry departs from the translator alone and accepts, as the translator does; what
+# differs is the ELM. Its cases commit a hand-written `<stem>.expected-elm.json`, and each asserts
+# that Elmforge emits it and that the translator's Oracle still differs from it.
 
 [[deviation]]
 id = "coalesce-more-than-five-arguments"
@@ -467,5 +471,40 @@ scope it reads. Elmforge compiles `$index` there to `Iteration`. The translator 
 `$index` and rejects it with an internal error. Elsewhere in a query, nothing defines `$index`, \
 and both reject it; `$total` is defined only by the FHIRPath `aggregate` method, so both reject \
 it in queries too.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "before-after-point-without-promotion"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = """\
+09-b-cqlreference#after-1 (https://cql.hl7.org/09-b-cqlreference.html#after-1); \
+09-b-cqlreference#before-1 (https://cql.hl7.org/09-b-cqlreference.html#before-1); \
+03-developersguide#promotion-and-demotion (https://cql.hl7.org/03-developersguide.html#promotion-and-demotion)\
+"""
+reason = """
+`before` and `after` have point-interval overloads, `(Interval<T>, T)` and `(T, Interval<T>)`, \
+which a point operand matches without conversion. The spec uses interval promotion only for \
+the mixed-type signatures of `same or before` and `same or after`. The translator still promotes \
+the point to `If(IsNull(p), null, Interval[p, p])` and calls the interval-interval overload. \
+Elmforge calls the point-interval overload (ADR 0008).\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "untyped-null-binds-no-type-parameter"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#function-resolution (https://cql.hl7.org/03-developersguide.html#function-resolution); \
+03-developersguide#conversion-precedence (https://cql.hl7.org/03-developersguide.html#conversion-precedence)\
+"""
+reason = """
+A generic operator binds `T` from its operands' types. The translator binds it from the first \
+operand that has one, so a leading untyped `null` or `{}` binds `T` to `Any` and the result \
+type and signature depend on operand order: `null in {1}` is `In<Any>` while `1 in {null}` is \
+`In<Integer>`. Elmforge binds `T` symmetrically: an `Any`-typed operand binds it only when no \
+operand is concrete, and it gets `As T` (ADR 0008).\
 """
 expected = "accept"

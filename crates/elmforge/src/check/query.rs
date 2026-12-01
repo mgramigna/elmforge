@@ -106,7 +106,7 @@ impl Checker<'_> {
     }
 
     /// The elements of a System class type that has them (the System Model Info).
-    fn class_elements(&self, ty: TypeId) -> Option<Vec<(&'static str, TypeId)>> {
+    pub(super) fn class_elements(&self, ty: TypeId) -> Option<Vec<(&'static str, TypeId)>> {
         Some(match ty {
             TypeId::QUANTITY => vec![("value", TypeId::DECIMAL), ("unit", TypeId::STRING)],
             TypeId::RATIO => vec![
@@ -123,6 +123,11 @@ impl Checker<'_> {
                 ("codes", self.types.list(TypeId::CODE)),
                 ("display", TypeId::STRING),
             ],
+            // The translator's System Model Info has only these two. The spec's `name` and
+            // `ValueSet.codesystems` are reported as unsupported by `instance`.
+            TypeId::VOCABULARY | TypeId::VALUE_SET | TypeId::CODE_SYSTEM => {
+                vec![("id", TypeId::STRING), ("version", TypeId::STRING)]
+            }
             _ => return None,
         })
     }
@@ -201,10 +206,22 @@ impl Checker<'_> {
         let Some(ty) = self.system_type(&node.type_name) else {
             return error;
         };
+        // spec: 09-b-cqlreference#vocabulary: Vocabulary is the abstract base of ValueSet and
+        // CodeSystem.
+        if ty == TypeId::VOCABULARY {
+            return self.unsupported(node.range, "instance selectors of `Vocabulary`");
+        }
+        if let Some(element) = node.elements.iter().find(|element| {
+            element.name.value == "name"
+                || (ty == TypeId::VALUE_SET && element.name.value == "codesystems")
+        }) && [TypeId::CODE_SYSTEM, TypeId::VALUE_SET].contains(&ty)
+        {
+            return self.unsupported(
+                element.name.range,
+                "the `name` and `codesystems` elements of terminology types",
+            );
+        }
         let Some(declared) = self.class_elements(ty) else {
-            if [TypeId::VOCABULARY, TypeId::CODE_SYSTEM, TypeId::VALUE_SET].contains(&ty) {
-                return self.unsupported(node.range, "instance selectors of this type");
-            }
             self.diagnostics.push(Diagnostic::error(
                 Code::TypeMismatch,
                 node.type_name.range.in_source(self.source),

@@ -16,7 +16,12 @@ divan = "0.1.21"
 # Tests compare ELM JSON structurally.
 serde_json = "1.0.154"
 
-# `cargo bench -p elmforge`. Scaffolding only: no performance targets yet.
+# `cargo bench -p elmforge`. No performance targets yet.
 [[bench]]
 name = "compile"
+harness = false
+
+# The M1 baseline (#64): `tools/bench/run.sh` runs it against the Reference Translator.
+[[bench]]
+name = "baseline"
 harness = false

@@ -1,0 +1,890 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "259",
+          "s": [
+            {
+              "value": [
+                "",
+                "library TerminologyInstances version '1.0.0'"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "TerminologyInstances",
+      "version": "1.0.0"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "// Instance selectors of the terminology types, with a model-qualified type name.\n",
+                      "define ",
+                      "\"ValueSetInstance\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "value": [
+                          "ValueSet",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "id",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "211",
+                            "s": [
+                              {
+                                "value": [
+                                  "'urn:oid:1'"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ", "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "version",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "213",
+                            "s": [
+                              {
+                                "value": [
+                                  "'1'"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{urn:hl7-org:elm-types:r1}ValueSet",
+            "element": [
+              {
+                "name": "id",
+                "value": {
+                  "annotation": [],
+                  "localId": "211",
+                  "locator": "4:43-4:53",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "urn:oid:1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              },
+              {
+                "name": "version",
+                "value": {
+                  "annotation": [],
+                  "localId": "213",
+                  "locator": "4:65-4:67",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              }
+            ],
+            "localId": "209",
+            "locator": "4:28-4:69",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+            "type": "Instance"
+          },
+          "localId": "208",
+          "locator": "4:1-4:69",
+          "name": "ValueSetInstance",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "217",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"QualifiedValueSet\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "218",
+                    "s": [
+                      {
+                        "value": [
+                          "System",
+                          ".",
+                          "ValueSet",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "id",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "220",
+                            "s": [
+                              {
+                                "value": [
+                                  "'urn:oid:1'"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{urn:hl7-org:elm-types:r1}ValueSet",
+            "element": [
+              {
+                "name": "id",
+                "value": {
+                  "annotation": [],
+                  "localId": "220",
+                  "locator": "5:51-5:61",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "urn:oid:1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              }
+            ],
+            "localId": "218",
+            "locator": "5:29-5:63",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+            "type": "Instance"
+          },
+          "localId": "217",
+          "locator": "5:1-5:63",
+          "name": "QualifiedValueSet",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "224",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"CodeSystemInstance\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "225",
+                    "s": [
+                      {
+                        "value": [
+                          "System",
+                          ".",
+                          "CodeSystem",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "id",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "227",
+                            "s": [
+                              {
+                                "value": [
+                                  "'http://loinc.org'"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ", "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "version",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "229",
+                            "s": [
+                              {
+                                "value": [
+                                  "'2.76'"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{urn:hl7-org:elm-types:r1}CodeSystem",
+            "element": [
+              {
+                "name": "id",
+                "value": {
+                  "annotation": [],
+                  "localId": "227",
+                  "locator": "6:54-6:71",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "http://loinc.org",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              },
+              {
+                "name": "version",
+                "value": {
+                  "annotation": [],
+                  "localId": "229",
+                  "locator": "6:83-6:88",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "2.76",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              }
+            ],
+            "localId": "225",
+            "locator": "6:30-6:90",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem",
+            "type": "Instance"
+          },
+          "localId": "224",
+          "locator": "6:1-6:90",
+          "name": "CodeSystemInstance",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "233",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"QualifiedCode\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "234",
+                    "s": [
+                      {
+                        "value": [
+                          "System",
+                          ".",
+                          "Code",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "code",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "236",
+                            "s": [
+                              {
+                                "value": [
+                                  "'1'"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ", "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "system",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "238",
+                            "s": [
+                              {
+                                "value": [
+                                  "'s'"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{urn:hl7-org:elm-types:r1}Code",
+            "element": [
+              {
+                "name": "code",
+                "value": {
+                  "annotation": [],
+                  "localId": "236",
+                  "locator": "7:45-7:47",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              },
+              {
+                "name": "system",
+                "value": {
+                  "annotation": [],
+                  "localId": "238",
+                  "locator": "7:58-7:60",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "s",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              }
+            ],
+            "localId": "234",
+            "locator": "7:25-7:62",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+            "type": "Instance"
+          },
+          "localId": "233",
+          "locator": "7:1-7:62",
+          "name": "QualifiedCode",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Code"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "242",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"ValueSetIsVocabulary\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "243",
+                    "s": [
+                      {
+                        "r": "244",
+                        "s": [
+                          {
+                            "value": [
+                              "ValueSet",
+                              " { "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "id",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "246",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "'x'"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " is "
+                        ]
+                      },
+                      {
+                        "r": "248",
+                        "s": [
+                          {
+                            "value": [
+                              "Vocabulary"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "isTypeSpecifier": {
+              "annotation": [],
+              "localId": "248",
+              "locator": "8:56-8:65",
+              "name": "{urn:hl7-org:elm-types:r1}Vocabulary",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Vocabulary",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "243",
+            "locator": "8:32-8:65",
+            "operand": {
+              "annotation": [],
+              "classType": "{urn:hl7-org:elm-types:r1}ValueSet",
+              "element": [
+                {
+                  "name": "id",
+                  "value": {
+                    "annotation": [],
+                    "localId": "246",
+                    "locator": "8:47-8:49",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "Literal",
+                    "value": "x",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  }
+                }
+              ],
+              "localId": "244",
+              "locator": "8:32-8:51",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+              "type": "Instance"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [],
+            "type": "Is"
+          },
+          "localId": "242",
+          "locator": "8:1-8:65",
+          "name": "ValueSetIsVocabulary",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "251",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"ValueSetId\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "256",
+                    "s": [
+                      {
+                        "r": "252",
+                        "s": [
+                          {
+                            "value": [
+                              "ValueSet",
+                              " { "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "id",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "254",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "'urn:oid:1'"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "256",
+                        "s": [
+                          {
+                            "value": [
+                              "id"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "256",
+            "locator": "9:22-9:52",
+            "path": "id",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "source": {
+              "annotation": [],
+              "classType": "{urn:hl7-org:elm-types:r1}ValueSet",
+              "element": [
+                {
+                  "name": "id",
+                  "value": {
+                    "annotation": [],
+                    "localId": "254",
+                    "locator": "9:37-9:47",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "Literal",
+                    "value": "urn:oid:1",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  }
+                }
+              ],
+              "localId": "252",
+              "locator": "9:22-9:49",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+              "type": "Instance"
+            },
+            "type": "Property"
+          },
+          "localId": "251",
+          "locator": "9:1-9:52",
+          "name": "ValueSetId",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "259",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"CodeSystemVersion\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "266",
+                    "s": [
+                      {
+                        "r": "260",
+                        "s": [
+                          {
+                            "value": [
+                              "CodeSystem",
+                              " { "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "id",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "262",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "'x'"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "version",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "264",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "'1'"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "266",
+                        "s": [
+                          {
+                            "value": [
+                              "version"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "266",
+            "locator": "10:29-10:72",
+            "path": "version",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "source": {
+              "annotation": [],
+              "classType": "{urn:hl7-org:elm-types:r1}CodeSystem",
+              "element": [
+                {
+                  "name": "id",
+                  "value": {
+                    "annotation": [],
+                    "localId": "262",
+                    "locator": "10:46-10:48",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "Literal",
+                    "value": "x",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  }
+                },
+                {
+                  "name": "version",
+                  "value": {
+                    "annotation": [],
+                    "localId": "264",
+                    "locator": "10:60-10:62",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "Literal",
+                    "value": "1",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  }
+                }
+              ],
+              "localId": "260",
+              "locator": "10:29-10:64",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem",
+              "type": "Instance"
+            },
+            "type": "Property"
+          },
+          "localId": "259",
+          "locator": "10:1-10:72",
+          "name": "CodeSystemVersion",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

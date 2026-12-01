@@ -6,10 +6,11 @@
 //! every source the entry departs from must still disagree with it, so an upstream fix fails
 //! the case until the entry is removed.
 //!
-//! This registry records acceptance only. A rejecting entry also names the Diagnostic code
-//! Elmforge must report, so the case fails if Elmforge rejects for another reason. A citing case
-//! of an accepting Deviation from the translator commits a hand-written expected ELM file,
-//! `<stem>.expected-elm.json`, in place of the Oracle's ELM.
+//! Most entries record acceptance. A rejecting entry also names the Diagnostic code Elmforge
+//! must report, so the case fails if Elmforge rejects for another reason. A `wrong-elm` entry
+//! records ELM instead: the translator accepts too, but its ELM differs from what the spec calls
+//! for. A citing case of an accepting Deviation from the translator commits a hand-written
+//! expected ELM file, `<stem>.expected-elm.json`, in place of the Oracle's ELM.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -50,6 +51,9 @@ pub enum Kind {
     RejectsValid,
     /// The spec is silent, or there is no Oracle; Elmforge chose an answer.
     SpecSilent,
+    /// It accepts, as Elmforge does, but emits ELM the spec does not call for: another
+    /// overload, conversion, or static type. Only the translator can depart this way.
+    WrongElm,
 }
 
 /// A source of truth Elmforge can depart from.
@@ -60,6 +64,14 @@ pub enum Reference {
     Translator,
     /// The Conformance Suite's `invalid` attribute.
     ConformanceSuite,
+}
+
+impl Deviation {
+    /// Whether this entry departs from `reference` on acceptance. A `wrong-elm` entry departs
+    /// on ELM only: the translator accepts, as Elmforge does.
+    pub fn departs_on_status(&self, reference: Reference) -> bool {
+        self.kind != Kind::WrongElm && self.departs_from.contains(&reference)
+    }
 }
 
 impl Reference {
@@ -124,6 +136,16 @@ impl Registry {
                 }
                 _ => {}
             }
+            if deviation.kind == Kind::WrongElm
+                && (deviation.expected != Expected::Accept
+                    || deviation.departs_from != [Reference::Translator])
+            {
+                return Err(format!(
+                    "Deviation {} is `wrong-elm`, so it accepts and departs from the translator \
+                     alone",
+                    deviation.id
+                ));
+            }
             if let Some(previous) = entries.insert(deviation.id.clone(), deviation) {
                 return Err(format!("Deviation {} is listed twice", previous.id));
             }
@@ -179,6 +201,20 @@ mod tests {
         let without_code = ENTRY.replace("diagnostic = \"type/no-matching-overload\"\n", "");
         assert!(Registry::parse(&without_code).is_err());
         assert!(Registry::parse(&ENTRY.replace("\"reject\"", "\"accept\"")).is_err());
+    }
+
+    #[test]
+    fn wrong_elm_entries_accept_and_depart_from_the_translator_alone() {
+        let wrong_elm = ENTRY.replace("accepts-invalid", "wrong-elm").replace(
+            "\"reject\"\ndiagnostic = \"type/no-matching-overload\"",
+            "\"accept\"",
+        );
+        assert!(Registry::parse(&wrong_elm).is_err());
+        let wrong_elm = wrong_elm.replace("\"conformance-suite\"", "\"translator\"");
+        let registry = Registry::parse(&wrong_elm).unwrap();
+        let entry = registry.get("a").unwrap();
+        assert!(!entry.departs_on_status(Reference::Translator));
+        assert!(Registry::parse(&wrong_elm.replace("\"accept\"", "\"reject\"")).is_err());
     }
 
     #[test]

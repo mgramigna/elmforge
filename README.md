@@ -2,7 +2,7 @@
 
 A native Rust compiler for HL7 Clinical Quality Language (CQL), targeting ELM JSON. Elmforge is a companion to [Efficacy](https://github.com/mgramigna/efficacy), which executes ELM.
 
-This repository is a scaffold; compilation is not implemented yet. The first target is the CQL 1.5.3 normative core.
+Elmforge compiles CQL 1.5.3 Libraries that use only the System model: every 1.5 Conformance Suite test compiles to ELM the Reference Translator agrees with, or to ELM that a recorded Deviation explains. Data models (`using FHIR`, `Retrieve`) come next.
 
 ## Layout
 
@@ -17,6 +17,7 @@ This repository is a scaffold; compilation is not implemented yet. The first tar
 tools/check.sh   # every CI gate, including the wasm32 build
 node tools/spec/lookup.ts "function resolution"
 node tools/e2e/run.ts   # run Elmforge's ELM on the translator's engine (ADR 0006)
+tools/bench/run.sh      # the performance baseline: Elmforge and the translator on this machine
 ```
 
-Rust builds need only Cargo and the Rust toolchain. Spec lookup and the end-to-end run require Node.js 24 or later and, on a fresh machine, access to the pinned upstream sources. See [spec/README.md](spec/README.md) for details.
+Rust builds need only Cargo and the Rust toolchain. Spec lookup, the end-to-end run, and the baseline require Node.js 24 or later and, on a fresh machine, access to the pinned upstream sources. See [spec/README.md](spec/README.md) for details.

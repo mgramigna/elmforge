@@ -1,0 +1,941 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "295",
+          "s": [
+            {
+              "value": [
+                "",
+                "library StructureMethods version '1.0.0'"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "StructureMethods",
+      "version": "1.0.0"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "// `children()`, `descendents()`, and `descendants()` lower to their own ELM nodes, typed as a\n// list of the receiver's child types.\n",
+                      "define ",
+                      "\"ChildrenOfNull\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "210",
+                    "s": [
+                      {
+                        "r": "209",
+                        "s": [
+                          {
+                            "r": "209",
+                            "value": [
+                              "(",
+                              "null",
+                              ")"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "210",
+                        "s": [
+                          {
+                            "value": [
+                              "children",
+                              "()"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "210",
+            "locator": "5:26-5:42",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "214",
+                "name": "{urn:hl7-org:elm-types:r1}Any",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "213",
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [],
+            "source": {
+              "annotation": [],
+              "localId": "209",
+              "locator": "5:26-5:31",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+              "type": "Null"
+            },
+            "type": "Children"
+          },
+          "localId": "208",
+          "locator": "5:1-5:42",
+          "name": "ChildrenOfNull",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "216",
+              "name": "{urn:hl7-org:elm-types:r1}Any",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "215",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "219",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"ChildrenOfInteger\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "221",
+                    "s": [
+                      {
+                        "r": "220",
+                        "value": [
+                          "5",
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "221",
+                        "s": [
+                          {
+                            "value": [
+                              "children",
+                              "()"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "221",
+            "locator": "6:29-6:40",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "225",
+                "name": "{urn:hl7-org:elm-types:r1}Any",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "224",
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [],
+            "source": {
+              "annotation": [],
+              "localId": "220",
+              "locator": "6:29",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "Literal",
+              "value": "5",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "type": "Children"
+          },
+          "localId": "219",
+          "locator": "6:1-6:40",
+          "name": "ChildrenOfInteger",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "227",
+              "name": "{urn:hl7-org:elm-types:r1}Any",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "226",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "230",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"ChildrenOfList\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "236",
+                    "s": [
+                      {
+                        "r": "231",
+                        "s": [
+                          {
+                            "r": "232",
+                            "value": [
+                              "{ ",
+                              "1",
+                              ", ",
+                              "2",
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "236",
+                        "s": [
+                          {
+                            "value": [
+                              "children",
+                              "()"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "236",
+            "locator": "7:26-7:44",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "240",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "239",
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [],
+            "source": {
+              "annotation": [],
+              "element": [
+                {
+                  "annotation": [],
+                  "localId": "232",
+                  "locator": "7:28",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                {
+                  "annotation": [],
+                  "localId": "233",
+                  "locator": "7:31",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "2",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              ],
+              "localId": "231",
+              "locator": "7:26-7:33",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "235",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "234",
+                "type": "ListTypeSpecifier"
+              },
+              "type": "List"
+            },
+            "type": "Children"
+          },
+          "localId": "230",
+          "locator": "7:1-7:44",
+          "name": "ChildrenOfList",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "242",
+              "name": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "241",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "245",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"ChildrenOfCode\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "252",
+                    "s": [
+                      {
+                        "r": "246",
+                        "s": [
+                          {
+                            "value": [
+                              "Code",
+                              " { "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "code",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "248",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "'a'"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "system",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "250",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "'b'"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "252",
+                        "s": [
+                          {
+                            "value": [
+                              "children",
+                              "()"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "252",
+            "locator": "8:26-8:67",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "256",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "255",
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [],
+            "source": {
+              "annotation": [],
+              "classType": "{urn:hl7-org:elm-types:r1}Code",
+              "element": [
+                {
+                  "name": "code",
+                  "value": {
+                    "annotation": [],
+                    "localId": "248",
+                    "locator": "8:39-8:41",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "Literal",
+                    "value": "a",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  }
+                },
+                {
+                  "name": "system",
+                  "value": {
+                    "annotation": [],
+                    "localId": "250",
+                    "locator": "8:52-8:54",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "Literal",
+                    "value": "b",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  }
+                }
+              ],
+              "localId": "246",
+              "locator": "8:26-8:56",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+              "type": "Instance"
+            },
+            "type": "Children"
+          },
+          "localId": "245",
+          "locator": "8:1-8:67",
+          "name": "ChildrenOfCode",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "258",
+              "name": "{urn:hl7-org:elm-types:r1}String",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "257",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "261",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"ChildrenOfTuple\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "275",
+                    "s": [
+                      {
+                        "r": "262",
+                        "s": [
+                          {
+                            "value": [
+                              "Tuple { "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "r": "263",
+                                "value": [
+                                  "a",
+                                  ": ",
+                                  "1"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "b",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "264",
+                                "s": [
+                                  {
+                                    "r": "265",
+                                    "value": [
+                                      "{ ",
+                                      "2",
+                                      ", ",
+                                      "3",
+                                      " }"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "275",
+                        "s": [
+                          {
+                            "value": [
+                              "children",
+                              "()"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "275",
+            "locator": "9:27-9:64",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "279",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "278",
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [],
+            "source": {
+              "annotation": [],
+              "element": [
+                {
+                  "name": "a",
+                  "value": {
+                    "annotation": [],
+                    "localId": "263",
+                    "locator": "9:38",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "Literal",
+                    "value": "1",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  }
+                },
+                {
+                  "name": "b",
+                  "value": {
+                    "annotation": [],
+                    "element": [
+                      {
+                        "annotation": [],
+                        "localId": "265",
+                        "locator": "9:46",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "Literal",
+                        "value": "2",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "266",
+                        "locator": "9:49",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "Literal",
+                        "value": "3",
+                        "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                      }
+                    ],
+                    "localId": "264",
+                    "locator": "9:44-9:51",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "268",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "267",
+                      "type": "ListTypeSpecifier"
+                    },
+                    "type": "List"
+                  }
+                }
+              ],
+              "localId": "262",
+              "locator": "9:27-9:53",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "271",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "270",
+                    "name": "a"
+                  },
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "274",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "273",
+                      "type": "ListTypeSpecifier"
+                    },
+                    "localId": "272",
+                    "name": "b"
+                  }
+                ],
+                "localId": "269",
+                "type": "TupleTypeSpecifier"
+              },
+              "type": "Tuple"
+            },
+            "type": "Children"
+          },
+          "localId": "261",
+          "locator": "9:1-9:64",
+          "name": "ChildrenOfTuple",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "281",
+              "name": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "280",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "284",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"DescendentsOfNull\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "286",
+                    "s": [
+                      {
+                        "r": "285",
+                        "s": [
+                          {
+                            "r": "285",
+                            "value": [
+                              "(",
+                              "null",
+                              ")"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "286",
+                        "s": [
+                          {
+                            "value": [
+                              "descendents",
+                              "()"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "286",
+            "locator": "10:29-10:48",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "290",
+                "name": "{urn:hl7-org:elm-types:r1}Any",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "289",
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [],
+            "source": {
+              "annotation": [],
+              "localId": "285",
+              "locator": "10:29-10:34",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+              "type": "Null"
+            },
+            "type": "Descendents"
+          },
+          "localId": "284",
+          "locator": "10:1-10:48",
+          "name": "DescendentsOfNull",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "292",
+              "name": "{urn:hl7-org:elm-types:r1}Any",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "291",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "295",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"DescendantsOfInteger\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "297",
+                    "s": [
+                      {
+                        "r": "296",
+                        "value": [
+                          "5",
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "297",
+                        "s": [
+                          {
+                            "value": [
+                              "descendants",
+                              "()"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "297",
+            "locator": "11:32-11:46",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "301",
+                "name": "{urn:hl7-org:elm-types:r1}Any",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "300",
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [],
+            "source": {
+              "annotation": [],
+              "localId": "296",
+              "locator": "11:32",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "Literal",
+              "value": "5",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "type": "Descendants"
+          },
+          "localId": "295",
+          "locator": "11:1-11:46",
+          "name": "DescendantsOfInteger",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "303",
+              "name": "{urn:hl7-org:elm-types:r1}Any",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "302",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "TestUnionUnknownInterval"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "17",
+            "locator": "4:3-4:44",
+            "operand": [
+              {
+                "annotation": [],
+                "high": {
+                  "annotation": [],
+                  "asType": "{urn:hl7-org:elm-types:r1}Integer",
+                  "localId": "13",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "6",
+                    "locator": "4:18-4:21",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "Null"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "signature": [],
+                  "type": "As"
+                },
+                "highClosed": false,
+                "localId": "14",
+                "low": {
+                  "annotation": [],
+                  "asType": "{urn:hl7-org:elm-types:r1}Integer",
+                  "localId": "12",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "5",
+                    "locator": "4:12-4:15",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "Null"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "signature": [],
+                  "type": "As"
+                },
+                "lowClosed": false,
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "localId": "15",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "16",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "type": "Interval"
+              },
+              {
+                "annotation": [],
+                "high": {
+                  "annotation": [],
+                  "localId": "8",
+                  "locator": "4:42-4:43",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "10",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "highClosed": true,
+                "localId": "9",
+                "locator": "4:30-4:44",
+                "low": {
+                  "annotation": [],
+                  "localId": "7",
+                  "locator": "4:39",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "lowClosed": true,
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "localId": "10",
+                  "pointType": {
+                    "annotation": [],
+                    "localId": "11",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "IntervalTypeSpecifier"
+                },
+                "type": "Interval"
+              }
+            ],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "localId": "18",
+              "pointType": {
+                "annotation": [],
+                "localId": "19",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "20",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "21",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "22",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "23",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              }
+            ],
+            "type": "Union"
+          },
+          "localId": "2",
+          "locator": "3:1-4:44",
+          "name": "Union.TestUnionUnknownInterval",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "localId": "3",
+            "pointType": {
+              "annotation": [],
+              "localId": "4",
+              "name": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "IntervalTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}
