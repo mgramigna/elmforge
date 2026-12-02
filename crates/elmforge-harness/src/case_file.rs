@@ -5,6 +5,12 @@
 //! deviation_cases = ["Root"]        # optional: the stems that cite it, when not every case
 //!                                   # in the directory does (an included Library, say)
 //!
+//! [[definition]]                    # Measure Corpus only: one definition that cites a Deviation
+//! case = "FHIR347"                  # the stem of the Library
+//! name = "Denominator"              # the statement key, as a failure names it
+//! deviation = "some-deviation-id"
+//! expected = "FHIR347.denominator.expected-def.json"  # its hand-written ELM, beside the Library
+//!
 //! [conformance]                     # only for Conformance Suite cases; generated
 //! file = "CqlLogicalOperatorsTest"
 //! group = "And"
@@ -30,6 +36,26 @@ pub struct CaseFile {
     /// The stems of the cases in the directory that cite `deviation`; every case when absent.
     pub deviation_cases: Option<Vec<String>>,
     pub conformance: Option<Conformance>,
+    /// Definitions that cite a Deviation on their own, in Libraries too large for a full
+    /// hand-written ELM file.
+    #[serde(default, rename = "definition")]
+    pub definitions: Vec<Definition>,
+}
+
+/// One definition that cites a Deviation while the rest of its Library compares against the
+/// Oracle.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Definition {
+    /// The stem of the Library it is in.
+    pub case: String,
+    /// Its statement key: the name, plus the operand types for a function
+    /// ([`statement_key`](crate::normalize::statement_key)).
+    pub name: String,
+    /// The id of the `wrong-elm` Deviation it cites.
+    pub deviation: String,
+    /// The file beside the Library holding its hand-written expected ELM.
+    pub expected: String,
 }
 
 /// Where a Conformance Suite case came from, written by `tools/conformance/generate.ts`.
@@ -58,7 +84,7 @@ pub enum Invalid {
 
 impl CaseFile {
     /// The case file as it applies to the case with this stem: without the Deviation when
-    /// `deviation_cases` leaves the stem out.
+    /// `deviation_cases` leaves the stem out, and with only its own definitions.
     #[must_use]
     pub fn for_stem(&self, stem: &str) -> Self {
         let mut file = self.clone();
@@ -68,6 +94,8 @@ impl CaseFile {
             file.deviation = None;
         }
         file.deviation_cases = None;
+        file.definitions
+            .retain(|definition| definition.case == stem);
         file
     }
 
@@ -158,6 +186,17 @@ mod tests {
         assert_eq!(file.for_stem("Included").deviation, None);
         let every: CaseFile = toml::from_str("deviation = \"x\"\n").unwrap();
         assert_eq!(every.for_stem("Any").deviation.as_deref(), Some("x"));
+    }
+
+    #[test]
+    fn definitions_belong_to_one_case() {
+        let file: CaseFile = toml::from_str(
+            "[[definition]]\ncase = \"A\"\nname = \"X\"\ndeviation = \"d\"\n\
+             expected = \"A.x.expected-def.json\"\n",
+        )
+        .unwrap();
+        assert_eq!(file.for_stem("A").definitions, file.definitions);
+        assert!(file.for_stem("B").definitions.is_empty());
     }
 
     #[test]

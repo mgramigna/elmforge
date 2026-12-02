@@ -9,10 +9,11 @@
 //! Most entries record acceptance. A rejecting entry also names the Diagnostic code Elmforge
 //! must report, so the case fails if Elmforge rejects for another reason. A `wrong-elm` entry
 //! records ELM instead: the translator accepts too, but its ELM differs from what the spec calls
-//! for. A citing case of an accepting Deviation from the translator commits a hand-written
+//! for. One definition of a Measure Corpus Library can cite it too, but only beside a minimal
+//! hand-written case. A citing case of an accepting Deviation from the translator commits a hand-written
 //! expected ELM file, `<stem>.expected-elm.json`, in place of the Oracle's ELM.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
@@ -157,11 +158,17 @@ impl Registry {
         self.entries.get(id)
     }
 
-    /// Problems with the citations as a whole: a citation of a missing entry, or an entry no
-    /// case cites. `citations` holds each citing case's name and the id it cites.
-    pub fn check_citations(&self, citations: &[(&str, &str)]) -> Vec<String> {
+    /// Problems with the citations as a whole: a citation of a missing entry, an entry no case
+    /// cites, or one that definitions cite without a minimal hand-written case. Each list holds
+    /// the name of a citing case and the id it cites: as a whole, or from one definition.
+    pub fn check_citations(
+        &self,
+        citations: &[(&str, &str)],
+        definition_citations: &[(&str, &str)],
+    ) -> Vec<String> {
         let mut problems: Vec<String> = citations
             .iter()
+            .chain(definition_citations)
             .filter(|(_, id)| !self.entries.contains_key(*id))
             .map(|(case, id)| {
                 format!("{case} cites Deviation {id:?}, which is not in the registry")
@@ -173,6 +180,18 @@ impl Registry {
                 .filter(|id| !citations.iter().any(|(_, cited)| cited == id))
                 .map(|id| format!("no case cites Deviation {id}")),
         );
+        let without_case: BTreeSet<&str> = definition_citations
+            .iter()
+            .map(|(_, id)| *id)
+            .filter(|id| {
+                !citations
+                    .iter()
+                    .any(|(case, cited)| cited == id && case.starts_with("handwritten/"))
+            })
+            .collect();
+        problems.extend(without_case.into_iter().map(|id| {
+            format!("definitions cite Deviation {id}, which has no minimal hand-written case")
+        }));
         problems
     }
 }
@@ -220,8 +239,31 @@ mod tests {
     #[test]
     fn every_entry_is_cited_and_every_citation_exists() {
         let registry = Registry::parse(ENTRY).unwrap();
-        assert!(registry.check_citations(&[("c", "a")]).is_empty());
-        assert_eq!(registry.check_citations(&[]), ["no case cites Deviation a"]);
-        assert_eq!(registry.check_citations(&[("c", "a"), ("d", "b")]).len(), 1);
+        assert!(registry.check_citations(&[("c", "a")], &[]).is_empty());
+        assert_eq!(
+            registry.check_citations(&[], &[]),
+            ["no case cites Deviation a"]
+        );
+        assert_eq!(
+            registry
+                .check_citations(&[("c", "a"), ("d", "b")], &[])
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn a_definition_citation_needs_a_hand_written_case() {
+        let registry = Registry::parse(ENTRY).unwrap();
+        let definitions = [("measures/M", "a")];
+        assert!(
+            registry
+                .check_citations(&[("handwritten/c", "a")], &definitions)
+                .is_empty()
+        );
+        assert_eq!(
+            registry.check_citations(&[("conformance/c", "a")], &definitions),
+            ["definitions cite Deviation a, which has no minimal hand-written case"]
+        );
     }
 }

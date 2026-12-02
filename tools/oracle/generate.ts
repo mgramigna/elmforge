@@ -12,13 +12,15 @@
  *
  * The ELM is near-raw: made deterministic (keys sorted, two-space indent, `CqlToElmInfo.translatorVersion` dropped)
  * but not normalized. Number tokens keep their exact source digits. Normalization happens only in Rust, at compare
- * time. Includes resolve from `<Name>-<version>.cql`, then `<Name>.cql`, in the same case directory.
+ * time. Includes resolve from `<Name>-<version>.cql`, then `<Name>.cql`, in the same case directory, then
+ * from the sources `elmforge-cli` bundles, which also supply the FHIR Model Info (ADR 0013).
  *
  * Stale `*.status.json` and `*.elm.json` files are deleted, so CI can regenerate and fail on any `git status` change.
  * Dev-only: never part of `cargo build`, and `cargo test` reads only the committed files.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { bundledLibrary } from "./bundled.ts";
 import { checkInstalledPin, PROFILE, TRANSLATOR_VERSION } from "./pin.ts";
 import { translate } from "./translate.ts";
 
@@ -82,7 +84,7 @@ function oracleFiles(cqlPath: string): Map<string, string> {
       const candidate = path.join(dir, name);
       if (fs.existsSync(candidate)) return fs.readFileSync(candidate, "utf8");
     }
-    return null;
+    return bundledLibrary(id, version);
   };
 
   const result = translate(fs.readFileSync(cqlPath, "utf8"), includeSource);

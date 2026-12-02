@@ -1,0 +1,2975 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "308",
+          "s": [
+            {
+              "value": [
+                "",
+                "library OnAdmission"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "contexts": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "250",
+          "locator": "17:1-17:15",
+          "name": "Patient"
+        }
+      ]
+    },
+    "identifier": {
+      "id": "OnAdmission"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIRHelpers"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'4.0.001'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "208",
+          "localIdentifier": "FHIRHelpers",
+          "locator": "5:1-5:37",
+          "path": "FHIRHelpers",
+          "version": "4.0.001"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "MATGlobalCommonFunctionsFHIR4"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'6.1.000'",
+                      " called ",
+                      "Global"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "210",
+          "localIdentifier": "Global",
+          "locator": "7:1-7:69",
+          "path": "MATGlobalCommonFunctionsFHIR4",
+          "version": "6.1.000"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "212",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "CumulativeMedicationDurationFHIR4"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'1.0.000'",
+                      " called ",
+                      "CMD"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "212",
+          "localIdentifier": "CMD",
+          "locator": "8:1-8:70",
+          "path": "CumulativeMedicationDurationFHIR4",
+          "version": "1.0.000"
+        }
+      ]
+    },
+    "localId": "0",
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "220",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "\"Measurement Period\"",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "240",
+                    "s": [
+                      {
+                        "value": [
+                          "Interval<"
+                        ]
+                      },
+                      {
+                        "r": "241",
+                        "s": [
+                          {
+                            "value": [
+                              "DateTime"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ">"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      "\n  default "
+                    ]
+                  },
+                  {
+                    "r": "237",
+                    "s": [
+                      {
+                        "r": "221",
+                        "value": [
+                          "Interval[",
+                          "@2019-01-01T00:00:00.0",
+                          ", ",
+                          "@2020-01-01T00:00:00.0",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "default": {
+            "annotation": [],
+            "high": {
+              "annotation": [],
+              "day": {
+                "annotation": [],
+                "localId": "232",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "hour": {
+                "annotation": [],
+                "localId": "233",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "localId": "229",
+              "locator": "15:44-15:65",
+              "millisecond": {
+                "annotation": [],
+                "localId": "236",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "minute": {
+                "annotation": [],
+                "localId": "234",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "month": {
+                "annotation": [],
+                "localId": "231",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+              "second": {
+                "annotation": [],
+                "localId": "235",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "signature": [],
+              "type": "DateTime",
+              "year": {
+                "annotation": [],
+                "localId": "230",
+                "type": "Literal",
+                "value": "2020",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              }
+            },
+            "highClosed": false,
+            "localId": "237",
+            "locator": "15:11-15:66",
+            "low": {
+              "annotation": [],
+              "day": {
+                "annotation": [],
+                "localId": "224",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "hour": {
+                "annotation": [],
+                "localId": "225",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "localId": "221",
+              "locator": "15:20-15:41",
+              "millisecond": {
+                "annotation": [],
+                "localId": "228",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "minute": {
+                "annotation": [],
+                "localId": "226",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "month": {
+                "annotation": [],
+                "localId": "223",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+              "second": {
+                "annotation": [],
+                "localId": "227",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "signature": [],
+              "type": "DateTime",
+              "year": {
+                "annotation": [],
+                "localId": "222",
+                "type": "Literal",
+                "value": "2019",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              }
+            },
+            "lowClosed": true,
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "localId": "238",
+              "pointType": {
+                "annotation": [],
+                "localId": "239",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "type": "Interval"
+          },
+          "localId": "220",
+          "locator": "14:1-15:66",
+          "name": "Measurement Period",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "localId": "240",
+            "locator": "14:32-14:49",
+            "pointType": {
+              "annotation": [],
+              "localId": "241",
+              "locator": "14:41-14:48",
+              "name": "{urn:hl7-org:elm-types:r1}DateTime",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+              "type": "NamedTypeSpecifier"
+            },
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "localId": "242",
+              "pointType": {
+                "annotation": [],
+                "localId": "243",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "type": "IntervalTypeSpecifier"
+          },
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "localId": "245",
+            "pointType": {
+              "annotation": [],
+              "localId": "246",
+              "name": "{urn:hl7-org:elm-types:r1}DateTime",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "IntervalTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "annotation": [],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "249",
+            "operand": {
+              "annotation": [],
+              "codeFilter": [],
+              "dataType": "{http://hl7.org/fhir}Patient",
+              "dateFilter": [],
+              "include": [],
+              "localId": "247",
+              "locator": "17:1-17:15",
+              "otherFilter": [],
+              "templateId": "http://hl7.org/fhir/StructureDefinition/Patient",
+              "type": "Retrieve"
+            },
+            "signature": [],
+            "type": "SingletonFrom"
+          },
+          "localId": "248",
+          "locator": "17:1-17:15",
+          "name": "Patient",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "253",
+                "s": [
+                  {
+                    "value": [
+                      "/*\nhttps://oncprojectracking.healthit.gov/support/projects/CQLIT/issues/CQLIT-315\n\nHow do we make use of the DiagnosisPresentOnAdmission extension to determine whether\na diagnosis was present on admission?\n\nhttp://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter-diagnosisPresentOnAdmission\n*/\n\n//define \"Encounter With Diabetes Diagnosis Present on Admission\":\n//  Global.\"Inpatient Encounter\" IPEncounter\n//    where exists (IPEncounter.diagnosis Diagnosis\n//      where (singleton from ([Condition] C where C.id = Global.GetId(Diagnosis.condition.reference))).code in \"Diabetes\"\n//        and Global.GetExtension(Diagnosis, 'http://hl7.org/fhir/us/qicore/StructureDefinition/qicore-encounter-diagnosisPresentOnAdmission').value in Global.\"Present on Admission or Clinically Undetermined\"\n//    )\n\n/*\nPotential improvement?\n*/\n\n//define \"EncounterDiagnosis\":\n//  Global.\"Inpatient Encounter\" IPEncounter\n//    return IPEncounter.diagnosis\n\n//define \"Encounter With Diabetes Diagnosis Present on Admission (2)\":\n//  Global.\"Inpatient Encounter\" IPEncounter\n//    where exists ((Global.PresentOnAdmissionDiagnosis(IPEncounter)) POADiagnosis\n//      where POADiagnosis.code in \"Diabetes\"\n//    )\n\n",
+                      "define ",
+                      "\"Encounter With Diabetes Diagnosis Present on Admission (3)\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "301",
+                    "s": [
+                      {
+                        "s": [
+                          {
+                            "r": "254",
+                            "s": [
+                              {
+                                "r": "256",
+                                "s": [
+                                  {
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "Global",
+                                          ".",
+                                          "\"Inpatient Encounter\""
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " ",
+                                  "IPEncounter"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "\n    "
+                        ]
+                      },
+                      {
+                        "r": "262",
+                        "s": [
+                          {
+                            "value": [
+                              "where "
+                            ]
+                          },
+                          {
+                            "r": "262",
+                            "s": [
+                              {
+                                "value": [
+                                  "exists "
+                                ]
+                              },
+                              {
+                                "r": "294",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "("
+                                    ]
+                                  },
+                                  {
+                                    "r": "294",
+                                    "s": [
+                                      {
+                                        "s": [
+                                          {
+                                            "r": "263",
+                                            "s": [
+                                              {
+                                                "r": "265",
+                                                "s": [
+                                                  {
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "IPEncounter",
+                                                          ".",
+                                                          "diagnosis"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  " ",
+                                                  "D"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "\n      "
+                                        ]
+                                      },
+                                      {
+                                        "r": "271",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "where "
+                                            ]
+                                          },
+                                          {
+                                            "r": "271",
+                                            "s": [
+                                              {
+                                                "r": "279",
+                                                "s": [
+                                                  {
+                                                    "r": "277",
+                                                    "s": [
+                                                      {
+                                                        "r": "275",
+                                                        "s": [
+                                                          {
+                                                            "r": "272",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "Global"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              "."
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "275",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "GetCondition",
+                                                                  "("
+                                                                ]
+                                                              },
+                                                              {
+                                                                "r": "274",
+                                                                "s": [
+                                                                  {
+                                                                    "r": "273",
+                                                                    "s": [
+                                                                      {
+                                                                        "value": [
+                                                                          "D"
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "value": [
+                                                                      "."
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "r": "274",
+                                                                    "s": [
+                                                                      {
+                                                                        "value": [
+                                                                          "condition"
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "value": [
+                                                                  ")"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          "."
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "277",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "code"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      " in "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "278",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "\"Diabetes\""
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  "\n        and "
+                                                ]
+                                              },
+                                              {
+                                                "r": "288",
+                                                "s": [
+                                                  {
+                                                    "r": "285",
+                                                    "s": [
+                                                      {
+                                                        "r": "283",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "Global"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          "."
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "285",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "PresentOnAdmissionIndicator",
+                                                              "("
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "284",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "D"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              ")"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      " in "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "287",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "\"Present on Admission or Clinically Undetermined\""
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "\n    )"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "localId": "301",
+            "locator": "50:3-54:5",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "303",
+                "name": "{http://hl7.org/fhir}Encounter",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "302",
+              "type": "ListTypeSpecifier"
+            },
+            "source": [
+              {
+                "alias": "IPEncounter",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "libraryName": "Global",
+                  "localId": "256",
+                  "locator": "50:3-50:30",
+                  "name": "Inpatient Encounter",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "258",
+                      "name": "{http://hl7.org/fhir}Encounter",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "257",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "ExpressionRef"
+                },
+                "localId": "254",
+                "locator": "50:3-50:42",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "260",
+                    "name": "{http://hl7.org/fhir}Encounter",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "259",
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query",
+            "where": {
+              "annotation": [],
+              "localId": "262",
+              "locator": "51:5-54:5",
+              "operand": {
+                "annotation": [],
+                "let": [],
+                "localId": "294",
+                "locator": "51:18-54:5",
+                "relationship": [],
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "298",
+                    "name": "{http://hl7.org/fhir}Encounter.Diagnosis",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "297",
+                  "type": "ListTypeSpecifier"
+                },
+                "source": [
+                  {
+                    "alias": "D",
+                    "annotation": [],
+                    "expression": {
+                      "annotation": [],
+                      "localId": "265",
+                      "locator": "51:19-51:39",
+                      "path": "diagnosis",
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "267",
+                          "name": "{http://hl7.org/fhir}Encounter.Diagnosis",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "266",
+                        "type": "ListTypeSpecifier"
+                      },
+                      "scope": "IPEncounter",
+                      "type": "Property"
+                    },
+                    "localId": "263",
+                    "locator": "51:19-51:41",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "269",
+                        "name": "{http://hl7.org/fhir}Encounter.Diagnosis",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "268",
+                      "type": "ListTypeSpecifier"
+                    }
+                  }
+                ],
+                "type": "Query",
+                "where": {
+                  "annotation": [],
+                  "localId": "271",
+                  "locator": "52:7-53:102",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "code": {
+                        "annotation": [],
+                        "libraryName": "FHIRHelpers",
+                        "localId": "280",
+                        "name": "ToConcept",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "localId": "277",
+                            "locator": "52:13-52:49",
+                            "path": "code",
+                            "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                            "source": {
+                              "annotation": [],
+                              "libraryName": "Global",
+                              "localId": "275",
+                              "locator": "52:13-52:44",
+                              "name": "GetCondition",
+                              "operand": [
+                                {
+                                  "annotation": [],
+                                  "localId": "274",
+                                  "locator": "52:33-52:43",
+                                  "path": "condition",
+                                  "resultTypeName": "{http://hl7.org/fhir}Reference",
+                                  "scope": "D",
+                                  "type": "Property"
+                                }
+                              ],
+                              "resultTypeName": "{http://hl7.org/fhir}Condition",
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "localId": "276",
+                                  "name": "{http://hl7.org/fhir}Reference",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "FunctionRef"
+                            },
+                            "type": "Property"
+                          }
+                        ],
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "281",
+                            "name": "{http://hl7.org/fhir}CodeableConcept",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "FunctionRef"
+                      },
+                      "localId": "279",
+                      "locator": "52:13-52:63",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "282",
+                          "name": "{urn:hl7-org:elm-types:r1}Concept",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "InValueSet",
+                      "valueset": {
+                        "annotation": [],
+                        "localId": "278",
+                        "locator": "52:54-52:63",
+                        "name": "Diabetes",
+                        "preserve": true,
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+                      }
+                    },
+                    {
+                      "annotation": [],
+                      "code": {
+                        "annotation": [],
+                        "libraryName": "FHIRHelpers",
+                        "localId": "289",
+                        "name": "ToConcept",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "libraryName": "Global",
+                            "localId": "285",
+                            "locator": "53:13-53:49",
+                            "name": "PresentOnAdmissionIndicator",
+                            "operand": [
+                              {
+                                "annotation": [],
+                                "localId": "284",
+                                "locator": "53:48",
+                                "name": "D",
+                                "resultTypeName": "{http://hl7.org/fhir}Encounter.Diagnosis",
+                                "type": "AliasRef"
+                              }
+                            ],
+                            "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                            "signature": [
+                              {
+                                "annotation": [],
+                                "localId": "286",
+                                "name": "{http://hl7.org/fhir}Element",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "FunctionRef"
+                          }
+                        ],
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "290",
+                            "name": "{http://hl7.org/fhir}CodeableConcept",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "FunctionRef"
+                      },
+                      "localId": "288",
+                      "locator": "53:13-53:102",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "291",
+                          "name": "{urn:hl7-org:elm-types:r1}Concept",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "InValueSet",
+                      "valueset": {
+                        "annotation": [],
+                        "localId": "287",
+                        "locator": "53:54-53:102",
+                        "name": "Present on Admission or Clinically Undetermined",
+                        "preserve": true,
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+                      }
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "292",
+                      "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "293",
+                      "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "And"
+                }
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [
+                {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "300",
+                    "name": "{http://hl7.org/fhir}Encounter.Diagnosis",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "299",
+                  "type": "ListTypeSpecifier"
+                }
+              ],
+              "type": "Exists"
+            }
+          },
+          "localId": "253",
+          "locator": "49:1-54:5",
+          "name": "Encounter With Diabetes Diagnosis Present on Admission (3)",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "305",
+              "name": "{http://hl7.org/fhir}Encounter",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "304",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "308",
+                "s": [
+                  {
+                    "value": [
+                      "//define \"Encounter With Diabetes Diagnosis Present on Admission (4)\":\n//  Global.\"Inpatient Encounter\" IPEncounter\n//    where exists (IPEncounter.diagnosis D\n//      where Global.GetCondition(D.condition).code in \"Diabetes\"\n//        and diagnosis.presentOnAdmission in \"Present on Admission or Clinically Undetermined\"\n//    )\n\n\n/*\nhttps://oncprojectracking.healthit.gov/support/projects/CQLIT/issues/CQLIT-316\nMedication Active on Admission\n*/\n\n/*\ndefine \"Encounter With Immune Modifier Active on Admission\":\n  Global.\"Inpatient Encounter\" IPEncounter\n    with [\"MedicationRequest\": \"Immune Modulators\"] ImmunoMeds\n      such that ImmunoMeds.authoredOn same day as start of Global.\"HospitalizationWithObservation\" ( IPEncounter )\n        and exists (ImmunoMeds.category C where C ~ Global.\"Community\")\n        and ImmunoMeds.status = 'active'\n        and ImmunoMeds.intent = 'order'\n*/\n\n/*\nThe issue I see is that the use of authoredOn implies this will only work for prescriptions that are recorded on admission\nIt's not clear that MedicationRequest would be used for that purpose, that seems like more of a MedicationStatement use case\nFurther, if MedicationRequest records are available from the patient record, we would need to use something like the\nCumulativeMedicationDuration logic to look at all MedicationRequest, and potentially dispense records to dtermine whether\nthis is a medication that is \"active\":\n*/\n\n",
+                      "define ",
+                      "\"Encounter With Immune Modifier Active on Admission (2)\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "485",
+                    "s": [
+                      {
+                        "s": [
+                          {
+                            "r": "309",
+                            "s": [
+                              {
+                                "r": "311",
+                                "s": [
+                                  {
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "Global",
+                                          ".",
+                                          "\"Inpatient Encounter\""
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " ",
+                                  "IPEncounter"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "\n    "
+                        ]
+                      },
+                      {
+                        "r": "482",
+                        "s": [
+                          {
+                            "value": [
+                              "with "
+                            ]
+                          },
+                          {
+                            "r": "317",
+                            "s": [
+                              {
+                                "r": "357",
+                                "s": [
+                                  {
+                                    "r": "357",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "[",
+                                          "\"MedicationRequest\"",
+                                          ": "
+                                        ]
+                                      },
+                                      {
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "\"Immune Modulators\""
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "]"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " ",
+                                  "ImmunoMeds"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "\n      such that "
+                            ]
+                          },
+                          {
+                            "r": "368",
+                            "s": [
+                              {
+                                "r": "369",
+                                "s": [
+                                  {
+                                    "r": "370",
+                                    "s": [
+                                      {
+                                        "r": "371",
+                                        "s": [
+                                          {
+                                            "r": "373",
+                                            "s": [
+                                              {
+                                                "r": "372",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "ImmunoMeds"
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  "."
+                                                ]
+                                              },
+                                              {
+                                                "r": "373",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "status"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              " ",
+                                              "=",
+                                              " "
+                                            ]
+                                          },
+                                          {
+                                            "r": "374",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "'active'"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "\n        and "
+                                        ]
+                                      },
+                                      {
+                                        "r": "380",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "("
+                                            ]
+                                          },
+                                          {
+                                            "r": "380",
+                                            "s": [
+                                              {
+                                                "r": "381",
+                                                "s": [
+                                                  {
+                                                    "r": "383",
+                                                    "s": [
+                                                      {
+                                                        "r": "382",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "ImmunoMeds"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          "."
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "383",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "intent"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      " ",
+                                                      "=",
+                                                      " "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "384",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "'order'"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  " or "
+                                                ]
+                                              },
+                                              {
+                                                "r": "390",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "("
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "390",
+                                                    "s": [
+                                                      {
+                                                        "r": "391",
+                                                        "s": [
+                                                          {
+                                                            "r": "393",
+                                                            "s": [
+                                                              {
+                                                                "r": "392",
+                                                                "s": [
+                                                                  {
+                                                                    "value": [
+                                                                      "ImmunoMeds"
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "value": [
+                                                                  "."
+                                                                ]
+                                                              },
+                                                              {
+                                                                "r": "393",
+                                                                "s": [
+                                                                  {
+                                                                    "value": [
+                                                                      "intent"
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              " ",
+                                                              "=",
+                                                              " "
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "394",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "'plan'"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          " and "
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "400",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "("
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "400",
+                                                            "s": [
+                                                              {
+                                                                "r": "409",
+                                                                "s": [
+                                                                  {
+                                                                    "r": "402",
+                                                                    "s": [
+                                                                      {
+                                                                        "r": "401",
+                                                                        "s": [
+                                                                          {
+                                                                            "value": [
+                                                                              "ImmunoMeds"
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "value": [
+                                                                          "."
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "r": "402",
+                                                                        "s": [
+                                                                          {
+                                                                            "value": [
+                                                                              "reported"
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "value": [
+                                                                      " is true"
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "value": [
+                                                                  " or "
+                                                                ]
+                                                              },
+                                                              {
+                                                                "r": "424",
+                                                                "s": [
+                                                                  {
+                                                                    "r": "415",
+                                                                    "s": [
+                                                                      {
+                                                                        "r": "414",
+                                                                        "s": [
+                                                                          {
+                                                                            "value": [
+                                                                              "ImmunoMeds"
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "value": [
+                                                                          "."
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "r": "415",
+                                                                        "s": [
+                                                                          {
+                                                                            "value": [
+                                                                              "reported"
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "value": [
+                                                                      " is not null"
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              ")"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      ")"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              ")"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "\n        and "
+                                    ]
+                                  },
+                                  {
+                                    "r": "434",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "exists "
+                                        ]
+                                      },
+                                      {
+                                        "r": "454",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "("
+                                            ]
+                                          },
+                                          {
+                                            "r": "454",
+                                            "s": [
+                                              {
+                                                "s": [
+                                                  {
+                                                    "r": "435",
+                                                    "s": [
+                                                      {
+                                                        "r": "437",
+                                                        "s": [
+                                                          {
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "ImmunoMeds",
+                                                                  ".",
+                                                                  "category"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          " ",
+                                                          "C"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  " "
+                                                ]
+                                              },
+                                              {
+                                                "r": "443",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "where "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "443",
+                                                    "s": [
+                                                      {
+                                                        "r": "444",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "C"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          " ",
+                                                          "~",
+                                                          " "
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "446",
+                                                        "s": [
+                                                          {
+                                                            "r": "445",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "Global"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              "."
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "446",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "\"Community\""
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              ")"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "\n        and "
+                                ]
+                              },
+                              {
+                                "r": "473",
+                                "s": [
+                                  {
+                                    "r": "465",
+                                    "s": [
+                                      {
+                                        "r": "463",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "CMD"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "."
+                                        ]
+                                      },
+                                      {
+                                        "r": "465",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "MedicationRequestPeriod",
+                                              "("
+                                            ]
+                                          },
+                                          {
+                                            "r": "464",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "ImmunoMeds"
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              ")"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "r": "473",
+                                    "value": [
+                                      " ",
+                                      "overlaps before",
+                                      " "
+                                    ]
+                                  },
+                                  {
+                                    "r": "472",
+                                    "s": [
+                                      {
+                                        "r": "471",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "IPEncounter"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "."
+                                        ]
+                                      },
+                                      {
+                                        "r": "472",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "period"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "localId": "485",
+            "locator": "88:3-93:86",
+            "relationship": [
+              {
+                "alias": "ImmunoMeds",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "localId": "357",
+                  "locator": "89:10-89:51",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "codeComparator": "in",
+                      "codeFilter": [],
+                      "codeProperty": "medication",
+                      "codes": {
+                        "annotation": [],
+                        "localId": "319",
+                        "locator": "89:32-89:50",
+                        "name": "Immune Modulators",
+                        "preserve": true,
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+                        "type": "ValueSetRef"
+                      },
+                      "dataType": "{http://hl7.org/fhir}MedicationRequest",
+                      "dateFilter": [],
+                      "include": [],
+                      "localId": "320",
+                      "otherFilter": [],
+                      "templateId": "http://hl7.org/fhir/StructureDefinition/MedicationRequest",
+                      "type": "Retrieve"
+                    },
+                    {
+                      "annotation": [],
+                      "let": [],
+                      "localId": "328",
+                      "locator": "89:10-89:51",
+                      "relationship": [
+                        {
+                          "alias": "M",
+                          "annotation": [],
+                          "expression": {
+                            "annotation": [],
+                            "codeFilter": [],
+                            "dataType": "{http://hl7.org/fhir}Medication",
+                            "dateFilter": [],
+                            "include": [],
+                            "localId": "327",
+                            "otherFilter": [],
+                            "templateId": "http://hl7.org/fhir/StructureDefinition/Medication",
+                            "type": "Retrieve"
+                          },
+                          "localId": "330",
+                          "locator": "89:10-89:51",
+                          "suchThat": {
+                            "annotation": [],
+                            "localId": "352",
+                            "operand": [
+                              {
+                                "annotation": [],
+                                "localId": "342",
+                                "operand": [
+                                  {
+                                    "annotation": [],
+                                    "libraryName": "FHIRHelpers",
+                                    "localId": "343",
+                                    "name": "ToString",
+                                    "operand": [
+                                      {
+                                        "annotation": [],
+                                        "localId": "331",
+                                        "path": "id",
+                                        "scope": "M",
+                                        "type": "Property"
+                                      }
+                                    ],
+                                    "signature": [
+                                      {
+                                        "annotation": [],
+                                        "localId": "344",
+                                        "name": "{http://hl7.org/fhir}id",
+                                        "type": "NamedTypeSpecifier"
+                                      }
+                                    ],
+                                    "type": "FunctionRef"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "localId": "339",
+                                    "signature": [
+                                      {
+                                        "annotation": [],
+                                        "elementType": {
+                                          "annotation": [],
+                                          "localId": "341",
+                                          "name": "{urn:hl7-org:elm-types:r1}String",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        "localId": "340",
+                                        "type": "ListTypeSpecifier"
+                                      }
+                                    ],
+                                    "source": {
+                                      "annotation": [],
+                                      "localId": "333",
+                                      "separator": {
+                                        "annotation": [],
+                                        "localId": "334",
+                                        "type": "Literal",
+                                        "value": "/",
+                                        "valueType": "{urn:hl7-org:elm-types:r1}String"
+                                      },
+                                      "signature": [
+                                        {
+                                          "annotation": [],
+                                          "localId": "337",
+                                          "name": "{urn:hl7-org:elm-types:r1}String",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "338",
+                                          "name": "{urn:hl7-org:elm-types:r1}String",
+                                          "type": "NamedTypeSpecifier"
+                                        }
+                                      ],
+                                      "stringToSplit": {
+                                        "annotation": [],
+                                        "libraryName": "FHIRHelpers",
+                                        "localId": "335",
+                                        "name": "ToString",
+                                        "operand": [
+                                          {
+                                            "annotation": [],
+                                            "localId": "332",
+                                            "path": "medication.reference",
+                                            "scope": "MR",
+                                            "type": "Property"
+                                          }
+                                        ],
+                                        "signature": [
+                                          {
+                                            "annotation": [],
+                                            "localId": "336",
+                                            "name": "{http://hl7.org/fhir}string",
+                                            "type": "NamedTypeSpecifier"
+                                          }
+                                        ],
+                                        "type": "FunctionRef"
+                                      },
+                                      "type": "Split"
+                                    },
+                                    "type": "Last"
+                                  }
+                                ],
+                                "signature": [
+                                  {
+                                    "annotation": [],
+                                    "localId": "345",
+                                    "name": "{urn:hl7-org:elm-types:r1}String",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "localId": "346",
+                                    "name": "{urn:hl7-org:elm-types:r1}String",
+                                    "type": "NamedTypeSpecifier"
+                                  }
+                                ],
+                                "type": "Equal"
+                              },
+                              {
+                                "annotation": [],
+                                "code": {
+                                  "annotation": [],
+                                  "libraryName": "FHIRHelpers",
+                                  "localId": "349",
+                                  "name": "ToConcept",
+                                  "operand": [
+                                    {
+                                      "annotation": [],
+                                      "localId": "347",
+                                      "path": "code",
+                                      "scope": "M",
+                                      "type": "Property"
+                                    }
+                                  ],
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "localId": "350",
+                                      "name": "{http://hl7.org/fhir}CodeableConcept",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "FunctionRef"
+                                },
+                                "localId": "348",
+                                "signature": [
+                                  {
+                                    "annotation": [],
+                                    "localId": "351",
+                                    "name": "{urn:hl7-org:elm-types:r1}Concept",
+                                    "type": "NamedTypeSpecifier"
+                                  }
+                                ],
+                                "type": "InValueSet",
+                                "valueset": {
+                                  "annotation": [],
+                                  "localId": "319",
+                                  "locator": "89:32-89:50",
+                                  "name": "Immune Modulators",
+                                  "preserve": true,
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+                                }
+                              }
+                            ],
+                            "signature": [
+                              {
+                                "annotation": [],
+                                "localId": "353",
+                                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "354",
+                                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "And"
+                          },
+                          "type": "With"
+                        }
+                      ],
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "356",
+                          "name": "{http://hl7.org/fhir}MedicationRequest",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "355",
+                        "type": "ListTypeSpecifier"
+                      },
+                      "source": [
+                        {
+                          "alias": "MR",
+                          "annotation": [],
+                          "expression": {
+                            "annotation": [],
+                            "codeFilter": [],
+                            "dataType": "{http://hl7.org/fhir}MedicationRequest",
+                            "dateFilter": [],
+                            "include": [],
+                            "localId": "326",
+                            "otherFilter": [],
+                            "templateId": "http://hl7.org/fhir/StructureDefinition/MedicationRequest",
+                            "type": "Retrieve"
+                          },
+                          "localId": "329",
+                          "locator": "89:10-89:51"
+                        }
+                      ],
+                      "type": "Query"
+                    }
+                  ],
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "365",
+                      "name": "{http://hl7.org/fhir}MedicationRequest",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "364",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "359",
+                        "name": "{http://hl7.org/fhir}MedicationRequest",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "358",
+                      "type": "ListTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "361",
+                        "name": "{http://hl7.org/fhir}MedicationRequest",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "360",
+                      "type": "ListTypeSpecifier"
+                    }
+                  ],
+                  "type": "Union"
+                },
+                "localId": "482",
+                "locator": "89:5-93:86",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "484",
+                    "name": "{http://hl7.org/fhir}MedicationRequest",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "483",
+                  "type": "ListTypeSpecifier"
+                },
+                "suchThat": {
+                  "annotation": [],
+                  "localId": "368",
+                  "locator": "90:17-93:86",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "localId": "369",
+                      "locator": "90:17-92:71",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "localId": "370",
+                          "locator": "90:17-91:142",
+                          "operand": [
+                            {
+                              "annotation": [],
+                              "localId": "371",
+                              "locator": "90:17-90:44",
+                              "operand": [
+                                {
+                                  "annotation": [],
+                                  "libraryName": "FHIRHelpers",
+                                  "localId": "376",
+                                  "name": "ToString",
+                                  "operand": [
+                                    {
+                                      "annotation": [],
+                                      "localId": "373",
+                                      "locator": "90:17-90:33",
+                                      "path": "status",
+                                      "resultTypeName": "{http://hl7.org/fhir}MedicationRequestStatus",
+                                      "scope": "ImmunoMeds",
+                                      "type": "Property"
+                                    }
+                                  ],
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "localId": "377",
+                                      "name": "{http://hl7.org/fhir}MedicationRequestStatus",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "FunctionRef"
+                                },
+                                {
+                                  "annotation": [],
+                                  "localId": "374",
+                                  "locator": "90:37-90:44",
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                                  "type": "Literal",
+                                  "value": "active",
+                                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                                }
+                              ],
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "localId": "378",
+                                  "name": "{urn:hl7-org:elm-types:r1}String",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "localId": "379",
+                                  "name": "{urn:hl7-org:elm-types:r1}String",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "Equal"
+                            },
+                            {
+                              "annotation": [],
+                              "localId": "380",
+                              "locator": "91:13-91:142",
+                              "operand": [
+                                {
+                                  "annotation": [],
+                                  "localId": "381",
+                                  "locator": "91:14-91:40",
+                                  "operand": [
+                                    {
+                                      "annotation": [],
+                                      "libraryName": "FHIRHelpers",
+                                      "localId": "386",
+                                      "name": "ToString",
+                                      "operand": [
+                                        {
+                                          "annotation": [],
+                                          "localId": "383",
+                                          "locator": "91:14-91:30",
+                                          "path": "intent",
+                                          "resultTypeName": "{http://hl7.org/fhir}MedicationRequestIntent",
+                                          "scope": "ImmunoMeds",
+                                          "type": "Property"
+                                        }
+                                      ],
+                                      "signature": [
+                                        {
+                                          "annotation": [],
+                                          "localId": "387",
+                                          "name": "{http://hl7.org/fhir}MedicationRequestIntent",
+                                          "type": "NamedTypeSpecifier"
+                                        }
+                                      ],
+                                      "type": "FunctionRef"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "localId": "384",
+                                      "locator": "91:34-91:40",
+                                      "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                                      "type": "Literal",
+                                      "value": "order",
+                                      "valueType": "{urn:hl7-org:elm-types:r1}String"
+                                    }
+                                  ],
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "localId": "388",
+                                      "name": "{urn:hl7-org:elm-types:r1}String",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "localId": "389",
+                                      "name": "{urn:hl7-org:elm-types:r1}String",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "Equal"
+                                },
+                                {
+                                  "annotation": [],
+                                  "localId": "390",
+                                  "locator": "91:45-91:141",
+                                  "operand": [
+                                    {
+                                      "annotation": [],
+                                      "localId": "391",
+                                      "locator": "91:46-91:71",
+                                      "operand": [
+                                        {
+                                          "annotation": [],
+                                          "libraryName": "FHIRHelpers",
+                                          "localId": "396",
+                                          "name": "ToString",
+                                          "operand": [
+                                            {
+                                              "annotation": [],
+                                              "localId": "393",
+                                              "locator": "91:46-91:62",
+                                              "path": "intent",
+                                              "resultTypeName": "{http://hl7.org/fhir}MedicationRequestIntent",
+                                              "scope": "ImmunoMeds",
+                                              "type": "Property"
+                                            }
+                                          ],
+                                          "signature": [
+                                            {
+                                              "annotation": [],
+                                              "localId": "397",
+                                              "name": "{http://hl7.org/fhir}MedicationRequestIntent",
+                                              "type": "NamedTypeSpecifier"
+                                            }
+                                          ],
+                                          "type": "FunctionRef"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "394",
+                                          "locator": "91:66-91:71",
+                                          "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                                          "type": "Literal",
+                                          "value": "plan",
+                                          "valueType": "{urn:hl7-org:elm-types:r1}String"
+                                        }
+                                      ],
+                                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                                      "signature": [
+                                        {
+                                          "annotation": [],
+                                          "localId": "398",
+                                          "name": "{urn:hl7-org:elm-types:r1}String",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "399",
+                                          "name": "{urn:hl7-org:elm-types:r1}String",
+                                          "type": "NamedTypeSpecifier"
+                                        }
+                                      ],
+                                      "type": "Equal"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "localId": "400",
+                                      "locator": "91:77-91:140",
+                                      "operand": [
+                                        {
+                                          "annotation": [],
+                                          "localId": "409",
+                                          "locator": "91:78-91:104",
+                                          "operand": {
+                                            "annotation": [],
+                                            "libraryName": "FHIRHelpers",
+                                            "localId": "411",
+                                            "name": "ToBoolean",
+                                            "operand": [
+                                              {
+                                                "annotation": [],
+                                                "asType": "{http://hl7.org/fhir}boolean",
+                                                "localId": "410",
+                                                "operand": {
+                                                  "annotation": [],
+                                                  "localId": "402",
+                                                  "locator": "91:78-91:96",
+                                                  "path": "reported",
+                                                  "resultTypeSpecifier": {
+                                                    "annotation": [],
+                                                    "choice": [
+                                                      {
+                                                        "annotation": [],
+                                                        "localId": "407",
+                                                        "name": "{http://hl7.org/fhir}Reference",
+                                                        "type": "NamedTypeSpecifier"
+                                                      },
+                                                      {
+                                                        "annotation": [],
+                                                        "localId": "408",
+                                                        "name": "{http://hl7.org/fhir}boolean",
+                                                        "type": "NamedTypeSpecifier"
+                                                      }
+                                                    ],
+                                                    "localId": "406",
+                                                    "type": "ChoiceTypeSpecifier"
+                                                  },
+                                                  "scope": "ImmunoMeds",
+                                                  "type": "Property"
+                                                },
+                                                "signature": [],
+                                                "type": "As"
+                                              }
+                                            ],
+                                            "signature": [
+                                              {
+                                                "annotation": [],
+                                                "localId": "412",
+                                                "name": "{http://hl7.org/fhir}boolean",
+                                                "type": "NamedTypeSpecifier"
+                                              }
+                                            ],
+                                            "type": "FunctionRef"
+                                          },
+                                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                                          "signature": [
+                                            {
+                                              "annotation": [],
+                                              "localId": "413",
+                                              "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                              "type": "NamedTypeSpecifier"
+                                            }
+                                          ],
+                                          "type": "IsTrue"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "424",
+                                          "locator": "91:109-91:139",
+                                          "operand": {
+                                            "annotation": [],
+                                            "localId": "422",
+                                            "locator": "91:109-91:139",
+                                            "operand": {
+                                              "annotation": [],
+                                              "localId": "415",
+                                              "locator": "91:109-91:127",
+                                              "path": "reported",
+                                              "resultTypeSpecifier": {
+                                                "annotation": [],
+                                                "choice": [
+                                                  {
+                                                    "annotation": [],
+                                                    "localId": "420",
+                                                    "name": "{http://hl7.org/fhir}Reference",
+                                                    "type": "NamedTypeSpecifier"
+                                                  },
+                                                  {
+                                                    "annotation": [],
+                                                    "localId": "421",
+                                                    "name": "{http://hl7.org/fhir}boolean",
+                                                    "type": "NamedTypeSpecifier"
+                                                  }
+                                                ],
+                                                "localId": "419",
+                                                "type": "ChoiceTypeSpecifier"
+                                              },
+                                              "scope": "ImmunoMeds",
+                                              "type": "Property"
+                                            },
+                                            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                                            "signature": [
+                                              {
+                                                "annotation": [],
+                                                "localId": "423",
+                                                "name": "{urn:hl7-org:elm-types:r1}Any",
+                                                "type": "NamedTypeSpecifier"
+                                              }
+                                            ],
+                                            "type": "IsNull"
+                                          },
+                                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                                          "signature": [
+                                            {
+                                              "annotation": [],
+                                              "localId": "425",
+                                              "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                              "type": "NamedTypeSpecifier"
+                                            }
+                                          ],
+                                          "type": "Not"
+                                        }
+                                      ],
+                                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                                      "signature": [
+                                        {
+                                          "annotation": [],
+                                          "localId": "426",
+                                          "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "427",
+                                          "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                          "type": "NamedTypeSpecifier"
+                                        }
+                                      ],
+                                      "type": "Or"
+                                    }
+                                  ],
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "localId": "428",
+                                      "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "localId": "429",
+                                      "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "And"
+                                }
+                              ],
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "localId": "430",
+                                  "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "localId": "431",
+                                  "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "Or"
+                            }
+                          ],
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "localId": "432",
+                              "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "localId": "433",
+                              "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "And"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "434",
+                          "locator": "92:13-92:71",
+                          "operand": {
+                            "annotation": [],
+                            "let": [],
+                            "localId": "454",
+                            "locator": "92:20-92:71",
+                            "relationship": [],
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "localId": "458",
+                                "name": "{http://hl7.org/fhir}CodeableConcept",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "localId": "457",
+                              "type": "ListTypeSpecifier"
+                            },
+                            "source": [
+                              {
+                                "alias": "C",
+                                "annotation": [],
+                                "expression": {
+                                  "annotation": [],
+                                  "localId": "437",
+                                  "locator": "92:21-92:39",
+                                  "path": "category",
+                                  "resultTypeSpecifier": {
+                                    "annotation": [],
+                                    "elementType": {
+                                      "annotation": [],
+                                      "localId": "439",
+                                      "name": "{http://hl7.org/fhir}CodeableConcept",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    "localId": "438",
+                                    "type": "ListTypeSpecifier"
+                                  },
+                                  "scope": "ImmunoMeds",
+                                  "type": "Property"
+                                },
+                                "localId": "435",
+                                "locator": "92:21-92:41",
+                                "resultTypeSpecifier": {
+                                  "annotation": [],
+                                  "elementType": {
+                                    "annotation": [],
+                                    "localId": "441",
+                                    "name": "{http://hl7.org/fhir}CodeableConcept",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  "localId": "440",
+                                  "type": "ListTypeSpecifier"
+                                }
+                              }
+                            ],
+                            "type": "Query",
+                            "where": {
+                              "annotation": [],
+                              "localId": "443",
+                              "locator": "92:43-92:70",
+                              "operand": [
+                                {
+                                  "annotation": [],
+                                  "libraryName": "FHIRHelpers",
+                                  "localId": "447",
+                                  "name": "ToConcept",
+                                  "operand": [
+                                    {
+                                      "annotation": [],
+                                      "localId": "444",
+                                      "locator": "92:49",
+                                      "name": "C",
+                                      "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                                      "type": "AliasRef"
+                                    }
+                                  ],
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "localId": "448",
+                                      "name": "{http://hl7.org/fhir}CodeableConcept",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "FunctionRef"
+                                },
+                                {
+                                  "annotation": [],
+                                  "localId": "450",
+                                  "operand": {
+                                    "annotation": [],
+                                    "libraryName": "Global",
+                                    "localId": "446",
+                                    "locator": "92:53-92:70",
+                                    "name": "Community",
+                                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                                    "type": "CodeRef"
+                                  },
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "localId": "451",
+                                      "name": "{urn:hl7-org:elm-types:r1}Code",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "ToConcept"
+                                }
+                              ],
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "localId": "452",
+                                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "localId": "453",
+                                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "Equivalent"
+                            }
+                          },
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "localId": "460",
+                                "name": "{http://hl7.org/fhir}CodeableConcept",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "localId": "459",
+                              "type": "ListTypeSpecifier"
+                            }
+                          ],
+                          "type": "Exists"
+                        }
+                      ],
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "461",
+                          "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "462",
+                          "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "And"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "473",
+                      "locator": "93:13-93:86",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "libraryName": "CMD",
+                          "localId": "465",
+                          "locator": "93:13-93:51",
+                          "name": "MedicationRequestPeriod",
+                          "operand": [
+                            {
+                              "annotation": [],
+                              "localId": "464",
+                              "locator": "93:41-93:50",
+                              "name": "ImmunoMeds",
+                              "resultTypeName": "{http://hl7.org/fhir}MedicationRequest",
+                              "type": "AliasRef"
+                            }
+                          ],
+                          "resultTypeSpecifier": {
+                            "annotation": [],
+                            "localId": "469",
+                            "pointType": {
+                              "annotation": [],
+                              "localId": "470",
+                              "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            "type": "IntervalTypeSpecifier"
+                          },
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "localId": "466",
+                              "name": "{http://hl7.org/fhir}MedicationRequest",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "FunctionRef"
+                        },
+                        {
+                          "annotation": [],
+                          "libraryName": "FHIRHelpers",
+                          "localId": "474",
+                          "name": "ToInterval",
+                          "operand": [
+                            {
+                              "annotation": [],
+                              "localId": "472",
+                              "locator": "93:69-93:86",
+                              "path": "period",
+                              "resultTypeName": "{http://hl7.org/fhir}Period",
+                              "scope": "IPEncounter",
+                              "type": "Property"
+                            }
+                          ],
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "localId": "475",
+                              "name": "{http://hl7.org/fhir}Period",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "FunctionRef"
+                        }
+                      ],
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "476",
+                          "pointType": {
+                            "annotation": [],
+                            "localId": "477",
+                            "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          "type": "IntervalTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "478",
+                          "pointType": {
+                            "annotation": [],
+                            "localId": "479",
+                            "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          "type": "IntervalTypeSpecifier"
+                        }
+                      ],
+                      "type": "OverlapsBefore"
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "480",
+                      "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "481",
+                      "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "And"
+                },
+                "type": "With"
+              }
+            ],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "487",
+                "name": "{http://hl7.org/fhir}Encounter",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "486",
+              "type": "ListTypeSpecifier"
+            },
+            "source": [
+              {
+                "alias": "IPEncounter",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "libraryName": "Global",
+                  "localId": "311",
+                  "locator": "88:3-88:30",
+                  "name": "Inpatient Encounter",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "313",
+                      "name": "{http://hl7.org/fhir}Encounter",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "312",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "ExpressionRef"
+                },
+                "localId": "309",
+                "locator": "88:3-88:42",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "315",
+                    "name": "{http://hl7.org/fhir}Encounter",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "314",
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query"
+          },
+          "localId": "308",
+          "locator": "87:1-93:86",
+          "name": "Encounter With Immune Modifier Active on Admission (2)",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "489",
+              "name": "{http://hl7.org/fhir}Encounter",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "488",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "valueSets": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "214",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Diabetes\"",
+                      ": ",
+                      "'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.103.12.1001'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.103.12.1001",
+          "localId": "214",
+          "locator": "10:1-10:100",
+          "name": "Diabetes",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "216",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Present on Admission or Clinically Undetermined\"",
+                      ": ",
+                      "'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113762.1.4.1147.197'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113762.1.4.1147.197",
+          "localId": "216",
+          "locator": "11:1-11:129",
+          "name": "Present on Admission or Clinically Undetermined",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "218",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Immune Modulators\"",
+                      ": ",
+                      "'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113762.1.4.1248.124'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113762.1.4.1248.124",
+          "localId": "218",
+          "locator": "12:1-12:99",
+          "name": "Immune Modulators",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        }
+      ]
+    }
+  }
+}

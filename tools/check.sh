@@ -18,6 +18,8 @@ node tools/elm-gen/generate.ts --check
 node tools/catalog-gen/generate.ts --check
 # So are the UCUM tables (ADR 0011); this also fetches the UCUM functional tests the core runs.
 node tools/ucum-gen/generate.ts --check
+# The sources the CLI bundles are byte-identical to the pinned upstream ones (ADR 0013).
+node tools/bundle/fetch.ts --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features

@@ -19,20 +19,20 @@ use crate::json::Json;
 /// Annotation entry types that are translator bookkeeping, not ELM meaning.
 const STRIPPED_ANNOTATIONS: &[&str] = &["CqlToElmInfo", "CqlToElmError"];
 
+/// The fields that refer to another node by its `localId`.
+const LOCAL_ID_REFERENCES: &[&str] = &["includedIn", "includeFrom"];
+
 /// Fields Elmforge may have where the Oracle has none (ADR 0004's superset).
 const TOLERATED_EXTRAS: &[&str] = &["resultTypeName", "resultTypeSpecifier", "locator"];
 
 /// Puts an ELM JSON document into comparable form, in place.
 pub fn normalize(document: &mut Json) {
-    let Some(library) = document.get_mut("library") else {
+    if document.get("library").is_none() {
         return;
-    };
-    let statements = library
-        .get_mut("statements")
-        .and_then(|statements| statements.get_mut("def"));
+    }
     // Statement locators survive the global strip: take them out first, put them back after.
     let mut saved_locators = Vec::new();
-    if let Some(Json::Array(defs)) = statements {
+    if let Some(defs) = statements_mut(document) {
         for def in defs.iter_mut() {
             saved_locators.push(match def {
                 Json::Object(fields) => take_field(fields, "locator"),
@@ -41,19 +41,66 @@ pub fn normalize(document: &mut Json) {
         }
     }
     strip(document);
-    if let Some(Json::Array(defs)) = document
-        .get_mut("library")
-        .and_then(|library| library.get_mut("statements"))
-        .and_then(|statements| statements.get_mut("def"))
-    {
+    if let Some(defs) = statements_mut(document) {
         for (def, locator) in defs.iter_mut().zip(saved_locators) {
             if let (Json::Object(fields), Some(locator)) = (def, locator) {
                 fields.push(("locator".to_owned(), locator));
             }
         }
+    }
+    // A statement's key renders its operand types, so fields are put in order before it is taken.
+    document.sort_keys();
+    if let Some(defs) = statements_mut(document) {
         defs.sort_by_cached_key(statement_key);
     }
-    document.sort_keys();
+}
+
+/// The definitions of a document, `library.statements.def`.
+pub fn statements_mut(document: &mut Json) -> Option<&mut Vec<Json>> {
+    match document
+        .get_mut("library")?
+        .get_mut("statements")?
+        .get_mut("def")?
+    {
+        Json::Array(defs) => Some(defs),
+        _ => None,
+    }
+}
+
+/// Puts one definition on its own into comparable form, as [`normalize`] does in its Library.
+pub fn normalize_statement(statement: Json) -> Json {
+    let object = |key: &str, value| Json::Object(vec![(key.to_owned(), value)]);
+    let mut document = object(
+        "library",
+        object("statements", object("def", Json::Array(vec![statement]))),
+    );
+    normalize(&mut document);
+    statements_mut(&mut document)
+        .and_then(Vec::pop)
+        .unwrap_or(Json::Null)
+}
+
+/// Fails if `document` has a `Retrieve` field that refers to a node by `localId`. Neither compiler
+/// emits one, and stripping `localId` would leave it dangling (ADR 0006).
+pub fn check_no_local_id_references(document: &Json) -> Result<(), String> {
+    let mut stack = vec![document];
+    while let Some(value) = stack.pop() {
+        match value {
+            Json::Array(items) => stack.extend(items),
+            Json::Object(fields) => {
+                for (key, field) in fields {
+                    if LOCAL_ID_REFERENCES.contains(&key.as_str()) {
+                        return Err(format!(
+                            "`{key}` refers to a node by `localId`, which the normalizer strips"
+                        ));
+                    }
+                    stack.push(field);
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 fn take_field(fields: &mut Vec<(String, Json)>, key: &str) -> Option<Json> {
@@ -239,7 +286,7 @@ fn join(path: &str, key: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{compare, normalize};
+    use super::{check_no_local_id_references, compare, normalize};
     use crate::json::{Json, parse};
 
     fn normalized(text: &str) -> Json {
@@ -281,6 +328,44 @@ mod tests {
         let moved = reordered.replace("1:1-1:10", "1:2-1:10");
         let error = check(oracle, &moved).unwrap_err();
         assert!(error.contains(r#"statements.def["A"].locator"#), "{error}");
+    }
+
+    #[test]
+    fn statement_keys_do_not_depend_on_field_order() {
+        let def = |n: &str, operand: &str| {
+            format!(
+                r#"{{"name":"F","n":{n},"operand":[{{"operandTypeSpecifier":{{{operand}}}}}]}}"#
+            )
+        };
+        let library = |defs: &[String]| {
+            format!(
+                r#"{{"library":{{"statements":{{"def":[{}]}}}}}}"#,
+                defs.join(",")
+            )
+        };
+        let oracle = library(&[
+            def("1", r#""name":"z","type":"A""#),
+            def("2", r#""name":"a","type":"B""#),
+        ]);
+        let elmforge = library(&[
+            def("1", r#""type":"A","name":"z""#),
+            def("2", r#""type":"B","name":"a""#),
+        ]);
+        assert_eq!(check(&oracle, &elmforge), Ok(()));
+    }
+
+    #[test]
+    fn local_id_references_are_found_at_any_depth() {
+        let retrieve = r#"{"library":{"x":[{"type":"Retrieve","codeProperty":"code"}]}}"#;
+        assert_eq!(
+            check_no_local_id_references(&parse(retrieve).unwrap()),
+            Ok(())
+        );
+        for field in ["includedIn", "includeFrom"] {
+            let referring = retrieve.replace("codeProperty", field);
+            let error = check_no_local_id_references(&parse(&referring).unwrap()).unwrap_err();
+            assert!(error.contains(field), "{error}");
+        }
     }
 
     #[test]

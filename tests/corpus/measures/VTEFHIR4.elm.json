@@ -1,0 +1,2604 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "errorSeverity": "warning",
+        "errorType": "semantic",
+        "message": "An operand identifier Encounter is hiding another identifier of the same name.",
+        "type": "CqlToElmError"
+      },
+      {
+        "errorSeverity": "warning",
+        "errorType": "semantic",
+        "message": "An operand identifier Encounter is hiding another identifier of the same name.",
+        "type": "CqlToElmError"
+      },
+      {
+        "s": {
+          "r": "484",
+          "s": [
+            {
+              "value": [
+                "",
+                "library VTEFHIR4 version '4.8.000'"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "contexts": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "244",
+          "locator": "13:1-13:15",
+          "name": "Patient"
+        }
+      ]
+    },
+    "identifier": {
+      "id": "VTEFHIR4",
+      "version": "4.8.000"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "MATGlobalCommonFunctionsFHIR4"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'6.1.000'",
+                      " called ",
+                      "Global"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "208",
+          "localIdentifier": "Global",
+          "locator": "5:1-5:69",
+          "path": "MATGlobalCommonFunctionsFHIR4",
+          "version": "6.1.000"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIRHelpers"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'4.0.001'",
+                      " called ",
+                      "FHIRHelpers"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "210",
+          "localIdentifier": "FHIRHelpers",
+          "locator": "6:1-6:56",
+          "path": "FHIRHelpers",
+          "version": "4.0.001"
+        }
+      ]
+    },
+    "localId": "0",
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "214",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "\"Measurement Period\"",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "234",
+                    "s": [
+                      {
+                        "value": [
+                          "Interval<"
+                        ]
+                      },
+                      {
+                        "r": "235",
+                        "s": [
+                          {
+                            "value": [
+                              "DateTime"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ">"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      "\n  default "
+                    ]
+                  },
+                  {
+                    "r": "231",
+                    "s": [
+                      {
+                        "r": "215",
+                        "value": [
+                          "Interval[",
+                          "@2019-01-01T00:00:00.0",
+                          ", ",
+                          "@2020-01-01T00:00:00.0",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "default": {
+            "annotation": [],
+            "high": {
+              "annotation": [],
+              "day": {
+                "annotation": [],
+                "localId": "226",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "hour": {
+                "annotation": [],
+                "localId": "227",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "localId": "223",
+              "locator": "11:44-11:65",
+              "millisecond": {
+                "annotation": [],
+                "localId": "230",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "minute": {
+                "annotation": [],
+                "localId": "228",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "month": {
+                "annotation": [],
+                "localId": "225",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+              "second": {
+                "annotation": [],
+                "localId": "229",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "signature": [],
+              "type": "DateTime",
+              "year": {
+                "annotation": [],
+                "localId": "224",
+                "type": "Literal",
+                "value": "2020",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              }
+            },
+            "highClosed": false,
+            "localId": "231",
+            "locator": "11:11-11:66",
+            "low": {
+              "annotation": [],
+              "day": {
+                "annotation": [],
+                "localId": "218",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "hour": {
+                "annotation": [],
+                "localId": "219",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "localId": "215",
+              "locator": "11:20-11:41",
+              "millisecond": {
+                "annotation": [],
+                "localId": "222",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "minute": {
+                "annotation": [],
+                "localId": "220",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "month": {
+                "annotation": [],
+                "localId": "217",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+              "second": {
+                "annotation": [],
+                "localId": "221",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "signature": [],
+              "type": "DateTime",
+              "year": {
+                "annotation": [],
+                "localId": "216",
+                "type": "Literal",
+                "value": "2019",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              }
+            },
+            "lowClosed": true,
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "localId": "232",
+              "pointType": {
+                "annotation": [],
+                "localId": "233",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "type": "Interval"
+          },
+          "localId": "214",
+          "locator": "10:1-11:66",
+          "name": "Measurement Period",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "localId": "234",
+            "locator": "10:32-10:49",
+            "pointType": {
+              "annotation": [],
+              "localId": "235",
+              "locator": "10:41-10:48",
+              "name": "{urn:hl7-org:elm-types:r1}DateTime",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+              "type": "NamedTypeSpecifier"
+            },
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "localId": "236",
+              "pointType": {
+                "annotation": [],
+                "localId": "237",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "type": "IntervalTypeSpecifier"
+          },
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "localId": "239",
+            "pointType": {
+              "annotation": [],
+              "localId": "240",
+              "name": "{urn:hl7-org:elm-types:r1}DateTime",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "IntervalTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "annotation": [],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "243",
+            "operand": {
+              "annotation": [],
+              "codeFilter": [],
+              "dataType": "{http://hl7.org/fhir}Patient",
+              "dateFilter": [],
+              "include": [],
+              "localId": "241",
+              "locator": "13:1-13:15",
+              "otherFilter": [],
+              "templateId": "http://hl7.org/fhir/StructureDefinition/Patient",
+              "type": "Retrieve"
+            },
+            "signature": [],
+            "type": "SingletonFrom"
+          },
+          "localId": "242",
+          "locator": "13:1-13:15",
+          "name": "Patient",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "245",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function \"StartOfFirstICU\"(Encounter FHIR.Encounter ):\n  "
+                    ]
+                  },
+                  {
+                    "r": "250",
+                    "s": [
+                      {
+                        "r": "250",
+                        "s": [
+                          {
+                            "value": [
+                              "start of "
+                            ]
+                          },
+                          {
+                            "r": "255",
+                            "s": [
+                              {
+                                "value": [
+                                  "\"FirstICULocationPeriod\"",
+                                  "("
+                                ]
+                              },
+                              {
+                                "r": "251",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Encounter"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ")"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "250",
+            "locator": "16:3-16:46",
+            "operand": {
+              "annotation": [],
+              "libraryName": "FHIRHelpers",
+              "localId": "340",
+              "name": "ToInterval",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "255",
+                  "locator": "16:12-16:46",
+                  "name": "FirstICULocationPeriod",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "localId": "251",
+                      "locator": "16:37-16:45",
+                      "name": "Encounter",
+                      "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                      "type": "OperandRef"
+                    }
+                  ],
+                  "resultTypeName": "{http://hl7.org/fhir}Period",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "256",
+                      "name": "{http://hl7.org/fhir}Encounter",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "FunctionRef"
+                }
+              ],
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "341",
+                  "name": "{http://hl7.org/fhir}Period",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "FunctionRef"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "342",
+                "pointType": {
+                  "annotation": [],
+                  "localId": "343",
+                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              }
+            ],
+            "type": "Start"
+          },
+          "localId": "245",
+          "locator": "15:1-16:46",
+          "name": "StartOfFirstICU",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "247",
+              "name": "Encounter",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "246",
+                "locator": "15:45-15:58",
+                "name": "{http://hl7.org/fhir}Encounter",
+                "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "252",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function \"FirstICULocationPeriod\"(Encounter FHIR.Encounter ):\n  "
+                    ]
+                  },
+                  {
+                    "r": "349",
+                    "s": [
+                      {
+                        "r": "349",
+                        "s": [
+                          {
+                            "r": "347",
+                            "s": [
+                              {
+                                "value": [
+                                  "\"FirstInpatientIntensiveCareUnit\"",
+                                  "("
+                                ]
+                              },
+                              {
+                                "r": "346",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Encounter"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ")"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "349",
+                            "s": [
+                              {
+                                "value": [
+                                  "period"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "349",
+            "locator": "19:3-19:53",
+            "path": "period",
+            "resultTypeName": "{http://hl7.org/fhir}Period",
+            "source": {
+              "annotation": [],
+              "localId": "347",
+              "locator": "19:3-19:46",
+              "name": "FirstInpatientIntensiveCareUnit",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "346",
+                  "locator": "19:37-19:45",
+                  "name": "Encounter",
+                  "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                  "type": "OperandRef"
+                }
+              ],
+              "resultTypeName": "{http://hl7.org/fhir}Encounter.Location",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "348",
+                  "name": "{http://hl7.org/fhir}Encounter",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "FunctionRef"
+            },
+            "type": "Property"
+          },
+          "localId": "252",
+          "locator": "18:1-19:53",
+          "name": "FirstICULocationPeriod",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "254",
+              "name": "Encounter",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "253",
+                "locator": "18:52-18:65",
+                "name": "{http://hl7.org/fhir}Encounter",
+                "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{http://hl7.org/fhir}Period",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "260",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function \"FirstInpatientIntensiveCareUnit\"(Encounter FHIR.Encounter ):\n  "
+                    ]
+                  },
+                  {
+                    "r": "421",
+                    "s": [
+                      {
+                        "r": "421",
+                        "s": [
+                          {
+                            "value": [
+                              "First",
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "414",
+                            "s": [
+                              {
+                                "s": [
+                                  {
+                                    "r": "352",
+                                    "s": [
+                                      {
+                                        "r": "354",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "("
+                                            ]
+                                          },
+                                          {
+                                            "r": "354",
+                                            "s": [
+                                              {
+                                                "r": "353",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "Encounter"
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  "."
+                                                ]
+                                              },
+                                              {
+                                                "r": "354",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "location"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              ")"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "HospitalLocation"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "\n  \t\t\t"
+                                ]
+                              },
+                              {
+                                "r": "364",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "where "
+                                    ]
+                                  },
+                                  {
+                                    "r": "364",
+                                    "s": [
+                                      {
+                                        "r": "376",
+                                        "s": [
+                                          {
+                                            "r": "370",
+                                            "s": [
+                                              {
+                                                "r": "368",
+                                                "s": [
+                                                  {
+                                                    "r": "365",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "Global"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      "."
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "368",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "GetLocation",
+                                                          "("
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "367",
+                                                        "s": [
+                                                          {
+                                                            "r": "366",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "HospitalLocation"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              "."
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "367",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "location"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          ")"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  "."
+                                                ]
+                                              },
+                                              {
+                                                "r": "370",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "type"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              " in "
+                                            ]
+                                          },
+                                          {
+                                            "r": "375",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "\"Intensive Care Unit\""
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "\n  \t\t\t\tand "
+                                        ]
+                                      },
+                                      {
+                                        "r": "389",
+                                        "s": [
+                                          {
+                                            "r": "386",
+                                            "s": [
+                                              {
+                                                "r": "385",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "HospitalLocation"
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  "."
+                                                ]
+                                              },
+                                              {
+                                                "r": "386",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "period"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "r": "389",
+                                            "value": [
+                                              " ",
+                                              "during",
+                                              " "
+                                            ]
+                                          },
+                                          {
+                                            "r": "388",
+                                            "s": [
+                                              {
+                                                "r": "387",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "Encounter"
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  "."
+                                                ]
+                                              },
+                                              {
+                                                "r": "388",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "period"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "\n  \t\t\t"
+                                ]
+                              },
+                              {
+                                "r": "408",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "sort by "
+                                    ]
+                                  },
+                                  {
+                                    "r": "407",
+                                    "s": [
+                                      {
+                                        "r": "401",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "start of "
+                                            ]
+                                          },
+                                          {
+                                            "r": "402",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "period"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "\n  \t)"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "421",
+            "locator": "22:3-26:4",
+            "resultTypeName": "{http://hl7.org/fhir}Encounter.Location",
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "423",
+                  "name": "{http://hl7.org/fhir}Encounter.Location",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "422",
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "source": {
+              "annotation": [],
+              "let": [],
+              "localId": "414",
+              "locator": "22:9-25:28",
+              "relationship": [],
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "416",
+                  "name": "{http://hl7.org/fhir}Encounter.Location",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "415",
+                "type": "ListTypeSpecifier"
+              },
+              "sort": {
+                "annotation": [],
+                "by": [
+                  {
+                    "annotation": [],
+                    "direction": "asc",
+                    "expression": {
+                      "annotation": [],
+                      "localId": "401",
+                      "locator": "25:14-25:28",
+                      "operand": {
+                        "annotation": [],
+                        "libraryName": "FHIRHelpers",
+                        "localId": "403",
+                        "name": "ToInterval",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "localId": "402",
+                            "locator": "25:23-25:28",
+                            "name": "period",
+                            "resultTypeName": "{http://hl7.org/fhir}Period",
+                            "type": "IdentifierRef"
+                          }
+                        ],
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "404",
+                            "name": "{http://hl7.org/fhir}Period",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "FunctionRef"
+                      },
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "405",
+                          "pointType": {
+                            "annotation": [],
+                            "localId": "406",
+                            "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          "type": "IntervalTypeSpecifier"
+                        }
+                      ],
+                      "type": "Start"
+                    },
+                    "localId": "407",
+                    "locator": "25:14-25:28",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                    "type": "ByExpression"
+                  }
+                ],
+                "localId": "408",
+                "locator": "25:6-25:28"
+              },
+              "source": [
+                {
+                  "alias": "HospitalLocation",
+                  "annotation": [],
+                  "expression": {
+                    "annotation": [],
+                    "localId": "354",
+                    "locator": "22:9-22:28",
+                    "path": "location",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "360",
+                        "name": "{http://hl7.org/fhir}Encounter.Location",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "359",
+                      "type": "ListTypeSpecifier"
+                    },
+                    "source": {
+                      "annotation": [],
+                      "localId": "353",
+                      "locator": "22:10-22:18",
+                      "name": "Encounter",
+                      "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                      "type": "OperandRef"
+                    },
+                    "type": "Property"
+                  },
+                  "localId": "352",
+                  "locator": "22:9-22:44",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "362",
+                      "name": "{http://hl7.org/fhir}Encounter.Location",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "361",
+                    "type": "ListTypeSpecifier"
+                  }
+                }
+              ],
+              "type": "Query",
+              "where": {
+                "annotation": [],
+                "localId": "364",
+                "locator": "23:6-24:57",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "codes": {
+                      "annotation": [],
+                      "let": [],
+                      "localId": "377",
+                      "relationship": [],
+                      "return": {
+                        "annotation": [],
+                        "distinct": false,
+                        "expression": {
+                          "annotation": [],
+                          "libraryName": "FHIRHelpers",
+                          "localId": "381",
+                          "name": "ToConcept",
+                          "operand": [
+                            {
+                              "annotation": [],
+                              "localId": "380",
+                              "name": "X",
+                              "type": "AliasRef"
+                            }
+                          ],
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "localId": "382",
+                              "name": "{http://hl7.org/fhir}CodeableConcept",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "FunctionRef"
+                        },
+                        "localId": "379"
+                      },
+                      "source": [
+                        {
+                          "alias": "X",
+                          "annotation": [],
+                          "expression": {
+                            "annotation": [],
+                            "localId": "370",
+                            "locator": "23:12-23:61",
+                            "path": "type",
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "localId": "374",
+                                "name": "{http://hl7.org/fhir}CodeableConcept",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "localId": "373",
+                              "type": "ListTypeSpecifier"
+                            },
+                            "source": {
+                              "annotation": [],
+                              "libraryName": "Global",
+                              "localId": "368",
+                              "locator": "23:12-23:56",
+                              "name": "GetLocation",
+                              "operand": [
+                                {
+                                  "annotation": [],
+                                  "localId": "367",
+                                  "locator": "23:31-23:55",
+                                  "path": "location",
+                                  "resultTypeName": "{http://hl7.org/fhir}Reference",
+                                  "scope": "HospitalLocation",
+                                  "type": "Property"
+                                }
+                              ],
+                              "resultTypeName": "{http://hl7.org/fhir}Location",
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "localId": "369",
+                                  "name": "{http://hl7.org/fhir}Reference",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "FunctionRef"
+                            },
+                            "type": "Property"
+                          },
+                          "localId": "378"
+                        }
+                      ],
+                      "type": "Query"
+                    },
+                    "localId": "376",
+                    "locator": "23:12-23:86",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "384",
+                          "name": "{urn:hl7-org:elm-types:r1}Concept",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "383",
+                        "type": "ListTypeSpecifier"
+                      }
+                    ],
+                    "type": "AnyInValueSet",
+                    "valueset": {
+                      "annotation": [],
+                      "localId": "375",
+                      "locator": "23:66-23:86",
+                      "name": "Intensive Care Unit",
+                      "preserve": true,
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+                    }
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "389",
+                    "locator": "24:11-24:57",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "libraryName": "FHIRHelpers",
+                        "localId": "390",
+                        "name": "ToInterval",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "localId": "386",
+                            "locator": "24:11-24:33",
+                            "path": "period",
+                            "resultTypeName": "{http://hl7.org/fhir}Period",
+                            "scope": "HospitalLocation",
+                            "type": "Property"
+                          }
+                        ],
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "391",
+                            "name": "{http://hl7.org/fhir}Period",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "FunctionRef"
+                      },
+                      {
+                        "annotation": [],
+                        "libraryName": "FHIRHelpers",
+                        "localId": "392",
+                        "name": "ToInterval",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "localId": "388",
+                            "locator": "24:42-24:57",
+                            "path": "period",
+                            "resultTypeName": "{http://hl7.org/fhir}Period",
+                            "source": {
+                              "annotation": [],
+                              "localId": "387",
+                              "locator": "24:42-24:50",
+                              "name": "Encounter",
+                              "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                              "type": "OperandRef"
+                            },
+                            "type": "Property"
+                          }
+                        ],
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "393",
+                            "name": "{http://hl7.org/fhir}Period",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "FunctionRef"
+                      }
+                    ],
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "394",
+                        "pointType": {
+                          "annotation": [],
+                          "localId": "395",
+                          "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "type": "IntervalTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "396",
+                        "pointType": {
+                          "annotation": [],
+                          "localId": "397",
+                          "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "type": "IntervalTypeSpecifier"
+                      }
+                    ],
+                    "type": "IncludedIn"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "399",
+                    "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "400",
+                    "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "And"
+              }
+            },
+            "type": "First"
+          },
+          "localId": "260",
+          "locator": "21:1-26:4",
+          "name": "FirstInpatientIntensiveCareUnit",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "262",
+              "name": "Encounter",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "261",
+                "locator": "21:61-21:74",
+                "name": "{http://hl7.org/fhir}Encounter",
+                "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{http://hl7.org/fhir}Encounter.Location",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "424",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function \"CalendarDayOfOrDayAfter\"(StartValue DateTime ):\n  "
+                    ]
+                  },
+                  {
+                    "r": "439",
+                    "s": [
+                      {
+                        "r": "439",
+                        "s": [
+                          {
+                            "value": [
+                              "Interval["
+                            ]
+                          },
+                          {
+                            "r": "429",
+                            "s": [
+                              {
+                                "value": [
+                                  "date from "
+                                ]
+                              },
+                              {
+                                "r": "430",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "( "
+                                    ]
+                                  },
+                                  {
+                                    "r": "430",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "StartValue"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      " )"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "r": "432",
+                            "s": [
+                              {
+                                "r": "433",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "date from "
+                                    ]
+                                  },
+                                  {
+                                    "r": "434",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "( "
+                                        ]
+                                      },
+                                      {
+                                        "r": "434",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "StartValue"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          " )"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " + "
+                                ]
+                              },
+                              {
+                                "r": "436",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "1 ",
+                                      "day"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "]"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "high": {
+              "annotation": [],
+              "localId": "432",
+              "locator": "29:38-29:69",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "433",
+                  "locator": "29:38-29:61",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "434",
+                    "locator": "29:48-29:61",
+                    "name": "StartValue",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                    "type": "OperandRef"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "435",
+                      "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "DateFrom"
+                },
+                {
+                  "annotation": [],
+                  "localId": "436",
+                  "locator": "29:65-29:69",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "day",
+                  "value": 1
+                }
+              ],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "437",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "438",
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "Add"
+            },
+            "highClosed": true,
+            "localId": "439",
+            "locator": "29:3-29:70",
+            "low": {
+              "annotation": [],
+              "localId": "429",
+              "locator": "29:12-29:35",
+              "operand": {
+                "annotation": [],
+                "localId": "430",
+                "locator": "29:22-29:35",
+                "name": "StartValue",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "OperandRef"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "431",
+                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "DateFrom"
+            },
+            "lowClosed": true,
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "localId": "442",
+              "pointType": {
+                "annotation": [],
+                "localId": "443",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "type": "Interval"
+          },
+          "localId": "424",
+          "locator": "28:1-29:70",
+          "name": "CalendarDayOfOrDayAfter",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "426",
+              "name": "StartValue",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "425",
+                "locator": "28:54-28:61",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "localId": "444",
+            "pointType": {
+              "annotation": [],
+              "localId": "445",
+              "name": "{urn:hl7-org:elm-types:r1}Date",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "IntervalTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "446",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function \"FromDayOfStartOfHospitalizationToDayAfterAdmission\"(Encounter FHIR.Encounter ):\n  "
+                    ]
+                  },
+                  {
+                    "r": "477",
+                    "s": [
+                      {
+                        "r": "477",
+                        "s": [
+                          {
+                            "value": [
+                              "Interval["
+                            ]
+                          },
+                          {
+                            "r": "451",
+                            "s": [
+                              {
+                                "value": [
+                                  "date from "
+                                ]
+                              },
+                              {
+                                "r": "452",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "( "
+                                    ]
+                                  },
+                                  {
+                                    "r": "452",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "start of "
+                                        ]
+                                      },
+                                      {
+                                        "r": "455",
+                                        "s": [
+                                          {
+                                            "r": "453",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "Global"
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              "."
+                                            ]
+                                          },
+                                          {
+                                            "r": "455",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "\"HospitalizationWithObservation\"",
+                                                  " ( "
+                                                ]
+                                              },
+                                              {
+                                                "r": "454",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "Encounter"
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  " )"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      " )"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "r": "464",
+                            "s": [
+                              {
+                                "r": "465",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "date from "
+                                    ]
+                                  },
+                                  {
+                                    "r": "466",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "( "
+                                        ]
+                                      },
+                                      {
+                                        "r": "466",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "start of "
+                                            ]
+                                          },
+                                          {
+                                            "r": "468",
+                                            "s": [
+                                              {
+                                                "r": "467",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "Encounter"
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  "."
+                                                ]
+                                              },
+                                              {
+                                                "r": "468",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "period"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          " )"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " + "
+                                ]
+                              },
+                              {
+                                "r": "474",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "1 ",
+                                      "day"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "]"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "high": {
+              "annotation": [],
+              "localId": "464",
+              "locator": "32:90-32:136",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "465",
+                  "locator": "32:90-32:128",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "466",
+                    "locator": "32:100-32:128",
+                    "operand": {
+                      "annotation": [],
+                      "libraryName": "FHIRHelpers",
+                      "localId": "469",
+                      "name": "ToInterval",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "localId": "468",
+                          "locator": "32:111-32:126",
+                          "path": "period",
+                          "resultTypeName": "{http://hl7.org/fhir}Period",
+                          "source": {
+                            "annotation": [],
+                            "localId": "467",
+                            "locator": "32:111-32:119",
+                            "name": "Encounter",
+                            "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                            "type": "OperandRef"
+                          },
+                          "type": "Property"
+                        }
+                      ],
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "470",
+                          "name": "{http://hl7.org/fhir}Period",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "FunctionRef"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "471",
+                        "pointType": {
+                          "annotation": [],
+                          "localId": "472",
+                          "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "type": "IntervalTypeSpecifier"
+                      }
+                    ],
+                    "type": "Start"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "473",
+                      "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "DateFrom"
+                },
+                {
+                  "annotation": [],
+                  "localId": "474",
+                  "locator": "32:132-32:136",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "day",
+                  "value": 1
+                }
+              ],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "475",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "476",
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "Add"
+            },
+            "highClosed": true,
+            "localId": "477",
+            "locator": "32:3-32:137",
+            "low": {
+              "annotation": [],
+              "localId": "451",
+              "locator": "32:12-32:87",
+              "operand": {
+                "annotation": [],
+                "localId": "452",
+                "locator": "32:22-32:87",
+                "operand": {
+                  "annotation": [],
+                  "libraryName": "Global",
+                  "localId": "455",
+                  "locator": "32:33-32:85",
+                  "name": "HospitalizationWithObservation",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "localId": "454",
+                      "locator": "32:75-32:83",
+                      "name": "Encounter",
+                      "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                      "type": "OperandRef"
+                    }
+                  ],
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "localId": "459",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "460",
+                      "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "456",
+                      "name": "{http://hl7.org/fhir}Encounter",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "FunctionRef"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "461",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "462",
+                      "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  }
+                ],
+                "type": "Start"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "463",
+                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "DateFrom"
+            },
+            "lowClosed": true,
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "localId": "480",
+              "pointType": {
+                "annotation": [],
+                "localId": "481",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "type": "Interval"
+          },
+          "localId": "446",
+          "locator": "31:1-32:137",
+          "name": "FromDayOfStartOfHospitalizationToDayAfterAdmission",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "448",
+              "name": "Encounter",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "447",
+                "locator": "31:80-31:93",
+                "name": "{http://hl7.org/fhir}Encounter",
+                "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "localId": "482",
+            "pointType": {
+              "annotation": [],
+              "localId": "483",
+              "name": "{urn:hl7-org:elm-types:r1}Date",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "IntervalTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "484",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function \"FromDayOfStartOfHospitalizationToDayAfterFirstICU\"(Encounter FHIR.Encounter ):\n  "
+                    ]
+                  },
+                  {
+                    "r": "511",
+                    "s": [
+                      {
+                        "r": "511",
+                        "s": [
+                          {
+                            "value": [
+                              "Interval["
+                            ]
+                          },
+                          {
+                            "r": "489",
+                            "s": [
+                              {
+                                "value": [
+                                  "date from "
+                                ]
+                              },
+                              {
+                                "r": "490",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "( "
+                                    ]
+                                  },
+                                  {
+                                    "r": "490",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "start of "
+                                        ]
+                                      },
+                                      {
+                                        "r": "493",
+                                        "s": [
+                                          {
+                                            "r": "491",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "Global"
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              "."
+                                            ]
+                                          },
+                                          {
+                                            "r": "493",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "\"HospitalizationWithObservation\"",
+                                                  " ( "
+                                                ]
+                                              },
+                                              {
+                                                "r": "492",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "Encounter"
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  " )"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      " )"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "r": "502",
+                            "s": [
+                              {
+                                "r": "503",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "date from "
+                                    ]
+                                  },
+                                  {
+                                    "r": "505",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "( "
+                                        ]
+                                      },
+                                      {
+                                        "r": "505",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "StartOfFirstICU",
+                                              "("
+                                            ]
+                                          },
+                                          {
+                                            "r": "504",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "Encounter"
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              ")"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          ")"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " + "
+                                ]
+                              },
+                              {
+                                "r": "508",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "1 ",
+                                      "day"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "]"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "high": {
+              "annotation": [],
+              "localId": "502",
+              "locator": "35:90-35:136",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "503",
+                  "locator": "35:90-35:128",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "505",
+                    "locator": "35:100-35:128",
+                    "name": "StartOfFirstICU",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "localId": "504",
+                        "locator": "35:118-35:126",
+                        "name": "Encounter",
+                        "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                        "type": "OperandRef"
+                      }
+                    ],
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "506",
+                        "name": "{http://hl7.org/fhir}Encounter",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "FunctionRef"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "507",
+                      "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "DateFrom"
+                },
+                {
+                  "annotation": [],
+                  "localId": "508",
+                  "locator": "35:132-35:136",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "Quantity",
+                  "unit": "day",
+                  "value": 1
+                }
+              ],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "509",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "510",
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "Add"
+            },
+            "highClosed": true,
+            "localId": "511",
+            "locator": "35:3-35:137",
+            "low": {
+              "annotation": [],
+              "localId": "489",
+              "locator": "35:12-35:87",
+              "operand": {
+                "annotation": [],
+                "localId": "490",
+                "locator": "35:22-35:87",
+                "operand": {
+                  "annotation": [],
+                  "libraryName": "Global",
+                  "localId": "493",
+                  "locator": "35:33-35:85",
+                  "name": "HospitalizationWithObservation",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "localId": "492",
+                      "locator": "35:75-35:83",
+                      "name": "Encounter",
+                      "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                      "type": "OperandRef"
+                    }
+                  ],
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "localId": "497",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "498",
+                      "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "494",
+                      "name": "{http://hl7.org/fhir}Encounter",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "FunctionRef"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "499",
+                    "pointType": {
+                      "annotation": [],
+                      "localId": "500",
+                      "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  }
+                ],
+                "type": "Start"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "501",
+                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "DateFrom"
+            },
+            "lowClosed": true,
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "localId": "514",
+              "pointType": {
+                "annotation": [],
+                "localId": "515",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "type": "Interval"
+          },
+          "localId": "484",
+          "locator": "34:1-35:137",
+          "name": "FromDayOfStartOfHospitalizationToDayAfterFirstICU",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "486",
+              "name": "Encounter",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "485",
+                "locator": "34:79-34:92",
+                "name": "{http://hl7.org/fhir}Encounter",
+                "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "localId": "516",
+            "pointType": {
+              "annotation": [],
+              "localId": "517",
+              "name": "{urn:hl7-org:elm-types:r1}Date",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "IntervalTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "valueSets": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "212",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Intensive Care Unit\"",
+                      ": ",
+                      "'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113762.1.4.1029.206'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113762.1.4.1029.206",
+          "localId": "212",
+          "locator": "8:1-8:101",
+          "name": "Intensive Care Unit",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        }
+      ]
+    }
+  }
+}

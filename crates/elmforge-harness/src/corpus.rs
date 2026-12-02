@@ -6,7 +6,8 @@
 //! (`conformance/CqlLogicalOperatorsTest/TrueAndTrue`). Beside it the Oracle tool writes
 //! `<stem>.status.json` and, when the translator accepts, `<stem>.elm.json`. A case citing a
 //! Deviation that accepts what the translator rejects, or a `wrong-elm` one, commits a
-//! hand-written `<stem>.expected-elm.json` instead. An optional `case.toml` in the directory describes every
+//! hand-written `<stem>.expected-elm.json` instead. A Measure Corpus Library cites Deviations per
+//! definition, each with its own hand-written `*.expected-def.json`. An optional `case.toml` in the directory describes every
 //! case in it.
 
 use std::fmt;
@@ -17,15 +18,22 @@ use elmforge::{
     Cache, Code, Compilation, LibraryRequest, ModelInfoRequest, Options, Resolver, Source,
 };
 
-use crate::case_file::CaseFile;
+use crate::case_file::{CaseFile, Definition};
 use crate::deviations::{Deviation, Expected, Kind, Reference, Registry};
 use crate::json::{self, Json};
-use crate::normalize::{compare, normalize};
+use crate::normalize::{
+    check_no_local_id_references, compare, normalize, normalize_statement, statement_key,
+    statements_mut,
+};
+use crate::workspace_root;
 
 /// The suffix of a case's hand-written expected ELM, `<stem>.expected-elm.json`. Only a case
 /// citing a Deviation that departs from the translator and accepts has one. The name must not end
 /// in `.elm.json`, which the Oracle tool deletes as stale output.
 const EXPECTED_ELM_SUFFIX: &str = ".expected-elm.json";
+
+/// The suffix of one definition's hand-written expected ELM, which `case.toml` names.
+const EXPECTED_DEFINITION_SUFFIX: &str = ".expected-def.json";
 
 /// One corpus Library.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -56,6 +64,8 @@ pub fn discover(root: &Path) -> Result<Vec<Case>, String> {
     while let Some(dir) = dirs.pop() {
         let entries = fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         let mut file = None;
+        let mut stems = Vec::new();
+        let mut expected_definitions = Vec::new();
         for entry in entries {
             let path = entry.map_err(|e| format!("{}: {e}", dir.display()))?.path();
             if path.is_dir() {
@@ -86,11 +96,68 @@ pub fn discover(root: &Path) -> Result<Vec<Case>, String> {
                     file: file.for_stem(&stem),
                     path,
                 });
+                stems.push(stem);
+            } else if let Some(name) = path.file_name().and_then(|name| name.to_str())
+                && name.ends_with(EXPECTED_DEFINITION_SUFFIX)
+            {
+                expected_definitions.push(name.to_owned());
             }
         }
+        check_definitions(&file.unwrap_or_default(), &stems, &expected_definitions)
+            .map_err(|e| format!("{}: {e}", dir.join("case.toml").display()))?;
     }
     cases.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(cases)
+}
+
+/// Checks a directory's definition-level citations against the Libraries and expected files in
+/// it, so that none is ignored.
+fn check_definitions(
+    file: &CaseFile,
+    stems: &[String],
+    expected_files: &[String],
+) -> Result<(), String> {
+    for (index, definition) in file.definitions.iter().enumerate() {
+        let Definition {
+            case,
+            name,
+            expected,
+            ..
+        } = definition;
+        if !stems.contains(case) {
+            return Err(format!(
+                "definition {name:?} is in {case}.cql, which does not exist"
+            ));
+        }
+        if file.for_stem(case).deviation.is_some() {
+            return Err(format!(
+                "{case} cites a Deviation as a whole, so {name:?} cannot cite one too"
+            ));
+        }
+        if !expected_files.contains(expected) {
+            return Err(format!(
+                "definition {name:?} needs a hand-written {expected}, named \
+                 *{EXPECTED_DEFINITION_SUFFIX}"
+            ));
+        }
+        for other in &file.definitions[..index] {
+            if other.case == *case && other.name == *name {
+                return Err(format!("{case} lists definition {name:?} twice"));
+            }
+            if other.expected == *expected {
+                return Err(format!("two definitions name {expected}"));
+            }
+        }
+    }
+    match expected_files.iter().find(|file_name| {
+        !file
+            .definitions
+            .iter()
+            .any(|definition| definition.expected == **file_name)
+    }) {
+        Some(unused) => Err(format!("no definition names {unused}; remove it")),
+        None => Ok(()),
+    }
 }
 
 /// The Reference Translator's acceptance status for a Library.
@@ -159,7 +226,8 @@ fn read_json(path: &Path) -> Result<Json, String> {
 }
 
 /// Finds included Libraries next to the case, as the Oracle tool does: `<Name>-<version>.cql`,
-/// then `<Name>.cql`. There are no Model Info fixtures yet.
+/// then `<Name>.cql`, then the CLI's own copies of the sources it bundles, which also supply the
+/// Model Infos (ADR 0013).
 #[derive(Debug)]
 pub struct CaseResolver {
     dir: PathBuf,
@@ -178,8 +246,8 @@ impl CaseResolver {
 }
 
 impl Resolver for CaseResolver {
-    fn model_info(&self, _request: &ModelInfoRequest<'_>) -> Option<Source> {
-        None
+    fn model_info(&self, request: &ModelInfoRequest<'_>) -> Option<Source> {
+        bundled("FHIR", "xml", request.name, request.version)
     }
 
     fn library(&self, request: &LibraryRequest<'_>) -> Option<Source> {
@@ -187,12 +255,34 @@ impl Resolver for CaseResolver {
             .version
             .map(|version| format!("{}-{version}.cql", request.name));
         let plain = format!("{}.cql", request.name);
-        versioned.into_iter().chain([plain]).find_map(|file| {
-            let path = self.dir.join(file);
-            let text = fs::read_to_string(&path).ok()?;
-            Some(Source::new(path.to_string_lossy(), text))
-        })
+        versioned
+            .into_iter()
+            .chain([plain])
+            .find_map(|file| read_source(&self.dir.join(file)))
+            .or_else(|| bundled("FHIRHelpers", "cql", request.name, request.version))
     }
+}
+
+/// The version of every source the CLI bundles.
+const BUNDLED_VERSION: &str = "4.0.1";
+
+/// The CLI's bundled copy of `name`, when it is what was asked for.
+fn bundled(name: &str, ext: &str, requested: &str, version: Option<&str>) -> Option<Source> {
+    (requested == name && version.is_none_or(|version| version == BUNDLED_VERSION))
+        .then(|| {
+            let file = format!("{name}-{BUNDLED_VERSION}.{ext}");
+            read_source(
+                &workspace_root()
+                    .join("crates/elmforge-cli/bundled")
+                    .join(file),
+            )
+        })
+        .flatten()
+}
+
+fn read_source(path: &Path) -> Option<Source> {
+    let text = fs::read_to_string(path).ok()?;
+    Some(Source::new(path.to_string_lossy(), text))
 }
 
 /// Runs one Differential Test: compiles the case and checks it against its Oracle, its
@@ -201,6 +291,7 @@ impl Resolver for CaseResolver {
 /// `Ok` means the case passes. `Err` explains the first difference.
 pub fn run_case(case: &Case, cache: &Cache, registry: &Registry) -> Result<(), String> {
     let oracle = load_oracle(case)?;
+    check_oracle_references(&oracle)?;
     let text = fs::read_to_string(&case.path).map_err(|e| format!("{}: {e}", case.name))?;
     let compilation = elmforge::compile(
         &Source::new(case.path.to_string_lossy(), text),
@@ -275,8 +366,11 @@ pub fn run_case(case: &Case, cache: &Cache, registry: &Registry) -> Result<(), S
     };
     let mut actual = json::parse(&elmforge::to_json(library))
         .map_err(|e| format!("Elmforge wrote invalid JSON: {e}"))?;
+    check_no_local_id_references(&expected).map_err(|e| format!("in the expected ELM, {e}"))?;
+    check_no_local_id_references(&actual).map_err(|e| format!("in Elmforge's ELM, {e}"))?;
     normalize(&mut expected);
     normalize(&mut actual);
+    substitute_definitions(case, registry, &mut expected)?;
     compare(&expected, &actual).map_err(|mismatch| match &hand_written {
         Some(path) => format!("{mismatch}\n  (the Oracle side is {})", path.display()),
         None => mismatch.to_string(),
@@ -294,6 +388,70 @@ pub fn run_case(case: &Case, cache: &Cache, registry: &Registry) -> Result<(), S
                 deviation.id
             ));
         }
+    }
+    Ok(())
+}
+
+/// Fails if an Oracle's ELM has a `localId` reference. The differential run also checks every
+/// Oracle on its own, so a case the ratchet marks `fail` cannot hide one.
+pub fn check_oracle_references(oracle: &Oracle) -> Result<(), String> {
+    oracle.elm.as_ref().map_or(Ok(()), |elm| {
+        check_no_local_id_references(elm).map_err(|e| format!("in the Oracle, {e}"))
+    })
+}
+
+/// Replaces each definition that cites a Deviation with its hand-written expected ELM, in a
+/// normalized Oracle. Comparing the result with Elmforge's ELM then checks one direction; this
+/// checks the other, that the Oracle's definition still differs (ADR 0006).
+fn substitute_definitions(
+    case: &Case,
+    registry: &Registry,
+    oracle: &mut Json,
+) -> Result<(), String> {
+    if case.file.definitions.is_empty() {
+        return Ok(());
+    }
+    let statements = statements_mut(oracle)
+        .ok_or_else(|| format!("{}: the Oracle has no definitions", case.name))?;
+    for definition in &case.file.definitions {
+        let Definition {
+            name,
+            deviation: id,
+            ..
+        } = definition;
+        let deviation = registry.get(id).ok_or_else(|| {
+            format!("definition {name:?} cites Deviation {id:?}, which does not exist")
+        })?;
+        if deviation.kind != Kind::WrongElm {
+            return Err(format!(
+                "definition {name:?} cites Deviation {id}, which is not `wrong-elm`; only the \
+                 ELM of one definition can differ"
+            ));
+        }
+        let path = case.path.with_file_name(&definition.expected);
+        let expected = read_json(&path)?;
+        check_no_local_id_references(&expected).map_err(|e| format!("{}: {e}", path.display()))?;
+        let expected = normalize_statement(expected);
+        if statement_key(&expected) != *name {
+            return Err(format!(
+                "{} defines {:?}, not {name:?}",
+                path.display(),
+                statement_key(&expected)
+            ));
+        }
+        let statement = statements
+            .iter_mut()
+            .find(|statement| statement_key(statement) == *name)
+            .ok_or_else(|| {
+                format!("{name:?} cites Deviation {id}, but the Oracle has no such definition")
+            })?;
+        if compare(statement, &expected).is_ok() {
+            return Err(format!(
+                "the Reference Translator now emits the ELM Deviation {id} expects of {name:?}; \
+                 remove the citation"
+            ));
+        }
+        *statement = expected;
     }
     Ok(())
 }
