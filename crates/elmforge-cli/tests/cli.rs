@@ -347,3 +347,27 @@ fn the_bundle_lacks_other_versions() {
     assert!(text.contains("error[library/not-found]"), "{text}");
     assert!(!text.contains(BUNDLED_HELPERS), "{text}");
 }
+
+#[test]
+fn the_bundled_model_info_needs_no_setup() {
+    let dir = corpus(&[(
+        "Root.cql",
+        "library Root\nusing FHIR version '4.0.1'\nparameter P FHIR.Patient\n",
+    )]);
+    let output = elmforge(dir.path(), &["compile", "Root.cql"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+}
+
+#[test]
+fn a_malformed_model_info_on_the_path_is_quoted() {
+    let dir = corpus(&[
+        ("Root.cql", "library Root\nusing FHIR version '4.0.1'\n"),
+        ("FHIR.xml", "<modelInfo>\n  <oops\n</modelInfo>\n"),
+    ]);
+    let output = elmforge(dir.path(), &["compile", "Root.cql", "--model-path", "."]);
+    assert_eq!(output.status.code(), Some(1));
+    let shown = stderr(&output);
+    assert!(shown.contains("model/malformed"), "{shown}");
+    assert!(shown.contains("FHIR.xml:3"), "{shown}");
+    assert!(shown.contains("</modelInfo>"), "{shown}");
+}

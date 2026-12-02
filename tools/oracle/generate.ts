@@ -12,8 +12,8 @@
  *
  * The ELM is near-raw: made deterministic (keys sorted, two-space indent, `CqlToElmInfo.translatorVersion` dropped)
  * but not normalized. Number tokens keep their exact source digits. Normalization happens only in Rust, at compare
- * time. Includes resolve from `<Name>-<version>.cql`, then `<Name>.cql`, in the same case directory, then
- * from the sources `elmforge-cli` bundles, which also supply the FHIR Model Info (ADR 0013).
+ * time. Includes resolve from `<Name>-<version>.cql`, then `<Name>.cql`, in the same case directory, and Model Infos
+ * from `.xml` files named the same way; both fall back to the sources `elmforge-cli` bundles (ADR 0013).
  *
  * Stale `*.status.json` and `*.elm.json` files are deleted, so CI can regenerate and fail on any `git status` change.
  * Dev-only: never part of `cargo build`, and `cargo test` reads only the committed files.
@@ -79,15 +79,21 @@ function deterministicElm(json: string): string {
 function oracleFiles(cqlPath: string): Map<string, string> {
   const dir = path.dirname(cqlPath);
   const stem = path.basename(cqlPath, ".cql");
-  const includeSource = (id: string, version: string | null): string | null => {
-    for (const name of version == null ? [`${id}.cql`] : [`${id}-${version}.cql`, `${id}.cql`]) {
+  const find = (id: string, version: string | null, extension: string): string | null => {
+    const bare = `${id}.${extension}`;
+    for (const name of version == null ? [bare] : [`${id}-${version}.${extension}`, bare]) {
       const candidate = path.join(dir, name);
       if (fs.existsSync(candidate)) return fs.readFileSync(candidate, "utf8");
     }
-    return bundledLibrary(id, version);
+    return null;
   };
+  const hasModelInfos = fs.readdirSync(dir).some((name) => name.endsWith(".xml"));
 
-  const result = translate(fs.readFileSync(cqlPath, "utf8"), includeSource);
+  const result = translate(
+    fs.readFileSync(cqlPath, "utf8"),
+    (id, version) => find(id, version, "cql") ?? bundledLibrary(id, version),
+    hasModelInfos ? (id, version) => find(id, version, "xml") : null,
+  );
   const files = new Map<string, string>();
   if (result.kind === "crashed") {
     files.set(`${stem}.status.json`, render({ status: "crashed", crash: result.message, exceptions: [] }));

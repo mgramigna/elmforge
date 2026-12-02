@@ -17,12 +17,15 @@
 //! the iteration index (a Deviation: the translator rejects it), and `$this`, `$index`, and
 //! `$total` anywhere else are errors.
 
+use std::sync::Arc;
+
 use super::{
     AggregateNode, Checker, ElementOf, NodeId, NodeKind, QueryNode, QueryScope, RelationshipNode,
     ReturnNode, SortItemNode, SortKey, SortNode,
 };
 use crate::catalog::{OperatorName, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
+use crate::model::{ElementType, Model};
 use crate::resolve::{self, Outcome};
 use crate::source::TextRange;
 use crate::syntax::ast::{self, Expr, Special};
@@ -44,7 +47,7 @@ impl Checker<'_> {
     }
 
     /// The query scopes of the definition being checked, outermost first.
-    fn visible(&self) -> &[QueryScope] {
+    pub(super) fn visible(&self) -> &[QueryScope] {
         let owner = self.in_progress.len();
         let first = self
             .scopes
@@ -203,9 +206,12 @@ impl Checker<'_> {
             .iter()
             .map(|element| self.expression(&element.value))
             .collect();
-        let Some(ty) = self.system_type(&node.type_name) else {
+        let Some(ty) = self.named_type(&node.type_name) else {
             return error;
         };
+        if ty.is_model() {
+            return self.unsupported(node.range, "instance selectors of Model Info types");
+        }
         // spec: 09-b-cqlreference#vocabulary: Vocabulary is the abstract base of ValueSet and
         // CodeSystem.
         if ty == TypeId::VOCABULARY {
@@ -271,6 +277,16 @@ impl Checker<'_> {
         if self.types.element(ty).is_some() {
             return self.unsupported(member.range, "element access on a list");
         }
+        if let Some(model) = self.types.model(ty) {
+            let Some(element_type) = self.model_element(ty, model, name) else {
+                return error;
+            };
+            let kind = NodeKind::Element {
+                source,
+                path: name.value.clone(),
+            };
+            return (kind, element_type);
+        }
         let Some(element_type) = self.element_of(ty, &name.value) else {
             self.report_unknown_element(ty, name);
             return error;
@@ -280,6 +296,63 @@ impl Checker<'_> {
             path: name.value.clone(),
         };
         (kind, element_type)
+    }
+
+    /// The type of element `name` of a class of `model`, its own or inherited; `None` once
+    /// reported.
+    ///
+    /// An element whose type the Model Info does not declare is `System.Any`, with a warning the
+    /// first time a Library reads it (#15, decision 13).
+    #[inline(never)]
+    fn model_element(
+        &mut self,
+        ty: TypeId,
+        mut model: Arc<Model>,
+        name: &ast::Text,
+    ) -> Option<TypeId> {
+        let mut class = ty;
+        let (class, element) = loop {
+            let own = model.elements(self.types, class).unwrap_or_default();
+            if let Some(element) = own.iter().find(|element| element.name == name.value) {
+                break (class, element.clone());
+            }
+            let base = self.types.base(&SYSTEM, class).unwrap_or(TypeId::ANY);
+            let Some(next) = self.types.model(base) else {
+                self.report_unknown_element(ty, name);
+                return None;
+            };
+            (class, model) = (base, next);
+        };
+        let unresolved = match element.ty {
+            ElementType::Type(ty) => return Some(ty),
+            ElementType::Unsupported(what) => {
+                self.unsupported(name.range, &format!("elements with {what}"));
+                return None;
+            }
+            ElementType::Unresolved(unresolved) => unresolved,
+        };
+        if self
+            .unresolved_elements
+            .insert((class, element.name.clone()))
+        {
+            let reason = match unresolved {
+                Some(unresolved) => format!("has the type `{unresolved}`, which is not declared"),
+                None => "has no type".to_owned(),
+            };
+            self.diagnostics.push(
+                Diagnostic::warning(
+                    Code::ModelElementUnresolved,
+                    name.range.in_source(self.source),
+                    format!(
+                        "the element `{}` of {} {reason}, so it is read as `System.Any`",
+                        element.name,
+                        self.display(class),
+                    ),
+                )
+                .with_label(element.range.in_source(&model.source), "declared here"),
+            );
+        }
+        Some(TypeId::ANY)
     }
 
     #[cold]
@@ -577,6 +650,9 @@ impl Checker<'_> {
             return Some(condition);
         }
         let range = self.nodes[condition.index()].range;
+        if self.unsupported_model(&[ty], range) {
+            return None;
+        }
         self.diagnostics.push(Diagnostic::error(
             Code::TypeMismatch,
             range.in_source(self.source),
@@ -593,6 +669,9 @@ impl Checker<'_> {
             Outcome::NoMatch
         ) {
             return true;
+        }
+        if self.unsupported_model(&[ty], range) {
+            return false;
         }
         self.diagnostics.push(Diagnostic::error(
             Code::TypeMismatch,

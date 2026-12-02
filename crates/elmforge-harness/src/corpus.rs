@@ -225,9 +225,9 @@ fn read_json(path: &Path) -> Result<Json, String> {
     json::parse(&text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// Finds included Libraries next to the case, as the Oracle tool does: `<Name>-<version>.cql`,
-/// then `<Name>.cql`, then the CLI's own copies of the sources it bundles, which also supply the
-/// Model Infos (ADR 0013).
+/// Finds included Libraries and Model Infos next to the case, as the Oracle tool does:
+/// `<Name>-<version>.cql` or `.xml`, then `<Name>.cql` or `.xml`, then the CLI's own copies of the
+/// sources it bundles (ADR 0013).
 #[derive(Debug)]
 pub struct CaseResolver {
     dir: PathBuf,
@@ -243,22 +243,34 @@ impl CaseResolver {
                 .unwrap_or_default(),
         }
     }
+
+    fn find(&self, name: &str, version: Option<&str>, ext: &str) -> Option<Source> {
+        let versioned = version.map(|version| format!("{name}-{version}.{ext}"));
+        versioned
+            .into_iter()
+            .chain([format!("{name}.{ext}")])
+            .find_map(|file| read_source(&self.dir.join(file)))
+    }
+
+    /// Whether the case directory supplies Model Infos of its own. Such a case must not share a
+    /// cache, which remembers a model by the request that found it.
+    fn has_model_infos(&self) -> bool {
+        fs::read_dir(&self.dir).is_ok_and(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .any(|entry| entry.path().extension().is_some_and(|ext| ext == "xml"))
+        })
+    }
 }
 
 impl Resolver for CaseResolver {
     fn model_info(&self, request: &ModelInfoRequest<'_>) -> Option<Source> {
-        bundled("FHIR", "xml", request.name, request.version)
+        self.find(request.name, request.version, "xml")
+            .or_else(|| bundled("FHIR", "xml", request.name, request.version))
     }
 
     fn library(&self, request: &LibraryRequest<'_>) -> Option<Source> {
-        let versioned = request
-            .version
-            .map(|version| format!("{}-{version}.cql", request.name));
-        let plain = format!("{}.cql", request.name);
-        versioned
-            .into_iter()
-            .chain([plain])
-            .find_map(|file| read_source(&self.dir.join(file)))
+        self.find(request.name, request.version, "cql")
             .or_else(|| bundled("FHIRHelpers", "cql", request.name, request.version))
     }
 }
@@ -293,10 +305,14 @@ pub fn run_case(case: &Case, cache: &Cache, registry: &Registry) -> Result<(), S
     let oracle = load_oracle(case)?;
     check_oracle_references(&oracle)?;
     let text = fs::read_to_string(&case.path).map_err(|e| format!("{}: {e}", case.name))?;
+    let resolver = CaseResolver::new(case);
+    let own_cache = resolver
+        .has_model_infos()
+        .then(|| Cache::new(cache.options().clone()));
     let compilation = elmforge::compile(
         &Source::new(case.path.to_string_lossy(), text),
-        &CaseResolver::new(case),
-        cache,
+        &resolver,
+        own_cache.as_ref().unwrap_or(cache),
     );
     if let Some(internal) = compilation
         .diagnostics

@@ -124,18 +124,6 @@ impl Catalog {
         self.operators.iter().filter(move |op| op.name == name)
     }
 
-    /// Whether `sub` is `sup` or one of its subtypes.
-    pub(crate) fn is_subtype(&self, sub: TypeId, sup: TypeId) -> bool {
-        let mut current = Some(sub);
-        while let Some(ty) = current {
-            if ty == sup {
-                return true;
-            }
-            current = self.named(ty).and_then(|named| named.base);
-        }
-        false
-    }
-
     /// The implicit conversion from exactly `from` to exactly `to`.
     pub(crate) fn conversion(&self, from: TypeId, to: TypeId) -> Option<&Conversion> {
         self.explicit_conversion(from, to)
@@ -156,12 +144,6 @@ impl Catalog {
             .iter()
             .filter(move |conversion| conversion.implicit && conversion.from == from)
             .map(|conversion| conversion.to)
-    }
-
-    /// The translator's type-precedence score for named type `ty`.
-    pub(crate) fn precedence(&self, ty: TypeId) -> u32 {
-        self.named(ty)
-            .map_or(Kind::OTHER_PRECEDENCE, |named| named.kind.precedence())
     }
 
     /// The System type name of named type `ty`.
@@ -200,13 +182,5 @@ mod tests {
             SYSTEM.operator_named("Coalesce"),
             Some(super::OperatorName::Coalesce)
         );
-    }
-
-    #[test]
-    fn subtyping_walks_the_base_chain() {
-        assert!(SYSTEM.is_subtype(TypeId::BOOLEAN, TypeId::ANY));
-        assert!(SYSTEM.is_subtype(TypeId::BOOLEAN, TypeId::BOOLEAN));
-        assert!(!SYSTEM.is_subtype(TypeId::ANY, TypeId::BOOLEAN));
-        assert!(!SYSTEM.is_subtype(TypeId::INTEGER, TypeId::DECIMAL));
     }
 }

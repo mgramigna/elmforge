@@ -156,6 +156,22 @@ pub enum Code {
     LibraryVersionMismatch,
     /// An `include` that leads back to a Library that includes it.
     IncludeCycle,
+    /// A `using`, or a Model Info a `using` needs, that the Resolver has no source for.
+    ModelNotFound,
+    /// A Model Info that declares a different model than was asked for.
+    ModelNameMismatch,
+    /// A Model Info whose version differs from the one asked for, or that declares none.
+    ModelVersionMismatch,
+    /// A second version of a model the compilation already uses.
+    ModelVersionConflict,
+    /// A Model Info that is not well-formed XML, or not a valid Model Info.
+    ModelInfoMalformed,
+    /// A Model Info that requires itself, directly or through others.
+    ModelInfoCycle,
+    /// A warning: an element whose type its Model Info does not declare, read as `System.Any`.
+    ModelElementUnresolved,
+    /// An unqualified type name that several declared models have.
+    AmbiguousTypeName,
     /// Two overloads of one function with the same operand types.
     DuplicateSignature,
     /// A dot-syntax call to a function not declared `fluent`.
@@ -211,6 +227,14 @@ impl Code {
             Self::LibraryNameMismatch => "library/name-mismatch",
             Self::LibraryVersionMismatch => "library/version-mismatch",
             Self::IncludeCycle => "library/include-cycle",
+            Self::ModelNotFound => "model/not-found",
+            Self::ModelNameMismatch => "model/name-mismatch",
+            Self::ModelVersionMismatch => "model/version-mismatch",
+            Self::ModelVersionConflict => "model/version-conflict",
+            Self::ModelInfoMalformed => "model/malformed",
+            Self::ModelInfoCycle => "model/cycle",
+            Self::ModelElementUnresolved => "model/element-unresolved",
+            Self::AmbiguousTypeName => "name/ambiguous-type",
             Self::DuplicateSignature => "name/duplicate-signature",
             Self::NotFluent => "name/not-fluent",
             Self::HidesName => "name/hides",

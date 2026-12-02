@@ -60,7 +60,7 @@
 //!
 //! Tuple selectors take a tuple type of their elements, in order, and tuples compare with `=` and
 //! `~` through the System Catalog's tuple overloads. `x.name` reads an element of a tuple or of a
-//! System class instance. Queries, their scopes, and `$this`, `$index`, and `$total` are in
+//! class instance. Queries, their scopes, and `$this`, `$index`, and `$total` are in
 //! [`query`].
 //!
 //! Everything this slice cannot compile yet is reported as [`Code::Unsupported`], so a Library is
@@ -92,9 +92,11 @@ impl RefKind {
         }
     }
 }
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use crate::interface::{FunctionSig, Interface, Member};
+use crate::model::Loaded;
 use crate::types::{TypeId, Types};
 
 /// A checked Library: everything lowering needs, with every decision made.
@@ -102,10 +104,25 @@ use crate::types::{TypeId, Types};
 pub(crate) struct CheckedLibrary {
     pub(crate) name: String,
     pub(crate) version: Option<String>,
+    /// The `using System` declaration, if there is one.
+    pub(crate) system: Option<TextRange>,
+    /// Each model used, other than System, in source order.
+    pub(crate) usings: Vec<CheckedUsing>,
     /// Each `include`, in source order.
     pub(crate) includes: Vec<CheckedInclude>,
     /// Every declaration that checked, in source order.
     pub(crate) definitions: Vec<CheckedDef>,
+}
+
+/// One model used, as the ELM `UsingDef` names it. A model declared more than once has the version
+/// its first `using` asks for and the range of its last, as the translator has it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CheckedUsing {
+    pub(crate) name: String,
+    pub(crate) url: String,
+    /// The version the `using` asks for, if any.
+    pub(crate) version: Option<String>,
+    pub(crate) range: TextRange,
 }
 
 /// One `include`, as the ELM `IncludeDef` names it.
@@ -808,14 +825,16 @@ pub(crate) enum ConvertKind {
     Operator(OperatorName),
 }
 
-/// Checks `library` against the interfaces of its includes, one per `include` in source order,
-/// `None` for one that failed and has been reported. The Checked Library is present only when
+/// Checks `library` against what each of its `using`s loaded, in source order, and the interfaces
+/// of its includes, one per `include` in source order, `None` for one that failed and has been
+/// reported. The Checked Library is present only when
 /// there are no errors, which are added to `diagnostics`.
 pub(crate) fn check(
     library: &ast::Library,
     bound: &Bound<'_>,
     source: &SourceId,
     types: &Types,
+    usings: &[Loaded],
     includes: &[Option<Arc<Interface>>],
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Checked {
@@ -827,9 +846,6 @@ pub(crate) fn check(
             format!("Elmforge cannot compile {what} yet"),
         )
     };
-    for using in &library.usings {
-        diagnostics.push(unsupported(using.range, "`using` declarations"));
-    }
     for include in &library.includes {
         if !include.library.qualifiers.is_empty() {
             diagnostics.push(unsupported(
@@ -866,7 +882,9 @@ pub(crate) fn check(
         states: vec![State::NotStarted; library.definitions.len()],
         checked: vec![None; library.definitions.len()],
         types,
+        usings,
         includes,
+        unresolved_elements: HashSet::new(),
         nodes: Vec::new(),
         in_progress: Vec::new(),
         on_demand_depth: 0,
@@ -894,7 +912,7 @@ pub(crate) fn check(
         };
     };
     Checked {
-        library: Some(assemble(library, header, checked, states)),
+        library: Some(assemble(library, header, usings, checked, states)),
         interface,
     }
 }
@@ -903,6 +921,7 @@ pub(crate) fn check(
 fn assemble(
     library: &ast::Library,
     header: &ast::LibraryHeader,
+    loaded: &[Loaded],
     checked: Vec<Option<CheckedKind>>,
     states: Vec<State>,
 ) -> CheckedLibrary {
@@ -934,7 +953,26 @@ fn assemble(
             range: include.range,
         })
         .collect();
+    let mut system = None;
+    let mut usings: Vec<CheckedUsing> = Vec::new();
+    for (using, loaded) in library.usings.iter().zip(loaded) {
+        let Loaded::Model(model) = loaded else {
+            system = Some(using.range);
+            continue;
+        };
+        match usings.iter_mut().find(|other| other.name == model.name) {
+            Some(first) => first.range = using.range,
+            None => usings.push(CheckedUsing {
+                name: model.name.clone(),
+                url: model.url.clone(),
+                version: using.version.as_ref().map(|v| v.value.clone()),
+                range: using.range,
+            }),
+        }
+    }
     CheckedLibrary {
+        system,
+        usings,
         name: header.name.name.value.clone(),
         version: header.version.as_ref().map(|v| v.value.clone()),
         includes,
@@ -1114,15 +1152,6 @@ fn days_in_month(year: u32, month: u32) -> u32 {
 /// without a cap a short Library could need exponential memory.
 const MAX_COPIED_NODES: usize = 1 << 16;
 
-/// Whether `name` is unqualified or qualified by `System`, the only model so far.
-fn is_system(name: &ast::QualifiedName) -> bool {
-    match name.qualifiers.as_slice() {
-        [] => true,
-        [model] => model.value == "System",
-        _ => false,
-    }
-}
-
 /// Definition indices in post-order of `references`, visiting roots and edges in source order.
 /// Iterative, so a long chain costs heap rather than stack.
 fn post_order(references: &[Vec<usize>]) -> Vec<usize> {
@@ -1168,6 +1197,10 @@ struct Checker<'a> {
     /// Each declaration's checked form, once it has checked without errors of its own.
     checked: Vec<Option<CheckedKind>>,
     types: &'a Types,
+    /// What each `using` loaded.
+    usings: &'a [Loaded],
+    /// The Model elements whose unresolved type this Library has been warned about.
+    unresolved_elements: HashSet<(TypeId, String)>,
     /// The interface of each `include`, `None` for one that failed.
     includes: &'a [Option<Arc<Interface>>],
     /// The arena of the tree being built.
@@ -1536,6 +1569,9 @@ impl Checker<'_> {
             return self.convert(operand, conversion, target);
         }
         let range = self.nodes[operand.index()].range;
+        if self.unsupported_model(&[ty, target], range) {
+            return self.push(NodeKind::Error, TypeId::ERROR, range);
+        }
         self.diagnostics.push(Diagnostic::error(
             Code::TypeMismatch,
             range.in_source(self.source),
@@ -1597,7 +1633,7 @@ impl Checker<'_> {
     fn type_spec(&mut self, spec: &ast::TypeSpec) -> Option<CheckedTypeSpec> {
         match spec {
             ast::TypeSpec::Named(name) => Some(CheckedTypeSpec {
-                ty: self.system_type(name)?,
+                ty: self.named_type(name)?,
                 range: name.range,
                 element: None,
             }),
@@ -1641,7 +1677,7 @@ impl Checker<'_> {
         let found = match self.bound.lookup(&text.value) {
             Some(Binding::Failed) => return None,
             Some(Binding::Definition(target)) => Some(target),
-            Some(Binding::Library(_)) | None => None,
+            Some(Binding::Library(_) | Binding::Model) | None => None,
         };
         let target = found.filter(|&target| self.ref_kind(target) == Some(expected));
         let Some(target) = target else {
@@ -2997,7 +3033,7 @@ impl Checker<'_> {
     fn extent(&mut self, node: &ast::TypeExtent) -> (NodeKind, TypeId) {
         let keyword = if node.maximum { "maximum" } else { "minimum" };
         let name = &node.type_name;
-        let Some(ty) = self.system_type(name) else {
+        let Some(ty) = self.named_type(name) else {
             return (NodeKind::Error, TypeId::ERROR);
         };
         if !EXTENT_TYPES.contains(&ty) {
@@ -3021,19 +3057,128 @@ impl Checker<'_> {
         )
     }
 
-    /// The System type `name` names; `None` once reported.
-    fn system_type(&mut self, name: &ast::QualifiedName) -> Option<TypeId> {
-        let found = SYSTEM
-            .type_named(&name.name.value)
-            .filter(|_| is_system(name));
-        if found.is_none() {
-            self.diagnostics.push(Diagnostic::error(
+    /// The type `name` names; `None` once reported, or when its model failed to load.
+    ///
+    /// The first qualifier names a declared model, or System, and the rest is the type's own
+    /// name, which may have dots (`FHIR.Account.Coverage`). An unqualified name is looked up in
+    /// every declared model, and then in System, which makes a name ambiguous only when a `using`
+    /// declares it too (ADR 0008).
+    fn named_type(&mut self, name: &ast::QualifiedName) -> Option<TypeId> {
+        let own = name.name.value.as_str();
+        let (candidates, what) = match name.qualifiers.as_slice() {
+            [] => {
+                let mut candidates = self.declared_types(None, own);
+                if candidates.is_empty() {
+                    candidates.extend(SYSTEM.type_named(own));
+                }
+                (candidates, own.to_owned())
+            }
+            [model, rest @ ..] => {
+                let own = rest
+                    .iter()
+                    .chain([&name.name])
+                    .map(|part| part.value.as_str())
+                    .collect::<Vec<_>>()
+                    .join(".");
+                let candidates = if model.value == "System" {
+                    SYSTEM.type_named(&own).into_iter().collect()
+                } else if self
+                    .library
+                    .usings
+                    .iter()
+                    .any(|u| u.model.value == model.value)
+                {
+                    self.declared_types(Some(&model.value), &own)
+                } else {
+                    self.diagnostics.push(
+                        Diagnostic::error(
+                            Code::UnresolvedName,
+                            model.range.in_source(self.source),
+                            format!("no model named `{}` is declared", model.value),
+                        )
+                        .with_note(format!("declare it with `using {}`", model.value)),
+                    );
+                    return None;
+                };
+                (candidates, format!("{}.{own}", model.value))
+            }
+        };
+        match candidates.as_slice() {
+            &[ty] => return Some(ty),
+            // The type may be in a model that failed to load.
+            [] if self.failed_using(name.qualifiers.first()) => {}
+            [] => self.diagnostics.push(Diagnostic::error(
                 Code::UnresolvedName,
                 name.range.in_source(self.source),
-                format!("no type named `{}` is declared", name.name.value),
-            ));
+                format!("no type named `{what}` is declared"),
+            )),
+            _ => {
+                let mut diagnostic = Diagnostic::error(
+                    Code::AmbiguousTypeName,
+                    name.range.in_source(self.source),
+                    format!("the type name `{what}` is ambiguous"),
+                );
+                for &ty in &candidates {
+                    let model = if ty.is_model() { "" } else { "System." };
+                    diagnostic =
+                        diagnostic.with_note(format!("it may be `{model}{}`", self.display(ty)));
+                }
+                self.diagnostics.push(diagnostic);
+            }
+        }
+        None
+    }
+
+    /// The types called `name` in the declared models, or in `model` alone.
+    fn declared_types(&self, model: Option<&str>, name: &str) -> Vec<TypeId> {
+        let mut found: Vec<TypeId> = Vec::new();
+        for (using, loaded) in self.library.usings.iter().zip(self.usings) {
+            if model.is_some_and(|model| model != using.model.value) {
+                continue;
+            }
+            let types = match loaded {
+                Loaded::System => SYSTEM.type_named(name).into_iter().collect(),
+                Loaded::Model(model) => model.lookup(name),
+                Loaded::Failed => Vec::new(),
+            };
+            for ty in types {
+                if !found.contains(&ty) {
+                    found.push(ty);
+                }
+            }
         }
         found
+    }
+
+    /// Whether a `using`, of `model` if one is given, failed.
+    fn failed_using(&self, model: Option<&ast::Text>) -> bool {
+        self.library
+            .usings
+            .iter()
+            .zip(self.usings)
+            .any(|(using, loaded)| {
+                matches!(loaded, Loaded::Failed)
+                    && model.is_none_or(|model| model.value == using.model.value)
+            })
+    }
+
+    /// Reports a mismatch that involves a type of a Model as not compiled yet, because a Model's
+    /// conversions, and System's overloads for any class, might resolve it. Returns whether it
+    /// did.
+    #[cold]
+    #[inline(never)]
+    fn unsupported_model(&mut self, types: &[TypeId], range: TextRange) -> bool {
+        let involved = types.iter().any(|&ty| self.types.mentions_model(ty));
+        if involved {
+            self.unsupported(
+                range,
+                &format!(
+                    "this conversion or operator on Model Info types ({})",
+                    self.shown(types)
+                ),
+            );
+        }
+        involved
     }
 
     fn unsupported(&mut self, range: TextRange, what: &str) -> (NodeKind, TypeId) {
@@ -3183,6 +3328,12 @@ impl Checker<'_> {
         if ty == TypeId::ERROR {
             return error;
         }
+        if self.types.mentions_model(ty) {
+            return self.unsupported(
+                name.range,
+                "`children()` and `descendants()` of Model Info types",
+            );
+        }
         let recurse = operator != StructureOperator::Children;
         match self.child_types(ty, recurse).as_slice() {
             [child] => (
@@ -3276,6 +3427,9 @@ impl Checker<'_> {
         }
         if !interface.has_failed_function(&name.value) {
             let args: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
+            if !overloads.is_empty() && self.unsupported_model(&args, name.range) {
+                return error;
+            }
             let mut diagnostic = if overloads.is_empty() {
                 Diagnostic::error(
                     Code::UnresolvedName,
@@ -3645,6 +3799,9 @@ impl Checker<'_> {
     #[inline(never)]
     fn report_no_overload(&mut self, candidates: &[usize], operands: &[NodeId], name: &ast::Text) {
         let args: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
+        if self.unsupported_model(&args, name.range) {
+            return;
+        }
         let mut diagnostic = Diagnostic::error(
             Code::NoMatchingOverload,
             name.range.in_source(self.source),
@@ -3878,6 +4035,8 @@ impl Checker<'_> {
         } else if self.types.element(from).is_some() && self.types.element(target).is_some() {
             self.unsupported(range, "converting the elements of a list");
             return error(self);
+        } else if self.unsupported_model(&[from, target], range) {
+            return error(self);
         } else {
             self.diagnostics.push(Diagnostic::error(
                 Code::TypeMismatch,
@@ -3933,6 +4092,9 @@ impl Checker<'_> {
             return Some(self.convert(operand, conversion, TypeId::BOOLEAN));
         }
         let range = self.nodes[operand.index()].range;
+        if self.unsupported_model(&[ty], range) {
+            return None;
+        }
         self.diagnostics.push(Diagnostic::error(
             Code::TypeMismatch,
             range.in_source(self.source),
@@ -4090,6 +4252,7 @@ impl Checker<'_> {
         };
         let resolution = match resolve::resolve(&SYSTEM, self.types, name, &args) {
             Outcome::Resolved(resolution) => resolution,
+            Outcome::NoMatch if self.unsupported_model(&args, range) => return error,
             Outcome::NoMatch => {
                 let mut diagnostic = Diagnostic::error(
                     Code::NoMatchingOverload,
@@ -4268,7 +4431,12 @@ impl Checker<'_> {
                 self.report_library_as_value(name);
                 return error;
             }
-            None => {
+            Some(Binding::Model) | None => {
+                if let Some(element) = self.visible().last().and_then(|s| s.sort_element)
+                    && self.types.mentions_model(element)
+                {
+                    return self.unsupported(name.range, "sorting by a Model Info element");
+                }
                 self.report_unresolved(name);
                 return error;
             }

@@ -1,0 +1,270 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "215",
+          "s": [
+            {
+              "value": [
+                "",
+                "library ModelElementUntyped"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "ModelElementUntyped"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Odd(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "214",
+                    "s": [
+                      {
+                        "r": "214",
+                        "s": [
+                          {
+                            "r": "213",
+                            "s": [
+                              {
+                                "value": [
+                                  "thing"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "214",
+                            "s": [
+                              {
+                                "value": [
+                                  "odd"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "214",
+            "locator": "5:40-5:48",
+            "path": "odd",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+            "source": {
+              "annotation": [],
+              "localId": "213",
+              "locator": "5:40-5:44",
+              "name": "thing",
+              "resultTypeName": "{urn:test:test}Thing",
+              "type": "OperandRef"
+            },
+            "type": "Property"
+          },
+          "localId": "208",
+          "locator": "5:1-5:48",
+          "name": "Odd",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "210",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "209",
+                "locator": "5:27-5:36",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "215",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Untyped(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "221",
+                    "s": [
+                      {
+                        "r": "221",
+                        "s": [
+                          {
+                            "r": "220",
+                            "s": [
+                              {
+                                "value": [
+                                  "thing"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "221",
+                            "s": [
+                              {
+                                "value": [
+                                  "list"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "221",
+            "locator": "7:44-7:53",
+            "path": "list",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+            "source": {
+              "annotation": [],
+              "localId": "220",
+              "locator": "7:44-7:48",
+              "name": "thing",
+              "resultTypeName": "{urn:test:test}Thing",
+              "type": "OperandRef"
+            },
+            "type": "Property"
+          },
+          "localId": "215",
+          "locator": "7:1-7:53",
+          "name": "Untyped",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "217",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "216",
+                "locator": "7:31-7:40",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+          "type": "FunctionDef"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "Test"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '1.0'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "Test",
+          "locator": "3:1-3:24",
+          "uri": "urn:test:test",
+          "version": "1.0"
+        }
+      ]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-//! The M1 performance baseline (#64), compared with the Reference Translator by
+//! The performance baseline (#64), compared with the Reference Translator by
 //! `tools/bench/run.sh`. Run on its own with `cargo bench -p elmforge --bench baseline`.
 //!
 //! - `conformance_corpus`: every Conformance Suite Library in `tests/corpus/conformance/`, one
@@ -6,14 +6,21 @@
 //!   each translation a fresh `LibraryManager`.
 //! - `define_chain`: one Library of `n` defines, each referring to the one before, so the
 //!   post-order driver walks a chain `n` deep.
+//! - `fhir_model_info_load`: the FHIR 4.0.1 Model Info the CLI bundles, read and indexed with a
+//!   fresh cache by a Library that only declares it and names one type.
+//! - `fhir_model_info_cached`: the same Library with the model already in the cache, so the
+//!   difference is the load on its own.
 
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use divan::Bencher;
-use divan::counter::ItemsCount;
-use elmforge::{Cache, EmptyResolver, Options, Source, compile, to_json};
+use divan::counter::{BytesCount, ItemsCount};
+use elmforge::{
+    Cache, EmptyResolver, LibraryRequest, ModelInfoRequest, Options, Resolver, Source, compile,
+    to_json,
+};
 
 fn main() {
     divan::main();
@@ -98,4 +105,61 @@ fn define_chain(bencher: Bencher<'_, '_>, defines: usize) {
     bencher
         .counter(ItemsCount::new(defines))
         .bench_local(|| divan::black_box(compile_one(divan::black_box(&source))));
+}
+
+/// Hands out the FHIR 4.0.1 Model Info, read before timing starts.
+struct FhirResolver(Source);
+
+impl FhirResolver {
+    fn new() -> Self {
+        let path =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../elmforge-cli/bundled/FHIR-4.0.1.xml");
+        Self(Source::new(
+            "FHIR-4.0.1.xml",
+            fs::read_to_string(path).unwrap_or_default(),
+        ))
+    }
+}
+
+impl Resolver for FhirResolver {
+    fn model_info(&self, _request: &ModelInfoRequest<'_>) -> Option<Source> {
+        Some(self.0.clone())
+    }
+
+    fn library(&self, _request: &LibraryRequest<'_>) -> Option<Source> {
+        None
+    }
+}
+
+fn using_fhir() -> Source {
+    Source::new(
+        "UsingFhir.cql",
+        "library UsingFhir\nusing FHIR version '4.0.1'\nparameter P FHIR.Patient\n",
+    )
+}
+
+/// (d) The FHIR Model Info loaded on its own; the counter reports its XML bytes per second.
+#[divan::bench(sample_count = 20, sample_size = 1)]
+fn fhir_model_info_load(bencher: Bencher<'_, '_>) {
+    let resolver = FhirResolver::new();
+    let source = using_fhir();
+    let cache = Cache::default();
+    assert!(
+        compile(&source, &resolver, &cache).elm.is_some(),
+        "the FHIR Model Info must load"
+    );
+    bencher
+        .counter(BytesCount::of_str(&resolver.0.text))
+        .with_inputs(Cache::default)
+        .bench_local_refs(|cache| compile(divan::black_box(&source), &resolver, cache));
+}
+
+/// The Library of `fhir_model_info_load` without the load.
+#[divan::bench(sample_count = 20)]
+fn fhir_model_info_cached(bencher: Bencher<'_, '_>) {
+    let resolver = FhirResolver::new();
+    let source = using_fhir();
+    let cache = Cache::default();
+    compile(&source, &resolver, &cache);
+    bencher.bench_local(|| compile(divan::black_box(&source), &resolver, &cache));
 }

@@ -1,0 +1,250 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "215",
+          "s": [
+            {
+              "value": [
+                "",
+                "library IncludedModel"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "IncludedModel"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "IncludedModelTypes"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " called ",
+                      "T"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "T",
+          "locator": "3:1-3:35",
+          "path": "IncludedModelTypes"
+        }
+      ]
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "A",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "212",
+                    "s": [
+                      {
+                        "r": "211",
+                        "s": [
+                          {
+                            "value": [
+                              "T"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "212",
+                        "s": [
+                          {
+                            "value": [
+                              "Nothing"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "libraryName": "T",
+            "localId": "212",
+            "locator": "5:11-5:19",
+            "name": "Nothing",
+            "resultTypeName": "{http://hl7.org/fhir}Patient",
+            "type": "ExpressionRef"
+          },
+          "localId": "210",
+          "locator": "5:1-5:19",
+          "name": "A",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "215",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "B",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "218",
+                    "s": [
+                      {
+                        "r": "216",
+                        "s": [
+                          {
+                            "value": [
+                              "T"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "218",
+                        "s": [
+                          {
+                            "r": "217",
+                            "value": [
+                              "IsPatient",
+                              "(",
+                              "null",
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "libraryName": "T",
+            "localId": "218",
+            "locator": "7:11-7:27",
+            "name": "IsPatient",
+            "operand": [
+              {
+                "annotation": [],
+                "asType": "{http://hl7.org/fhir}Resource",
+                "localId": "219",
+                "operand": {
+                  "annotation": [],
+                  "localId": "217",
+                  "locator": "7:23-7:26",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "Null"
+                },
+                "signature": [],
+                "type": "As"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "220",
+                "name": "{http://hl7.org/fhir}Resource",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "FunctionRef"
+          },
+          "localId": "215",
+          "locator": "7:1-7:27",
+          "name": "B",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

@@ -4,6 +4,8 @@ use std::sync::{Arc, PoisonError, RwLock};
 use crate::LanguageVersion;
 use crate::diagnostic::Diagnostic;
 use crate::interface::Interface;
+use crate::model::Model;
+use crate::source::Span;
 use crate::types::Types;
 
 /// The option set a [`Cache`] is bound to.
@@ -44,7 +46,7 @@ impl Default for Options {
 /// State shared by every compile that uses the same [`Options`].
 ///
 /// A cache is bound to its option set when it is created, so everything it holds was built under
-/// those options. It holds the interned composite types and every included Library checked so
+/// those options. It holds the interned types, every Model built so far, and every included Library checked so
 /// far, with its Diagnostics, so a batch that includes one Library many times checks it once
 /// (ADR 0009). It only grows, and it is safe to share between threads.
 #[derive(Debug)]
@@ -52,6 +54,7 @@ pub struct Cache {
     options: Options,
     types: Types,
     libraries: RwLock<HashMap<LibraryKey, Arc<CachedLibrary>>>,
+    models: RwLock<HashMap<ModelKey, Arc<Model>>>,
 }
 
 /// An `include`'s request: the Library name and the version asked for, if any. An unversioned
@@ -59,6 +62,14 @@ pub struct Cache {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct LibraryKey {
     pub(crate) name: String,
+    pub(crate) version: Option<String>,
+}
+
+/// A request for a Model, or a Model's own identity: an unversioned request is its own key.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct ModelKey {
+    pub(crate) name: String,
+    pub(crate) url: Option<String>,
     pub(crate) version: Option<String>,
 }
 
@@ -71,6 +82,8 @@ pub(crate) struct CachedLibrary {
     pub(crate) diagnostics: Vec<Diagnostic>,
     /// The Libraries it includes, each also in the cache.
     pub(crate) includes: Vec<LibraryKey>,
+    /// The Models it and the Libraries it includes use, each with a `using` that loaded it.
+    pub(crate) models: Vec<(Arc<Model>, Span)>,
 }
 
 impl Cache {
@@ -80,6 +93,7 @@ impl Cache {
             options,
             types: Types::default(),
             libraries: RwLock::default(),
+            models: RwLock::default(),
         }
     }
 
@@ -98,6 +112,24 @@ impl Cache {
             .unwrap_or_else(PoisonError::into_inner)
             .get(key)
             .cloned()
+    }
+
+    pub(crate) fn model(&self, key: &ModelKey) -> Option<Arc<Model>> {
+        self.models
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(key)
+            .cloned()
+    }
+
+    /// Adds a Model, unless another compile already has, and returns the one kept.
+    pub(crate) fn insert_model(&self, key: ModelKey, model: Arc<Model>) -> Arc<Model> {
+        self.models
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .entry(key)
+            .or_insert(model)
+            .clone()
     }
 
     /// Adds a checked Library, unless another compile already has.

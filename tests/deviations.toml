@@ -508,3 +508,85 @@ type and signature depend on operand order: `null in {1}` is `In<Any>` while `1 
 operand is concrete, and it gets `As T` (ADR 0008).\
 """
 expected = "accept"
+
+[[deviation]]
+id = "type-name-ambiguous-across-models"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = "03-developersguide#multiple-data-models (https://cql.hl7.org/03-developersguide.html#multiple-data-models)"
+reason = """
+An unqualified type name with an exact match in more than one model "is considered ambiguous and \
+an error is thrown", and only an implicit System model is left out of that. The translator takes \
+the match in the model it loaded last before it looks for an ambiguity (cqframework #1388). \
+Elmforge reports the name, and counts System when a `using` declares it, as decided on issues #11 \
+and #16 (ADR 0008).\
+"""
+expected = "reject"
+diagnostic = "name/ambiguous-type"
+
+[[deviation]]
+id = "model-info-case-sensitive"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = "modelinfo.xsd, ModelInfo.caseSensitive; 03-developersguide#case-sensitivity (https://cql.hl7.org/03-developersguide.html#case-sensitivity)"
+reason = """
+"If the attribute is true, references to identifiers in this model must match by case." The \
+translator has it backwards: `caseSensitive="true"` lowercases both sides, so `Test.THING` finds \
+`Thing`. Elmforge matches every model's names by case, as decided on issue #11.\
+"""
+expected = "reject"
+diagnostic = "name/unresolved"
+
+[[deviation]]
+id = "model-info-name-mismatch"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = "modelinfo.xsd, ModelInfo.name"
+reason = """
+The required `name` of a Model Info "is the same as the model identifier used in using \
+definitions". The translator uses whatever Model Info it is given, even one that declares another \
+name or none. Elmforge rejects both at the `using`, as it does an included Library that declares \
+another name.\
+"""
+expected = "reject"
+diagnostic = "model/name-mismatch"
+
+[[deviation]]
+id = "model-info-base-type-cycle"
+kind = "spec-silent"
+departs_from = ["translator"]
+spec = "03-developersguide#types (https://cql.hl7.org/03-developersguide.html#types)"
+reason = """
+"CQL uses a single-inheritance type system", so a type cannot derive from itself. The translator \
+resolves base types recursively with no cycle detection and overflows its stack ("Maximum call \
+stack size exceeded"). Elmforge reports a malformed Model Info at the `using`.\
+"""
+expected = "reject"
+diagnostic = "model/malformed"
+
+[[deviation]]
+id = "model-info-element-type-unresolved"
+kind = "spec-silent"
+departs_from = ["translator"]
+spec = "modelinfo.xsd, ClassInfoElement"
+reason = """
+No spec text says what an element whose type its Model Info does not declare means. The translator \
+refuses the whole Model Info, though it reads an element with no type at all as `System.Any`. \
+Elmforge reads both as `System.Any`, with a warning, as decided on issue #15: one bad element must \
+not make every Library that uses the model fail.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "function-declared-return-type"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = "03-developersguide#operators-and-functions (https://cql.hl7.org/03-developersguide.html#operators-and-functions)"
+reason = """
+"In general, the result type of an operator or function is determined by the declared return \
+type of the function." The translator checks the body against `returns` and then types the \
+function, and every call to it, by the body, so a body of a subtype gives the function a narrower \
+type than it declares and can change the overload a caller chooses. Elmforge uses the declared \
+type; the body expression keeps its own.\
+"""
+expected = "accept"

@@ -23,6 +23,8 @@ pub(crate) enum Binding {
     Definition(usize),
     /// The included Library at this index of [`ast::Library::includes`], by its local name.
     Library(usize),
+    /// A model named by a `using`, or the built-in System model.
+    Model,
     /// A declaration that has already been reported.
     Failed,
 }
@@ -59,23 +61,25 @@ pub(crate) fn bind<'a>(
     source: &SourceId,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Bound<'a> {
-    let mut names: HashMap<&str, (Binding, &ast::Text)> = HashMap::new();
+    // Where each name is declared: the System model's own is nowhere.
+    let mut names: HashMap<&str, (Binding, Option<&ast::Text>)> = HashMap::new();
+    names.insert("System", (Binding::Model, None));
+    for using in &library.usings {
+        let model = &using.model;
+        // The same model may be declared again; the loader rejects another version of it.
+        names
+            .entry(&model.value)
+            .or_insert((Binding::Model, Some(model)));
+    }
     let mut functions: HashMap<&str, Vec<usize>> = HashMap::new();
     let mut failed_functions = HashSet::new();
     for (index, include) in library.includes.iter().enumerate() {
         let name = include.local_name();
         if let Some((_, first)) = names.get(name.value.as_str()) {
-            diagnostics.push(
-                Diagnostic::error(
-                    Code::DuplicateName,
-                    name.range.in_source(source),
-                    format!("`{}` is already declared in this Library", name.value),
-                )
-                .with_label(first.range.in_source(source), "first declared here"),
-            );
+            diagnostics.push(duplicate(name, *first, source));
             continue;
         }
-        names.insert(&name.value, (Binding::Library(index), name));
+        names.insert(&name.value, (Binding::Library(index), Some(name)));
     }
     for (index, definition) in library.definitions.iter().enumerate() {
         let name = &definition.name;
@@ -91,21 +95,14 @@ pub(crate) fn bind<'a>(
             _ => {}
         }
         if let Some((_, first)) = names.get(name.value.as_str()) {
-            diagnostics.push(
-                Diagnostic::error(
-                    Code::DuplicateName,
-                    name.range.in_source(source),
-                    format!("`{}` is already declared in this Library", name.value),
-                )
-                .with_label(first.range.in_source(source), "first declared here"),
-            );
+            diagnostics.push(duplicate(name, *first, source));
             continue;
         }
         let binding = match definition.kind {
             DefinitionKind::Failed => Binding::Failed,
             _ => Binding::Definition(index),
         };
-        names.insert(&name.value, (binding, name));
+        names.insert(&name.value, (binding, Some(name)));
     }
     let names: HashMap<&str, Binding> = names
         .into_iter()
@@ -136,6 +133,18 @@ pub(crate) fn bind<'a>(
         functions,
         failed_functions,
         references,
+    }
+}
+
+fn duplicate(name: &ast::Text, first: Option<&ast::Text>, source: &SourceId) -> Diagnostic {
+    let diagnostic = Diagnostic::error(
+        Code::DuplicateName,
+        name.range.in_source(source),
+        format!("`{}` is already declared in this Library", name.value),
+    );
+    match first {
+        Some(first) => diagnostic.with_label(first.range.in_source(source), "first declared here"),
+        None => diagnostic.with_note(format!("`{}` names the built-in model", name.value)),
     }
 }
 

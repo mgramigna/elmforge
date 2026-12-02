@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    name="Test" version="1.0" url="urn:test:test">
+  <requiredModelInfo name="System" version="1.0.0"/>
+  <typeInfo xsi:type="SimpleTypeInfo" namespace="Test" name="Word" baseType="System.Any"/>
+  <typeInfo xsi:type="ClassInfo" namespace="Test" name="Thing">
+    <element name="word" elementType="Test.Word"/>
+    <element name="words" elementType="List&lt;Test.Word&gt;"/>
+    <element name="range" elementType="interval&lt;System.DateTime&gt;"/>
+    <element name="things">
+      <elementTypeSpecifier xsi:type="ListTypeSpecifier">
+        <elementTypeSpecifier xsi:type="NamedTypeSpecifier" namespace="Test" name="Thing"/>
+      </elementTypeSpecifier>
+    </element>
+    <element name="strings">
+      <elementTypeSpecifier xsi:type="ListTypeSpecifier" elementType="System.String"/>
+    </element>
+    <element name="period">
+      <elementTypeSpecifier xsi:type="IntervalTypeSpecifier" pointType="System.Integer"/>
+    </element>
+    <element name="pair">
+      <elementTypeSpecifier xsi:type="TupleTypeSpecifier">
+        <element name="left">
+          <elementType xsi:type="NamedTypeSpecifier" namespace="System" name="Integer"/>
+        </element>
+        <element name="right">
+          <elementType xsi:type="NamedTypeSpecifier" name="Word"/>
+        </element>
+      </elementTypeSpecifier>
+    </element>
+  </typeInfo>
+</modelInfo>

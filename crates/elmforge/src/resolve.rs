@@ -292,21 +292,21 @@ fn convert(
         Some((SUBTYPE, Conversion::None))
     } else if let (Some(from), Some(to)) = (types.element(arg), types.element(param)) {
         let (cost, _) = convert(catalog, types, from, to)?;
-        let base = match catalog.named(to).map(|named| named.kind) {
+        let base = match types.kind(catalog, to) {
             Some(Kind::Simple) => SIMPLE_CONVERSION,
             _ => CLASS_CONVERSION,
         };
         Some((base + cost, Conversion::List))
     } else if let (Some(from), Some(to)) = (types.point(arg), types.point(param)) {
         let (cost, _) = convert(catalog, types, from, to)?;
-        let base = match catalog.named(to).map(|named| named.kind) {
+        let base = match types.kind(catalog, to) {
             Some(Kind::Simple) => SIMPLE_CONVERSION,
             _ => CLASS_CONVERSION,
         };
         Some((base + cost, Conversion::Interval))
     } else {
         let conversion = catalog.conversion(arg, param)?;
-        let cost = match catalog.named(param).map(|named| named.kind) {
+        let cost = match types.kind(catalog, param) {
             Some(Kind::Class) => CLASS_CONVERSION,
             _ => SIMPLE_CONVERSION,
         };

@@ -1,0 +1,260 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "216",
+          "s": [
+            {
+              "value": [
+                "",
+                "library ModelTypeAmbiguousQualified"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "ModelTypeAmbiguousQualified"
+    },
+    "localId": "0",
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "A",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "211",
+                    "s": [
+                      {
+                        "value": [
+                          "First",
+                          ".",
+                          "Thing"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "210",
+          "locator": "6:1-6:23",
+          "name": "A",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "localId": "211",
+            "locator": "6:13-6:23",
+            "name": "{urn:test:first}Thing",
+            "resultTypeName": "{urn:test:first}Thing",
+            "type": "NamedTypeSpecifier"
+          },
+          "resultTypeName": "{urn:test:first}Thing"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "213",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "B",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "214",
+                    "s": [
+                      {
+                        "value": [
+                          "Second",
+                          ".",
+                          "Thing"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "213",
+          "locator": "7:1-7:24",
+          "name": "B",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "localId": "214",
+            "locator": "7:13-7:24",
+            "name": "{urn:test:second}Thing",
+            "resultTypeName": "{urn:test:second}Thing",
+            "type": "NamedTypeSpecifier"
+          },
+          "resultTypeName": "{urn:test:second}Thing"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "216",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "C",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "217",
+                    "s": [
+                      {
+                        "value": [
+                          "Only"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "216",
+          "locator": "8:1-8:16",
+          "name": "C",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "localId": "217",
+            "locator": "8:13-8:16",
+            "name": "{urn:test:second}Only",
+            "resultTypeName": "{urn:test:second}Only",
+            "type": "NamedTypeSpecifier"
+          },
+          "resultTypeName": "{urn:test:second}Only"
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "First"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '1.0'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "First",
+          "locator": "3:1-3:25",
+          "uri": "urn:test:first",
+          "version": "1.0"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "207",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "Second"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '1.0'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "207",
+          "localIdentifier": "Second",
+          "locator": "4:1-4:26",
+          "uri": "urn:test:second",
+          "version": "1.0"
+        }
+      ]
+    }
+  }
+}
