@@ -1,0 +1,141 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "endChar": 10,
+        "endLine": 4,
+        "errorSeverity": "warning",
+        "errorType": "semantic",
+        "libraryId": "UsingTwice",
+        "message": "A using identifier FHIR is hiding another identifier of the same name.",
+        "startChar": 7,
+        "startLine": 4,
+        "type": "CqlToElmError"
+      },
+      {
+        "s": {
+          "r": "209",
+          "s": [
+            {
+              "value": [
+                "",
+                "library UsingTwice"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "UsingTwice"
+    },
+    "localId": "0",
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "209",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "Subject",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "210",
+                    "s": [
+                      {
+                        "value": [
+                          "Patient"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "209",
+          "locator": "6:1-6:25",
+          "name": "Subject",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "localId": "210",
+            "locator": "6:19-6:25",
+            "name": "{http://hl7.org/fhir}Patient",
+            "resultTypeName": "{http://hl7.org/fhir}Patient",
+            "type": "NamedTypeSpecifier"
+          },
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "4:1-4:10",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}

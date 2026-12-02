@@ -1,0 +1,605 @@
+//! Model Infos through the public compile seam: what loads, and the Diagnostic each bad one gets.
+//! The corpus covers the same rules against Oracles; a rejected case there checks only that
+//! Elmforge rejects it too.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::fmt::Write as _;
+
+use elmforge::{
+    Cache, Code, Compilation, LibraryRequest, ModelInfoRequest, Resolver, Severity, Source,
+    compile, to_json,
+};
+
+/// Serves sources by `<name>-<version>`, then `<name>`, and counts Model Info lookups.
+#[derive(Default)]
+struct Sources {
+    models: HashMap<String, String>,
+    libraries: HashMap<String, String>,
+    lookups: RefCell<u32>,
+}
+
+impl Sources {
+    fn model(mut self, name: &str, xml: impl Into<String>) -> Self {
+        self.models.insert(name.to_owned(), xml.into());
+        self
+    }
+
+    fn library(mut self, name: &str, text: &str) -> Self {
+        self.libraries.insert(name.to_owned(), text.to_owned());
+        self
+    }
+}
+
+impl Resolver for Sources {
+    fn model_info(&self, request: &ModelInfoRequest<'_>) -> Option<Source> {
+        *self.lookups.borrow_mut() += 1;
+        let versioned = format!("{}-{}", request.name, request.version.unwrap_or_default());
+        [versioned.as_str(), request.name]
+            .into_iter()
+            .find_map(|key| Some(Source::new(format!("{key}.xml"), self.models.get(key)?)))
+    }
+
+    fn library(&self, request: &LibraryRequest<'_>) -> Option<Source> {
+        Some(Source::new(
+            format!("{}.cql", request.name),
+            self.libraries.get(request.name)?,
+        ))
+    }
+}
+
+/// A Model Info named `name`, at `version`, with `body` inside.
+fn info(name: &str, version: &str, body: &str) -> String {
+    format!(
+        "<modelInfo xmlns=\"urn:hl7-org:elm-modelinfo:r1\" \
+         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" \
+         name=\"{name}\" version=\"{version}\" url=\"urn:{name}\">{body}</modelInfo>"
+    )
+}
+
+fn class(name: &str) -> String {
+    format!("<typeInfo xsi:type=\"ClassInfo\" name=\"{name}\" baseType=\"System.Any\"/>")
+}
+
+fn requires(name: &str, version: &str) -> String {
+    format!("<requiredModelInfo name=\"{name}\" version=\"{version}\"/>")
+}
+
+fn run(sources: &Sources, cache: &Cache, text: &str) -> Compilation {
+    compile(
+        &Source::new("Test.cql", format!("library Test\n{text}")),
+        sources,
+        cache,
+    )
+}
+
+/// Each Diagnostic's code, the source text it points at, and the sources its labels are in.
+fn found(compilation: &Compilation, text: &str) -> Vec<(Code, String, Vec<String>)> {
+    let text = format!("library Test\n{text}");
+    compilation
+        .diagnostics
+        .iter()
+        .map(|d| {
+            (
+                d.code,
+                text[d.span.range()].to_owned(),
+                d.labels
+                    .iter()
+                    .map(|l| l.span.source.as_str().to_owned())
+                    .collect(),
+            )
+        })
+        .collect()
+}
+
+/// Compiles `text` and checks that it gets exactly one Diagnostic, an error with `code` on `at`,
+/// labelled in `labels`.
+#[track_caller]
+fn rejects(sources: &Sources, text: &str, code: Code, at: &str, labels: &[&str]) {
+    let compilation = run(sources, &Cache::default(), text);
+    assert!(compilation.elm.is_none());
+    assert_eq!(
+        found(&compilation, text),
+        [(
+            code,
+            at.to_owned(),
+            labels.iter().map(|&l| l.to_owned()).collect()
+        )],
+        "{:#?}",
+        compilation.diagnostics
+    );
+}
+
+#[test]
+fn a_model_that_is_not_found_is_reported_once() {
+    rejects(
+        &Sources::default(),
+        "using M version '1'\ndefine A: null as M.T\ndefine B: null as Unqualified",
+        Code::ModelNotFound,
+        "using M version '1'",
+        &[],
+    );
+}
+
+#[test]
+fn a_version_must_match_exactly() {
+    let sources = Sources::default().model("M", info("M", "1.0", &class("T")));
+    for version in ["1", "1.0.0", "2.0"] {
+        let using = format!("using M version '{version}'");
+        rejects(
+            &sources,
+            &using,
+            Code::ModelVersionMismatch,
+            &using,
+            &["M.xml"],
+        );
+    }
+    for using in ["using M version '1.0'", "using M"] {
+        let compilation = run(&sources, &Cache::default(), using);
+        assert!(compilation.diagnostics.is_empty());
+    }
+}
+
+#[test]
+fn a_version_of_an_unversioned_model_does_not_match() {
+    let xml = info("M", "1", "").replace(" version=\"1\"", "");
+    rejects(
+        &Sources::default().model("M", xml),
+        "using M version '1'",
+        Code::ModelVersionMismatch,
+        "using M version '1'",
+        &["M.xml"],
+    );
+}
+
+#[test]
+fn a_model_info_for_another_model_is_rejected() {
+    rejects(
+        &Sources::default().model("M", info("N", "1", "")),
+        "using M",
+        Code::ModelNameMismatch,
+        "using M",
+        &["M.xml"],
+    );
+}
+
+#[test]
+fn the_built_in_system_version_is_checked() {
+    rejects(
+        &Sources::default(),
+        "using System version '2'",
+        Code::ModelVersionMismatch,
+        "using System version '2'",
+        &[],
+    );
+    rejects(
+        &Sources::default().model("M", info("M", "1", &requires("System", "2"))),
+        "using M",
+        Code::ModelVersionMismatch,
+        "using M",
+        &["M.xml"],
+    );
+}
+
+#[test]
+fn one_version_per_model() {
+    let sources = Sources::default()
+        .model("M-1", info("M", "1", &class("T")))
+        .model("M-2", info("M", "2", &class("T")))
+        .model("M", info("M", "2", &class("T")))
+        .model("N", info("N", "1", &requires("M", "2")))
+        .library("Lib", "library Lib\nusing M version '2'\ndefine B: 1");
+    for second in ["using M version '2'", "using M", "using N"] {
+        let text = format!("using M version '1'\n{second}");
+        rejects(
+            &sources,
+            &text,
+            Code::ModelVersionConflict,
+            second,
+            &["Test.cql"],
+        );
+    }
+    // An unversioned request that finds the version in use is no conflict.
+    let compilation = run(
+        &sources,
+        &Cache::default(),
+        "using M version '2'\nusing N\nusing M",
+    );
+    assert!(compilation.diagnostics.is_empty());
+
+    // The same conflict through an included Library, checked in this compile or an earlier one.
+    let cache = Cache::default();
+    for warm in [false, true] {
+        if warm {
+            assert!(run(&sources, &cache, "include Lib").diagnostics.is_empty());
+        }
+        let compilation = run(&sources, &cache, "using M version '1'\ninclude Lib");
+        let diagnostics = &compilation.diagnostics;
+        assert_eq!(diagnostics.len(), 1, "{diagnostics:#?}");
+        let diagnostic = &diagnostics[0];
+        assert_eq!(diagnostic.code, Code::ModelVersionConflict);
+        assert_eq!(diagnostic.span.source.as_str(), "Lib.cql");
+        assert_eq!(diagnostic.labels[0].span.source.as_str(), "Test.cql");
+    }
+    // Which compile hit the conflict leaves no trace in the cache.
+    assert!(run(&sources, &cache, "include Lib").diagnostics.is_empty());
+}
+
+#[test]
+fn requirements_are_followed_and_reported_at_the_using() {
+    let chain = Sources::default().model("M", info("M", "1", &requires("N", "1")));
+    rejects(
+        &chain,
+        "using M",
+        Code::ModelNotFound,
+        "using M",
+        &["M.xml"],
+    );
+
+    let cycle = Sources::default()
+        .model("M", info("M", "1", &requires("N", "1")))
+        .model("N", info("N", "1", &requires("O", "1")))
+        .model("O", info("O", "1", &requires("M", "1")));
+    rejects(
+        &cycle,
+        "using M",
+        Code::ModelInfoCycle,
+        "using M",
+        &["O.xml", "N.xml", "M.xml"],
+    );
+
+    let broken = Sources::default()
+        .model("M", info("M", "1", &requires("N", "1")))
+        .model("N", "<oops>");
+    rejects(
+        &broken,
+        "using M",
+        Code::ModelInfoMalformed,
+        "using M",
+        &["N.xml", "M.xml"],
+    );
+}
+
+#[test]
+fn a_required_model_is_not_declared_by_it() {
+    let sources = Sources::default()
+        .model("M", info("M", "1", &requires("N", "1")))
+        .model("N", info("N", "1", &class("T")));
+    for name in ["N.T", "T"] {
+        let text = format!("using M\ndefine A: null as {name}");
+        let at = name.split('.').next().unwrap();
+        rejects(&sources, &text, Code::UnresolvedName, at, &[]);
+    }
+}
+
+#[test]
+fn bad_model_infos_are_malformed() {
+    let body = |body: &str| info("M", "1", body);
+    let deep = format!(
+        "{}<x/>{}",
+        "<elementTypeSpecifier xsi:type=\"ListTypeSpecifier\">".repeat(300),
+        "</elementTypeSpecifier>".repeat(300)
+    );
+    let deep_name = format!("{}X{}", "List&lt;".repeat(300), "&gt;".repeat(300));
+    let element = |inner: &str| {
+        body(&format!(
+            "<typeInfo xsi:type=\"ClassInfo\" name=\"T\"><element name=\"e\">{inner}</element>\
+             </typeInfo>"
+        ))
+    };
+    let cases = [
+        String::new(),
+        "not xml".to_owned(),
+        "<modelInfo".to_owned(),
+        "<a/><b/>".to_owned(),
+        "<modelInfo name=\"M\" version=\"1\" url=\"u\"/>".to_owned(),
+        "<!DOCTYPE m [<!ENTITY a \"b\">]><m>&a;</m>".to_owned(),
+        body("").replace(" url=\"urn:M\"", ""),
+        body("<requiredModelInfo/>"),
+        body("<typeInfo name=\"T\"/>"),
+        body("<typeInfo xsi:type=\"Nope\" name=\"T\"/>"),
+        body("<typeInfo xsi:type=\"p:ClassInfo\" name=\"T\"/>"),
+        body("<typeInfo xsi:type=\"ListTypeSpecifier\" name=\"T\"/>"),
+        body("<typeInfo xsi:type=\"ClassInfo\"/>"),
+        body("<typeInfo xsi:type=\"ClassInfo\" name=\"T\"><element/></typeInfo>"),
+        body("<typeInfo xsi:type=\"ClassInfo\" name=\"T\" baseType=\"M.U\"/>"),
+        body("<typeInfo xsi:type=\"ClassInfo\" name=\"T\" baseType=\"N.U\"/>"),
+        body("<typeInfo xsi:type=\"ClassInfo\" name=\"T\" baseType=\"M.T\"/>"),
+        body("<typeInfo xsi:type=\"ClassInfo\" name=\"T\" baseType=\"List&lt;M.T&gt;\"/>"),
+        body("<typeInfo xsi:type=\"ClassInfo\" name=\"T\" baseType=\"List&lt;M.T\"/>"),
+        element("<elementTypeSpecifier/>"),
+        element("<elementTypeSpecifier xsi:type=\"ClassInfo\"/>"),
+        element("<elementTypeSpecifier xsi:type=\"NamedTypeSpecifier\"/>"),
+        element("<elementTypeSpecifier xsi:type=\"IntervalTypeSpecifier\"/>"),
+        element(&deep),
+        element("").replace("name=\"e\"", &format!("name=\"e\" type=\"{deep_name}\"")),
+        // Not read by the checker, but an unknown type anywhere is an error.
+        body("<conversionInfo><fromTypeSpecifier xsi:type=\"Nope\"/></conversionInfo>"),
+    ];
+    for xml in cases {
+        let sources = Sources::default().model("M", xml.clone());
+        let compilation = run(
+            &sources,
+            &Cache::default(),
+            "using M\ndefine A: null as M.T",
+        );
+        let diagnostics = &compilation.diagnostics;
+        assert_eq!(diagnostics.len(), 1, "{xml}: {diagnostics:#?}");
+        let diagnostic = &diagnostics[0];
+        assert_eq!(diagnostic.code, Code::ModelInfoMalformed, "{xml}");
+        assert_eq!(diagnostic.span.source.as_str(), "Test.cql", "{xml}");
+        let label = &diagnostic.labels[0].span;
+        assert_eq!(label.source.as_str(), "M.xml", "{xml}");
+        assert!(xml.get(label.range()).is_some(), "{xml}: {label:?}");
+    }
+}
+
+#[test]
+fn the_label_of_malformed_xml_is_where_it_breaks() {
+    let xml = "<a>\n  <é></b>\n</a>";
+    let sources = Sources::default().model("M", xml);
+    let compilation = run(&sources, &Cache::default(), "using M");
+    let start = compilation.diagnostics[0].labels[0].span.range().start;
+    assert!(xml[start..].starts_with("</b>"), "{}", &xml[start..]);
+}
+
+#[test]
+fn unsupported_model_infos_say_so() {
+    let target = info("M", "1", "").replace(" url=", " targetUrl=\"urn:t\" url=");
+    let generic = info(
+        "M",
+        "1",
+        "<typeInfo xsi:type=\"ClassInfo\" name=\"G&lt;T&gt;\"/>",
+    );
+    for xml in [target, generic] {
+        rejects(
+            &Sources::default().model("M", xml),
+            "using M",
+            Code::Unsupported,
+            "using M",
+            &["M.xml"],
+        );
+    }
+}
+
+#[test]
+fn an_unresolved_element_type_warns_where_it_is_first_read() {
+    let sources = Sources::default().model(
+        "M",
+        info(
+            "M",
+            "1",
+            "<typeInfo xsi:type=\"ClassInfo\" name=\"T\">\
+             <element name=\"odd\" elementType=\"M.Nope\"/>\
+             <element name=\"odds\" elementType=\"List&lt;M.Nope&gt;\"/>\
+             <element name=\"unread\" elementType=\"M.Nope\"/></typeInfo>",
+        ),
+    );
+    let cache = Cache::default();
+    let text = "using M\ndefine function F(t M.T): t.odd\ndefine function G(t M.T): t.odd\n\
+                define function H(t M.T): t.odds";
+    // Reported on every compile, although the cache resolves the elements once.
+    for _ in 0..2 {
+        let compilation = run(&sources, &cache, text);
+        assert!(
+            compilation
+                .diagnostics
+                .iter()
+                .all(|d| d.severity == Severity::Warning)
+        );
+        let warning = |at: &str| {
+            (
+                Code::ModelElementUnresolved,
+                at.to_owned(),
+                vec!["M.xml".to_owned()],
+            )
+        };
+        assert_eq!(found(&compilation, text), [warning("odd"), warning("odds")]);
+        let json = to_json(&compilation.elm.unwrap());
+        assert_eq!(json.matches("\"path\":\"odd").count(), 3, "{json}");
+        assert!(!json.contains("ListTypeSpecifier"), "{json}");
+    }
+}
+
+#[test]
+fn elements_of_choice_type_are_not_compiled_yet() {
+    let sources = Sources::default().model(
+        "M",
+        info(
+            "M",
+            "1",
+            "<typeInfo xsi:type=\"ClassInfo\" name=\"T\"><element name=\"c\">\
+             <elementTypeSpecifier xsi:type=\"ChoiceTypeSpecifier\">\
+             <choice xsi:type=\"NamedTypeSpecifier\" namespace=\"System\" name=\"String\"/>\
+             <choice namespace=\"M\" name=\"T\"/></elementTypeSpecifier></element></typeInfo>",
+        ),
+    );
+    let text = "using M\ndefine function F(t M.T): t.c";
+    rejects(&sources, text, Code::Unsupported, "c", &[]);
+}
+
+#[test]
+fn a_mismatch_on_model_types_is_not_compiled_yet() {
+    let body = format!("{}{}", class("T"), class("U"));
+    let sources = Sources::default().model("M", info("M", "1", &body));
+    for (body, at) in [
+        ("t = 1", "t = 1"),
+        ("t & 'a'", "t"),
+        ("if t then 1 else 2", "t"),
+        ("convert t to Integer", "convert t to Integer"),
+        ("F(t, t)", "F"),
+        ("t.children()", "children"),
+        ("M.T { : }", "M.T { : }"),
+    ] {
+        let text = format!(
+            "using M\ndefine function F(u M.U, v M.U): 1\ndefine function X(t M.T): {body}"
+        );
+        rejects(&sources, &text, Code::Unsupported, at, &[]);
+    }
+}
+
+#[test]
+fn ambiguous_type_names_are_errors() {
+    let body = format!("{}{}", class("T"), class("Quantity"));
+    let sources = Sources::default()
+        .model("M", info("M", "1", &body))
+        .model("N", info("N", "1", &class("T")));
+    let ambiguous = |text: &str, at| rejects(&sources, text, Code::AmbiguousTypeName, at, &[]);
+    ambiguous("using M\nusing N\ndefine A: null as T", "T");
+    ambiguous(
+        "using System\nusing M\ndefine A: null as Quantity",
+        "Quantity",
+    );
+    ambiguous(
+        "using M\nusing System\ndefine A: null as Quantity",
+        "Quantity",
+    );
+    let compilation = run(
+        &sources,
+        &Cache::default(),
+        "using M\ndefine A: null as Quantity\ndefine B: null as System.Quantity\n\
+         define C: null as Code",
+    );
+    let json = to_json(&compilation.elm.unwrap());
+    assert!(json.contains("{urn:M}Quantity"), "{json}");
+    assert!(
+        json.contains("{urn:hl7-org:elm-types:r1}Quantity"),
+        "{json}"
+    );
+}
+
+#[test]
+fn model_names_share_the_library_namespace() {
+    let sources = Sources::default().model("M", info("M", "1", ""));
+    rejects(
+        &sources,
+        "using M\ndefine M: 1",
+        Code::DuplicateName,
+        "M",
+        &["Test.cql"],
+    );
+    rejects(
+        &sources,
+        "define System: 1",
+        Code::DuplicateName,
+        "System",
+        &[],
+    );
+    rejects(
+        &sources,
+        "using M\ndefine A: M",
+        Code::UnresolvedName,
+        "M",
+        &[],
+    );
+}
+
+#[test]
+fn a_model_is_read_once_per_cache() {
+    let sources = Sources::default()
+        .model("M", info("M", "1", &class("T")))
+        .library("Lib", "library Lib\nusing M\ndefine N: null as M.T");
+    let cache = Cache::default();
+    for _ in 0..3 {
+        let compilation = run(
+            &sources,
+            &cache,
+            "using M version '1'\ninclude Lib\ndefine function F(t M.T): 1\ndefine A: F(Lib.N)",
+        );
+        // The included Library's `M.T` is this one's.
+        assert!(
+            compilation.diagnostics.is_empty(),
+            "{:#?}",
+            compilation.diagnostics
+        );
+    }
+    // Once for each request: versioned, and not.
+    assert_eq!(*sources.lookups.borrow(), 2);
+}
+
+#[test]
+fn a_host_that_answers_every_name_is_stopped() {
+    struct Endless;
+    impl Resolver for Endless {
+        fn model_info(&self, request: &ModelInfoRequest<'_>) -> Option<Source> {
+            let next = format!("{}x", request.name);
+            let xml = info(request.name, "1", &requires(&next, "1"));
+            Some(Source::new(request.name, xml))
+        }
+
+        fn library(&self, _request: &LibraryRequest<'_>) -> Option<Source> {
+            None
+        }
+    }
+    let source = Source::new("Test.cql", "library Test\nusing M");
+    let compilation = compile(&source, &Endless, &Cache::default());
+    assert_eq!(compilation.diagnostics[0].code, Code::ModelInfoMalformed);
+}
+
+/// Damages a Model Info at every byte, every way a byte can go wrong that keeps it UTF-8: cut
+/// there, the byte deleted, replaced, or its tag repeated. None may panic, and each compiles or
+/// is an error at the `using`, or in what the Library then reads.
+#[test]
+fn damaged_model_infos_never_panic() {
+    let xml = info(
+        "M",
+        "1",
+        "<requiredModelInfo name=\"N\" version=\"1\"/>\
+         <typeInfo xsi:type=\"SimpleTypeInfo\" name=\"S\" baseType=\"System.String\"/>\
+         <typeInfo xsi:type=\"ClassInfo\" name=\"T\" label=\"é\" baseType=\"N.B\">\
+         <element name=\"a\" elementType=\"List&lt;M.S&gt;\"/>\
+         <element name=\"b\"><elementTypeSpecifier xsi:type=\"TupleTypeSpecifier\">\
+         <element name=\"x\"><elementType xsi:type=\"NamedTypeSpecifier\" name=\"S\"/></element>\
+         </elementTypeSpecifier></element>\
+         <element name=\"c\"><elementTypeSpecifier xsi:type=\"ChoiceTypeSpecifier\">\
+         <choice xsi:type=\"IntervalTypeSpecifier\" pointType=\"System.Date\"/>\
+         </elementTypeSpecifier></element></typeInfo>",
+    );
+    let text = "using M\ndefine function F(t M.T): Tuple { a: t.a, b: t.b }\n\
+                define function G(s M.S): s as System.String";
+    let check = |damaged: String| {
+        let sources = Sources::default()
+            .model("M", damaged)
+            .model("N", info("N", "1", &class("B")));
+        let compilation = run(&sources, &Cache::default(), text);
+        assert!(
+            compilation
+                .diagnostics
+                .iter()
+                .all(|d| d.code != Code::Internal)
+        );
+    };
+    check(xml.clone());
+    for (at, _) in xml.char_indices() {
+        let (before, after) = xml.split_at(at);
+        let mut rest = after.chars();
+        rest.next();
+        let rest = rest.as_str();
+        check(before.to_owned());
+        check(format!("{before}{rest}"));
+        for replacement in ['<', '"', ':', '\0'] {
+            check(format!("{before}{replacement}{rest}"));
+        }
+        check(format!("{before}{after}{after}"));
+    }
+}
+
+/// A deep document, which must not overflow a small stack.
+#[test]
+fn a_deeply_nested_model_info_does_not_overflow() {
+    let mut xml = String::new();
+    for _ in 0..200_000 {
+        let _ = write!(xml, "<a>");
+    }
+    let thread = std::thread::Builder::new()
+        .stack_size(1 << 20)
+        .spawn(move || {
+            let closed = format!("{xml}{}", "</a>".repeat(200_000));
+            for xml in [xml, closed] {
+                let sources = Sources::default().model("M", xml);
+                let compilation = run(&sources, &Cache::default(), "using M");
+                assert_eq!(compilation.diagnostics[0].code, Code::ModelInfoMalformed);
+            }
+        });
+    thread.unwrap().join().unwrap();
+}

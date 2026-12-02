@@ -1,0 +1,262 @@
+//! Loading the Models one compilation uses, through the Resolver and the cache (ADR 0003).
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use super::info::{self, Required};
+use super::{Model, SYSTEM_VERSION};
+use crate::diagnostic::{Code, Diagnostic};
+use crate::options::{Cache, ModelKey};
+use crate::resolver::{ModelInfoRequest, Resolver};
+use crate::source::Span;
+use crate::syntax::ast;
+
+/// The longest `requiredModelInfo` chain followed, so a host that answers every name cannot
+/// recurse without end.
+const CHAIN_LIMIT: usize = 64;
+
+/// What a `using` declaration loaded.
+#[derive(Debug, Clone)]
+pub(crate) enum Loaded {
+    /// The built-in System model, declared explicitly.
+    System,
+    Model(Arc<Model>),
+    /// Reported at the `using`.
+    Failed,
+}
+
+/// Loads Models for one compilation, which may use one version of each.
+pub(crate) struct Loader<'a> {
+    resolver: &'a dyn Resolver,
+    cache: &'a Cache,
+    /// Each Model in use, by name, and the `using` that loaded it.
+    in_use: HashMap<String, (Arc<Model>, Span)>,
+}
+
+/// A failure to load a Model, before it is tied to a `using`.
+struct Failure {
+    code: Code,
+    message: String,
+    /// Locations in Model Info sources, innermost first.
+    labels: Vec<(Span, String)>,
+}
+
+impl Failure {
+    fn new(code: Code, message: String) -> Self {
+        Self {
+            code,
+            message,
+            labels: Vec::new(),
+        }
+    }
+
+    fn label(mut self, span: Span, message: &str) -> Self {
+        self.labels.push((span, message.to_owned()));
+        self
+    }
+}
+
+impl<'a> Loader<'a> {
+    pub(crate) fn new(resolver: &'a dyn Resolver, cache: &'a Cache) -> Self {
+        Self {
+            resolver,
+            cache,
+            in_use: HashMap::new(),
+        }
+    }
+
+    /// Loads the Model of one `using`, at `span`.
+    pub(crate) fn using(
+        &mut self,
+        using: &ast::Using,
+        span: &Span,
+    ) -> Result<Loaded, Box<Diagnostic>> {
+        let key = ModelKey {
+            name: using.model.value.clone(),
+            url: None,
+            version: using.version.as_ref().map(|v| v.value.clone()),
+        };
+        let mut path = Vec::new();
+        let loaded = self.load(&key, &mut path).map_err(|failure| {
+            let mut diagnostic = Diagnostic::error(failure.code, span.clone(), failure.message);
+            for (span, message) in failure.labels {
+                diagnostic = diagnostic.with_label(span, message);
+            }
+            Box::new(diagnostic)
+        })?;
+        let Some(model) = loaded else {
+            return Ok(Loaded::System);
+        };
+        self.adopt(&model, span)?;
+        Ok(Loaded::Model(model))
+    }
+
+    /// Puts `model`, and every Model it requires, in use by the `using` at `span`. Another
+    /// version of one already in use is an error.
+    pub(crate) fn adopt(&mut self, model: &Arc<Model>, span: &Span) -> Result<(), Box<Diagnostic>> {
+        let mut pending = vec![model.clone()];
+        while let Some(next) = pending.pop() {
+            match self.in_use.get(&next.name) {
+                Some((other, _)) if Arc::ptr_eq(other, &next) => continue,
+                Some((other, first)) => {
+                    let mut diagnostic = Diagnostic::error(
+                        Code::ModelVersionConflict,
+                        span.clone(),
+                        format!(
+                            "the model `{}` is already in use at {}, so {} cannot be used too",
+                            next.name,
+                            described(other),
+                            described(&next)
+                        ),
+                    )
+                    .with_label(first.clone(), format!("uses {}", described(other)))
+                    .with_note("a compilation uses one version of each model");
+                    if next.name != model.name {
+                        diagnostic = diagnostic
+                            .with_note(format!("`{}` requires `{}`", model.name, next.name));
+                    }
+                    return Err(Box::new(diagnostic));
+                }
+                None => {}
+            }
+            pending.extend(next.required.iter().rev().cloned());
+            self.in_use.insert(next.name.clone(), (next, span.clone()));
+        }
+        Ok(())
+    }
+
+    /// The Model for `key`; `None` is System. `path` names the Models whose requirements led
+    /// here.
+    fn load(&self, key: &ModelKey, path: &mut Vec<String>) -> Result<Option<Arc<Model>>, Failure> {
+        if key.name == "System" {
+            return match &key.version {
+                Some(version) if version != SYSTEM_VERSION => Err(Failure::new(
+                    Code::ModelVersionMismatch,
+                    format!(
+                        "`System` version '{version}' was asked for, but the built-in version is \
+                         '{SYSTEM_VERSION}'"
+                    ),
+                )),
+                _ => Ok(None),
+            };
+        }
+        if let Some(position) = path.iter().position(|name| *name == key.name) {
+            let mut chain: Vec<String> = path[position..]
+                .iter()
+                .map(|name| format!("`{name}`"))
+                .collect();
+            chain.push(format!("`{}`", key.name));
+            return Err(Failure::new(
+                Code::ModelInfoCycle,
+                format!("a Model Info requires itself: {}", chain.join(" requires ")),
+            ));
+        }
+        if path.len() >= CHAIN_LIMIT {
+            return Err(Failure::new(
+                Code::ModelInfoMalformed,
+                format!("a chain of required Model Infos is longer than {CHAIN_LIMIT}"),
+            ));
+        }
+        if let Some(model) = self.cache.model(key) {
+            return Ok(Some(model));
+        }
+        let wanted = key
+            .version
+            .as_ref()
+            .map_or_else(String::new, |v| format!(" version '{v}'"));
+        let request = ModelInfoRequest {
+            name: &key.name,
+            url: key.url.as_deref(),
+            version: key.version.as_deref(),
+        };
+        let Some(source) = self.resolver.model_info(&request) else {
+            return Err(Failure::new(
+                Code::ModelNotFound,
+                format!("no Model Info was found for `{}`{wanted}", key.name),
+            ));
+        };
+        let malformed = |problem: info::Problem| {
+            let message = if problem.code == Code::Unsupported {
+                problem.message.clone()
+            } else {
+                format!(
+                    "the Model Info for `{}` cannot be read: {}",
+                    key.name, problem.message
+                )
+            };
+            Failure::new(problem.code, message).label(problem.range.in_source(&source.id), "here")
+        };
+        let info = info::parse(&source.text).map_err(malformed)?;
+        let declared = info.range.in_source(&source.id);
+        if info.name != key.name {
+            return Err(Failure::new(
+                Code::ModelNameMismatch,
+                format!(
+                    "the Model Info found for `{}` declares the model `{}`",
+                    key.name, info.name
+                ),
+            )
+            .label(declared, "declared here"));
+        }
+        if key.version.is_some() && key.version != info.version {
+            let found = info
+                .version
+                .as_ref()
+                .map_or_else(|| "no version".to_owned(), |v| format!("version '{v}'"));
+            return Err(Failure::new(
+                Code::ModelVersionMismatch,
+                format!(
+                    "`{}`{wanted} was asked for, but the Model Info found declares {found}",
+                    key.name
+                ),
+            )
+            .label(declared, "declared here"));
+        }
+        let identity = ModelKey {
+            name: info.name.clone(),
+            url: Some(info.url.clone()),
+            version: info.version.clone(),
+        };
+        // Another request found the same model.
+        if let Some(model) = self.cache.model(&identity) {
+            return Ok(Some(self.cache.insert_model(key.clone(), model)));
+        }
+        path.push(key.name.clone());
+        let required = self.requirements(&info.required, &source.id, path);
+        path.pop();
+        let model = self.cache.types().add_model(|first| {
+            Model::build(info, source.id.clone(), required?, first).map_err(malformed)
+        })?;
+        let model = self.cache.insert_model(identity, model);
+        Ok(Some(self.cache.insert_model(key.clone(), model)))
+    }
+
+    fn requirements(
+        &self,
+        required: &[Required],
+        source: &crate::source::SourceId,
+        path: &mut Vec<String>,
+    ) -> Result<Vec<Arc<Model>>, Failure> {
+        let mut models = Vec::new();
+        for required in required {
+            let key = ModelKey {
+                name: required.name.clone(),
+                url: required.url.clone(),
+                version: required.version.clone(),
+            };
+            let model = self.load(&key, path).map_err(|failure| {
+                failure.label(required.range.in_source(source), "required here")
+            })?;
+            models.extend(model);
+        }
+        Ok(models)
+    }
+}
+
+/// A Model's version, for Diagnostics.
+fn described(model: &Model) -> String {
+    match &model.version {
+        Some(version) => format!("version '{version}'"),
+        None => format!("an unversioned Model Info ({})", model.source),
+    }
+}

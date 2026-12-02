@@ -1,0 +1,263 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "214",
+          "s": [
+            {
+              "value": [
+                "",
+                "library IncludedModelTypes"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "IncludedModelTypes"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Nothing",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "211",
+                    "s": [
+                      {
+                        "r": "212",
+                        "value": [
+                          "null",
+                          " as "
+                        ]
+                      },
+                      {
+                        "r": "213",
+                        "s": [
+                          {
+                            "value": [
+                              "FHIR",
+                              ".",
+                              "Patient"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "asTypeSpecifier": {
+              "annotation": [],
+              "localId": "213",
+              "locator": "5:25-5:36",
+              "name": "{http://hl7.org/fhir}Patient",
+              "resultTypeName": "{http://hl7.org/fhir}Patient",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "211",
+            "locator": "5:17-5:36",
+            "operand": {
+              "annotation": [],
+              "localId": "212",
+              "locator": "5:17-5:20",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+              "type": "Null"
+            },
+            "resultTypeName": "{http://hl7.org/fhir}Patient",
+            "signature": [],
+            "strict": false,
+            "type": "As"
+          },
+          "localId": "210",
+          "locator": "5:1-5:36",
+          "name": "Nothing",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "214",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function IsPatient(resource FHIR.Resource): "
+                    ]
+                  },
+                  {
+                    "r": "219",
+                    "s": [
+                      {
+                        "r": "219",
+                        "s": [
+                          {
+                            "r": "220",
+                            "s": [
+                              {
+                                "value": [
+                                  "resource"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " is "
+                            ]
+                          },
+                          {
+                            "r": "221",
+                            "s": [
+                              {
+                                "value": [
+                                  "FHIR",
+                                  ".",
+                                  "Patient"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "isTypeSpecifier": {
+              "annotation": [],
+              "localId": "221",
+              "locator": "7:64-7:75",
+              "name": "{http://hl7.org/fhir}Patient",
+              "resultTypeName": "{http://hl7.org/fhir}Patient",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "219",
+            "locator": "7:52-7:75",
+            "operand": {
+              "annotation": [],
+              "localId": "220",
+              "locator": "7:52-7:59",
+              "name": "resource",
+              "resultTypeName": "{http://hl7.org/fhir}Resource",
+              "type": "OperandRef"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [],
+            "type": "Is"
+          },
+          "localId": "214",
+          "locator": "7:1-7:75",
+          "name": "IsPatient",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "216",
+              "name": "resource",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "215",
+                "locator": "7:36-7:48",
+                "name": "{http://hl7.org/fhir}Resource",
+                "resultTypeName": "{http://hl7.org/fhir}Resource",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+          "type": "FunctionDef"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}

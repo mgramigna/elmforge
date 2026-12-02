@@ -1,0 +1,68 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "FunctionDeclaredReturnType"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "214",
+            "locator": "5:68-5:74",
+            "name": "patient",
+            "resultTypeName": "{http://hl7.org/fhir}Patient",
+            "type": "OperandRef"
+          },
+          "localId": "208",
+          "locator": "5:1-5:74",
+          "name": "Wider",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "210",
+              "name": "patient",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "209",
+                "locator": "5:31-5:42",
+                "name": "{http://hl7.org/fhir}Patient",
+                "resultTypeName": "{http://hl7.org/fhir}Patient",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{http://hl7.org/fhir}Resource",
+          "type": "FunctionDef"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}

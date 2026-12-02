@@ -1,0 +1,631 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "243",
+          "s": [
+            {
+              "value": [
+                "",
+                "library ModelRequired"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "ModelRequired"
+    },
+    "localId": "0",
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "M",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "211",
+                    "s": [
+                      {
+                        "value": [
+                          "Derived",
+                          ".",
+                          "More"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "210",
+          "locator": "6:1-6:24",
+          "name": "M",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "localId": "211",
+            "locator": "6:13-6:24",
+            "name": "{urn:test:derived}More",
+            "resultTypeName": "{urn:test:derived}More",
+            "type": "NamedTypeSpecifier"
+          },
+          "resultTypeName": "{urn:test:derived}More"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "213",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "L",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "214",
+                    "s": [
+                      {
+                        "value": [
+                          "List<"
+                        ]
+                      },
+                      {
+                        "r": "215",
+                        "s": [
+                          {
+                            "value": [
+                              "More"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ">"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "213",
+          "locator": "7:1-7:22",
+          "name": "L",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "215",
+              "locator": "7:18-7:21",
+              "name": "{urn:test:derived}More",
+              "resultTypeName": "{urn:test:derived}More",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "214",
+            "locator": "7:13-7:22",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "217",
+                "name": "{urn:test:derived}More",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "216",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          },
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "220",
+              "name": "{urn:test:derived}More",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "219",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "221",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Inherited(more Derived.More): "
+                    ]
+                  },
+                  {
+                    "r": "227",
+                    "s": [
+                      {
+                        "r": "227",
+                        "s": [
+                          {
+                            "r": "226",
+                            "s": [
+                              {
+                                "value": [
+                                  "more"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "227",
+                            "s": [
+                              {
+                                "value": [
+                                  "id"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "227",
+            "locator": "9:47-9:53",
+            "path": "id",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "source": {
+              "annotation": [],
+              "localId": "226",
+              "locator": "9:47-9:50",
+              "name": "more",
+              "resultTypeName": "{urn:test:derived}More",
+              "type": "OperandRef"
+            },
+            "type": "Property"
+          },
+          "localId": "221",
+          "locator": "9:1-9:53",
+          "name": "Inherited",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "223",
+              "name": "more",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "222",
+                "locator": "9:32-9:43",
+                "name": "{urn:test:derived}More",
+                "resultTypeName": "{urn:test:derived}More",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "228",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Own(more Derived.More): "
+                    ]
+                  },
+                  {
+                    "r": "234",
+                    "s": [
+                      {
+                        "r": "234",
+                        "s": [
+                          {
+                            "r": "233",
+                            "s": [
+                              {
+                                "value": [
+                                  "more"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "234",
+                            "s": [
+                              {
+                                "value": [
+                                  "other"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "234",
+            "locator": "11:41-11:50",
+            "path": "other",
+            "resultTypeName": "{urn:test:test}Thing",
+            "source": {
+              "annotation": [],
+              "localId": "233",
+              "locator": "11:41-11:44",
+              "name": "more",
+              "resultTypeName": "{urn:test:derived}More",
+              "type": "OperandRef"
+            },
+            "type": "Property"
+          },
+          "localId": "228",
+          "locator": "11:1-11:50",
+          "name": "Own",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "230",
+              "name": "more",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "229",
+                "locator": "11:26-11:37",
+                "name": "{urn:test:derived}More",
+                "resultTypeName": "{urn:test:derived}More",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:test:test}Thing",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "235",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Takes(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "241",
+                    "s": [
+                      {
+                        "r": "241",
+                        "s": [
+                          {
+                            "r": "240",
+                            "s": [
+                              {
+                                "value": [
+                                  "thing"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " is null"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "241",
+            "locator": "13:42-13:54",
+            "operand": {
+              "annotation": [],
+              "localId": "240",
+              "locator": "13:42-13:46",
+              "name": "thing",
+              "resultTypeName": "{urn:test:test}Thing",
+              "type": "OperandRef"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "242",
+                "name": "{urn:hl7-org:elm-types:r1}Any",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "IsNull"
+          },
+          "localId": "235",
+          "locator": "13:1-13:54",
+          "name": "Takes",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "237",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "236",
+                "locator": "13:29-13:38",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "243",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Passes(more More): "
+                    ]
+                  },
+                  {
+                    "r": "249",
+                    "s": [
+                      {
+                        "r": "249",
+                        "s": [
+                          {
+                            "value": [
+                              "Takes",
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "248",
+                            "s": [
+                              {
+                                "value": [
+                                  "more"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "249",
+            "locator": "15:36-15:46",
+            "name": "Takes",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "248",
+                "locator": "15:42-15:45",
+                "name": "more",
+                "resultTypeName": "{urn:test:derived}More",
+                "type": "OperandRef"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "250",
+                "name": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "FunctionRef"
+          },
+          "localId": "243",
+          "locator": "15:1-15:46",
+          "name": "Passes",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "245",
+              "name": "more",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "244",
+                "locator": "15:29-15:32",
+                "name": "{urn:test:derived}More",
+                "resultTypeName": "{urn:test:derived}More",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+          "type": "FunctionDef"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "Derived"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '1.0'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "Derived",
+          "locator": "3:1-3:27",
+          "uri": "urn:test:derived",
+          "version": "1.0"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "207",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "Test"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '1.0'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "207",
+          "localIdentifier": "Test",
+          "locator": "4:1-4:24",
+          "uri": "urn:test:test",
+          "version": "1.0"
+        }
+      ]
+    }
+  }
+}

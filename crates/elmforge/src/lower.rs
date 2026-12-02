@@ -105,7 +105,7 @@ pub(crate) fn lower(
     let local_id = Some(lowerer.ids.next());
     let system = UsingDef {
         local_id: Some(lowerer.ids.next()),
-        locator: None,
+        locator: library.system.map(|range| lowerer.locator.locate(range)),
         result_type_name: None,
         local_identifier: "System".to_owned(),
         uri: SYSTEM_URI.to_owned(),
@@ -114,6 +114,18 @@ pub(crate) fn lower(
         annotation: Vec::new(),
         result_type_specifier: None,
     };
+    let mut usings = vec![system];
+    usings.extend(library.usings.iter().map(|using| UsingDef {
+        local_id: Some(lowerer.ids.next()),
+        locator: Some(lowerer.locator.locate(using.range)),
+        result_type_name: None,
+        local_identifier: using.name.clone(),
+        uri: using.url.clone(),
+        name: None,
+        version: using.version.clone(),
+        annotation: Vec::new(),
+        result_type_specifier: None,
+    }));
     let includes: Vec<IncludeDef> = library
         .includes
         .iter()
@@ -159,7 +171,7 @@ pub(crate) fn lower(
             version: Some("r1".to_owned()),
         },
         directives: None,
-        usings: Some(LibraryUsings { def: vec![system] }),
+        usings: Some(LibraryUsings { def: usings }),
         includes: (!includes.is_empty()).then_some(LibraryIncludes { def: includes }),
         parameters: (!parameters.is_empty()).then_some(LibraryParameters { def: parameters }),
         code_systems: (!code_systems.is_empty())
@@ -179,6 +191,11 @@ impl Lowerer<'_> {
     }
 
     fn type_name(&self, ty: TypeId, range: TextRange) -> Result<QName, Box<Diagnostic>> {
+        if let Some(model) = self.types.model(ty)
+            && let Some(ty) = model.type_at(ty)
+        {
+            return Ok(QName::new(model.url.clone(), ty.name.clone()));
+        }
         SYSTEM
             .type_name(ty)
             .map(|name| QName::new(SYSTEM_URI, name))

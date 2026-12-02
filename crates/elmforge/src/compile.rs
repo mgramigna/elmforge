@@ -7,6 +7,7 @@ use std::sync::Arc;
 use crate::check::CheckedLibrary;
 use crate::diagnostic::{Code, Diagnostic};
 use crate::interface::Interface;
+use crate::model::{Loaded, Loader, Model};
 use crate::options::{Cache, CachedLibrary, LibraryKey};
 use crate::resolver::{LibraryRequest, Resolver};
 use crate::source::{Source, SourceId, Span, TextRange};
@@ -33,9 +34,9 @@ impl Compilation {
 /// Compiles one root Library to ELM.
 ///
 /// Runs parse, bind, and check over the root and every Library it includes, then, only when
-/// there are no errors anywhere, lower and strip on the root. The `resolver` supplies included
-/// Libraries, and `cache` holds checked ones to share with other compiles under the same
-/// options. An error in an included Library fails the root. Invalid CQL is reported as
+/// there are no errors anywhere, lower and strip on the root. The `resolver` supplies Model Infos
+/// and included Libraries, and `cache` holds loaded ones to share with other compiles under the
+/// same options. An error in an included Library fails the root. Invalid CQL is reported as
 /// Diagnostics, never as a panic. Call [`to_json`](crate::to_json) to serialize the result.
 pub fn compile(source: &Source, resolver: &dyn Resolver, cache: &Cache) -> Compilation {
     let Some(root) = Unit::parse(source.clone(), None, cache) else {
@@ -49,8 +50,10 @@ pub fn compile(source: &Source, resolver: &dyn Resolver, cache: &Cache) -> Compi
         keys: HashMap::new(),
         resolver,
         cache,
-        cycle: false,
+        loader: Loader::new(resolver, cache),
+        uncacheable: false,
     };
+    graph.usings(0);
     let order = graph.resolve();
     let mut root_library = None;
     for index in order {
@@ -124,9 +127,14 @@ struct Unit {
     diagnostics: Vec<Diagnostic>,
     /// What each of its `include`s resolved to.
     includes: Vec<Target>,
+    /// What each of its `using`s loaded.
+    usings: Vec<Loaded>,
+    /// The Models it and the Libraries it includes use, once it is checked, each with a `using`
+    /// that loaded it.
+    models: Vec<(Arc<Model>, Span)>,
     interface: Option<Arc<Interface>>,
-    /// Whether its result may go in the cache: everything it includes resolved and is cached
-    /// or cacheable too.
+    /// Whether its result may go in the cache: everything it uses and includes resolved, and
+    /// everything it includes is cached or cacheable too.
     cacheable: bool,
 }
 
@@ -142,6 +150,8 @@ impl Unit {
             parsed,
             diagnostics,
             includes: Vec::new(),
+            usings: Vec::new(),
+            models: Vec::new(),
             interface: None,
             cacheable: false,
         })
@@ -161,12 +171,30 @@ struct Graph<'a> {
     keys: HashMap<LibraryKey, usize>,
     resolver: &'a dyn Resolver,
     cache: &'a Cache,
-    /// Whether an include cycle was found; then nothing from this run is cached, because which
-    /// `include` closes a cycle depends on where the walk started.
-    cycle: bool,
+    loader: Loader<'a>,
+    /// Whether an include cycle or a conflict between model versions was found; then nothing from
+    /// this run is cached, because where either is reported depends on where the walk started.
+    uncacheable: bool,
 }
 
 impl Graph<'_> {
+    /// Loads the Model of each `using` of a unit the walk has just reached.
+    fn usings(&mut self, index: usize) {
+        let unit = &mut self.units[index];
+        for using in &unit.parsed.library.usings {
+            let span = using.range.in_source(&unit.source.id);
+            let loaded = self
+                .loader
+                .using(using, &span)
+                .unwrap_or_else(|diagnostic| {
+                    self.uncacheable |= diagnostic.code == Code::ModelVersionConflict;
+                    unit.diagnostics.push(*diagnostic);
+                    Loaded::Failed
+                });
+            unit.usings.push(loaded);
+        }
+    }
+
     /// Resolves every `include`, depth first and without recursion, and returns the units in
     /// post-order: each after everything it includes, the root last.
     fn resolve(&mut self) -> Vec<usize> {
@@ -226,6 +254,12 @@ impl Graph<'_> {
             return Target::Failed;
         }
         if let Some(cached) = self.cache.library(&key) {
+            for (model, span) in &cached.models {
+                if let Err(diagnostic) = self.loader.adopt(model, span) {
+                    self.uncacheable = true;
+                    self.units[unit].diagnostics.push(*diagnostic);
+                }
+            }
             return Target::Cached(key, cached);
         }
         if let Some(&existing) = self.keys.get(&key) {
@@ -268,11 +302,12 @@ impl Graph<'_> {
         self.units.push(included);
         let index = self.units.len() - 1;
         self.keys.insert(key, index);
+        self.usings(index);
         Target::Unit(index)
     }
 
     fn report_cycle(&mut self, unit: usize, include: &ast::Include, target: usize, path: &[usize]) {
-        self.cycle = true;
+        self.uncacheable = true;
         let name = |graph: &Self, index: usize| {
             graph.units[index]
                 .parsed
@@ -333,7 +368,11 @@ impl Graph<'_> {
                 Target::Failed => None,
             })
             .collect();
-        let cacheable = !self.cycle
+        let cacheable = !self.uncacheable
+            && !self.units[index]
+                .usings
+                .iter()
+                .any(|using| matches!(using, Loaded::Failed))
             && self.units[index]
                 .includes
                 .iter()
@@ -342,7 +381,9 @@ impl Graph<'_> {
                     Target::Cached(..) => true,
                     Target::Failed => false,
                 });
+        let models = self.models(index);
         let unit = &mut self.units[index];
+        unit.models = models;
         let mut diagnostics = std::mem::take(&mut unit.diagnostics);
         let bound = bind::bind(&unit.parsed.library, &unit.source.id, &mut diagnostics);
         let checked = check::check(
@@ -350,6 +391,7 @@ impl Graph<'_> {
             &bound,
             &unit.source.id,
             self.cache.types(),
+            &unit.usings,
             &interfaces,
             &mut diagnostics,
         );
@@ -376,10 +418,38 @@ impl Graph<'_> {
                     interface,
                     diagnostics: self.units[index].diagnostics.clone(),
                     includes,
+                    models: self.units[index].models.clone(),
                 },
             );
         }
         None
+    }
+
+    /// The Models a unit and everything it includes use, its own first.
+    fn models(&self, index: usize) -> Vec<(Arc<Model>, Span)> {
+        let unit = &self.units[index];
+        let own = unit
+            .usings
+            .iter()
+            .zip(&unit.parsed.library.usings)
+            .filter_map(|(loaded, using)| match loaded {
+                Loaded::Model(model) => {
+                    Some((model.clone(), using.range.in_source(&unit.source.id)))
+                }
+                Loaded::System | Loaded::Failed => None,
+            });
+        let included = unit.includes.iter().flat_map(|target| match target {
+            Target::Unit(unit) => self.units[*unit].models.as_slice(),
+            Target::Cached(_, cached) => cached.models.as_slice(),
+            Target::Failed => &[],
+        });
+        let mut models: Vec<(Arc<Model>, Span)> = Vec::new();
+        for (model, span) in own.chain(included.cloned()) {
+            if !models.iter().any(|(other, _)| Arc::ptr_eq(other, &model)) {
+                models.push((model, span));
+            }
+        }
+        models
     }
 
     /// The root's Diagnostics and those of every Library it includes, directly or not, each

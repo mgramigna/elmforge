@@ -1,7 +1,8 @@
 //! Types (ADR 0008). Every type is a [`TypeId`]. The System Catalog's named types take the first
-//! ids, in catalog order, so they are the same in every compile. Composite types are interned
-//! in a [`Types`] table, above [`COMPOSITE_BASE`], so a named id never needs the table to be
-//! read. The table lives in the [`Cache`](crate::Cache), append-only, so a composite id means
+//! ids, in catalog order, so they are the same in every compile. A Model's types take a run of
+//! ids from [`MODEL_BASE`] up when it is loaded. Composite types are interned
+//! in a [`Types`] table, above [`COMPOSITE_BASE`], so a System id never needs
+//! the table to be read. The table lives in the [`Cache`](crate::Cache), append-only, so a composite id means
 //! the same in every compile that shares it, and an included Library's cached interface can
 //! keep its ids (ADR 0009).
 
@@ -9,9 +10,13 @@ use std::collections::HashMap;
 use std::sync::{Arc, PoisonError, RwLock};
 
 use crate::catalog::{Catalog, Kind};
+use crate::model::Model;
 
 /// The System namespace every built-in type name lives in.
 pub(crate) const SYSTEM_URI: &str = "urn:hl7-org:elm-types:r1";
+
+/// The first id of a Model's type.
+const MODEL_BASE: u32 = 1 << 16;
 
 /// The first composite type id.
 const COMPOSITE_BASE: u32 = 1 << 31;
@@ -29,9 +34,28 @@ impl TypeId {
         Self(index)
     }
 
-    /// The catalog index of a named type, or `None` for a composite or the error type.
+    /// The catalog index of a System type, or `None` for any other type.
     pub(crate) fn named_index(self) -> Option<usize> {
-        (self.0 < COMPOSITE_BASE).then_some(self.0 as usize)
+        (self.0 < MODEL_BASE).then_some(self.0 as usize)
+    }
+
+    /// Whether this is a named type of a Model other than System.
+    pub(crate) fn is_model(self) -> bool {
+        (MODEL_BASE..COMPOSITE_BASE).contains(&self.0)
+    }
+
+    /// The Model type id `by` after this one.
+    pub(crate) fn offset(self, by: usize) -> Self {
+        let by = u32::try_from(by).unwrap_or(u32::MAX);
+        Self(self.0.saturating_add(by).min(COMPOSITE_BASE))
+    }
+
+    /// How far after `first` this Model type id is.
+    pub(crate) fn offset_from(self, first: Self) -> Option<usize> {
+        if !self.is_model() {
+            return None;
+        }
+        Some(self.0.checked_sub(first.0)? as usize)
     }
 }
 
@@ -56,6 +80,8 @@ pub(crate) type Elements = Arc<[(String, TypeId)]>;
 #[derive(Debug, Default)]
 pub(crate) struct Types {
     composites: RwLock<Composites>,
+    /// Every Model built, in the order of their ids.
+    models: RwLock<Vec<Arc<Model>>>,
 }
 
 #[derive(Debug, Default)]
@@ -67,6 +93,54 @@ struct Composites {
 }
 
 impl Types {
+    /// Keeps the Model that `build` makes; its types take the ids from the one passed in.
+    pub(crate) fn add_model<E>(
+        &self,
+        build: impl FnOnce(TypeId) -> Result<Model, E>,
+    ) -> Result<Arc<Model>, E> {
+        let mut models = self.models.write().unwrap_or_else(PoisonError::into_inner);
+        let first = models.last().map_or(TypeId(MODEL_BASE), |last| last.end());
+        let model = Arc::new(build(first)?);
+        models.push(model.clone());
+        Ok(model)
+    }
+
+    /// The Model that `ty` is a named type of; `None` for a System, composite, or error type.
+    pub(crate) fn model(&self, ty: TypeId) -> Option<Arc<Model>> {
+        if !ty.is_model() {
+            return None;
+        }
+        let models = self.models.read().unwrap_or_else(PoisonError::into_inner);
+        let after = models.partition_point(|model| model.end() <= ty);
+        models.get(after).cloned()
+    }
+
+    /// Whether `ty` is, or is built from, a type of a Model other than System.
+    pub(crate) fn mentions_model(&self, ty: TypeId) -> bool {
+        match self.shape(ty) {
+            Some(Shape::Named(named)) => named.is_model(),
+            Some(Shape::List(inner) | Shape::Interval(inner)) => self.mentions_model(inner),
+            Some(Shape::Tuple(elements)) => elements.iter().any(|&(_, ty)| self.mentions_model(ty)),
+            None => false,
+        }
+    }
+
+    /// The type-precedence category of a named type.
+    pub(crate) fn kind(&self, catalog: &Catalog, ty: TypeId) -> Option<Kind> {
+        if ty.is_model() {
+            return self.model(ty)?.type_at(ty).map(|ty| ty.kind);
+        }
+        catalog.named(ty).map(|named| named.kind)
+    }
+
+    /// The direct supertype of a named type; `None` only for `Any`.
+    pub(crate) fn base(&self, catalog: &Catalog, ty: TypeId) -> Option<TypeId> {
+        if ty.is_model() {
+            return self.model(ty)?.type_at(ty).map(|ty| ty.base);
+        }
+        catalog.named(ty).and_then(|named| named.base)
+    }
+
     /// `List<element>`. A list of the error type is the error type.
     pub(crate) fn list(&self, element: TypeId) -> TypeId {
         if element == TypeId::ERROR {
@@ -121,16 +195,15 @@ impl Types {
         if ty == TypeId::ERROR {
             return None;
         }
-        match ty.named_index() {
-            Some(_) => Some(Shape::Named(ty)),
-            None => self
-                .composites
-                .read()
-                .unwrap_or_else(PoisonError::into_inner)
-                .shapes
-                .get((ty.0 - COMPOSITE_BASE) as usize)
-                .cloned(),
+        if ty.0 < COMPOSITE_BASE {
+            return Some(Shape::Named(ty));
         }
+        self.composites
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .shapes
+            .get((ty.0 - COMPOSITE_BASE) as usize)
+            .cloned()
     }
 
     /// The element type, if `ty` is a list.
@@ -169,7 +242,16 @@ impl Types {
             return true;
         }
         match (self.shape(sub), self.shape(sup)) {
-            (Some(Shape::Named(_)), Some(Shape::Named(_))) => catalog.is_subtype(sub, sup),
+            (Some(Shape::Named(_)), Some(Shape::Named(_))) => {
+                let mut current = self.base(catalog, sub);
+                while let Some(ty) = current {
+                    if ty == sup {
+                        return true;
+                    }
+                    current = self.base(catalog, ty);
+                }
+                false
+            }
             (Some(Shape::List(sub)), Some(Shape::List(sup)))
             | (Some(Shape::Interval(sub)), Some(Shape::Interval(sup))) => {
                 self.is_subtype(catalog, sub, sup)
@@ -188,7 +270,9 @@ impl Types {
     /// The translator's type-precedence score, used to break ties between overloads.
     pub(crate) fn precedence(&self, catalog: &Catalog, ty: TypeId) -> u32 {
         match self.shape(ty) {
-            Some(Shape::Named(named)) => catalog.precedence(named),
+            Some(Shape::Named(named)) => self
+                .kind(catalog, named)
+                .map_or(Kind::OTHER_PRECEDENCE, Kind::precedence),
             Some(Shape::List(_)) => Kind::LIST_PRECEDENCE,
             Some(Shape::Interval(_)) => Kind::INTERVAL_PRECEDENCE,
             Some(Shape::Tuple(_)) => Kind::TUPLE_PRECEDENCE,
@@ -199,6 +283,13 @@ impl Types {
     /// The type as CQL writes it, for Diagnostics.
     pub(crate) fn display(&self, catalog: &Catalog, ty: TypeId) -> String {
         match self.shape(ty) {
+            Some(Shape::Named(named)) if named.is_model() => self
+                .model(named)
+                .and_then(|model| {
+                    let ty = model.type_at(named)?;
+                    Some(format!("{}.{}", model.name, ty.name))
+                })
+                .unwrap_or_else(|| "<error>".to_owned()),
             Some(Shape::Named(named)) => catalog
                 .named(named)
                 .map_or_else(|| "<error>".to_owned(), |named| named.name.to_owned()),
@@ -230,6 +321,16 @@ fn sorted(elements: &[(String, TypeId)]) -> Vec<&(String, TypeId)> {
 mod tests {
     use super::{Shape, TypeId, Types};
     use crate::catalog::SYSTEM;
+
+    #[test]
+    fn subtyping_walks_the_base_chain() {
+        let types = Types::default();
+        assert!(types.is_subtype(&SYSTEM, TypeId::BOOLEAN, TypeId::ANY));
+        assert!(types.is_subtype(&SYSTEM, TypeId::VALUE_SET, TypeId::VOCABULARY));
+        assert!(!types.is_subtype(&SYSTEM, TypeId::VOCABULARY, TypeId::VALUE_SET));
+        assert!(!types.is_subtype(&SYSTEM, TypeId::ANY, TypeId::BOOLEAN));
+        assert!(!types.is_subtype(&SYSTEM, TypeId::INTEGER, TypeId::DECIMAL));
+    }
 
     #[test]
     fn lists_are_interned_and_covariant() {
