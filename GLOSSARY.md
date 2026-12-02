@@ -46,6 +46,14 @@ _Avoid_: new-style Model Info, chained model
 A note on a Profile-informed Model Info element that says how an access to that element is expressed against the base model in ELM.
 _Avoid_: target map, target note, expansion rule
 
+**Retrieve**:
+An expression that asks for the instances of one Model Info type, optionally filtered by terminology.
+_Avoid_: query, fetch, data request
+
+**Context**:
+The scope a definition is evaluated in, either one a Model Info declares, such as Patient, or `Unfiltered`.
+_Avoid_: scope, subject
+
 **Resolver**:
 The host-supplied lookup that provides the Model Info and Library source a compilation needs.
 _Avoid_: provider, loader, library manager
@@ -75,6 +83,10 @@ _Avoid_: golden test, snapshot test
 **Oracle**:
 The Reference Translator's recorded output for one Library: its acceptance status, its errors, and, when it accepts, its ELM JSON, which a Differential Test compares against.
 _Avoid_: golden file, snapshot, expected output
+
+**Measure Corpus**:
+The pinned published FHIR 4.0.1 measure Libraries, and the Libraries they include, that Differential Tests and performance baselines use.
+_Avoid_: CMS bundles, measures, sample content
 
 **Deviation**:
 A recorded case where Elmforge's ELM JSON or diagnostics intentionally differ from the Reference Translator's, because the translator contradicts the CQL spec or the spec leaves the behavior undefined.
