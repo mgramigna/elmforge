@@ -1,0 +1,225 @@
+{
+  "library": {
+    "annotation": [],
+    "codeSystems": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "id": "urn:cs",
+          "name": "CS",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+        }
+      ]
+    },
+    "codes": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "codeSystem": {
+            "annotation": [],
+            "name": "CS",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+          },
+          "id": "a",
+          "name": "A",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Code"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "codeSystem": {
+            "annotation": [],
+            "name": "CS",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+          },
+          "id": "b",
+          "name": "B",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Code"
+        }
+      ]
+    },
+    "identifier": {
+      "id": "FhirpathTerminology"
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "code": {
+              "annotation": [],
+              "name": "A",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+              "type": "CodeRef"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}ValueSet",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "InValueSet",
+            "valueset": {
+              "annotation": [],
+              "name": "VS",
+              "preserve": true,
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+            }
+          },
+          "name": "MemberOf",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "code": {
+              "annotation": [],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+              "type": "Literal",
+              "value": "a",
+              "valueType": "{urn:hl7-org:elm-types:r1}String"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}ValueSet",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "InValueSet",
+            "valueset": {
+              "annotation": [],
+              "name": "VS",
+              "preserve": true,
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+            }
+          },
+          "name": "MemberOfString",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "operand": [
+              {
+                "annotation": [],
+                "name": "A",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              },
+              {
+                "annotation": [],
+                "name": "B",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Subsumes"
+          },
+          "name": "Subsumes",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "operand": [
+              {
+                "annotation": [],
+                "name": "A",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              },
+              {
+                "annotation": [],
+                "name": "B",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SubsumedBy"
+          },
+          "name": "SubsumedBy",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    },
+    "valueSets": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "codeSystem": [],
+          "id": "urn:vs",
+          "name": "VS",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,664 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "246",
+          "s": [
+            {
+              "value": [
+                "",
+                "library FhirpathTerminology"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "codeSystems": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "codesystem ",
+                      "\"CS\"",
+                      ": ",
+                      "'urn:cs'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "id": "urn:cs",
+          "localId": "206",
+          "locator": "3:1-3:25",
+          "name": "CS",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+        }
+      ]
+    },
+    "codes": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "code ",
+                      "\"A\"",
+                      ": ",
+                      "'a'",
+                      " from "
+                    ]
+                  },
+                  {
+                    "r": "211",
+                    "s": [
+                      {
+                        "value": [
+                          "\"CS\""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": {
+            "annotation": [],
+            "localId": "211",
+            "locator": "5:20-5:23",
+            "name": "CS",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+          },
+          "id": "a",
+          "localId": "210",
+          "locator": "5:1-5:23",
+          "name": "A",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Code"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "213",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "code ",
+                      "\"B\"",
+                      ": ",
+                      "'b'",
+                      " from "
+                    ]
+                  },
+                  {
+                    "r": "214",
+                    "s": [
+                      {
+                        "value": [
+                          "\"CS\""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": {
+            "annotation": [],
+            "localId": "214",
+            "locator": "6:20-6:23",
+            "name": "CS",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+          },
+          "id": "b",
+          "localId": "213",
+          "locator": "6:1-6:23",
+          "name": "B",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Code"
+        }
+      ]
+    },
+    "identifier": {
+      "id": "FhirpathTerminology"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "218",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "MemberOf",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "221",
+                    "s": [
+                      {
+                        "r": "219",
+                        "s": [
+                          {
+                            "value": [
+                              "\"A\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "221",
+                        "s": [
+                          {
+                            "value": [
+                              "memberOf",
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "220",
+                            "s": [
+                              {
+                                "value": [
+                                  "\"VS\""
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "221",
+            "locator": "8:18-8:35",
+            "name": "InValueSet",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "219",
+                "locator": "8:18-8:20",
+                "name": "A",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              },
+              {
+                "annotation": [],
+                "localId": "220",
+                "locator": "8:31-8:34",
+                "name": "VS",
+                "preserve": true,
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+                "type": "ValueSetRef"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "222",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "223",
+                "name": "{urn:hl7-org:elm-types:r1}ValueSet",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "FunctionRef"
+          },
+          "localId": "218",
+          "locator": "8:1-8:35",
+          "name": "MemberOf",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "227",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "MemberOfString",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "231",
+                    "s": [
+                      {
+                        "r": "228",
+                        "s": [
+                          {
+                            "value": [
+                              "'a'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "231",
+                        "s": [
+                          {
+                            "value": [
+                              "memberOf",
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "230",
+                            "s": [
+                              {
+                                "value": [
+                                  "\"VS\""
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "231",
+            "locator": "10:24-10:41",
+            "name": "InValueSet",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "228",
+                "locator": "10:24-10:26",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                "type": "Literal",
+                "value": "a",
+                "valueType": "{urn:hl7-org:elm-types:r1}String"
+              },
+              {
+                "annotation": [],
+                "localId": "230",
+                "locator": "10:37-10:40",
+                "name": "VS",
+                "preserve": true,
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+                "type": "ValueSetRef"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "232",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "233",
+                "name": "{urn:hl7-org:elm-types:r1}ValueSet",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "FunctionRef"
+          },
+          "localId": "227",
+          "locator": "10:1-10:41",
+          "name": "MemberOfString",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "237",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Subsumes",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "240",
+                    "s": [
+                      {
+                        "r": "238",
+                        "s": [
+                          {
+                            "value": [
+                              "\"A\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "240",
+                        "s": [
+                          {
+                            "value": [
+                              "subsumes",
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "239",
+                            "s": [
+                              {
+                                "value": [
+                                  "\"B\""
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "240",
+            "locator": "12:18-12:34",
+            "name": "Subsumes",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "238",
+                "locator": "12:18-12:20",
+                "name": "A",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              },
+              {
+                "annotation": [],
+                "localId": "239",
+                "locator": "12:31-12:33",
+                "name": "B",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "241",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "242",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "FunctionRef"
+          },
+          "localId": "237",
+          "locator": "12:1-12:34",
+          "name": "Subsumes",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "246",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "SubsumedBy",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "249",
+                    "s": [
+                      {
+                        "r": "247",
+                        "s": [
+                          {
+                            "value": [
+                              "\"A\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "249",
+                        "s": [
+                          {
+                            "value": [
+                              "subsumedBy",
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "248",
+                            "s": [
+                              {
+                                "value": [
+                                  "\"B\""
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "249",
+            "locator": "14:20-14:38",
+            "name": "SubsumedBy",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "247",
+                "locator": "14:20-14:22",
+                "name": "A",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              },
+              {
+                "annotation": [],
+                "localId": "248",
+                "locator": "14:35-14:37",
+                "name": "B",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "250",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "251",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "FunctionRef"
+          },
+          "localId": "246",
+          "locator": "14:1-14:38",
+          "name": "SubsumedBy",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    },
+    "valueSets": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"VS\"",
+                      ": ",
+                      "'urn:vs'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "urn:vs",
+          "localId": "208",
+          "locator": "4:1-4:23",
+          "name": "VS",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        }
+      ]
+    }
+  }
+}

@@ -10,35 +10,35 @@
 //! translator writes them. Neither do the components of a Date, `DateTime`, or Time literal get locators.
 
 use elmforge_elm::{
-    Abs, AccessModifier, Add, After, AggregateClause, AliasRef, AliasedQuerySource, AllTrue, And,
-    AnyAliasedQuerySource, AnyExpressionDef, AnyTrue, As, Avg, Before, ByColumn, ByDirection,
-    ByExpression, CanConvertQuantity, Case, CaseItem, Ceiling, Children, Coalesce, CodeDef,
-    CodeRef, CodeSystemDef, CodeSystemRef, Collapse, Combine, Concatenate, ConceptDef, ConceptRef,
-    Contains, ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime,
-    ConvertsToDecimal, ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio,
-    ConvertsToString, ConvertsToTime, Count, Date, DateFrom, DateTime, DateTimeComponentFrom,
-    DateTimePrecision, Decimal, Descendants, Descendents, DifferenceBetween, Distinct, Divide,
-    DurationBetween, End, Ends, EndsWith, Equal, Equivalent, Except, Exists, Exp, Expand,
-    Expression, ExpressionDef, ExpressionRef, First, Flatten, Floor, FunctionDef, FunctionRef,
-    GeometricMean, Greater, GreaterOrEqual, HighBoundary, IdentifierRef, If, Implies, In,
-    IncludeDef, IncludedIn, Includes, IndexOf, Indexer, Instance, InstanceElement, Intersect,
-    Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull, IsTrue, Iteration, Last, LastPositionOf,
-    Length, Less, LessOrEqual, LetClause, Library, LibraryCodeSystems, LibraryCodes,
-    LibraryConcepts, LibraryIncludes, LibraryParameters, LibraryStatements, LibraryUsings,
-    LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log, LowBoundary, Lower, Matches, Max,
-    MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message, Min, MinValue, Mode, Modulo,
-    Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef, OperandRef, Or, Overlaps,
-    OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom, PopulationStdDev,
-    PopulationVariance, PositionOf, Power, Precision, Predecessor, Product, ProperContains,
-    ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query, QueryLetRef,
-    Ratio, RelationshipClause, ReplaceMatches, ReturnClause, Round, SameAs, SameOrAfter,
-    SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause, SortDirection, Split,
-    SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, Subtract, Successor, Sum, Time,
-    TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept, ToDate, ToDateTime,
-    ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today, Truncate,
-    TruncatedDivide, Tuple, TupleElement, TupleElementDefinition, TupleTypeSpecifier,
-    TypeSpecifier, Union, Upper, UsingDef, ValueSetDef, ValueSetRef, Variance, VersionedIdentifier,
-    Width, With, Without, Xor,
+    Abs, AccessModifier, Add, After, Aggregate, AggregateClause, AliasRef, AliasedQuerySource,
+    AllTrue, And, AnyAliasedQuerySource, AnyExpressionDef, AnyTrue, As, Avg, Before, ByColumn,
+    ByDirection, ByExpression, CanConvertQuantity, Case, CaseItem, Ceiling, Children,
+    ChoiceTypeSpecifier, Coalesce, CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, Collapse,
+    Combine, Concatenate, ConceptDef, ConceptRef, Contains, ConvertQuantity, ConvertsToBoolean,
+    ConvertsToDate, ConvertsToDateTime, ConvertsToDecimal, ConvertsToInteger, ConvertsToLong,
+    ConvertsToQuantity, ConvertsToRatio, ConvertsToString, ConvertsToTime, Count, Date, DateFrom,
+    DateTime, DateTimeComponentFrom, DateTimePrecision, Decimal, Descendants, Descendents,
+    DifferenceBetween, Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal, Equivalent,
+    Except, Exists, Exp, Expand, Expression, ExpressionDef, ExpressionRef, First, Flatten, Floor,
+    FunctionDef, FunctionRef, GeometricMean, Greater, GreaterOrEqual, HighBoundary, IdentifierRef,
+    If, Implies, In, InValueSet, IncludeDef, IncludedIn, Includes, IndexOf, Indexer, Instance,
+    InstanceElement, Intersect, Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull, IsTrue,
+    Iteration, Last, LastPositionOf, Length, Less, LessOrEqual, LetClause, Library,
+    LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryIncludes, LibraryParameters,
+    LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log,
+    LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message,
+    Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef,
+    OperandRef, Or, Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom,
+    PopulationStdDev, PopulationVariance, PositionOf, Power, Precision, Predecessor, Product,
+    ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query,
+    QueryLetRef, Ratio, RelationshipClause, Repeat, ReplaceMatches, ReturnClause, Round, SameAs,
+    SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause, SortDirection,
+    Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, SubsumedBy, Subsumes,
+    Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars,
+    ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString,
+    ToTime, Today, Total, Truncate, TruncatedDivide, Tuple, TupleElement, TupleElementDefinition,
+    TupleTypeSpecifier, TypeSpecifier, Union, Upper, UsingDef, ValueSetDef, ValueSetRef, Variance,
+    VersionedIdentifier, Width, With, Without, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
@@ -54,6 +54,9 @@ use crate::types::{SYSTEM_URI, Shape, TypeId, Types};
 
 /// The alias of the Query that converts a list element by element, as the translator names it.
 const LIST_ALIAS: &str = "X";
+
+/// The scope of a `Repeat`, as the translator names it.
+const THIS: &str = "$this";
 
 /// The context every definition is in while Libraries cannot declare one.
 const UNFILTERED: &str = "Unfiltered";
@@ -260,6 +263,21 @@ impl Lowerer<'_> {
                     element,
                 }))
             }
+            Some(Shape::Choice(alternatives)) => {
+                let local_id = Some(self.ids.next());
+                let choice = alternatives
+                    .iter()
+                    .map(|&ty| self.type_specifier(ty, range))
+                    .collect::<Result<_, _>>()?;
+                Ok(TypeSpecifier::ChoiceTypeSpecifier(ChoiceTypeSpecifier {
+                    local_id,
+                    locator: None,
+                    result_type_name: None,
+                    annotation: Vec::new(),
+                    result_type_specifier: None,
+                    choice,
+                }))
+            }
             _ => Ok(TypeSpecifier::NamedTypeSpecifier(NamedTypeSpecifier {
                 local_id: Some(self.ids.next()),
                 locator: None,
@@ -280,7 +298,7 @@ impl Lowerer<'_> {
     ) -> Result<(Option<QName>, Option<TypeSpecifier>), Box<Diagnostic>> {
         match self.types.shape(ty) {
             Some(Shape::Named(_)) => Ok((Some(self.type_name(ty, range)?), None)),
-            Some(Shape::List(_) | Shape::Interval(_) | Shape::Tuple(_)) => {
+            Some(Shape::List(_) | Shape::Interval(_) | Shape::Tuple(_) | Shape::Choice(_)) => {
                 Ok((None, Some(self.type_specifier(ty, range)?)))
             }
             None => Err(Box::new(
@@ -801,12 +819,8 @@ impl Lowerer<'_> {
                 operand: inner,
                 ..
             } => {
-                // The translator names a named target type with `asType`, any other with a
-                // specifier.
-                let (as_type, as_type_specifier) = match self.types.shape(node.ty) {
-                    Some(Shape::Named(_)) => (Some(self.type_name(node.ty, node.range)?), None),
-                    _ => (None, Some(self.type_specifier(node.ty, node.range)?)),
-                };
+                // Like a result type, a named target is an attribute and any other a specifier.
+                let (as_type, as_type_specifier) = self.result_type(node.ty, node.range)?;
                 Expression::As(As {
                     operand: Box::new(operand(*inner)?),
                     as_type,
@@ -1001,6 +1015,55 @@ impl Lowerer<'_> {
                     source,
                 })
             }
+            NodeKind::Total => Expression::Total(Total {
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                scope: None,
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+            }),
+            NodeKind::IsType { operand: inner, ty } => {
+                let (is_type, is_type_specifier) = self.result_type(*ty, node.range)?;
+                Expression::Is(Is {
+                    operand: Box::new(operand(*inner)?),
+                    is_type,
+                    is_type_specifier,
+                    signature: Vec::new(),
+                    local_id: meta.local_id,
+                    locator: meta.locator,
+                    result_type_name: meta.result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier: meta.result_type_specifier,
+                })
+            }
+            NodeKind::Repeat { source, element } => Expression::Repeat(Repeat {
+                source: Box::new(operand(*source)?),
+                element: Box::new(operand(*element)?),
+                scope: Some(THIS.to_owned()),
+                all: None,
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+            }),
+            NodeKind::Aggregate {
+                source,
+                iteration,
+                initial,
+            } => Expression::Aggregate(Aggregate {
+                source: Box::new(operand(*source)?),
+                iteration: Box::new(operand(*iteration)?),
+                initial_value: initial.map(&mut operand).transpose()?.map(Box::new),
+                path: None,
+                signature: Vec::new(),
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+            }),
             NodeKind::Structure { operator, source } => {
                 let source = Box::new(operand(*source)?);
                 // Each node has the same fields; the translator emits an empty signature.
@@ -1523,6 +1586,27 @@ impl Lowerer<'_> {
                 signature,
                 operand: operands,
             }),
+            OperatorName::Subsumes => binary!(Subsumes),
+            OperatorName::SubsumedBy => binary!(SubsumedBy),
+            OperatorName::InValueSet => {
+                let [code, value_set] =
+                    <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
+                let (valueset, valueset_expression) = match value_set {
+                    Expression::ValueSetRef(reference) => (Some(reference), None),
+                    other => (None, Some(Box::new(other))),
+                };
+                Expression::InValueSet(InValueSet {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    code: Box::new(code),
+                    valueset,
+                    valueset_expression,
+                })
+            }
             OperatorName::Equal => binary!(Equal),
             OperatorName::Equivalent => binary!(Equivalent),
             OperatorName::Less => binary!(Less),

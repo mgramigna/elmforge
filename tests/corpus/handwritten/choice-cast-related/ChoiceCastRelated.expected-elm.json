@@ -1,0 +1,136 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "ChoiceCastRelated"
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "asTypeSpecifier": {
+              "annotation": [],
+              "name": "{http://hl7.org/fhir}Age",
+              "resultTypeName": "{http://hl7.org/fhir}Age",
+              "type": "NamedTypeSpecifier"
+            },
+            "operand": {
+              "annotation": [],
+              "path": "value",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}CodeableConcept",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}Period",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}Range",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}Ratio",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}SampledData",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}boolean",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}dateTime",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}string",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}time",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ChoiceTypeSpecifier"
+              },
+              "source": {
+                "annotation": [],
+                "name": "observation",
+                "resultTypeName": "{http://hl7.org/fhir}Observation",
+                "type": "OperandRef"
+              },
+              "type": "Property"
+            },
+            "resultTypeName": "{http://hl7.org/fhir}Age",
+            "signature": [],
+            "strict": false,
+            "type": "As"
+          },
+          "name": "Age",
+          "operand": [
+            {
+              "annotation": [],
+              "name": "observation",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "name": "{http://hl7.org/fhir}Observation",
+                "resultTypeName": "{http://hl7.org/fhir}Observation",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{http://hl7.org/fhir}Age",
+          "type": "FunctionDef"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [],
+          "localIdentifier": "FHIR",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}

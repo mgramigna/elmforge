@@ -985,3 +985,17 @@ pub(crate) struct Text {
     pub(crate) value: String,
     pub(crate) range: TextRange,
 }
+
+/// The names of a dotted chain of bare names, `A` or `A.B.C`, such as the qualifiers of a type
+/// name that an instance selector's `{` follows. `None` for anything else.
+pub(crate) fn dotted_names(expr: &Expr) -> Option<Vec<Text>> {
+    match expr {
+        Expr::Name(name) => Some(vec![name.clone()]),
+        Expr::Member(member) if member.args.is_none() => {
+            let mut names = dotted_names(&member.receiver)?;
+            names.push(member.name.clone());
+            Some(names)
+        }
+        _ => None,
+    }
+}

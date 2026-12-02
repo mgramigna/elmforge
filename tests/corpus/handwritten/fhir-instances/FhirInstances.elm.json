@@ -1,0 +1,2162 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "377",
+          "s": [
+            {
+              "value": [
+                "",
+                "library FhirInstances"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "FhirInstances"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Simple",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "211",
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR",
+                          ".",
+                          "string",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "value",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "213",
+                            "s": [
+                              {
+                                "value": [
+                                  "'a'"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{http://hl7.org/fhir}string",
+            "element": [
+              {
+                "name": "value",
+                "value": {
+                  "annotation": [],
+                  "localId": "213",
+                  "locator": "5:37-5:39",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "a",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              }
+            ],
+            "localId": "211",
+            "locator": "5:16-5:41",
+            "resultTypeName": "{http://hl7.org/fhir}string",
+            "type": "Instance"
+          },
+          "localId": "210",
+          "locator": "5:1-5:41",
+          "name": "Simple",
+          "resultTypeName": "{http://hl7.org/fhir}string"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "217",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Inherited",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "218",
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR",
+                          ".",
+                          "id",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "id",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "220",
+                            "s": [
+                              {
+                                "value": [
+                                  "'a'"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ", "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "value",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "222",
+                            "s": [
+                              {
+                                "value": [
+                                  "'b'"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{http://hl7.org/fhir}id",
+            "element": [
+              {
+                "name": "id",
+                "value": {
+                  "annotation": [],
+                  "localId": "220",
+                  "locator": "7:33-7:35",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "a",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              },
+              {
+                "name": "value",
+                "value": {
+                  "annotation": [],
+                  "localId": "222",
+                  "locator": "7:45-7:47",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "b",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              }
+            ],
+            "localId": "218",
+            "locator": "7:19-7:49",
+            "resultTypeName": "{http://hl7.org/fhir}id",
+            "type": "Instance"
+          },
+          "localId": "217",
+          "locator": "7:1-7:49",
+          "name": "Inherited",
+          "resultTypeName": "{http://hl7.org/fhir}id"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "226",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Nested",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "227",
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR",
+                          ".",
+                          "Patient",
+                          " {\n    "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "id",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "229",
+                            "s": [
+                              {
+                                "value": [
+                                  "FHIR",
+                                  ".",
+                                  "id",
+                                  " { "
+                                ]
+                              },
+                              {
+                                "s": [
+                                  {
+                                    "value": [
+                                      "value",
+                                      ": "
+                                    ]
+                                  },
+                                  {
+                                    "r": "231",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "'a'"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " }"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ",\n    "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "name",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "233",
+                            "s": [
+                              {
+                                "value": [
+                                  "{\n      "
+                                ]
+                              },
+                              {
+                                "r": "234",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "FHIR",
+                                      ".",
+                                      "HumanName",
+                                      " { "
+                                    ]
+                                  },
+                                  {
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "family",
+                                          ": "
+                                        ]
+                                      },
+                                      {
+                                        "r": "236",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "FHIR",
+                                              ".",
+                                              "string",
+                                              " { "
+                                            ]
+                                          },
+                                          {
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "value",
+                                                  ": "
+                                                ]
+                                              },
+                                              {
+                                                "r": "238",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "'b'"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              " }"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      ", "
+                                    ]
+                                  },
+                                  {
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "given",
+                                          ": "
+                                        ]
+                                      },
+                                      {
+                                        "r": "240",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "{ "
+                                            ]
+                                          },
+                                          {
+                                            "r": "241",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "FHIR",
+                                                  ".",
+                                                  "string",
+                                                  " { "
+                                                ]
+                                              },
+                                              {
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "value",
+                                                      ": "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "243",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "'c'"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  " }"
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              " }"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      " }"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "\n    }"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "\n  }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{http://hl7.org/fhir}Patient",
+            "element": [
+              {
+                "name": "id",
+                "value": {
+                  "annotation": [],
+                  "classType": "{http://hl7.org/fhir}id",
+                  "element": [
+                    {
+                      "name": "value",
+                      "value": {
+                        "annotation": [],
+                        "localId": "231",
+                        "locator": "11:26-11:28",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                        "type": "Literal",
+                        "value": "a",
+                        "valueType": "{urn:hl7-org:elm-types:r1}String"
+                      }
+                    }
+                  ],
+                  "localId": "229",
+                  "locator": "11:9-11:30",
+                  "resultTypeName": "{http://hl7.org/fhir}id",
+                  "type": "Instance"
+                }
+              },
+              {
+                "name": "name",
+                "value": {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "classType": "{http://hl7.org/fhir}HumanName",
+                      "element": [
+                        {
+                          "name": "family",
+                          "value": {
+                            "annotation": [],
+                            "classType": "{http://hl7.org/fhir}string",
+                            "element": [
+                              {
+                                "name": "value",
+                                "value": {
+                                  "annotation": [],
+                                  "localId": "238",
+                                  "locator": "13:53-13:55",
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                                  "type": "Literal",
+                                  "value": "b",
+                                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                                }
+                              }
+                            ],
+                            "localId": "236",
+                            "locator": "13:32-13:57",
+                            "resultTypeName": "{http://hl7.org/fhir}string",
+                            "type": "Instance"
+                          }
+                        },
+                        {
+                          "name": "given",
+                          "value": {
+                            "annotation": [],
+                            "element": [
+                              {
+                                "annotation": [],
+                                "classType": "{http://hl7.org/fhir}string",
+                                "element": [
+                                  {
+                                    "name": "value",
+                                    "value": {
+                                      "annotation": [],
+                                      "localId": "243",
+                                      "locator": "13:90-13:92",
+                                      "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                                      "type": "Literal",
+                                      "value": "c",
+                                      "valueType": "{urn:hl7-org:elm-types:r1}String"
+                                    }
+                                  }
+                                ],
+                                "localId": "241",
+                                "locator": "13:69-13:94",
+                                "resultTypeName": "{http://hl7.org/fhir}string",
+                                "type": "Instance"
+                              }
+                            ],
+                            "localId": "240",
+                            "locator": "13:67-13:96",
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "localId": "246",
+                                "name": "{http://hl7.org/fhir}string",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "localId": "245",
+                              "type": "ListTypeSpecifier"
+                            },
+                            "type": "List"
+                          }
+                        }
+                      ],
+                      "localId": "234",
+                      "locator": "13:7-13:98",
+                      "resultTypeName": "{http://hl7.org/fhir}HumanName",
+                      "type": "Instance"
+                    }
+                  ],
+                  "localId": "233",
+                  "locator": "12:11-14:5",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "248",
+                      "name": "{http://hl7.org/fhir}HumanName",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "247",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "List"
+                }
+              }
+            ],
+            "localId": "227",
+            "locator": "10:3-15:3",
+            "resultTypeName": "{http://hl7.org/fhir}Patient",
+            "type": "Instance"
+          },
+          "localId": "226",
+          "locator": "9:1-15:3",
+          "name": "Nested",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "251",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Unqualified",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "252",
+                    "s": [
+                      {
+                        "value": [
+                          "CodeableConcept",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "coding",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "254",
+                            "s": [
+                              {
+                                "value": [
+                                  "{ "
+                                ]
+                              },
+                              {
+                                "r": "255",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Coding",
+                                      " { "
+                                    ]
+                                  },
+                                  {
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "code",
+                                          ": "
+                                        ]
+                                      },
+                                      {
+                                        "r": "257",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "code",
+                                              " { "
+                                            ]
+                                          },
+                                          {
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "value",
+                                                  ": "
+                                                ]
+                                              },
+                                              {
+                                                "r": "259",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "'a'"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              " }"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      " }"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " }"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{http://hl7.org/fhir}CodeableConcept",
+            "element": [
+              {
+                "name": "coding",
+                "value": {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "classType": "{http://hl7.org/fhir}Coding",
+                      "element": [
+                        {
+                          "name": "code",
+                          "value": {
+                            "annotation": [],
+                            "classType": "{http://hl7.org/fhir}code",
+                            "element": [
+                              {
+                                "name": "value",
+                                "value": {
+                                  "annotation": [],
+                                  "localId": "259",
+                                  "locator": "17:78-17:80",
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                                  "type": "Literal",
+                                  "value": "a",
+                                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                                }
+                              }
+                            ],
+                            "localId": "257",
+                            "locator": "17:64-17:82",
+                            "resultTypeName": "{http://hl7.org/fhir}code",
+                            "type": "Instance"
+                          }
+                        }
+                      ],
+                      "localId": "255",
+                      "locator": "17:49-17:84",
+                      "resultTypeName": "{http://hl7.org/fhir}Coding",
+                      "type": "Instance"
+                    }
+                  ],
+                  "localId": "254",
+                  "locator": "17:47-17:86",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "262",
+                      "name": "{http://hl7.org/fhir}Coding",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "261",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "List"
+                }
+              }
+            ],
+            "localId": "252",
+            "locator": "17:21-17:88",
+            "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+            "type": "Instance"
+          },
+          "localId": "251",
+          "locator": "17:1-17:88",
+          "name": "Unqualified",
+          "resultTypeName": "{http://hl7.org/fhir}CodeableConcept"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "265",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Backbone",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "266",
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR",
+                          ".",
+                          "Patient",
+                          ".",
+                          "Contact",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "gender",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "268",
+                            "s": [
+                              {
+                                "value": [
+                                  "FHIR",
+                                  ".",
+                                  "AdministrativeGender",
+                                  " { "
+                                ]
+                              },
+                              {
+                                "s": [
+                                  {
+                                    "value": [
+                                      "value",
+                                      ": "
+                                    ]
+                                  },
+                                  {
+                                    "r": "270",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "'male'"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " }"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{http://hl7.org/fhir}Patient.Contact",
+            "element": [
+              {
+                "name": "gender",
+                "value": {
+                  "annotation": [],
+                  "classType": "{http://hl7.org/fhir}AdministrativeGender",
+                  "element": [
+                    {
+                      "name": "value",
+                      "value": {
+                        "annotation": [],
+                        "localId": "270",
+                        "locator": "19:84-19:89",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                        "type": "Literal",
+                        "value": "male",
+                        "valueType": "{urn:hl7-org:elm-types:r1}String"
+                      }
+                    }
+                  ],
+                  "localId": "268",
+                  "locator": "19:49-19:91",
+                  "resultTypeName": "{http://hl7.org/fhir}AdministrativeGender",
+                  "type": "Instance"
+                }
+              }
+            ],
+            "localId": "266",
+            "locator": "19:18-19:93",
+            "resultTypeName": "{http://hl7.org/fhir}Patient.Contact",
+            "type": "Instance"
+          },
+          "localId": "265",
+          "locator": "19:1-19:93",
+          "name": "Backbone",
+          "resultTypeName": "{http://hl7.org/fhir}Patient.Contact"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "274",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "ChoiceElement",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "275",
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR",
+                          ".",
+                          "Patient",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "deceased",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "277",
+                            "s": [
+                              {
+                                "value": [
+                                  "FHIR",
+                                  ".",
+                                  "boolean",
+                                  " { "
+                                ]
+                              },
+                              {
+                                "s": [
+                                  {
+                                    "r": "279",
+                                    "value": [
+                                      "value",
+                                      ": ",
+                                      "true"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " }"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{http://hl7.org/fhir}Patient",
+            "element": [
+              {
+                "name": "deceased",
+                "value": {
+                  "annotation": [],
+                  "asTypeSpecifier": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "localId": "282",
+                        "name": "{http://hl7.org/fhir}boolean",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "283",
+                        "name": "{http://hl7.org/fhir}dateTime",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "localId": "281",
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "localId": "280",
+                  "operand": {
+                    "annotation": [],
+                    "classType": "{http://hl7.org/fhir}boolean",
+                    "element": [
+                      {
+                        "name": "value",
+                        "value": {
+                          "annotation": [],
+                          "localId": "279",
+                          "locator": "21:70-21:73",
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                          "type": "Literal",
+                          "value": "true",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Boolean"
+                        }
+                      }
+                    ],
+                    "localId": "277",
+                    "locator": "21:48-21:75",
+                    "resultTypeName": "{http://hl7.org/fhir}boolean",
+                    "type": "Instance"
+                  },
+                  "signature": [],
+                  "type": "As"
+                }
+              }
+            ],
+            "localId": "275",
+            "locator": "21:23-21:77",
+            "resultTypeName": "{http://hl7.org/fhir}Patient",
+            "type": "Instance"
+          },
+          "localId": "274",
+          "locator": "21:1-21:77",
+          "name": "ChoiceElement",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "286",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "ChoiceElementNull",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "287",
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR",
+                          ".",
+                          "Patient",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "r": "289",
+                            "value": [
+                              "deceased",
+                              ": ",
+                              "null"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{http://hl7.org/fhir}Patient",
+            "element": [
+              {
+                "name": "deceased",
+                "value": {
+                  "annotation": [],
+                  "asTypeSpecifier": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "localId": "292",
+                        "name": "{http://hl7.org/fhir}boolean",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "293",
+                        "name": "{http://hl7.org/fhir}dateTime",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "localId": "291",
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "localId": "290",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "289",
+                    "locator": "23:52-23:55",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "Null"
+                  },
+                  "signature": [],
+                  "type": "As"
+                }
+              }
+            ],
+            "localId": "287",
+            "locator": "23:27-23:57",
+            "resultTypeName": "{http://hl7.org/fhir}Patient",
+            "type": "Instance"
+          },
+          "localId": "286",
+          "locator": "23:1-23:57",
+          "name": "ChoiceElementNull",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "296",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Null",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "297",
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR",
+                          ".",
+                          "Patient",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "r": "299",
+                            "value": [
+                              "active",
+                              ": ",
+                              "null"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ", "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "r": "301",
+                            "value": [
+                              "name",
+                              ": ",
+                              "null"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{http://hl7.org/fhir}Patient",
+            "element": [
+              {
+                "name": "active",
+                "value": {
+                  "annotation": [],
+                  "asType": "{http://hl7.org/fhir}boolean",
+                  "localId": "300",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "299",
+                    "locator": "25:37-25:40",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "Null"
+                  },
+                  "signature": [],
+                  "type": "As"
+                }
+              },
+              {
+                "name": "name",
+                "value": {
+                  "annotation": [],
+                  "asTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "304",
+                      "name": "{http://hl7.org/fhir}HumanName",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "303",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "localId": "302",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "301",
+                    "locator": "25:49-25:52",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "Null"
+                  },
+                  "signature": [],
+                  "type": "As"
+                }
+              }
+            ],
+            "localId": "297",
+            "locator": "25:14-25:54",
+            "resultTypeName": "{http://hl7.org/fhir}Patient",
+            "type": "Instance"
+          },
+          "localId": "296",
+          "locator": "25:1-25:54",
+          "name": "Null",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "307",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Converted",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "308",
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR",
+                          ".",
+                          "decimal",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "r": "310",
+                            "value": [
+                              "value",
+                              ": ",
+                              "1"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{http://hl7.org/fhir}decimal",
+            "element": [
+              {
+                "name": "value",
+                "value": {
+                  "annotation": [],
+                  "localId": "312",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "310",
+                    "locator": "27:41",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "Literal",
+                    "value": "1",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "313",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "ToDecimal"
+                }
+              }
+            ],
+            "localId": "308",
+            "locator": "27:19-27:43",
+            "resultTypeName": "{http://hl7.org/fhir}decimal",
+            "type": "Instance"
+          },
+          "localId": "307",
+          "locator": "27:1-27:43",
+          "name": "Converted",
+          "resultTypeName": "{http://hl7.org/fhir}decimal"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "314",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function FromElement(observation FHIR.Observation):\n  "
+                    ]
+                  },
+                  {
+                    "r": "319",
+                    "s": [
+                      {
+                        "r": "319",
+                        "s": [
+                          {
+                            "value": [
+                              "FHIR",
+                              ".",
+                              "Observation",
+                              " { "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "value",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "322",
+                                "s": [
+                                  {
+                                    "r": "321",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "observation"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "."
+                                    ]
+                                  },
+                                  {
+                                    "r": "322",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "value"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "status",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "348",
+                                "s": [
+                                  {
+                                    "r": "347",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "observation"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "."
+                                    ]
+                                  },
+                                  {
+                                    "r": "348",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "status"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{http://hl7.org/fhir}Observation",
+            "element": [
+              {
+                "name": "value",
+                "value": {
+                  "annotation": [],
+                  "localId": "322",
+                  "locator": "30:29-30:45",
+                  "path": "value",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "localId": "336",
+                        "name": "{http://hl7.org/fhir}CodeableConcept",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "337",
+                        "name": "{http://hl7.org/fhir}Period",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "338",
+                        "name": "{http://hl7.org/fhir}Quantity",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "339",
+                        "name": "{http://hl7.org/fhir}Range",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "340",
+                        "name": "{http://hl7.org/fhir}Ratio",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "341",
+                        "name": "{http://hl7.org/fhir}SampledData",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "342",
+                        "name": "{http://hl7.org/fhir}boolean",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "343",
+                        "name": "{http://hl7.org/fhir}dateTime",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "344",
+                        "name": "{http://hl7.org/fhir}integer",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "345",
+                        "name": "{http://hl7.org/fhir}string",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "346",
+                        "name": "{http://hl7.org/fhir}time",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "localId": "335",
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "source": {
+                    "annotation": [],
+                    "localId": "321",
+                    "locator": "30:29-30:39",
+                    "name": "observation",
+                    "resultTypeName": "{http://hl7.org/fhir}Observation",
+                    "type": "OperandRef"
+                  },
+                  "type": "Property"
+                }
+              },
+              {
+                "name": "status",
+                "value": {
+                  "annotation": [],
+                  "localId": "348",
+                  "locator": "30:56-30:73",
+                  "path": "status",
+                  "resultTypeName": "{http://hl7.org/fhir}ObservationStatus",
+                  "source": {
+                    "annotation": [],
+                    "localId": "347",
+                    "locator": "30:56-30:66",
+                    "name": "observation",
+                    "resultTypeName": "{http://hl7.org/fhir}Observation",
+                    "type": "OperandRef"
+                  },
+                  "type": "Property"
+                }
+              }
+            ],
+            "localId": "319",
+            "locator": "30:3-30:75",
+            "resultTypeName": "{http://hl7.org/fhir}Observation",
+            "type": "Instance"
+          },
+          "localId": "314",
+          "locator": "29:1-30:75",
+          "name": "FromElement",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "316",
+              "name": "observation",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "315",
+                "locator": "29:41-29:56",
+                "name": "{http://hl7.org/fhir}Observation",
+                "resultTypeName": "{http://hl7.org/fhir}Observation",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{http://hl7.org/fhir}Observation",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "349",
+                "s": [
+                  {
+                    "value": [
+                      "// `Age` is a `Quantity`, which is one of the alternatives.\n",
+                      "define function Subtype(age FHIR.Age): "
+                    ]
+                  },
+                  {
+                    "r": "354",
+                    "s": [
+                      {
+                        "r": "354",
+                        "s": [
+                          {
+                            "value": [
+                              "FHIR",
+                              ".",
+                              "Observation",
+                              " { "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "value",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "356",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "age"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{http://hl7.org/fhir}Observation",
+            "element": [
+              {
+                "name": "value",
+                "value": {
+                  "annotation": [],
+                  "asTypeSpecifier": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "localId": "359",
+                        "name": "{http://hl7.org/fhir}CodeableConcept",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "360",
+                        "name": "{http://hl7.org/fhir}Period",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "361",
+                        "name": "{http://hl7.org/fhir}Quantity",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "362",
+                        "name": "{http://hl7.org/fhir}Range",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "363",
+                        "name": "{http://hl7.org/fhir}Ratio",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "364",
+                        "name": "{http://hl7.org/fhir}SampledData",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "365",
+                        "name": "{http://hl7.org/fhir}boolean",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "366",
+                        "name": "{http://hl7.org/fhir}dateTime",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "367",
+                        "name": "{http://hl7.org/fhir}integer",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "368",
+                        "name": "{http://hl7.org/fhir}string",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "369",
+                        "name": "{http://hl7.org/fhir}time",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "localId": "358",
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "localId": "357",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "356",
+                    "locator": "33:66-33:68",
+                    "name": "age",
+                    "resultTypeName": "{http://hl7.org/fhir}Age",
+                    "type": "OperandRef"
+                  },
+                  "signature": [],
+                  "type": "As"
+                }
+              }
+            ],
+            "localId": "354",
+            "locator": "33:40-33:70",
+            "resultTypeName": "{http://hl7.org/fhir}Observation",
+            "type": "Instance"
+          },
+          "localId": "349",
+          "locator": "33:1-33:70",
+          "name": "Subtype",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "351",
+              "name": "age",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "350",
+                "locator": "33:29-33:36",
+                "name": "{http://hl7.org/fhir}Age",
+                "resultTypeName": "{http://hl7.org/fhir}Age",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{http://hl7.org/fhir}Observation",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "372",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Empty",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "373",
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR",
+                          ".",
+                          "Patient",
+                          " { : }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{http://hl7.org/fhir}Patient",
+            "element": [],
+            "localId": "373",
+            "locator": "35:15-35:32",
+            "resultTypeName": "{http://hl7.org/fhir}Patient",
+            "type": "Instance"
+          },
+          "localId": "372",
+          "locator": "35:1-35:32",
+          "name": "Empty",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "377",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Access",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "384",
+                    "s": [
+                      {
+                        "r": "383",
+                        "s": [
+                          {
+                            "r": "378",
+                            "s": [
+                              {
+                                "value": [
+                                  "FHIR",
+                                  ".",
+                                  "Patient",
+                                  " { "
+                                ]
+                              },
+                              {
+                                "s": [
+                                  {
+                                    "value": [
+                                      "active",
+                                      ": "
+                                    ]
+                                  },
+                                  {
+                                    "r": "380",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "FHIR",
+                                          ".",
+                                          "boolean",
+                                          " { "
+                                        ]
+                                      },
+                                      {
+                                        "s": [
+                                          {
+                                            "r": "382",
+                                            "value": [
+                                              "value",
+                                              ": ",
+                                              "true"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          " }"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " }"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "383",
+                            "s": [
+                              {
+                                "value": [
+                                  "active"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "384",
+                        "s": [
+                          {
+                            "value": [
+                              "value"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "384",
+            "locator": "37:16-37:81",
+            "path": "value",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "source": {
+              "annotation": [],
+              "localId": "383",
+              "locator": "37:16-37:75",
+              "path": "active",
+              "resultTypeName": "{http://hl7.org/fhir}boolean",
+              "source": {
+                "annotation": [],
+                "classType": "{http://hl7.org/fhir}Patient",
+                "element": [
+                  {
+                    "name": "active",
+                    "value": {
+                      "annotation": [],
+                      "classType": "{http://hl7.org/fhir}boolean",
+                      "element": [
+                        {
+                          "name": "value",
+                          "value": {
+                            "annotation": [],
+                            "localId": "382",
+                            "locator": "37:61-37:64",
+                            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                            "type": "Literal",
+                            "value": "true",
+                            "valueType": "{urn:hl7-org:elm-types:r1}Boolean"
+                          }
+                        }
+                      ],
+                      "localId": "380",
+                      "locator": "37:39-37:66",
+                      "resultTypeName": "{http://hl7.org/fhir}boolean",
+                      "type": "Instance"
+                    }
+                  }
+                ],
+                "localId": "378",
+                "locator": "37:16-37:68",
+                "resultTypeName": "{http://hl7.org/fhir}Patient",
+                "type": "Instance"
+              },
+              "type": "Property"
+            },
+            "type": "Property"
+          },
+          "localId": "377",
+          "locator": "37:1-37:81",
+          "name": "Access",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    name="Test" version="1.0" url="urn:test:test">
+  <requiredModelInfo name="System" version="1.0.0"/>
+  <typeInfo xsi:type="ClassInfo" namespace="Test" name="Base">
+    <element name="hidden" elementType="System.String" prohibited="true"/>
+    <element name="shown" elementType="System.String" prohibited="false"/>
+    <element name="narrowed" elementType="System.String"/>
+    <element name="widened" elementType="System.String" prohibited="1"/>
+  </typeInfo>
+  <typeInfo xsi:type="ClassInfo" namespace="Test" name="Thing" baseType="Test.Base">
+    <element name="narrowed" elementType="System.String" prohibited="true"/>
+    <element name="widened" elementType="System.String"/>
+    <element name="either">
+      <elementTypeSpecifier xsi:type="ChoiceTypeSpecifier">
+        <choice xsi:type="NamedTypeSpecifier" namespace="Test" name="Base"/>
+        <choice xsi:type="NamedTypeSpecifier" namespace="Test" name="Other"/>
+      </elementTypeSpecifier>
+    </element>
+  </typeInfo>
+  <typeInfo xsi:type="ClassInfo" namespace="Test" name="Other">
+    <element name="hidden" elementType="System.String"/>
+    <element name="shown" elementType="System.Integer"/>
+  </typeInfo>
+</modelInfo>

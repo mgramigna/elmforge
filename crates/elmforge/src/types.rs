@@ -70,6 +70,9 @@ pub(crate) enum Shape {
     Interval(TypeId),
     /// `Tuple { name type, … }`: each element's name and type, in declaration order.
     Tuple(Elements),
+    /// `Choice<…>`: two or more alternatives, none of them a choice, without duplicates, in the
+    /// order the translator writes them.
+    Choice(Arc<[TypeId]>),
 }
 
 /// A tuple type's elements, in declaration order.
@@ -115,12 +118,17 @@ impl Types {
         models.get(after).cloned()
     }
 
-    /// Whether `ty` is, or is built from, a type of a Model other than System.
-    pub(crate) fn mentions_model(&self, ty: TypeId) -> bool {
+    /// Whether `ty` is, or is built from, a choice or a type of a Model other than System.
+    pub(crate) fn mentions_model_or_choice(&self, ty: TypeId) -> bool {
         match self.shape(ty) {
             Some(Shape::Named(named)) => named.is_model(),
-            Some(Shape::List(inner) | Shape::Interval(inner)) => self.mentions_model(inner),
-            Some(Shape::Tuple(elements)) => elements.iter().any(|&(_, ty)| self.mentions_model(ty)),
+            Some(Shape::List(inner) | Shape::Interval(inner)) => {
+                self.mentions_model_or_choice(inner)
+            }
+            Some(Shape::Tuple(elements)) => elements
+                .iter()
+                .any(|&(_, ty)| self.mentions_model_or_choice(ty)),
+            Some(Shape::Choice(_)) => true,
             None => false,
         }
     }
@@ -164,6 +172,60 @@ impl Types {
             return TypeId::ERROR;
         }
         self.intern(Shape::Tuple(elements.into()))
+    }
+
+    /// The choice of `alternatives`, with choices among them flattened and duplicates dropped; of
+    /// only one, that type itself. `None` of no alternatives. A choice with the error type among
+    /// its alternatives is the error type.
+    pub(crate) fn choice(
+        &self,
+        catalog: &Catalog,
+        alternatives: impl IntoIterator<Item = TypeId>,
+    ) -> Option<TypeId> {
+        let mut flat: Vec<(String, TypeId)> = Vec::new();
+        for ty in alternatives {
+            if ty == TypeId::ERROR {
+                return Some(TypeId::ERROR);
+            }
+            let members = self.alternatives(ty);
+            for &member in members.as_deref().unwrap_or(&[ty]) {
+                if !flat.iter().any(|&(_, other)| other == member) {
+                    flat.push((self.sort_key(catalog, member), member));
+                }
+            }
+        }
+        if let [(_, only)] = flat.as_slice() {
+            return Some(*only);
+        }
+        flat.sort_unstable();
+        let members: Arc<[TypeId]> = flat.into_iter().map(|(_, ty)| ty).collect();
+        (!members.is_empty()).then(|| self.intern(Shape::Choice(members)))
+    }
+
+    /// The translator's spelling of a type, which it orders a choice's alternatives by.
+    fn sort_key(&self, catalog: &Catalog, ty: TypeId) -> String {
+        match self.shape(ty) {
+            Some(Shape::Named(named)) if !named.is_model() => {
+                format!("System.{}", self.display(catalog, ty))
+            }
+            Some(Shape::List(element)) => format!("list<{}>", self.sort_key(catalog, element)),
+            Some(Shape::Interval(point)) => format!("interval<{}>", self.sort_key(catalog, point)),
+            Some(Shape::Tuple(elements)) => {
+                let elements: Vec<String> = elements
+                    .iter()
+                    .map(|(name, ty)| format!("{name}:{}", self.sort_key(catalog, *ty)))
+                    .collect();
+                format!("tuple{{{}}}", elements.join(","))
+            }
+            Some(Shape::Choice(members)) => {
+                let members: Vec<String> = members
+                    .iter()
+                    .map(|&member| self.sort_key(catalog, member))
+                    .collect();
+                format!("choice<{}>", members.join(","))
+            }
+            Some(Shape::Named(_)) | None => self.display(catalog, ty),
+        }
     }
 
     fn intern(&self, shape: Shape) -> TypeId {
@@ -230,10 +292,20 @@ impl Types {
         }
     }
 
+    /// The alternatives, if `ty` is a choice.
+    pub(crate) fn alternatives(&self, ty: TypeId) -> Option<Arc<[TypeId]>> {
+        match self.shape(ty) {
+            Some(Shape::Choice(members)) => Some(members),
+            _ => None,
+        }
+    }
+
     /// Whether `sub` is `sup` or one of its subtypes. Every type is a subtype of `Any`, and
     /// lists and intervals are covariant. A tuple type is a subtype of another with the same
     /// element names whose element types are each a supertype, in any order, as the translator
-    /// compares them (`TupleType.isSubTypeOf`).
+    /// compares them (`TupleType.isSubTypeOf`). A choice is a subtype of a type that each of its
+    /// alternatives is a subtype of, and of a choice that has a supertype of each (ADR 0008);
+    /// nothing else is a subtype of a choice, as a value needs a cast to become one.
     pub(crate) fn is_subtype(&self, catalog: &Catalog, sub: TypeId, sup: TypeId) -> bool {
         if sub == TypeId::ERROR || sup == TypeId::ERROR {
             return false;
@@ -263,6 +335,12 @@ impl Types {
                         .zip(sorted(&sup))
                         .all(|(a, b)| a.0 == b.0 && self.is_subtype(catalog, a.1, b.1))
             }
+            (Some(Shape::Choice(sub)), Some(Shape::Choice(sup))) => sub
+                .iter()
+                .all(|&ty| sup.iter().any(|&sup| self.is_subtype(catalog, ty, sup))),
+            (Some(Shape::Choice(sub)), Some(_)) => {
+                sub.iter().all(|&ty| self.is_subtype(catalog, ty, sup))
+            }
             _ => false,
         }
     }
@@ -276,6 +354,7 @@ impl Types {
             Some(Shape::List(_)) => Kind::LIST_PRECEDENCE,
             Some(Shape::Interval(_)) => Kind::INTERVAL_PRECEDENCE,
             Some(Shape::Tuple(_)) => Kind::TUPLE_PRECEDENCE,
+            Some(Shape::Choice(_)) => Kind::CHOICE_PRECEDENCE,
             None => Kind::OTHER_PRECEDENCE,
         }
     }
@@ -304,6 +383,13 @@ impl Types {
                     .map(|(name, ty)| format!("{name} {}", self.display(catalog, *ty)))
                     .collect();
                 format!("Tuple {{ {} }}", elements.join(", "))
+            }
+            Some(Shape::Choice(members)) => {
+                let members: Vec<String> = members
+                    .iter()
+                    .map(|&member| self.display(catalog, member))
+                    .collect();
+                format!("Choice<{}>", members.join(", "))
             }
             None => "<error>".to_owned(),
         }
@@ -365,6 +451,39 @@ mod tests {
         assert_eq!(types.interval(TypeId::ERROR), TypeId::ERROR);
         let nested = types.list(integers);
         assert_eq!(types.display(&SYSTEM, nested), "List<Interval<Integer>>");
+    }
+
+    #[test]
+    fn choices_are_flattened_deduplicated_and_ordered() {
+        let types = Types::default();
+        let choice = |members: &[TypeId]| types.choice(&SYSTEM, members.iter().copied());
+        let Some(ab) = choice(&[TypeId::STRING, TypeId::INTEGER, TypeId::STRING]) else {
+            unreachable!("a choice of two types")
+        };
+        assert_eq!(choice(&[TypeId::INTEGER, TypeId::STRING]), Some(ab));
+        assert_eq!(choice(&[ab, TypeId::INTEGER]), Some(ab));
+        assert_eq!(choice(&[TypeId::INTEGER]), Some(TypeId::INTEGER));
+        assert_eq!(choice(&[]), None);
+        assert_eq!(
+            choice(&[TypeId::INTEGER, TypeId::ERROR]),
+            Some(TypeId::ERROR)
+        );
+        assert_eq!(types.display(&SYSTEM, ab), "Choice<Integer, String>");
+        let Some(abc) = choice(&[ab, types.list(TypeId::CODE)]) else {
+            unreachable!("a choice of three types")
+        };
+        assert_eq!(
+            types.display(&SYSTEM, abc),
+            "Choice<Integer, String, List<Code>>"
+        );
+        assert!(types.is_subtype(&SYSTEM, ab, abc));
+        assert!(!types.is_subtype(&SYSTEM, abc, ab));
+        assert!(!types.is_subtype(&SYSTEM, TypeId::INTEGER, ab));
+        assert!(types.is_subtype(&SYSTEM, ab, TypeId::ANY));
+        let Some(vocabularies) = choice(&[TypeId::VALUE_SET, TypeId::CODE_SYSTEM]) else {
+            unreachable!("a choice of two types")
+        };
+        assert!(types.is_subtype(&SYSTEM, vocabularies, TypeId::VOCABULARY));
     }
 
     #[test]

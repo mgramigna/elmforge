@@ -14,22 +14,53 @@
 //! distinct. An aggregate's accumulator is a `let` typed by its `starting` value, or `Any`
 //! without one, when the clause starts from `null`. A sort item that is a bare result element,
 //! or `$this`, sorts by that column; any other is an expression. `$index` in a sort clause is
-//! the iteration index (a Deviation: the translator rejects it), and `$this`, `$index`, and
-//! `$total` anywhere else are errors.
-
-use std::sync::Arc;
+//! the iteration index (a Deviation: the translator rejects it). Anywhere but there and in the
+//! argument of a `FHIRPath` iteration method ([`super::method`]), `$this`, `$index`, and `$total`
+//! are errors.
+//!
+//! An element access reads through lists (03-developersguide#path-traversal) and through choices,
+//! where it reads the element of whichever alternatives have it.
 
 use super::{
     AggregateNode, Checker, ElementOf, NodeId, NodeKind, QueryNode, QueryScope, RelationshipNode,
     ReturnNode, SortItemNode, SortKey, SortNode,
 };
-use crate::catalog::{OperatorName, SYSTEM};
+use crate::catalog::{Kind, OperatorName, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
-use crate::model::{ElementType, Model};
+use crate::model::ElementType;
 use crate::resolve::{self, Outcome};
-use crate::source::TextRange;
+use crate::source::{Span, TextRange};
 use crate::syntax::ast::{self, Expr, Special};
-use crate::types::TypeId;
+use crate::types::{Shape, TypeId};
+
+/// The alias of the item that a `FHIRPath` iteration method or a list traversal is on, as the
+/// translator names it.
+pub(super) const THIS: &str = "$this";
+
+/// What a name is of a type.
+enum Lookup {
+    /// An element of this type; each element that is `System.Any` because its type is not declared
+    /// is also listed.
+    Found(TypeId, Vec<UnresolvedElement>),
+    Missing,
+    /// An element its class, declared here, forbids referring to.
+    Prohibited(TypeId, Span),
+    Unsupported(&'static str),
+}
+
+impl Lookup {
+    fn found(ty: TypeId) -> Self {
+        Self::Found(ty, Vec::new())
+    }
+}
+
+/// An element whose type its Model Info does not declare.
+struct UnresolvedElement {
+    class: TypeId,
+    /// The type's name, if there is one.
+    reason: Option<String>,
+    declared: Span,
+}
 
 impl Checker<'_> {
     /// A tuple or instance selector, a query, or `$this`, `$index`, or `$total`. Out of line,
@@ -57,16 +88,45 @@ impl Checker<'_> {
         &self.scopes[first..]
     }
 
-    /// The query-scoped name `name`, if one is in scope: a sort clause's result element, an
-    /// alias, or a `let`, in that order.
-    #[inline(never)]
-    pub(super) fn local(&self, name: &str) -> Option<(NodeKind, TypeId)> {
+    /// Whether a query-scoped name `name` is in scope.
+    pub(super) fn has_local(&self, name: &str) -> bool {
         let scopes = self.visible();
-        let found = if let Some(element) = scopes.last().and_then(|scope| scope.sort_element)
-            && let Some(ty) = self.element_of(element, name)
-        {
-            (NodeKind::IdentifierRef(name.to_owned()), ty)
-        } else if let Some(ty) = scopes.iter().rev().find_map(|scope| {
+        scopes.last().is_some_and(|scope| {
+            let element = scope.sort_element.or(scope.item);
+            element.is_some_and(|ty| !matches!(self.find_element(ty, name), Lookup::Missing))
+        }) || scopes.iter().any(|scope| {
+            let mut names = scope.aliases.iter().chain(&scope.lets);
+            names.any(|(other, _)| other == name)
+        })
+    }
+
+    /// The query-scoped name `name`, if one is in scope: a sort clause's result element, an
+    /// element of a `FHIRPath` method's item, an alias, or a `let`, in that order.
+    #[inline(never)]
+    pub(super) fn local(&mut self, name: &ast::Text) -> Option<(NodeKind, TypeId)> {
+        let scope = self.visible().last()?;
+        let (sort_element, item) = (scope.sort_element, scope.item);
+        for (of, sorting) in [(sort_element, true), (item, false)] {
+            let Some(of) = of else { continue };
+            let Some(ty) = self.element(of, name, false) else {
+                continue;
+            };
+            let name = name.value.clone();
+            let kind = if ty == TypeId::ERROR {
+                NodeKind::Error
+            } else if sorting {
+                NodeKind::IdentifierRef(name)
+            } else {
+                NodeKind::Element {
+                    source: ElementOf::Alias(THIS.to_owned()),
+                    path: name,
+                }
+            };
+            return Some((kind, ty));
+        }
+        let name = name.value.as_str();
+        let scopes = self.visible();
+        let found = if let Some(ty) = scopes.iter().rev().find_map(|scope| {
             scope
                 .aliases
                 .iter()
@@ -94,18 +154,151 @@ impl Checker<'_> {
         })
     }
 
-    /// The type of element `name` of a tuple type or a System class type.
-    fn element_of(&self, ty: TypeId, name: &str) -> Option<TypeId> {
-        if let Some(elements) = self.types.elements(ty) {
-            return elements
+    /// What `name` is of `ty`, which is not a list.
+    ///
+    /// A class has its own elements and its base types', its own first. A choice has those of
+    /// each alternative that has any, and its element is a choice of theirs
+    /// (03-developersguide#choice-types).
+    fn find_element(&self, ty: TypeId, name: &str) -> Lookup {
+        match self.types.shape(ty) {
+            None | Some(Shape::List(_)) => Lookup::Missing,
+            Some(Shape::Tuple(elements)) => elements
                 .iter()
                 .find(|(element, _)| element == name)
-                .map(|&(_, ty)| ty);
+                .map_or(Lookup::Missing, |&(_, ty)| Lookup::found(ty)),
+            // 04-logicalspecification#property
+            Some(Shape::Interval(point)) => match name {
+                "low" | "high" => Lookup::found(point),
+                "lowClosed" | "highClosed" => Lookup::found(TypeId::BOOLEAN),
+                _ => Lookup::Missing,
+            },
+            Some(Shape::Choice(alternatives)) => {
+                let mut found = Vec::new();
+                let mut unresolved = Vec::new();
+                for &alternative in alternatives.iter() {
+                    match self.find_element(alternative, name) {
+                        Lookup::Found(ty, more) => {
+                            found.push(ty);
+                            unresolved.extend(more);
+                        }
+                        Lookup::Missing => {}
+                        refused => return refused,
+                    }
+                }
+                self.types
+                    .choice(&SYSTEM, found)
+                    .map_or(Lookup::Missing, |ty| Lookup::Found(ty, unresolved))
+            }
+            Some(Shape::Named(named)) if named.is_model() => self.find_class_element(named, name),
+            Some(Shape::Named(named)) => self
+                .class_elements(named)
+                .and_then(|elements| elements.into_iter().find(|&(element, _)| element == name))
+                .map_or(Lookup::Missing, |(_, ty)| Lookup::found(ty)),
         }
-        self.class_elements(ty)?
-            .into_iter()
-            .find(|&(element, _)| element == name)
-            .map(|(_, ty)| ty)
+    }
+
+    /// What `name` is of `ty`, a type of a Model.
+    fn find_class_element(&self, ty: TypeId, name: &str) -> Lookup {
+        let mut class = ty;
+        while let Some(model) = self.types.model(class) {
+            let own = model.elements(self.types, class).unwrap_or_default();
+            if let Some(element) = own.iter().find(|element| element.name == name) {
+                if element.prohibited {
+                    let range = element.range.in_source(&model.source);
+                    return Lookup::Prohibited(class, range);
+                }
+                return match &element.ty {
+                    ElementType::Type(ty) => Lookup::found(*ty),
+                    ElementType::Unsupported(what) => Lookup::Unsupported(what),
+                    ElementType::Unresolved(reason) => Lookup::Found(
+                        TypeId::ANY,
+                        vec![UnresolvedElement {
+                            class,
+                            reason: reason.clone(),
+                            declared: element.range.in_source(&model.source),
+                        }],
+                    ),
+                };
+            }
+            class = self.types.base(&SYSTEM, class).unwrap_or(TypeId::ANY);
+        }
+        Lookup::Missing
+    }
+
+    /// The type of element `name` of `ty`, which is not a list. It is the error type once reported,
+    /// and `None` when there is no such element, reported when it is `required`.
+    ///
+    /// An element whose type the Model Info does not declare is `System.Any`, with a warning the
+    /// first time a Library reads it (#15, decision 13).
+    #[inline(never)]
+    pub(super) fn element(
+        &mut self,
+        ty: TypeId,
+        name: &ast::Text,
+        required: bool,
+    ) -> Option<TypeId> {
+        match self.find_element(ty, &name.value) {
+            Lookup::Found(element, unresolved) => {
+                for unresolved in unresolved {
+                    self.warn_unresolved(unresolved, name);
+                }
+                Some(element)
+            }
+            Lookup::Missing => {
+                if required {
+                    self.report_unknown_element(ty, name);
+                }
+                None
+            }
+            Lookup::Prohibited(class, declared) => {
+                self.diagnostics.push(
+                    Diagnostic::error(
+                        Code::ProhibitedElement,
+                        name.range.in_source(self.source),
+                        format!(
+                            "the element `{}` of {} is prohibited",
+                            name.value,
+                            self.display(class)
+                        ),
+                    )
+                    .with_label(declared, "declared here"),
+                );
+                Some(TypeId::ERROR)
+            }
+            Lookup::Unsupported(what) => {
+                self.unsupported(name.range, &format!("elements with {what}"));
+                Some(TypeId::ERROR)
+            }
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn warn_unresolved(&mut self, element: UnresolvedElement, name: &ast::Text) {
+        let UnresolvedElement {
+            class,
+            reason,
+            declared,
+        } = element;
+        if !self.unresolved_elements.insert((class, name.value.clone())) {
+            return;
+        }
+        let reason = match reason {
+            Some(reason) => format!("has the type `{reason}`, which is not declared"),
+            None => "has no type".to_owned(),
+        };
+        self.diagnostics.push(
+            Diagnostic::warning(
+                Code::ModelElementUnresolved,
+                name.range.in_source(self.source),
+                format!(
+                    "the element `{}` of {} {reason}, so it is read as `System.Any`",
+                    name.value,
+                    self.display(class),
+                ),
+            )
+            .with_label(declared, "declared here"),
+        );
     }
 
     /// The elements of a System class type that has them (the System Model Info).
@@ -135,16 +328,29 @@ impl Checker<'_> {
         })
     }
 
-    /// `$this`, `$index`, or `$total`.
+    /// `$this`, `$index`, or `$total`: in a sort clause, or in the argument of a `FHIRPath`
+    /// iteration method, whose names nested queries see too.
     fn special(&mut self, special: Special, range: TextRange) -> (NodeKind, TypeId) {
-        let sort_element = self.visible().last().and_then(|scope| scope.sort_element);
-        match (special, sort_element) {
-            (_, Some(TypeId::ERROR)) => (NodeKind::Error, TypeId::ERROR),
-            (Special::This, Some(element)) => {
-                (NodeKind::IdentifierRef("$this".to_owned()), element)
+        let scopes = self.visible();
+        let sort_element = scopes.last().and_then(|scope| scope.sort_element);
+        let innermost = scopes.last().is_some_and(|scope| scope.item.is_some());
+        let item = scopes.iter().rev().find_map(|scope| scope.item);
+        let total = scopes.iter().rev().find_map(|scope| scope.total);
+        match (special, sort_element, item) {
+            (Special::This | Special::Index, Some(TypeId::ERROR), _) => {
+                (NodeKind::Error, TypeId::ERROR)
             }
-            (Special::Index, Some(_)) => (NodeKind::Iteration, TypeId::INTEGER),
-            (Special::This | Special::Index, None) => {
+            (Special::This, Some(element), _) => {
+                (NodeKind::IdentifierRef(THIS.to_owned()), element)
+            }
+            (Special::Index, Some(_), _) => (NodeKind::Iteration, TypeId::INTEGER),
+            (Special::This, None, Some(item)) => (NodeKind::AliasRef(THIS.to_owned()), item),
+            (Special::Index, None, Some(_)) if innermost => (NodeKind::Iteration, TypeId::INTEGER),
+            // `Iteration` would count the nested query's own iterations.
+            (Special::Index, None, Some(_)) => {
+                self.unsupported(range, "`$index` in a query inside a method's argument")
+            }
+            (Special::This | Special::Index, None, None) => {
                 let name = if special == Special::This {
                     "$this"
                 } else {
@@ -158,14 +364,18 @@ impl Checker<'_> {
                 );
                 (NodeKind::Error, TypeId::ERROR)
             }
-            (Special::Total, _) => {
-                self.report_accessor(
-                    range,
-                    "`$total` is not defined here".to_owned(),
-                    "only the FHIRPath `aggregate` method defines it",
-                );
-                (NodeKind::Error, TypeId::ERROR)
-            }
+            (Special::Total, ..) => match total {
+                Some(TypeId::ERROR) => (NodeKind::Error, TypeId::ERROR),
+                Some(total) => (NodeKind::Total, total),
+                None => {
+                    self.report_accessor(
+                        range,
+                        "`$total` is not defined here".to_owned(),
+                        "only the FHIRPath `aggregate` method defines it",
+                    );
+                    (NodeKind::Error, TypeId::ERROR)
+                }
+            },
         }
     }
 
@@ -198,7 +408,7 @@ impl Checker<'_> {
         (NodeKind::Tuple(elements), ty)
     }
 
-    /// `<type> { … }`, for a System class type; each value converts to its element's type.
+    /// `<type> { … }`, for a class type; each value converts to its element's type.
     fn instance(&mut self, node: &ast::InstanceSelector) -> (NodeKind, TypeId) {
         let error = (NodeKind::Error, TypeId::ERROR);
         let values: Vec<NodeId> = node
@@ -209,9 +419,6 @@ impl Checker<'_> {
         let Some(ty) = self.named_type(&node.type_name) else {
             return error;
         };
-        if ty.is_model() {
-            return self.unsupported(node.range, "instance selectors of Model Info types");
-        }
         // spec: 09-b-cqlreference#vocabulary: Vocabulary is the abstract base of ValueSet and
         // CodeSystem.
         if ty == TypeId::VOCABULARY {
@@ -227,7 +434,12 @@ impl Checker<'_> {
                 "the `name` and `codesystems` elements of terminology types",
             );
         }
-        let Some(declared) = self.class_elements(ty) else {
+        let is_class = if ty.is_model() {
+            self.types.kind(&SYSTEM, ty) == Some(Kind::Class)
+        } else {
+            self.class_elements(ty).is_some()
+        };
+        if !is_class {
             self.diagnostics.push(Diagnostic::error(
                 Code::TypeMismatch,
                 node.type_name.range.in_source(self.source),
@@ -237,16 +449,16 @@ impl Checker<'_> {
                 ),
             ));
             return error;
-        };
+        }
         let mut elements = Vec::with_capacity(values.len());
         let mut failed = false;
         for (element, value) in node.elements.iter().zip(values) {
             let name = &element.name;
-            let Some(&(_, element_type)) = declared.iter().find(|(n, _)| *n == name.value) else {
-                self.report_unknown_element(ty, name);
+            let element_type = self.element(ty, name, true).unwrap_or(TypeId::ERROR);
+            if element_type == TypeId::ERROR {
                 failed = true;
                 continue;
-            };
+            }
             let value = self.converted(value, element_type, &format!("the `{}`", name.value));
             failed |= self.ty(value) == TypeId::ERROR;
             elements.push((name.value.clone(), value));
@@ -257,102 +469,125 @@ impl Checker<'_> {
         (NodeKind::Instance(elements), ty)
     }
 
-    /// `<receiver>.<name>`: an element of a tuple or class instance, read through the alias's
-    /// scope when the receiver is a query alias.
+    /// `<receiver>.<name>`: an element of a tuple, class instance, interval, or choice, read
+    /// through the alias's scope when the receiver is a query alias; or, of a list, the elements of
+    /// its items.
     #[inline(never)]
     pub(super) fn element_access(&mut self, member: &ast::Member) -> (NodeKind, TypeId) {
         let error = (NodeKind::Error, TypeId::ERROR);
         let name = &member.name;
-        let (source, ty) = if let Expr::Name(receiver) = &member.receiver
-            && let Some((NodeKind::AliasRef(alias), ty)) = self.local(&receiver.value)
-        {
-            (ElementOf::Alias(alias), ty)
-        } else {
-            let source = self.expression(&member.receiver);
-            (ElementOf::Node(source), self.ty(source))
-        };
+        let source = self.expression(&member.receiver);
+        let ty = self.ty(source);
         if ty == TypeId::ERROR {
             return error;
         }
         if self.types.element(ty).is_some() {
-            return self.unsupported(member.range, "element access on a list");
+            return self.list_traversal(source, name, member.range);
         }
-        if let Some(model) = self.types.model(ty) {
-            let Some(element_type) = self.model_element(ty, model, name) else {
-                return error;
-            };
-            let kind = NodeKind::Element {
-                source,
-                path: name.value.clone(),
-            };
-            return (kind, element_type);
-        }
-        let Some(element_type) = self.element_of(ty, &name.value) else {
-            self.report_unknown_element(ty, name);
+        let Some(element) = self
+            .element(ty, name, true)
+            .filter(|&ty| ty != TypeId::ERROR)
+        else {
             return error;
         };
         let kind = NodeKind::Element {
-            source,
+            source: self.element_source(source),
             path: name.value.clone(),
         };
-        (kind, element_type)
+        (kind, element)
     }
 
-    /// The type of element `name` of a class of `model`, its own or inherited; `None` once
-    /// reported.
-    ///
-    /// An element whose type the Model Info does not declare is `System.Any`, with a warning the
-    /// first time a Library reads it (#15, decision 13).
-    #[inline(never)]
-    fn model_element(
-        &mut self,
-        ty: TypeId,
-        mut model: Arc<Model>,
-        name: &ast::Text,
-    ) -> Option<TypeId> {
-        let mut class = ty;
-        let (class, element) = loop {
-            let own = model.elements(self.types, class).unwrap_or_default();
-            if let Some(element) = own.iter().find(|element| element.name == name.value) {
-                break (class, element.clone());
-            }
-            let base = self.types.base(&SYSTEM, class).unwrap_or(TypeId::ANY);
-            let Some(next) = self.types.model(base) else {
-                self.report_unknown_element(ty, name);
-                return None;
-            };
-            (class, model) = (base, next);
-        };
-        let unresolved = match element.ty {
-            ElementType::Type(ty) => return Some(ty),
-            ElementType::Unsupported(what) => {
-                self.unsupported(name.range, &format!("elements with {what}"));
-                return None;
-            }
-            ElementType::Unresolved(unresolved) => unresolved,
-        };
-        if self
-            .unresolved_elements
-            .insert((class, element.name.clone()))
+    /// `source` as what an element is read from: an alias reference, the newest node, becomes the
+    /// alias's scope.
+    fn element_source(&mut self, source: NodeId) -> ElementOf {
+        if source.index() + 1 == self.nodes.len()
+            && let Some(node) = self
+                .nodes
+                .pop_if(|node| matches!(node.kind, NodeKind::AliasRef(_)))
+            && let NodeKind::AliasRef(alias) = node.kind
         {
-            let reason = match unresolved {
-                Some(unresolved) => format!("has the type `{unresolved}`, which is not declared"),
-                None => "has no type".to_owned(),
-            };
-            self.diagnostics.push(
-                Diagnostic::warning(
-                    Code::ModelElementUnresolved,
-                    name.range.in_source(self.source),
-                    format!(
-                        "the element `{}` of {} {reason}, so it is read as `System.Any`",
-                        element.name,
-                        self.display(class),
-                    ),
-                )
-                .with_label(element.range.in_source(&model.source), "declared here"),
-            );
+            return ElementOf::Alias(alias);
         }
-        Some(TypeId::ANY)
+        ElementOf::Node(source)
+    }
+
+    /// `<source>.<name>` of a list: the non-null elements `name` of its items, flattened when each
+    /// is a list itself (03-developersguide#path-traversal). It is spelled as the translator spells
+    /// it: `source $this where $this.name is not null return all $this.name`. A list of lists is
+    /// flattened first, so that the items are not lists.
+    #[inline(never)]
+    fn list_traversal(
+        &mut self,
+        mut source: NodeId,
+        name: &ast::Text,
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
+        let error = (NodeKind::Error, TypeId::ERROR);
+        let Some(mut item) = self.types.element(self.ty(source)) else {
+            return error;
+        };
+        while let Some(inner) = self.types.element(item) {
+            source = self.bare_operator(OperatorName::Flatten, source, item, range);
+            item = inner;
+        }
+        let Some(element) = self
+            .element(item, name, true)
+            .filter(|&ty| ty != TypeId::ERROR)
+        else {
+            return error;
+        };
+        let read = |checker: &mut Self| {
+            let this = checker.push(NodeKind::AliasRef(THIS.to_owned()), item, range);
+            let kind = NodeKind::Element {
+                source: ElementOf::Node(this),
+                path: name.value.clone(),
+            };
+            checker.push(kind, element, range)
+        };
+        let tested = read(self);
+        let is_null = self.bare_operator(OperatorName::IsNull, tested, TypeId::BOOLEAN, range);
+        let not_null = self.bare_operator(OperatorName::Not, is_null, TypeId::BOOLEAN, range);
+        let value = read(self);
+        let query = QueryNode {
+            sources: vec![(THIS.to_owned(), source, range)],
+            r#where: Some(not_null),
+            r#return: Some(ReturnNode {
+                distinct: Some(false),
+                value,
+                range: None,
+            }),
+            ..QueryNode::default()
+        };
+        let kind = NodeKind::Query(Box::new(query));
+        let ty = self.types.list(element);
+        if self.types.element(element).is_none() {
+            return (kind, ty);
+        }
+        let query = self.push(kind, ty, range);
+        let kind = NodeKind::Operator {
+            name: OperatorName::Flatten,
+            operands: vec![query],
+            signature: Vec::new(),
+            precision: None,
+        };
+        (kind, element)
+    }
+
+    /// A System operator the translator builds without resolving it, so without a signature.
+    fn bare_operator(
+        &mut self,
+        name: OperatorName,
+        operand: NodeId,
+        ty: TypeId,
+        range: TextRange,
+    ) -> NodeId {
+        let kind = NodeKind::Operator {
+            name,
+            operands: vec![operand],
+            signature: Vec::new(),
+            precision: None,
+        };
+        self.push(kind, ty, range)
     }
 
     #[cold]
@@ -641,7 +876,7 @@ impl Checker<'_> {
 
     /// A `where` or `such that` condition, which must already be Boolean: unlike `if`, the
     /// translator casts nothing to Boolean here, not even `null`. `None` once reported.
-    fn clause_condition(&mut self, condition: NodeId, what: &str) -> Option<NodeId> {
+    pub(super) fn clause_condition(&mut self, condition: NodeId, what: &str) -> Option<NodeId> {
         let ty = self.ty(condition);
         if ty == TypeId::ERROR {
             return None;

@@ -53,6 +53,8 @@ pub(crate) struct ModelType {
 pub(crate) struct Element {
     pub(crate) name: String,
     pub(crate) ty: ElementType,
+    /// Whether the Model Info forbids referring to it.
+    pub(crate) prohibited: bool,
     /// The `element` start tag, in the Model's source.
     pub(crate) range: TextRange,
 }
@@ -63,7 +65,7 @@ pub(crate) enum ElementType {
     /// A type that could not be resolved, by the name that failed; `None` when the element names
     /// no type. Either way the element is `System.Any` (#15, decision 13).
     Unresolved(Option<String>),
-    /// A type Elmforge cannot represent yet: a choice, or a generic type's parameter.
+    /// A type Elmforge cannot represent yet: a generic type or its parameter.
     Unsupported(&'static str),
 }
 
@@ -220,14 +222,11 @@ impl Model {
                     .collect::<Result<_, _>>()?,
             )),
             Specifier::Choice(choices) => {
-                // A name that does not resolve is reported even though the choice itself has no
-                // type yet.
-                for choice in choices {
-                    if let Err(Unresolvable::Name(name)) = self.resolve_specifier(types, choice) {
-                        return Err(Unresolvable::Name(name));
-                    }
-                }
-                Err(Unresolvable::Unsupported("choice types"))
+                let choices = choices
+                    .iter()
+                    .map(|choice| self.resolve_specifier(types, choice))
+                    .collect::<Result<Vec<_>, _>>()?;
+                types.choice(&SYSTEM, choices).ok_or(Unresolvable::Missing)
             }
             Specifier::Missing => Err(Unresolvable::Missing),
             Specifier::Generic => Err(Unresolvable::Unsupported("generic Model Info types")),
@@ -252,6 +251,7 @@ impl Model {
                             Err(Unresolvable::Unsupported(what)) => ElementType::Unsupported(what),
                         },
                     },
+                    prohibited: info.prohibited,
                     range: info.range,
                 })
                 .collect()

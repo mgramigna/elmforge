@@ -1,0 +1,241 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library FhirpathRepeatElementMissing"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "FhirpathRepeatElementMissing"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Repeat(patient FHIR.Patient): "
+                    ]
+                  },
+                  {
+                    "r": "222",
+                    "s": [
+                      {
+                        "r": "222",
+                        "s": [
+                          {
+                            "r": "214",
+                            "s": [
+                              {
+                                "r": "213",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "patient"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "214",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "name"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "222",
+                            "s": [
+                              {
+                                "value": [
+                                  "repeat",
+                                  "("
+                                ]
+                              },
+                              {
+                                "r": "221",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "period"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ")"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "element": {
+              "annotation": [],
+              "localId": "221",
+              "locator": "5:67-5:72",
+              "path": "period",
+              "resultTypeName": "{http://hl7.org/fhir}Period",
+              "scope": "$this",
+              "type": "Property"
+            },
+            "localId": "222",
+            "locator": "5:47-5:73",
+            "resultTypeName": "{http://hl7.org/fhir}Period",
+            "scope": "$this",
+            "source": {
+              "annotation": [],
+              "localId": "214",
+              "locator": "5:47-5:58",
+              "path": "name",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "218",
+                  "name": "{http://hl7.org/fhir}HumanName",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "217",
+                "type": "ListTypeSpecifier"
+              },
+              "source": {
+                "annotation": [],
+                "localId": "213",
+                "locator": "5:47-5:53",
+                "name": "patient",
+                "resultTypeName": "{http://hl7.org/fhir}Patient",
+                "type": "OperandRef"
+              },
+              "type": "Property"
+            },
+            "type": "Repeat"
+          },
+          "localId": "208",
+          "locator": "5:1-5:73",
+          "name": "Repeat",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "210",
+              "name": "patient",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "209",
+                "locator": "5:32-5:43",
+                "name": "{http://hl7.org/fhir}Patient",
+                "resultTypeName": "{http://hl7.org/fhir}Patient",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{http://hl7.org/fhir}Period",
+          "type": "FunctionDef"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}

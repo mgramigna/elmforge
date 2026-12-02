@@ -297,6 +297,47 @@ fn nesting_257_deep_is_a_diagnostic() {
 }
 
 #[test]
+fn nested_methods_compile_on_a_small_stack() {
+    let nest = |open: &str, inner: &str, levels: usize| {
+        format!(
+            "library Deep\ndefine X: {}{inner}{}",
+            open.repeat(levels),
+            ")".repeat(levels)
+        )
+    };
+    let chain = format!("library Deep\ndefine X: true{}", ".where(true)".repeat(254));
+    for text in [
+        nest("true.where(", "true", 100),
+        nest("true.iif(", "true", 100),
+        nest("{ 1 }.select(", "1", 100),
+        chain,
+    ] {
+        let compilation = on_small_stack(move || compile_with(Options::default(), &text));
+        assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
+    }
+}
+
+#[test]
+fn nested_repeats_take_polynomial_time() {
+    let levels = 60;
+    let text = format!(
+        "library Deep\ndefine X: {}$this{}",
+        "{ 1 }.repeat(Tuple { a: ".repeat(levels),
+        "})".repeat(levels)
+    );
+    let compilation = compile_with(Options::default(), &text);
+    assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
+}
+
+#[test]
+fn a_repeat_reports_each_warning_once() {
+    let text = "library T\ndefine X: { 1 }.repeat(ToString(1.000000001))";
+    let compilation = compile_with(Options::default(), text);
+    let codes: Vec<Code> = compilation.diagnostics.iter().map(|d| d.code).collect();
+    assert_eq!(codes, [Code::LiteralBeyondRequiredRange]);
+}
+
+#[test]
 fn a_long_reference_chain_compiles_on_a_small_stack() {
     let mut text = "library Chain\ndefine D0: 0\n".to_owned();
     for i in 1..2000 {

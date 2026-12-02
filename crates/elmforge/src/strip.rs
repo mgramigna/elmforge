@@ -366,6 +366,19 @@ fn strip_node<'a>(
         Expression::EndsWith(node) => invocation!(node, many),
         Expression::Matches(node) => invocation!(node, many),
         Expression::ReplaceMatches(node) => invocation!(node, many),
+        Expression::Subsumes(node) => invocation!(node, many),
+        Expression::SubsumedBy(node) => invocation!(node, many),
+        Expression::InValueSet(node) => {
+            let node = node!(node);
+            strip_signature(&mut node.signature, options);
+            pending.push(&mut node.code);
+            if let Some(value_set) = &mut node.valueset {
+                clause!(value_set);
+            }
+            if let Some(value_set) = &mut node.valueset_expression {
+                pending.push(value_set);
+            }
+        }
         Expression::Combine(node) => named!(node, source; separator),
         Expression::Split(node) => named!(node, string_to_split; separator),
         Expression::SplitOnMatches(node) => named!(node, string_to_split, separator_pattern),
@@ -416,6 +429,15 @@ fn strip_node<'a>(
         Expression::Descendants(node) => named!(node, source),
         Expression::IndexOf(node) => named!(node, source, element),
         Expression::Slice(node) => named!(node, source, start_index, end_index),
+        Expression::Repeat(node) => {
+            let node = node!(node);
+            pending.push(&mut node.source);
+            pending.push(&mut node.element);
+        }
+        Expression::Total(node) => {
+            node!(node);
+        }
+        Expression::Aggregate(node) => named!(node, source, iteration; initial_value),
         Expression::AllTrue(node) => named!(node, source),
         Expression::AnyTrue(node) => named!(node, source),
         Expression::Avg(node) => named!(node, source),
@@ -637,6 +659,22 @@ fn strip_specifier(specifier: &mut TypeSpecifier, options: &Options) {
                 }
             }
         }
-        _ => {}
+        TypeSpecifier::ChoiceTypeSpecifier(choice) => {
+            if !options.local_ids {
+                choice.local_id = None;
+            }
+            if !options.locators {
+                choice.locator = None;
+            }
+            if !options.result_types {
+                choice.result_type_name = None;
+                choice.result_type_specifier = None;
+            }
+            for alternative in &mut choice.choice {
+                strip_specifier(alternative, options);
+            }
+        }
+        // Lowering never builds one.
+        TypeSpecifier::ParameterTypeSpecifier(_) => {}
     }
 }

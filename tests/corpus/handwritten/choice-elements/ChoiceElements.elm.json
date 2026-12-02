@@ -1,0 +1,4524 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "792",
+          "s": [
+            {
+              "value": [
+                "",
+                "library ChoiceElements"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "ChoiceElements"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Either(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "214",
+                    "s": [
+                      {
+                        "r": "214",
+                        "s": [
+                          {
+                            "r": "213",
+                            "s": [
+                              {
+                                "value": [
+                                  "thing"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "214",
+                            "s": [
+                              {
+                                "value": [
+                                  "either"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "214",
+            "locator": "5:43-5:54",
+            "path": "either",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "localId": "222",
+                  "name": "{urn:test:test}Left",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "223",
+                  "name": "{urn:test:test}Right",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "localId": "221",
+              "type": "ChoiceTypeSpecifier"
+            },
+            "source": {
+              "annotation": [],
+              "localId": "213",
+              "locator": "5:43-5:47",
+              "name": "thing",
+              "resultTypeName": "{urn:test:test}Thing",
+              "type": "OperandRef"
+            },
+            "type": "Property"
+          },
+          "localId": "208",
+          "locator": "5:1-5:54",
+          "name": "Either",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "210",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "209",
+                "locator": "5:30-5:39",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "choice": [
+              {
+                "annotation": [],
+                "localId": "225",
+                "name": "{urn:test:test}Left",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "226",
+                "name": "{urn:test:test}Right",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "localId": "224",
+            "type": "ChoiceTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "227",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function DifferentTypes(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "240",
+                    "s": [
+                      {
+                        "r": "240",
+                        "s": [
+                          {
+                            "r": "233",
+                            "s": [
+                              {
+                                "r": "232",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "thing"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "233",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "either"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "240",
+                            "s": [
+                              {
+                                "value": [
+                                  "value"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "240",
+            "locator": "7:51-7:68",
+            "path": "value",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "localId": "248",
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "249",
+                  "name": "{urn:test:test}Word",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "localId": "247",
+              "type": "ChoiceTypeSpecifier"
+            },
+            "source": {
+              "annotation": [],
+              "localId": "233",
+              "locator": "7:51-7:62",
+              "path": "either",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "localId": "238",
+                    "name": "{urn:test:test}Left",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "239",
+                    "name": "{urn:test:test}Right",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "localId": "237",
+                "type": "ChoiceTypeSpecifier"
+              },
+              "source": {
+                "annotation": [],
+                "localId": "232",
+                "locator": "7:51-7:55",
+                "name": "thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "OperandRef"
+              },
+              "type": "Property"
+            },
+            "type": "Property"
+          },
+          "localId": "227",
+          "locator": "7:1-7:68",
+          "name": "DifferentTypes",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "229",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "228",
+                "locator": "7:38-7:47",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "choice": [
+              {
+                "annotation": [],
+                "localId": "251",
+                "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "252",
+                "name": "{urn:test:test}Word",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "localId": "250",
+            "type": "ChoiceTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "253",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function DifferentLists(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "266",
+                    "s": [
+                      {
+                        "r": "266",
+                        "s": [
+                          {
+                            "r": "259",
+                            "s": [
+                              {
+                                "r": "258",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "thing"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "259",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "either"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "266",
+                            "s": [
+                              {
+                                "value": [
+                                  "values"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "266",
+            "locator": "9:51-9:69",
+            "path": "values",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "279",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "278",
+                  "type": "ListTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "281",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "280",
+                  "type": "ListTypeSpecifier"
+                }
+              ],
+              "localId": "277",
+              "type": "ChoiceTypeSpecifier"
+            },
+            "source": {
+              "annotation": [],
+              "localId": "259",
+              "locator": "9:51-9:62",
+              "path": "either",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "localId": "264",
+                    "name": "{urn:test:test}Left",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "265",
+                    "name": "{urn:test:test}Right",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "localId": "263",
+                "type": "ChoiceTypeSpecifier"
+              },
+              "source": {
+                "annotation": [],
+                "localId": "258",
+                "locator": "9:51-9:55",
+                "name": "thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "OperandRef"
+              },
+              "type": "Property"
+            },
+            "type": "Property"
+          },
+          "localId": "253",
+          "locator": "9:1-9:69",
+          "name": "DifferentLists",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "255",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "254",
+                "locator": "9:38-9:47",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "choice": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "284",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "283",
+                "type": "ListTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "286",
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "285",
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "localId": "282",
+            "type": "ChoiceTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "287",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function OneAlternative(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "300",
+                    "s": [
+                      {
+                        "r": "300",
+                        "s": [
+                          {
+                            "r": "293",
+                            "s": [
+                              {
+                                "r": "292",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "thing"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "293",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "either"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "300",
+                            "s": [
+                              {
+                                "value": [
+                                  "only"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "300",
+            "locator": "11:51-11:67",
+            "path": "only",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "source": {
+              "annotation": [],
+              "localId": "293",
+              "locator": "11:51-11:62",
+              "path": "either",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "localId": "298",
+                    "name": "{urn:test:test}Left",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "299",
+                    "name": "{urn:test:test}Right",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "localId": "297",
+                "type": "ChoiceTypeSpecifier"
+              },
+              "source": {
+                "annotation": [],
+                "localId": "292",
+                "locator": "11:51-11:55",
+                "name": "thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "OperandRef"
+              },
+              "type": "Property"
+            },
+            "type": "Property"
+          },
+          "localId": "287",
+          "locator": "11:1-11:67",
+          "name": "OneAlternative",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "289",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "288",
+                "locator": "11:38-11:47",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "301",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function SameType(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "314",
+                    "s": [
+                      {
+                        "r": "314",
+                        "s": [
+                          {
+                            "r": "307",
+                            "s": [
+                              {
+                                "r": "306",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "thing"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "307",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "either"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "314",
+                            "s": [
+                              {
+                                "value": [
+                                  "shared"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "314",
+            "locator": "13:45-13:63",
+            "path": "shared",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "source": {
+              "annotation": [],
+              "localId": "307",
+              "locator": "13:45-13:56",
+              "path": "either",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "localId": "312",
+                    "name": "{urn:test:test}Left",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "313",
+                    "name": "{urn:test:test}Right",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "localId": "311",
+                "type": "ChoiceTypeSpecifier"
+              },
+              "source": {
+                "annotation": [],
+                "localId": "306",
+                "locator": "13:45-13:49",
+                "name": "thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "OperandRef"
+              },
+              "type": "Property"
+            },
+            "type": "Property"
+          },
+          "localId": "301",
+          "locator": "13:1-13:63",
+          "name": "SameType",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "303",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "302",
+                "locator": "13:32-13:41",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "315",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Inherited(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "328",
+                    "s": [
+                      {
+                        "r": "328",
+                        "s": [
+                          {
+                            "r": "321",
+                            "s": [
+                              {
+                                "r": "320",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "thing"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "321",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "either"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "328",
+                            "s": [
+                              {
+                                "value": [
+                                  "id"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "328",
+            "locator": "15:46-15:60",
+            "path": "id",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "source": {
+              "annotation": [],
+              "localId": "321",
+              "locator": "15:46-15:57",
+              "path": "either",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "localId": "326",
+                    "name": "{urn:test:test}Left",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "327",
+                    "name": "{urn:test:test}Right",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "localId": "325",
+                "type": "ChoiceTypeSpecifier"
+              },
+              "source": {
+                "annotation": [],
+                "localId": "320",
+                "locator": "15:46-15:50",
+                "name": "thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "OperandRef"
+              },
+              "type": "Property"
+            },
+            "type": "Property"
+          },
+          "localId": "315",
+          "locator": "15:1-15:60",
+          "name": "Inherited",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "317",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "316",
+                "locator": "15:33-15:42",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "329",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function ChoiceOfChoice(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "342",
+                    "s": [
+                      {
+                        "r": "342",
+                        "s": [
+                          {
+                            "r": "335",
+                            "s": [
+                              {
+                                "r": "334",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "thing"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "335",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "either"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "342",
+                            "s": [
+                              {
+                                "value": [
+                                  "inner"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "342",
+            "locator": "17:51-17:68",
+            "path": "inner",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "localId": "352",
+                  "name": "{urn:hl7-org:elm-types:r1}Code",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "353",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "354",
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "localId": "351",
+              "type": "ChoiceTypeSpecifier"
+            },
+            "source": {
+              "annotation": [],
+              "localId": "335",
+              "locator": "17:51-17:62",
+              "path": "either",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "localId": "340",
+                    "name": "{urn:test:test}Left",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "341",
+                    "name": "{urn:test:test}Right",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "localId": "339",
+                "type": "ChoiceTypeSpecifier"
+              },
+              "source": {
+                "annotation": [],
+                "localId": "334",
+                "locator": "17:51-17:55",
+                "name": "thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "OperandRef"
+              },
+              "type": "Property"
+            },
+            "type": "Property"
+          },
+          "localId": "329",
+          "locator": "17:1-17:68",
+          "name": "ChoiceOfChoice",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "331",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "330",
+                "locator": "17:38-17:47",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "choice": [
+              {
+                "annotation": [],
+                "localId": "356",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "357",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "358",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "localId": "355",
+            "type": "ChoiceTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "359",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Through(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "381",
+                    "s": [
+                      {
+                        "r": "381",
+                        "s": [
+                          {
+                            "r": "372",
+                            "s": [
+                              {
+                                "r": "365",
+                                "s": [
+                                  {
+                                    "r": "364",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "thing"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "."
+                                    ]
+                                  },
+                                  {
+                                    "r": "365",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "either"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "372",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "inner"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "381",
+                            "s": [
+                              {
+                                "value": [
+                                  "code"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "381",
+            "locator": "19:44-19:66",
+            "path": "code",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "source": {
+              "annotation": [],
+              "localId": "372",
+              "locator": "19:44-19:61",
+              "path": "inner",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "localId": "378",
+                    "name": "{urn:hl7-org:elm-types:r1}Code",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "379",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "380",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "localId": "377",
+                "type": "ChoiceTypeSpecifier"
+              },
+              "source": {
+                "annotation": [],
+                "localId": "365",
+                "locator": "19:44-19:55",
+                "path": "either",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "choice": [
+                    {
+                      "annotation": [],
+                      "localId": "370",
+                      "name": "{urn:test:test}Left",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "371",
+                      "name": "{urn:test:test}Right",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "localId": "369",
+                  "type": "ChoiceTypeSpecifier"
+                },
+                "source": {
+                  "annotation": [],
+                  "localId": "364",
+                  "locator": "19:44-19:48",
+                  "name": "thing",
+                  "resultTypeName": "{urn:test:test}Thing",
+                  "type": "OperandRef"
+                },
+                "type": "Property"
+              },
+              "type": "Property"
+            },
+            "type": "Property"
+          },
+          "localId": "359",
+          "locator": "19:1-19:66",
+          "name": "Through",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "361",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "360",
+                "locator": "19:31-19:40",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "382",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Listed(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "404",
+                    "s": [
+                      {
+                        "r": "404",
+                        "s": [
+                          {
+                            "r": "388",
+                            "s": [
+                              {
+                                "r": "387",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "thing"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "388",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "eithers"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "404",
+                            "s": [
+                              {
+                                "value": [
+                                  "value"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "localId": "404",
+            "locator": "21:43-21:61",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "localId": "416",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "417",
+                    "name": "{urn:test:test}Word",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "localId": "415",
+                "type": "ChoiceTypeSpecifier"
+              },
+              "localId": "414",
+              "type": "ListTypeSpecifier"
+            },
+            "return": {
+              "annotation": [],
+              "distinct": false,
+              "expression": {
+                "annotation": [],
+                "localId": "402",
+                "path": "value",
+                "source": {
+                  "annotation": [],
+                  "localId": "401",
+                  "name": "$this",
+                  "type": "AliasRef"
+                },
+                "type": "Property"
+              },
+              "localId": "405"
+            },
+            "source": [
+              {
+                "alias": "$this",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "localId": "388",
+                  "locator": "21:43-21:55",
+                  "path": "eithers",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "localId": "395",
+                          "name": "{urn:test:test}Left",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "396",
+                          "name": "{urn:test:test}Right",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "localId": "394",
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "localId": "393",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "source": {
+                    "annotation": [],
+                    "localId": "387",
+                    "locator": "21:43-21:47",
+                    "name": "thing",
+                    "resultTypeName": "{urn:test:test}Thing",
+                    "type": "OperandRef"
+                  },
+                  "type": "Property"
+                },
+                "localId": "403"
+              }
+            ],
+            "type": "Query",
+            "where": {
+              "annotation": [],
+              "localId": "400",
+              "operand": {
+                "annotation": [],
+                "localId": "399",
+                "operand": {
+                  "annotation": [],
+                  "localId": "398",
+                  "path": "value",
+                  "source": {
+                    "annotation": [],
+                    "localId": "397",
+                    "name": "$this",
+                    "type": "AliasRef"
+                  },
+                  "type": "Property"
+                },
+                "signature": [],
+                "type": "IsNull"
+              },
+              "signature": [],
+              "type": "Not"
+            }
+          },
+          "localId": "382",
+          "locator": "21:1-21:61",
+          "name": "Listed",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "384",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "383",
+                "locator": "21:30-21:39",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "localId": "420",
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "421",
+                  "name": "{urn:test:test}Word",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "localId": "419",
+              "type": "ChoiceTypeSpecifier"
+            },
+            "localId": "418",
+            "type": "ListTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "422",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function ListedLists(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "444",
+                    "s": [
+                      {
+                        "r": "444",
+                        "s": [
+                          {
+                            "r": "428",
+                            "s": [
+                              {
+                                "r": "427",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "thing"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "428",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "eithers"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "444",
+                            "s": [
+                              {
+                                "value": [
+                                  "values"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "localId": "444",
+            "locator": "23:48-23:67",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "461",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "460",
+                    "type": "ListTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "463",
+                      "name": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "462",
+                    "type": "ListTypeSpecifier"
+                  }
+                ],
+                "localId": "459",
+                "type": "ChoiceTypeSpecifier"
+              },
+              "localId": "458",
+              "type": "ListTypeSpecifier"
+            },
+            "return": {
+              "annotation": [],
+              "distinct": false,
+              "expression": {
+                "annotation": [],
+                "localId": "442",
+                "path": "values",
+                "source": {
+                  "annotation": [],
+                  "localId": "441",
+                  "name": "$this",
+                  "type": "AliasRef"
+                },
+                "type": "Property"
+              },
+              "localId": "445"
+            },
+            "source": [
+              {
+                "alias": "$this",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "localId": "428",
+                  "locator": "23:48-23:60",
+                  "path": "eithers",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "localId": "435",
+                          "name": "{urn:test:test}Left",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "436",
+                          "name": "{urn:test:test}Right",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "localId": "434",
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "localId": "433",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "source": {
+                    "annotation": [],
+                    "localId": "427",
+                    "locator": "23:48-23:52",
+                    "name": "thing",
+                    "resultTypeName": "{urn:test:test}Thing",
+                    "type": "OperandRef"
+                  },
+                  "type": "Property"
+                },
+                "localId": "443"
+              }
+            ],
+            "type": "Query",
+            "where": {
+              "annotation": [],
+              "localId": "440",
+              "operand": {
+                "annotation": [],
+                "localId": "439",
+                "operand": {
+                  "annotation": [],
+                  "localId": "438",
+                  "path": "values",
+                  "source": {
+                    "annotation": [],
+                    "localId": "437",
+                    "name": "$this",
+                    "type": "AliasRef"
+                  },
+                  "type": "Property"
+                },
+                "signature": [],
+                "type": "IsNull"
+              },
+              "signature": [],
+              "type": "Not"
+            }
+          },
+          "localId": "422",
+          "locator": "23:1-23:67",
+          "name": "ListedLists",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "424",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "423",
+                "locator": "23:35-23:44",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "467",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "466",
+                  "type": "ListTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "469",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "468",
+                  "type": "ListTypeSpecifier"
+                }
+              ],
+              "localId": "465",
+              "type": "ChoiceTypeSpecifier"
+            },
+            "localId": "464",
+            "type": "ListTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "470",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function ListedOne(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "492",
+                    "s": [
+                      {
+                        "r": "492",
+                        "s": [
+                          {
+                            "r": "476",
+                            "s": [
+                              {
+                                "r": "475",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "thing"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "476",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "eithers"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "492",
+                            "s": [
+                              {
+                                "value": [
+                                  "only"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "localId": "492",
+            "locator": "25:46-25:63",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "499",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "498",
+              "type": "ListTypeSpecifier"
+            },
+            "return": {
+              "annotation": [],
+              "distinct": false,
+              "expression": {
+                "annotation": [],
+                "localId": "490",
+                "path": "only",
+                "source": {
+                  "annotation": [],
+                  "localId": "489",
+                  "name": "$this",
+                  "type": "AliasRef"
+                },
+                "type": "Property"
+              },
+              "localId": "493"
+            },
+            "source": [
+              {
+                "alias": "$this",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "localId": "476",
+                  "locator": "25:46-25:58",
+                  "path": "eithers",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "localId": "483",
+                          "name": "{urn:test:test}Left",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "484",
+                          "name": "{urn:test:test}Right",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "localId": "482",
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "localId": "481",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "source": {
+                    "annotation": [],
+                    "localId": "475",
+                    "locator": "25:46-25:50",
+                    "name": "thing",
+                    "resultTypeName": "{urn:test:test}Thing",
+                    "type": "OperandRef"
+                  },
+                  "type": "Property"
+                },
+                "localId": "491"
+              }
+            ],
+            "type": "Query",
+            "where": {
+              "annotation": [],
+              "localId": "488",
+              "operand": {
+                "annotation": [],
+                "localId": "487",
+                "operand": {
+                  "annotation": [],
+                  "localId": "486",
+                  "path": "only",
+                  "source": {
+                    "annotation": [],
+                    "localId": "485",
+                    "name": "$this",
+                    "type": "AliasRef"
+                  },
+                  "type": "Property"
+                },
+                "signature": [],
+                "type": "IsNull"
+              },
+              "signature": [],
+              "type": "Not"
+            }
+          },
+          "localId": "470",
+          "locator": "25:1-25:63",
+          "name": "ListedOne",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "472",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "471",
+                "locator": "25:33-25:42",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "501",
+              "name": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "500",
+            "type": "ListTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "502",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Nested(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "552",
+                    "s": [
+                      {
+                        "r": "552",
+                        "s": [
+                          {
+                            "r": "536",
+                            "s": [
+                              {
+                                "r": "522",
+                                "s": [
+                                  {
+                                    "r": "508",
+                                    "s": [
+                                      {
+                                        "r": "507",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "thing"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "."
+                                        ]
+                                      },
+                                      {
+                                        "r": "508",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "others"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "."
+                                    ]
+                                  },
+                                  {
+                                    "r": "522",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "others"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "536",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "eithers"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "552",
+                            "s": [
+                              {
+                                "value": [
+                                  "inner"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "localId": "552",
+            "locator": "27:43-27:75",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "localId": "566",
+                    "name": "{urn:hl7-org:elm-types:r1}Code",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "567",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "568",
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "localId": "565",
+                "type": "ChoiceTypeSpecifier"
+              },
+              "localId": "564",
+              "type": "ListTypeSpecifier"
+            },
+            "return": {
+              "annotation": [],
+              "distinct": false,
+              "expression": {
+                "annotation": [],
+                "localId": "550",
+                "path": "inner",
+                "source": {
+                  "annotation": [],
+                  "localId": "549",
+                  "name": "$this",
+                  "type": "AliasRef"
+                },
+                "type": "Property"
+              },
+              "localId": "553"
+            },
+            "source": [
+              {
+                "alias": "$this",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "localId": "536",
+                  "locator": "27:43-27:69",
+                  "operand": {
+                    "annotation": [],
+                    "let": [],
+                    "localId": "534",
+                    "relationship": [],
+                    "return": {
+                      "annotation": [],
+                      "distinct": false,
+                      "expression": {
+                        "annotation": [],
+                        "localId": "532",
+                        "path": "eithers",
+                        "source": {
+                          "annotation": [],
+                          "localId": "531",
+                          "name": "$this",
+                          "type": "AliasRef"
+                        },
+                        "type": "Property"
+                      },
+                      "localId": "535"
+                    },
+                    "source": [
+                      {
+                        "alias": "$this",
+                        "annotation": [],
+                        "expression": {
+                          "annotation": [],
+                          "localId": "522",
+                          "locator": "27:43-27:61",
+                          "operand": {
+                            "annotation": [],
+                            "let": [],
+                            "localId": "520",
+                            "relationship": [],
+                            "return": {
+                              "annotation": [],
+                              "distinct": false,
+                              "expression": {
+                                "annotation": [],
+                                "localId": "518",
+                                "path": "others",
+                                "source": {
+                                  "annotation": [],
+                                  "localId": "517",
+                                  "name": "$this",
+                                  "type": "AliasRef"
+                                },
+                                "type": "Property"
+                              },
+                              "localId": "521"
+                            },
+                            "source": [
+                              {
+                                "alias": "$this",
+                                "annotation": [],
+                                "expression": {
+                                  "annotation": [],
+                                  "localId": "508",
+                                  "locator": "27:43-27:54",
+                                  "path": "others",
+                                  "resultTypeSpecifier": {
+                                    "annotation": [],
+                                    "elementType": {
+                                      "annotation": [],
+                                      "localId": "512",
+                                      "name": "{urn:test:test}Thing",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    "localId": "511",
+                                    "type": "ListTypeSpecifier"
+                                  },
+                                  "source": {
+                                    "annotation": [],
+                                    "localId": "507",
+                                    "locator": "27:43-27:47",
+                                    "name": "thing",
+                                    "resultTypeName": "{urn:test:test}Thing",
+                                    "type": "OperandRef"
+                                  },
+                                  "type": "Property"
+                                },
+                                "localId": "519"
+                              }
+                            ],
+                            "type": "Query",
+                            "where": {
+                              "annotation": [],
+                              "localId": "516",
+                              "operand": {
+                                "annotation": [],
+                                "localId": "515",
+                                "operand": {
+                                  "annotation": [],
+                                  "localId": "514",
+                                  "path": "others",
+                                  "source": {
+                                    "annotation": [],
+                                    "localId": "513",
+                                    "name": "$this",
+                                    "type": "AliasRef"
+                                  },
+                                  "type": "Property"
+                                },
+                                "signature": [],
+                                "type": "IsNull"
+                              },
+                              "signature": [],
+                              "type": "Not"
+                            }
+                          },
+                          "resultTypeSpecifier": {
+                            "annotation": [],
+                            "elementType": {
+                              "annotation": [],
+                              "localId": "526",
+                              "name": "{urn:test:test}Thing",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            "localId": "525",
+                            "type": "ListTypeSpecifier"
+                          },
+                          "signature": [],
+                          "type": "Flatten"
+                        },
+                        "localId": "533"
+                      }
+                    ],
+                    "type": "Query",
+                    "where": {
+                      "annotation": [],
+                      "localId": "530",
+                      "operand": {
+                        "annotation": [],
+                        "localId": "529",
+                        "operand": {
+                          "annotation": [],
+                          "localId": "528",
+                          "path": "eithers",
+                          "source": {
+                            "annotation": [],
+                            "localId": "527",
+                            "name": "$this",
+                            "type": "AliasRef"
+                          },
+                          "type": "Property"
+                        },
+                        "signature": [],
+                        "type": "IsNull"
+                      },
+                      "signature": [],
+                      "type": "Not"
+                    }
+                  },
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "localId": "543",
+                          "name": "{urn:test:test}Left",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "544",
+                          "name": "{urn:test:test}Right",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "localId": "542",
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "localId": "541",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "signature": [],
+                  "type": "Flatten"
+                },
+                "localId": "551"
+              }
+            ],
+            "type": "Query",
+            "where": {
+              "annotation": [],
+              "localId": "548",
+              "operand": {
+                "annotation": [],
+                "localId": "547",
+                "operand": {
+                  "annotation": [],
+                  "localId": "546",
+                  "path": "inner",
+                  "source": {
+                    "annotation": [],
+                    "localId": "545",
+                    "name": "$this",
+                    "type": "AliasRef"
+                  },
+                  "type": "Property"
+                },
+                "signature": [],
+                "type": "IsNull"
+              },
+              "signature": [],
+              "type": "Not"
+            }
+          },
+          "localId": "502",
+          "locator": "27:1-27:75",
+          "name": "Nested",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "504",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "503",
+                "locator": "27:30-27:39",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "localId": "571",
+                  "name": "{urn:hl7-org:elm-types:r1}Code",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "572",
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "573",
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "localId": "570",
+              "type": "ChoiceTypeSpecifier"
+            },
+            "localId": "569",
+            "type": "ListTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "574",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function SystemClasses(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "589",
+                    "s": [
+                      {
+                        "r": "589",
+                        "s": [
+                          {
+                            "r": "580",
+                            "s": [
+                              {
+                                "r": "579",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "thing"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "580",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "simple"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "589",
+                            "s": [
+                              {
+                                "value": [
+                                  "value"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "589",
+            "locator": "29:50-29:67",
+            "path": "value",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "source": {
+              "annotation": [],
+              "localId": "580",
+              "locator": "29:50-29:61",
+              "path": "simple",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "localId": "586",
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "587",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "588",
+                    "name": "{urn:hl7-org:elm-types:r1}Ratio",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "localId": "585",
+                "type": "ChoiceTypeSpecifier"
+              },
+              "source": {
+                "annotation": [],
+                "localId": "579",
+                "locator": "29:50-29:54",
+                "name": "thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "OperandRef"
+              },
+              "type": "Property"
+            },
+            "type": "Property"
+          },
+          "localId": "574",
+          "locator": "29:1-29:67",
+          "name": "SystemClasses",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "576",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "575",
+                "locator": "29:37-29:46",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "590",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function SystemElements(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "606",
+                    "s": [
+                      {
+                        "r": "606",
+                        "s": [
+                          {
+                            "r": "605",
+                            "s": [
+                              {
+                                "r": "596",
+                                "s": [
+                                  {
+                                    "r": "595",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "thing"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "."
+                                    ]
+                                  },
+                                  {
+                                    "r": "596",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "simple"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "605",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "numerator"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "606",
+                            "s": [
+                              {
+                                "value": [
+                                  "unit"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "606",
+            "locator": "31:51-31:77",
+            "path": "unit",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "source": {
+              "annotation": [],
+              "localId": "605",
+              "locator": "31:51-31:72",
+              "path": "numerator",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+              "source": {
+                "annotation": [],
+                "localId": "596",
+                "locator": "31:51-31:62",
+                "path": "simple",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "choice": [
+                    {
+                      "annotation": [],
+                      "localId": "602",
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "603",
+                      "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "604",
+                      "name": "{urn:hl7-org:elm-types:r1}Ratio",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "localId": "601",
+                  "type": "ChoiceTypeSpecifier"
+                },
+                "source": {
+                  "annotation": [],
+                  "localId": "595",
+                  "locator": "31:51-31:55",
+                  "name": "thing",
+                  "resultTypeName": "{urn:test:test}Thing",
+                  "type": "OperandRef"
+                },
+                "type": "Property"
+              },
+              "type": "Property"
+            },
+            "type": "Property"
+          },
+          "localId": "590",
+          "locator": "31:1-31:77",
+          "name": "SystemElements",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "592",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "591",
+                "locator": "31:38-31:47",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "607",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Where(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "630",
+                    "s": [
+                      {
+                        "r": "630",
+                        "s": [
+                          {
+                            "r": "613",
+                            "s": [
+                              {
+                                "r": "612",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "thing"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "613",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "eithers"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "630",
+                            "s": [
+                              {
+                                "value": [
+                                  "where",
+                                  "("
+                                ]
+                              },
+                              {
+                                "r": "623",
+                                "s": [
+                                  {
+                                    "r": "625",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "shared"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      " ",
+                                      "=",
+                                      " "
+                                    ]
+                                  },
+                                  {
+                                    "r": "626",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "'a'"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ")"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "localId": "630",
+            "locator": "33:42-33:74",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "localId": "641",
+                    "name": "{urn:test:test}Left",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "642",
+                    "name": "{urn:test:test}Right",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "localId": "640",
+                "type": "ChoiceTypeSpecifier"
+              },
+              "localId": "639",
+              "type": "ListTypeSpecifier"
+            },
+            "source": [
+              {
+                "alias": "$this",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "localId": "613",
+                  "locator": "33:42-33:54",
+                  "path": "eithers",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "localId": "620",
+                          "name": "{urn:test:test}Left",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "621",
+                          "name": "{urn:test:test}Right",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "localId": "619",
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "localId": "618",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "source": {
+                    "annotation": [],
+                    "localId": "612",
+                    "locator": "33:42-33:46",
+                    "name": "thing",
+                    "resultTypeName": "{urn:test:test}Thing",
+                    "type": "OperandRef"
+                  },
+                  "type": "Property"
+                },
+                "localId": "622"
+              }
+            ],
+            "type": "Query",
+            "where": {
+              "annotation": [],
+              "localId": "623",
+              "locator": "33:62-33:73",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "625",
+                  "locator": "33:62-33:67",
+                  "path": "shared",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "scope": "$this",
+                  "type": "Property"
+                },
+                {
+                  "annotation": [],
+                  "localId": "626",
+                  "locator": "33:71-33:73",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "a",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              ],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "628",
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "629",
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "Equal"
+            }
+          },
+          "localId": "607",
+          "locator": "33:1-33:74",
+          "name": "Where",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "609",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "608",
+                "locator": "33:29-33:38",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "localId": "645",
+                  "name": "{urn:test:test}Left",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "646",
+                  "name": "{urn:test:test}Right",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "localId": "644",
+              "type": "ChoiceTypeSpecifier"
+            },
+            "localId": "643",
+            "type": "ListTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "647",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Select(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "682",
+                    "s": [
+                      {
+                        "r": "682",
+                        "s": [
+                          {
+                            "r": "653",
+                            "s": [
+                              {
+                                "r": "652",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "thing"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "653",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "eithers"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "682",
+                            "s": [
+                              {
+                                "value": [
+                                  "select",
+                                  "("
+                                ]
+                              },
+                              {
+                                "r": "664",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "value"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ")"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "let": [
+              {
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "localId": "664",
+                  "locator": "35:64-35:68",
+                  "path": "value",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "localId": "666",
+                        "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "667",
+                        "name": "{urn:test:test}Word",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "localId": "665",
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "scope": "$this",
+                  "type": "Property"
+                },
+                "identifier": "$a",
+                "localId": "668"
+              }
+            ],
+            "localId": "682",
+            "locator": "35:43-35:69",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "localId": "693",
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "694",
+                    "name": "{urn:test:test}Word",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "localId": "692",
+                "type": "ChoiceTypeSpecifier"
+              },
+              "localId": "691",
+              "type": "ListTypeSpecifier"
+            },
+            "return": {
+              "annotation": [],
+              "expression": {
+                "annotation": [],
+                "localId": "681",
+                "name": "$a",
+                "type": "QueryLetRef"
+              },
+              "localId": "680"
+            },
+            "source": [
+              {
+                "alias": "$this",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "localId": "653",
+                  "locator": "35:43-35:55",
+                  "path": "eithers",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "localId": "660",
+                          "name": "{urn:test:test}Left",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "661",
+                          "name": "{urn:test:test}Right",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "localId": "659",
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "localId": "658",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "source": {
+                    "annotation": [],
+                    "localId": "652",
+                    "locator": "35:43-35:47",
+                    "name": "thing",
+                    "resultTypeName": "{urn:test:test}Thing",
+                    "type": "OperandRef"
+                  },
+                  "type": "Property"
+                },
+                "localId": "662"
+              }
+            ],
+            "type": "Query",
+            "where": {
+              "annotation": [],
+              "localId": "678",
+              "operand": {
+                "annotation": [],
+                "localId": "673",
+                "operand": {
+                  "annotation": [],
+                  "localId": "669",
+                  "name": "$a",
+                  "type": "QueryLetRef"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "674",
+                    "name": "{urn:hl7-org:elm-types:r1}Any",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "IsNull"
+              },
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "679",
+                  "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "Not"
+            }
+          },
+          "localId": "647",
+          "locator": "35:1-35:69",
+          "name": "Select",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "649",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "648",
+                "locator": "35:30-35:39",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "localId": "697",
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "698",
+                  "name": "{urn:test:test}Word",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "localId": "696",
+              "type": "ChoiceTypeSpecifier"
+            },
+            "localId": "695",
+            "type": "ListTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "699",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Cast(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "714",
+                    "s": [
+                      {
+                        "r": "714",
+                        "s": [
+                          {
+                            "r": "704",
+                            "s": [
+                              {
+                                "value": [
+                                  "("
+                                ]
+                              },
+                              {
+                                "r": "704",
+                                "s": [
+                                  {
+                                    "r": "706",
+                                    "s": [
+                                      {
+                                        "r": "705",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "thing"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "."
+                                        ]
+                                      },
+                                      {
+                                        "r": "706",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "either"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      " as "
+                                    ]
+                                  },
+                                  {
+                                    "r": "713",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "Test",
+                                          ".",
+                                          "Left"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ")"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "714",
+                            "s": [
+                              {
+                                "value": [
+                                  "only"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "714",
+            "locator": "37:41-37:72",
+            "path": "only",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "source": {
+              "annotation": [],
+              "asTypeSpecifier": {
+                "annotation": [],
+                "localId": "713",
+                "locator": "37:58-37:66",
+                "name": "{urn:test:test}Left",
+                "resultTypeName": "{urn:test:test}Left",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "704",
+              "locator": "37:41-37:67",
+              "operand": {
+                "annotation": [],
+                "localId": "706",
+                "locator": "37:42-37:53",
+                "path": "either",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "choice": [
+                    {
+                      "annotation": [],
+                      "localId": "711",
+                      "name": "{urn:test:test}Left",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "712",
+                      "name": "{urn:test:test}Right",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "localId": "710",
+                  "type": "ChoiceTypeSpecifier"
+                },
+                "source": {
+                  "annotation": [],
+                  "localId": "705",
+                  "locator": "37:42-37:46",
+                  "name": "thing",
+                  "resultTypeName": "{urn:test:test}Thing",
+                  "type": "OperandRef"
+                },
+                "type": "Property"
+              },
+              "resultTypeName": "{urn:test:test}Left",
+              "signature": [],
+              "strict": false,
+              "type": "As"
+            },
+            "type": "Property"
+          },
+          "localId": "699",
+          "locator": "37:1-37:72",
+          "name": "Cast",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "701",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "700",
+                "locator": "37:28-37:37",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "715",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function As(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "730",
+                    "s": [
+                      {
+                        "r": "730",
+                        "s": [
+                          {
+                            "r": "729",
+                            "s": [
+                              {
+                                "r": "721",
+                                "s": [
+                                  {
+                                    "r": "720",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "thing"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "."
+                                    ]
+                                  },
+                                  {
+                                    "r": "721",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "either"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "729",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "as",
+                                      "("
+                                    ]
+                                  },
+                                  {
+                                    "r": "728",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "Left"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      ")"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "730",
+                            "s": [
+                              {
+                                "value": [
+                                  "only"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "730",
+            "locator": "39:39-39:64",
+            "path": "only",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "source": {
+              "annotation": [],
+              "asType": "{urn:test:test}Left",
+              "localId": "729",
+              "locator": "39:39-39:59",
+              "operand": {
+                "annotation": [],
+                "localId": "721",
+                "locator": "39:39-39:50",
+                "path": "either",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "choice": [
+                    {
+                      "annotation": [],
+                      "localId": "726",
+                      "name": "{urn:test:test}Left",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "727",
+                      "name": "{urn:test:test}Right",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "localId": "725",
+                  "type": "ChoiceTypeSpecifier"
+                },
+                "source": {
+                  "annotation": [],
+                  "localId": "720",
+                  "locator": "39:39-39:43",
+                  "name": "thing",
+                  "resultTypeName": "{urn:test:test}Thing",
+                  "type": "OperandRef"
+                },
+                "type": "Property"
+              },
+              "resultTypeName": "{urn:test:test}Left",
+              "signature": [],
+              "type": "As"
+            },
+            "type": "Property"
+          },
+          "localId": "715",
+          "locator": "39:1-39:64",
+          "name": "As",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "717",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "716",
+                "locator": "39:26-39:35",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "731",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function OfType(thing Test.Thing): "
+                    ]
+                  },
+                  {
+                    "r": "762",
+                    "s": [
+                      {
+                        "r": "762",
+                        "s": [
+                          {
+                            "r": "750",
+                            "s": [
+                              {
+                                "r": "737",
+                                "s": [
+                                  {
+                                    "r": "736",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "thing"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "."
+                                    ]
+                                  },
+                                  {
+                                    "r": "737",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "eithers"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "750",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "ofType",
+                                      "("
+                                    ]
+                                  },
+                                  {
+                                    "r": "747",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "Left"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      ")"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "762",
+                            "s": [
+                              {
+                                "value": [
+                                  "only"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "localId": "762",
+            "locator": "41:43-41:73",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "769",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "768",
+              "type": "ListTypeSpecifier"
+            },
+            "return": {
+              "annotation": [],
+              "distinct": false,
+              "expression": {
+                "annotation": [],
+                "localId": "760",
+                "path": "only",
+                "source": {
+                  "annotation": [],
+                  "localId": "759",
+                  "name": "$this",
+                  "type": "AliasRef"
+                },
+                "type": "Property"
+              },
+              "localId": "763"
+            },
+            "source": [
+              {
+                "alias": "$this",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "let": [],
+                  "localId": "750",
+                  "locator": "41:43-41:68",
+                  "relationship": [],
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "754",
+                      "name": "{urn:test:test}Left",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "753",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "source": [
+                    {
+                      "alias": "$this",
+                      "annotation": [],
+                      "expression": {
+                        "annotation": [],
+                        "localId": "737",
+                        "locator": "41:43-41:55",
+                        "path": "eithers",
+                        "resultTypeSpecifier": {
+                          "annotation": [],
+                          "elementType": {
+                            "annotation": [],
+                            "choice": [
+                              {
+                                "annotation": [],
+                                "localId": "744",
+                                "name": "{urn:test:test}Left",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "745",
+                                "name": "{urn:test:test}Right",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "localId": "743",
+                            "type": "ChoiceTypeSpecifier"
+                          },
+                          "localId": "742",
+                          "type": "ListTypeSpecifier"
+                        },
+                        "source": {
+                          "annotation": [],
+                          "localId": "736",
+                          "locator": "41:43-41:47",
+                          "name": "thing",
+                          "resultTypeName": "{urn:test:test}Thing",
+                          "type": "OperandRef"
+                        },
+                        "type": "Property"
+                      },
+                      "localId": "746"
+                    }
+                  ],
+                  "type": "Query",
+                  "where": {
+                    "annotation": [],
+                    "isType": "{urn:test:test}Left",
+                    "localId": "749",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "748",
+                      "name": "$this",
+                      "type": "AliasRef"
+                    },
+                    "signature": [],
+                    "type": "Is"
+                  }
+                },
+                "localId": "761"
+              }
+            ],
+            "type": "Query",
+            "where": {
+              "annotation": [],
+              "localId": "758",
+              "operand": {
+                "annotation": [],
+                "localId": "757",
+                "operand": {
+                  "annotation": [],
+                  "localId": "756",
+                  "path": "only",
+                  "source": {
+                    "annotation": [],
+                    "localId": "755",
+                    "name": "$this",
+                    "type": "AliasRef"
+                  },
+                  "type": "Property"
+                },
+                "signature": [],
+                "type": "IsNull"
+              },
+              "signature": [],
+              "type": "Not"
+            }
+          },
+          "localId": "731",
+          "locator": "41:1-41:73",
+          "name": "OfType",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "733",
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "732",
+                "locator": "41:30-41:39",
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "771",
+              "name": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "770",
+            "type": "ListTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "774",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Selected",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "775",
+                    "s": [
+                      {
+                        "value": [
+                          "Test",
+                          ".",
+                          "Thing",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "either",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "777",
+                            "s": [
+                              {
+                                "value": [
+                                  "Test",
+                                  ".",
+                                  "Left",
+                                  " { "
+                                ]
+                              },
+                              {
+                                "s": [
+                                  {
+                                    "r": "779",
+                                    "value": [
+                                      "only",
+                                      ": ",
+                                      "1"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " }"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ", "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "r": "784",
+                            "value": [
+                              "simple",
+                              ": ",
+                              "1"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{urn:test:test}Thing",
+            "element": [
+              {
+                "name": "either",
+                "value": {
+                  "annotation": [],
+                  "asTypeSpecifier": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "localId": "782",
+                        "name": "{urn:test:test}Left",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "783",
+                        "name": "{urn:test:test}Right",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "localId": "781",
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "localId": "780",
+                  "operand": {
+                    "annotation": [],
+                    "classType": "{urn:test:test}Left",
+                    "element": [
+                      {
+                        "name": "only",
+                        "value": {
+                          "annotation": [],
+                          "localId": "779",
+                          "locator": "43:57",
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "Literal",
+                          "value": "1",
+                          "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                        }
+                      }
+                    ],
+                    "localId": "777",
+                    "locator": "43:39-43:59",
+                    "resultTypeName": "{urn:test:test}Left",
+                    "type": "Instance"
+                  },
+                  "signature": [],
+                  "type": "As"
+                }
+              },
+              {
+                "name": "simple",
+                "value": {
+                  "annotation": [],
+                  "asTypeSpecifier": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "localId": "787",
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "788",
+                        "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "789",
+                        "name": "{urn:hl7-org:elm-types:r1}Ratio",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "localId": "786",
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "localId": "785",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "784",
+                    "locator": "43:70",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "Literal",
+                    "value": "1",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  "signature": [],
+                  "type": "As"
+                }
+              }
+            ],
+            "localId": "775",
+            "locator": "43:18-43:72",
+            "resultTypeName": "{urn:test:test}Thing",
+            "type": "Instance"
+          },
+          "localId": "774",
+          "locator": "43:1-43:72",
+          "name": "Selected",
+          "resultTypeName": "{urn:test:test}Thing"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "792",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "SelectedList",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "793",
+                    "s": [
+                      {
+                        "value": [
+                          "Test",
+                          ".",
+                          "Thing",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "eithers",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "795",
+                            "s": [
+                              {
+                                "value": [
+                                  "{ "
+                                ]
+                              },
+                              {
+                                "r": "796",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Test",
+                                      ".",
+                                      "Left",
+                                      " { "
+                                    ]
+                                  },
+                                  {
+                                    "s": [
+                                      {
+                                        "r": "798",
+                                        "value": [
+                                          "only",
+                                          ": ",
+                                          "1"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      " }"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  ", "
+                                ]
+                              },
+                              {
+                                "r": "799",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Test",
+                                      ".",
+                                      "Left",
+                                      " { "
+                                    ]
+                                  },
+                                  {
+                                    "s": [
+                                      {
+                                        "r": "801",
+                                        "value": [
+                                          "only",
+                                          ": ",
+                                          "2"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      " }"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " }"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{urn:test:test}Thing",
+            "element": [
+              {
+                "name": "eithers",
+                "value": {
+                  "annotation": [],
+                  "let": [],
+                  "localId": "804",
+                  "relationship": [],
+                  "return": {
+                    "annotation": [],
+                    "distinct": false,
+                    "expression": {
+                      "annotation": [],
+                      "asTypeSpecifier": {
+                        "annotation": [],
+                        "choice": [
+                          {
+                            "annotation": [],
+                            "localId": "810",
+                            "name": "{urn:test:test}Left",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "811",
+                            "name": "{urn:test:test}Right",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "localId": "809",
+                        "type": "ChoiceTypeSpecifier"
+                      },
+                      "localId": "808",
+                      "operand": {
+                        "annotation": [],
+                        "localId": "807",
+                        "name": "X",
+                        "type": "AliasRef"
+                      },
+                      "signature": [],
+                      "type": "As"
+                    },
+                    "localId": "806"
+                  },
+                  "source": [
+                    {
+                      "alias": "X",
+                      "annotation": [],
+                      "expression": {
+                        "annotation": [],
+                        "element": [
+                          {
+                            "annotation": [],
+                            "classType": "{urn:test:test}Left",
+                            "element": [
+                              {
+                                "name": "only",
+                                "value": {
+                                  "annotation": [],
+                                  "localId": "798",
+                                  "locator": "45:64",
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                                  "type": "Literal",
+                                  "value": "1",
+                                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                                }
+                              }
+                            ],
+                            "localId": "796",
+                            "locator": "45:46-45:66",
+                            "resultTypeName": "{urn:test:test}Left",
+                            "type": "Instance"
+                          },
+                          {
+                            "annotation": [],
+                            "classType": "{urn:test:test}Left",
+                            "element": [
+                              {
+                                "name": "only",
+                                "value": {
+                                  "annotation": [],
+                                  "localId": "801",
+                                  "locator": "45:87",
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                                  "type": "Literal",
+                                  "value": "2",
+                                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                                }
+                              }
+                            ],
+                            "localId": "799",
+                            "locator": "45:69-45:89",
+                            "resultTypeName": "{urn:test:test}Left",
+                            "type": "Instance"
+                          }
+                        ],
+                        "localId": "795",
+                        "locator": "45:44-45:91",
+                        "resultTypeSpecifier": {
+                          "annotation": [],
+                          "elementType": {
+                            "annotation": [],
+                            "localId": "803",
+                            "name": "{urn:test:test}Left",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          "localId": "802",
+                          "type": "ListTypeSpecifier"
+                        },
+                        "type": "List"
+                      },
+                      "localId": "805"
+                    }
+                  ],
+                  "type": "Query"
+                }
+              }
+            ],
+            "localId": "793",
+            "locator": "45:22-45:93",
+            "resultTypeName": "{urn:test:test}Thing",
+            "type": "Instance"
+          },
+          "localId": "792",
+          "locator": "45:1-45:93",
+          "name": "SelectedList",
+          "resultTypeName": "{urn:test:test}Thing"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "Test"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '1.0'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "Test",
+          "locator": "3:1-3:24",
+          "uri": "urn:test:test",
+          "version": "1.0"
+        }
+      ]
+    }
+  }
+}
