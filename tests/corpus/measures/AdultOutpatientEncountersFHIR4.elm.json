@@ -1,0 +1,1492 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "236",
+          "s": [
+            {
+              "value": [
+                "",
+                "library AdultOutpatientEncountersFHIR4 version '2.2.000'"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "contexts": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "233",
+          "locator": "16:1-16:15",
+          "name": "Patient"
+        }
+      ]
+    },
+    "identifier": {
+      "id": "AdultOutpatientEncountersFHIR4",
+      "version": "2.2.000"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIRHelpers"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'4.0.001'",
+                      " called ",
+                      "FHIRHelpers"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "208",
+          "localIdentifier": "FHIRHelpers",
+          "locator": "5:1-5:56",
+          "path": "FHIRHelpers",
+          "version": "4.0.001"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "MATGlobalCommonFunctionsFHIR4"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'6.1.000'",
+                      " called ",
+                      "Global"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "210",
+          "localIdentifier": "Global",
+          "locator": "6:1-6:69",
+          "path": "MATGlobalCommonFunctionsFHIR4",
+          "version": "6.1.000"
+        }
+      ]
+    },
+    "localId": "0",
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "222",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "\"Measurement Period\"",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "223",
+                    "s": [
+                      {
+                        "value": [
+                          "Interval<"
+                        ]
+                      },
+                      {
+                        "r": "224",
+                        "s": [
+                          {
+                            "value": [
+                              "DateTime"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ">"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "222",
+          "locator": "14:1-14:49",
+          "name": "Measurement Period",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "localId": "223",
+            "locator": "14:32-14:49",
+            "pointType": {
+              "annotation": [],
+              "localId": "224",
+              "locator": "14:41-14:48",
+              "name": "{urn:hl7-org:elm-types:r1}DateTime",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+              "type": "NamedTypeSpecifier"
+            },
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "localId": "225",
+              "pointType": {
+                "annotation": [],
+                "localId": "226",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "type": "IntervalTypeSpecifier"
+          },
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "localId": "228",
+            "pointType": {
+              "annotation": [],
+              "localId": "229",
+              "name": "{urn:hl7-org:elm-types:r1}DateTime",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "IntervalTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "annotation": [],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "232",
+            "operand": {
+              "annotation": [],
+              "codeFilter": [],
+              "dataType": "{http://hl7.org/fhir}Patient",
+              "dateFilter": [],
+              "include": [],
+              "localId": "230",
+              "locator": "16:1-16:15",
+              "otherFilter": [],
+              "templateId": "http://hl7.org/fhir/StructureDefinition/Patient",
+              "type": "Retrieve"
+            },
+            "signature": [],
+            "type": "SingletonFrom"
+          },
+          "localId": "231",
+          "locator": "16:1-16:15",
+          "name": "Patient",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "236",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Qualifying Encounters\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "392",
+                    "s": [
+                      {
+                        "s": [
+                          {
+                            "r": "237",
+                            "s": [
+                              {
+                                "r": "334",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "(\n                    "
+                                    ]
+                                  },
+                                  {
+                                    "r": "334",
+                                    "s": [
+                                      {
+                                        "r": "313",
+                                        "s": [
+                                          {
+                                            "r": "287",
+                                            "s": [
+                                              {
+                                                "r": "266",
+                                                "s": [
+                                                  {
+                                                    "r": "240",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "[",
+                                                          "Encounter",
+                                                          ": "
+                                                        ]
+                                                      },
+                                                      {
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "\"Office Visit\""
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          "]"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      "\n                  \t\tunion "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "254",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "[",
+                                                          "Encounter",
+                                                          ": "
+                                                        ]
+                                                      },
+                                                      {
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "\"Annual Wellness Visit\""
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          "]"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  "\n                  \t\tunion "
+                                                ]
+                                              },
+                                              {
+                                                "r": "275",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "[",
+                                                      "Encounter",
+                                                      ": "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "\"Preventive Care Services - Established Office Visit, 18 and Up\""
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      "]"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              "\n                  \t\tunion "
+                                            ]
+                                          },
+                                          {
+                                            "r": "296",
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "[",
+                                                  "Encounter",
+                                                  ": "
+                                                ]
+                                              },
+                                              {
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "\"Preventive Care Services-Initial Office Visit, 18 and Up\""
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  "]"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "\n                  \t\tunion "
+                                        ]
+                                      },
+                                      {
+                                        "r": "322",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "[",
+                                              "Encounter",
+                                              ": "
+                                            ]
+                                          },
+                                          {
+                                            "s": [
+                                              {
+                                                "value": [
+                                                  "\"Home Healthcare Services\""
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              "]"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "\n                  )"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  " ",
+                                  "ValidEncounter"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "\n                \t\t"
+                        ]
+                      },
+                      {
+                        "r": "346",
+                        "s": [
+                          {
+                            "value": [
+                              "where "
+                            ]
+                          },
+                          {
+                            "r": "346",
+                            "s": [
+                              {
+                                "r": "347",
+                                "s": [
+                                  {
+                                    "r": "349",
+                                    "s": [
+                                      {
+                                        "r": "348",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "ValidEncounter"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "."
+                                        ]
+                                      },
+                                      {
+                                        "r": "349",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "status"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "  ",
+                                      "=",
+                                      " "
+                                    ]
+                                  },
+                                  {
+                                    "r": "350",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "'finished'"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "\n                \t\tand "
+                                ]
+                              },
+                              {
+                                "r": "384",
+                                "s": [
+                                  {
+                                    "r": "359",
+                                    "s": [
+                                      {
+                                        "r": "356",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "Global"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "."
+                                        ]
+                                      },
+                                      {
+                                        "r": "359",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "\"Normalize Interval\"",
+                                              "("
+                                            ]
+                                          },
+                                          {
+                                            "r": "358",
+                                            "s": [
+                                              {
+                                                "r": "357",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "ValidEncounter"
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  "."
+                                                ]
+                                              },
+                                              {
+                                                "r": "358",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "period"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              ")"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "r": "384",
+                                    "value": [
+                                      " ",
+                                      "during",
+                                      " "
+                                    ]
+                                  },
+                                  {
+                                    "r": "381",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "\"Measurement Period\""
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "localId": "392",
+            "locator": "19:3-27:100",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "394",
+                "name": "{http://hl7.org/fhir}Encounter",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "393",
+              "type": "ListTypeSpecifier"
+            },
+            "source": [
+              {
+                "alias": "ValidEncounter",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "localId": "334",
+                  "locator": "19:3-25:19",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "localId": "313",
+                      "locator": "20:21-23:97",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "localId": "266",
+                          "locator": "20:21-21:62",
+                          "operand": [
+                            {
+                              "annotation": [],
+                              "codeComparator": "in",
+                              "codeFilter": [],
+                              "codeProperty": "type",
+                              "codes": {
+                                "annotation": [],
+                                "localId": "239",
+                                "locator": "20:33-20:46",
+                                "name": "Office Visit",
+                                "preserve": true,
+                                "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+                                "type": "ValueSetRef"
+                              },
+                              "dataType": "{http://hl7.org/fhir}Encounter",
+                              "dateFilter": [],
+                              "include": [],
+                              "localId": "240",
+                              "locator": "20:21-20:47",
+                              "otherFilter": [],
+                              "resultTypeSpecifier": {
+                                "annotation": [],
+                                "elementType": {
+                                  "annotation": [],
+                                  "localId": "251",
+                                  "name": "{http://hl7.org/fhir}Encounter",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                "localId": "250",
+                                "type": "ListTypeSpecifier"
+                              },
+                              "templateId": "http://hl7.org/fhir/StructureDefinition/Encounter",
+                              "type": "Retrieve"
+                            },
+                            {
+                              "annotation": [],
+                              "codeComparator": "in",
+                              "codeFilter": [],
+                              "codeProperty": "type",
+                              "codes": {
+                                "annotation": [],
+                                "localId": "253",
+                                "locator": "21:39-21:61",
+                                "name": "Annual Wellness Visit",
+                                "preserve": true,
+                                "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+                                "type": "ValueSetRef"
+                              },
+                              "dataType": "{http://hl7.org/fhir}Encounter",
+                              "dateFilter": [],
+                              "include": [],
+                              "localId": "254",
+                              "locator": "21:27-21:62",
+                              "otherFilter": [],
+                              "resultTypeSpecifier": {
+                                "annotation": [],
+                                "elementType": {
+                                  "annotation": [],
+                                  "localId": "265",
+                                  "name": "{http://hl7.org/fhir}Encounter",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                "localId": "264",
+                                "type": "ListTypeSpecifier"
+                              },
+                              "templateId": "http://hl7.org/fhir/StructureDefinition/Encounter",
+                              "type": "Retrieve"
+                            }
+                          ],
+                          "resultTypeSpecifier": {
+                            "annotation": [],
+                            "elementType": {
+                              "annotation": [],
+                              "localId": "272",
+                              "name": "{http://hl7.org/fhir}Encounter",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            "localId": "271",
+                            "type": "ListTypeSpecifier"
+                          },
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "localId": "268",
+                                "name": "{http://hl7.org/fhir}Encounter",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "localId": "267",
+                              "type": "ListTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "localId": "270",
+                                "name": "{http://hl7.org/fhir}Encounter",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "localId": "269",
+                              "type": "ListTypeSpecifier"
+                            }
+                          ],
+                          "type": "Union"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "308",
+                          "operand": [
+                            {
+                              "annotation": [],
+                              "codeComparator": "in",
+                              "codeFilter": [],
+                              "codeProperty": "type",
+                              "codes": {
+                                "annotation": [],
+                                "localId": "274",
+                                "locator": "22:39-22:102",
+                                "name": "Preventive Care Services - Established Office Visit, 18 and Up",
+                                "preserve": true,
+                                "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+                                "type": "ValueSetRef"
+                              },
+                              "dataType": "{http://hl7.org/fhir}Encounter",
+                              "dateFilter": [],
+                              "include": [],
+                              "localId": "275",
+                              "locator": "22:27-22:103",
+                              "otherFilter": [],
+                              "resultTypeSpecifier": {
+                                "annotation": [],
+                                "elementType": {
+                                  "annotation": [],
+                                  "localId": "286",
+                                  "name": "{http://hl7.org/fhir}Encounter",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                "localId": "285",
+                                "type": "ListTypeSpecifier"
+                              },
+                              "templateId": "http://hl7.org/fhir/StructureDefinition/Encounter",
+                              "type": "Retrieve"
+                            },
+                            {
+                              "annotation": [],
+                              "codeComparator": "in",
+                              "codeFilter": [],
+                              "codeProperty": "type",
+                              "codes": {
+                                "annotation": [],
+                                "localId": "295",
+                                "locator": "23:39-23:96",
+                                "name": "Preventive Care Services-Initial Office Visit, 18 and Up",
+                                "preserve": true,
+                                "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+                                "type": "ValueSetRef"
+                              },
+                              "dataType": "{http://hl7.org/fhir}Encounter",
+                              "dateFilter": [],
+                              "include": [],
+                              "localId": "296",
+                              "locator": "23:27-23:97",
+                              "otherFilter": [],
+                              "resultTypeSpecifier": {
+                                "annotation": [],
+                                "elementType": {
+                                  "annotation": [],
+                                  "localId": "307",
+                                  "name": "{http://hl7.org/fhir}Encounter",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                "localId": "306",
+                                "type": "ListTypeSpecifier"
+                              },
+                              "templateId": "http://hl7.org/fhir/StructureDefinition/Encounter",
+                              "type": "Retrieve"
+                            }
+                          ],
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "localId": "310",
+                                "name": "{http://hl7.org/fhir}Encounter",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "localId": "309",
+                              "type": "ListTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "localId": "312",
+                                "name": "{http://hl7.org/fhir}Encounter",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "localId": "311",
+                              "type": "ListTypeSpecifier"
+                            }
+                          ],
+                          "type": "Union"
+                        }
+                      ],
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "319",
+                          "name": "{http://hl7.org/fhir}Encounter",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "318",
+                        "type": "ListTypeSpecifier"
+                      },
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "elementType": {
+                            "annotation": [],
+                            "localId": "315",
+                            "name": "{http://hl7.org/fhir}Encounter",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          "localId": "314",
+                          "type": "ListTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "elementType": {
+                            "annotation": [],
+                            "localId": "317",
+                            "name": "{http://hl7.org/fhir}Encounter",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          "localId": "316",
+                          "type": "ListTypeSpecifier"
+                        }
+                      ],
+                      "type": "Union"
+                    },
+                    {
+                      "annotation": [],
+                      "codeComparator": "in",
+                      "codeFilter": [],
+                      "codeProperty": "type",
+                      "codes": {
+                        "annotation": [],
+                        "localId": "321",
+                        "locator": "24:39-24:64",
+                        "name": "Home Healthcare Services",
+                        "preserve": true,
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+                        "type": "ValueSetRef"
+                      },
+                      "dataType": "{http://hl7.org/fhir}Encounter",
+                      "dateFilter": [],
+                      "include": [],
+                      "localId": "322",
+                      "locator": "24:27-24:65",
+                      "otherFilter": [],
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "333",
+                          "name": "{http://hl7.org/fhir}Encounter",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "332",
+                        "type": "ListTypeSpecifier"
+                      },
+                      "templateId": "http://hl7.org/fhir/StructureDefinition/Encounter",
+                      "type": "Retrieve"
+                    }
+                  ],
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "342",
+                      "name": "{http://hl7.org/fhir}Encounter",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "341",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "336",
+                        "name": "{http://hl7.org/fhir}Encounter",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "335",
+                      "type": "ListTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "338",
+                        "name": "{http://hl7.org/fhir}Encounter",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "337",
+                      "type": "ListTypeSpecifier"
+                    }
+                  ],
+                  "type": "Union"
+                },
+                "localId": "237",
+                "locator": "19:3-25:34",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "344",
+                    "name": "{http://hl7.org/fhir}Encounter",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "343",
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query",
+            "where": {
+              "annotation": [],
+              "localId": "346",
+              "locator": "26:19-27:100",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "347",
+                  "locator": "26:25-26:59",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "libraryName": "FHIRHelpers",
+                      "localId": "352",
+                      "name": "ToString",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "localId": "349",
+                          "locator": "26:25-26:45",
+                          "path": "status",
+                          "resultTypeName": "{http://hl7.org/fhir}EncounterStatus",
+                          "scope": "ValidEncounter",
+                          "type": "Property"
+                        }
+                      ],
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "localId": "353",
+                          "name": "{http://hl7.org/fhir}EncounterStatus",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "FunctionRef"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "350",
+                      "locator": "26:50-26:59",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "Literal",
+                      "value": "finished",
+                      "valueType": "{urn:hl7-org:elm-types:r1}String"
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "354",
+                      "name": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "355",
+                      "name": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Equal"
+                },
+                {
+                  "annotation": [],
+                  "localId": "384",
+                  "locator": "27:23-27:100",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "libraryName": "Global",
+                      "localId": "359",
+                      "locator": "27:23-27:72",
+                      "name": "Normalize Interval",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "asTypeSpecifier": {
+                            "annotation": [],
+                            "choice": [
+                              {
+                                "annotation": [],
+                                "localId": "362",
+                                "name": "{http://hl7.org/fhir}Age",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "363",
+                                "name": "{http://hl7.org/fhir}Period",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "364",
+                                "name": "{http://hl7.org/fhir}Range",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "365",
+                                "name": "{http://hl7.org/fhir}Timing",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "366",
+                                "name": "{http://hl7.org/fhir}dateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "367",
+                                "name": "{http://hl7.org/fhir}instant",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "368",
+                                "name": "{http://hl7.org/fhir}string",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "localId": "361",
+                            "type": "ChoiceTypeSpecifier"
+                          },
+                          "localId": "360",
+                          "operand": {
+                            "annotation": [],
+                            "localId": "358",
+                            "locator": "27:51-27:71",
+                            "path": "period",
+                            "resultTypeName": "{http://hl7.org/fhir}Period",
+                            "scope": "ValidEncounter",
+                            "type": "Property"
+                          },
+                          "signature": [],
+                          "type": "As"
+                        }
+                      ],
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "localId": "379",
+                        "pointType": {
+                          "annotation": [],
+                          "localId": "380",
+                          "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "type": "IntervalTypeSpecifier"
+                      },
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "choice": [
+                            {
+                              "annotation": [],
+                              "localId": "370",
+                              "name": "{http://hl7.org/fhir}Age",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "localId": "371",
+                              "name": "{http://hl7.org/fhir}Period",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "localId": "372",
+                              "name": "{http://hl7.org/fhir}Range",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "localId": "373",
+                              "name": "{http://hl7.org/fhir}Timing",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "localId": "374",
+                              "name": "{http://hl7.org/fhir}dateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "localId": "375",
+                              "name": "{http://hl7.org/fhir}instant",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "localId": "376",
+                              "name": "{http://hl7.org/fhir}string",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "localId": "369",
+                          "type": "ChoiceTypeSpecifier"
+                        }
+                      ],
+                      "type": "FunctionRef"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "381",
+                      "locator": "27:81-27:100",
+                      "name": "Measurement Period",
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "localId": "382",
+                        "pointType": {
+                          "annotation": [],
+                          "localId": "383",
+                          "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "type": "IntervalTypeSpecifier"
+                      },
+                      "type": "ParameterRef"
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "385",
+                      "pointType": {
+                        "annotation": [],
+                        "localId": "386",
+                        "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "localId": "387",
+                      "pointType": {
+                        "annotation": [],
+                        "localId": "388",
+                        "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    }
+                  ],
+                  "type": "IncludedIn"
+                }
+              ],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "390",
+                  "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "localId": "391",
+                  "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "And"
+            }
+          },
+          "localId": "236",
+          "locator": "18:1-27:100",
+          "name": "Qualifying Encounters",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "396",
+              "name": "{http://hl7.org/fhir}Encounter",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "395",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "valueSets": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "212",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Annual Wellness Visit\"",
+                      ": ",
+                      "'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.526.3.1240'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.526.3.1240",
+          "localId": "212",
+          "locator": "8:1-8:103",
+          "name": "Annual Wellness Visit",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "214",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Home Healthcare Services\"",
+                      ": ",
+                      "'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.101.12.1016'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.101.12.1016",
+          "localId": "214",
+          "locator": "9:1-9:116",
+          "name": "Home Healthcare Services",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "216",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Office Visit\"",
+                      ": ",
+                      "'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.101.12.1001'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.101.12.1001",
+          "localId": "216",
+          "locator": "10:1-10:104",
+          "name": "Office Visit",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "218",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Preventive Care Services - Established Office Visit, 18 and Up\"",
+                      ": ",
+                      "'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.101.12.1025'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.101.12.1025",
+          "localId": "218",
+          "locator": "11:1-11:154",
+          "name": "Preventive Care Services - Established Office Visit, 18 and Up",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "220",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Preventive Care Services-Initial Office Visit, 18 and Up\"",
+                      ": ",
+                      "'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.101.12.1023'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.101.12.1023",
+          "localId": "220",
+          "locator": "12:1-12:148",
+          "name": "Preventive Care Services-Initial Office Visit, 18 and Up",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        }
+      ]
+    }
+  }
+}

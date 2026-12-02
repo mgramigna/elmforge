@@ -24,6 +24,25 @@ the Reference Translator's output for those Libraries.
 license is in `tools/elm-gen/xsd/LICENSE`. The generated `crates/elmforge-elm/src/generated.rs` is derived from them
 and includes their documentation text.
 
+## Sources bundled in the CLI
+
+`crates/elmforge-cli/bundled/` holds unmodified copies of two files from cqframework/clinical_quality_language v5.7.0
+(commit `6ce7dfc524554ecdc5d80a6b8bb14927e3de6ca8`, `quick/src/main/resources/org/hl7/fhir/`), licensed under the
+Apache License 2.0; a copy of the license is in `crates/elmforge-cli/bundled/LICENSE`. The `elmforge` binary embeds
+both. `tools/bundle/fetch.ts` refetches them and checks their SHA-256s:
+
+- `FHIR-4.0.1.xml`, upstream `fhir-modelinfo-4.0.1.xml`:
+  `16fa8119e074ebfb6a301b58af72417c2360dca899e89f6e3bd1d9a0e4789722`
+- `FHIRHelpers-4.0.1.cql`: `6748661c16fe66dd07a68f07f77f7fea44e8b933d265dcc3c575964ba8329591`
+
+## Measure Corpus
+
+The `.cql` files in `tests/corpus/measures/` are 27 unmodified Libraries from `input/cql` of
+cqframework/ecqm-content-r4-2021 (https://github.com/cqframework/ecqm-content-r4-2021) at commit
+`8790bae5baa29954f52558c0519f0bdb0e46c0f2`, dedicated to the public domain under CC0 1.0 (`LICENSE` in that
+directory). The repository's 11 NCQA Libraries are not included. The `.status.json` and `.elm.json` files are the
+Reference Translator's output for those Libraries.
+
 ## UCUM
 
 The Unified Code for Units of Measure (UCUM) is copyright © 1999-2024 Regenstrief Institute, Inc., all rights

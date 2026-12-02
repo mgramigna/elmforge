@@ -291,3 +291,59 @@ fn lib_path_finds_included_libraries() {
 }
 
 const HELPERS: &str = "library Helpers version '2'\ndefine function Twice(i Integer): i * 2\n";
+
+/// Compiles a Library that includes `FHIRHelpers` as `include` says, with `lib/` on the path.
+fn with_helpers(include: &str, on_path: &[(&str, &str)]) -> Output {
+    let dir = corpus(&[(
+        "Root.cql",
+        &format!("library Root\ninclude FHIRHelpers {include} called F\ndefine X: F.Twice(3)\n"),
+    )]);
+    fs::create_dir(dir.path().join("lib")).unwrap();
+    for (name, text) in on_path {
+        fs::write(dir.path().join("lib").join(name), text).unwrap();
+    }
+    elmforge(dir.path(), &["compile", "Root.cql", "--lib-path", "lib"])
+}
+
+const PATH_HELPERS: &str =
+    "library FHIRHelpers version '4.0.1'\ndefine function Twice(i Integer): i * 2\n";
+const BUNDLED_HELPERS: &str = "<bundled>/FHIRHelpers-4.0.1.cql";
+
+#[test]
+fn a_library_on_the_path_wins_over_the_bundled_one() {
+    for file in ["FHIRHelpers.cql", "FHIRHelpers-4.0.1.cql"] {
+        for include in ["version '4.0.1'", ""] {
+            let output = with_helpers(include, &[(file, PATH_HELPERS)]);
+            assert!(output.status.success(), "{}", stderr(&output));
+        }
+    }
+}
+
+#[test]
+fn a_wrong_version_on_the_path_does_not_fall_through_to_the_bundle() {
+    let wrong = PATH_HELPERS.replace("4.0.1", "4.0.0");
+    let output = with_helpers("version '4.0.1'", &[("FHIRHelpers.cql", &wrong)]);
+    assert_eq!(output.status.code(), Some(1));
+    let text = stderr(&output);
+    assert!(text.contains("error[library/version-mismatch]"), "{text}");
+    assert!(!text.contains(BUNDLED_HELPERS), "{text}");
+}
+
+#[test]
+fn the_bundle_answers_its_own_version_and_unversioned_requests() {
+    for include in ["version '4.0.1'", ""] {
+        // FHIRHelpers has no `Twice`, so this fails either way; what matters is where it looked.
+        let text = stderr(&with_helpers(include, &[]));
+        assert!(!text.contains("library/not-found"), "{text}");
+        assert!(text.contains(BUNDLED_HELPERS), "{text}");
+    }
+}
+
+#[test]
+fn the_bundle_lacks_other_versions() {
+    let output = with_helpers("version '4.0.001'", &[]);
+    assert_eq!(output.status.code(), Some(1));
+    let text = stderr(&output);
+    assert!(text.contains("error[library/not-found]"), "{text}");
+    assert!(!text.contains(BUNDLED_HELPERS), "{text}");
+}

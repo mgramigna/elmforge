@@ -9,7 +9,9 @@ use std::fs;
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use elmforge_harness::corpus::{corpus_cache, discover, run_case};
+use elmforge_harness::corpus::{
+    Case, check_oracle_references, corpus_cache, discover, load_oracle, run_case,
+};
 use elmforge_harness::deviations::Registry;
 use elmforge_harness::ratchet::{Expectation, Ratchet};
 use elmforge_harness::workspace_root;
@@ -17,6 +19,52 @@ use libtest_mimic::{Arguments, Failed, Trial};
 
 const STALE_TRIAL: &str = "ratchet::no_stale_entries";
 const REGISTRY_TRIAL: &str = "deviations::every_entry_is_cited";
+const REFERENCES_TRIAL: &str = "oracles::no_local_id_references";
+
+/// Checks the Deviation registry against every citation in the corpus.
+fn registry_trial(cases: &[Case], registry: Arc<Registry>) -> Trial {
+    let whole: Vec<(String, String)> = cases
+        .iter()
+        .filter_map(|case| Some((case.name.clone(), case.file.deviation.clone()?)))
+        .collect();
+    let definitions: Vec<(String, String)> = cases
+        .iter()
+        .flat_map(|case| {
+            case.file
+                .definitions
+                .iter()
+                .map(|definition| (case.name.clone(), definition.deviation.clone()))
+        })
+        .collect();
+    Trial::test(REGISTRY_TRIAL, move || {
+        match registry
+            .check_citations(&borrowed(&whole), &borrowed(&definitions))
+            .as_slice()
+        {
+            [] => Ok(()),
+            problems => Err(problems.join("\n").into()),
+        }
+    })
+}
+
+/// Checks every Oracle for `localId` references, whatever the ratchet says of its case.
+fn references_trial(cases: Vec<Case>) -> Trial {
+    Trial::test(REFERENCES_TRIAL, move || {
+        for case in &cases {
+            load_oracle(case)
+                .and_then(|oracle| check_oracle_references(&oracle))
+                .map_err(|e| format!("{}: {e}", case.name))?;
+        }
+        Ok(())
+    })
+}
+
+fn borrowed(citations: &[(String, String)]) -> Vec<(&str, &str)> {
+    citations
+        .iter()
+        .map(|(case, id)| (case.as_str(), id.as_str()))
+        .collect()
+}
 
 fn main() -> Result<ExitCode, String> {
     let arguments = Arguments::from_args();
@@ -26,12 +74,8 @@ fn main() -> Result<ExitCode, String> {
     let version = cache.options().language_version;
     let discovered = discover(&root.join("tests/corpus"))?;
     let registry = Arc::new(Registry::load(&root.join("tests/deviations.toml"))?);
-    let citations: Vec<(String, String)> = discovered
-        .iter()
-        .filter_map(|case| Some((case.name.clone(), case.file.deviation.clone()?)))
-        .collect();
     let mut cases = Vec::with_capacity(discovered.len());
-    for case in discovered {
+    for case in discovered.iter().cloned() {
         let applies = match &case.file.conformance {
             Some(conformance) => conformance
                 .applies_to(version)
@@ -51,6 +95,7 @@ fn main() -> Result<ExitCode, String> {
     let results: Arc<Mutex<BTreeMap<String, Expectation>>> = Arc::default();
 
     let names: Vec<String> = cases.iter().map(|case| case.name.clone()).collect();
+    let oracle_cases = cases.clone();
     let mut trials: Vec<Trial> = cases
         .into_iter()
         .map(|case| {
@@ -93,16 +138,8 @@ fn main() -> Result<ExitCode, String> {
             }
         }));
     }
-    trials.push(Trial::test(REGISTRY_TRIAL, move || {
-        let citations: Vec<(&str, &str)> = citations
-            .iter()
-            .map(|(case, id)| (case.as_str(), id.as_str()))
-            .collect();
-        match registry.check_citations(&citations).as_slice() {
-            [] => Ok(()),
-            problems => Err(problems.join("\n").into()),
-        }
-    }));
+    trials.push(registry_trial(&discovered, registry));
+    trials.push(references_trial(oracle_cases));
 
     let conclusion = libtest_mimic::run(&arguments, trials);
     if bless {

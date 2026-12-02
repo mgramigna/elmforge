@@ -13,6 +13,8 @@ toml = { version = "0.9", default-features = false, features = ["parse", "serde"
 [dev-dependencies]
 # Runs each corpus Library as its own named, filterable test.
 libtest-mimic = "0.8"
+# Throwaway corpora for testing the harness itself.
+tempfile = "3.27.0"
 
 [lints]
 workspace = true

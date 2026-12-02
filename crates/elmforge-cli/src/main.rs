@@ -2,8 +2,9 @@
 //!
 //! `elmforge compile` compiles many Libraries with one shared cache and writes
 //! `<Name>-<version>.json` for each; `elmforge deps` prints the declared dependencies of a
-//! Library. No Model Info is bundled: `--model-path` supplies them.
+//! Library. FHIR 4.0.1 is bundled (ADR 0013); `--lib-path` and `--model-path` supply anything else.
 
+mod bundled;
 mod report;
 mod resolver;
 
@@ -17,7 +18,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 use elmforge::{Cache, LanguageVersion, Options, Source, SourceId, compile, scan_dependencies};
 
 use crate::report::{Failure, Outcome};
-use crate::resolver::DirectoryResolver;
+use crate::resolver::CliResolver;
 
 #[derive(Debug, Parser)]
 #[command(name = "elmforge", version, about = "Compile CQL to ELM JSON")]
@@ -112,7 +113,7 @@ fn run_compile(args: &CompileArgs) -> io::Result<ExitCode> {
     options.local_ids = !args.no_local_ids;
     options.signatures = !args.no_signatures;
     let cache = Cache::new(options);
-    let resolver = DirectoryResolver::new(args.lib_paths.clone(), args.model_paths.clone());
+    let resolver = CliResolver::new(args.lib_paths.clone(), args.model_paths.clone());
 
     let mut roots: HashMap<SourceId, String> = HashMap::new();
     let mut written: HashMap<PathBuf, String> = HashMap::new();

@@ -2,14 +2,16 @@
  * The only module that touches the Reference Translator's Kotlin/JS API. Its `.d.mts` types come from Kotlin's
  * experimental TypeScript generator, so they are kept behind this one function.
  *
- * Provider setup follows issue #9's findings: JS has no provider discovery, so System Model Info is registered by
- * hand, and there is no default UCUM service, so a validate-only one is built from `@lhncbc/ucum-lhc` (quantity
+ * Provider setup follows issue #9's findings: JS has no provider discovery, so the System Model Info and the bundled
+ * ones (ADR 0013) are registered by hand, and there is no default UCUM service, so a validate-only one is built from `@lhncbc/ucum-lhc` (quantity
  * validation ignores `validateUnits` at v5.7.0). Each translation gets a fresh `LibraryManager`, because the
- * manager owns both the options and the compiled-library cache.
+ * manager owns both the options and the compiled-library cache. It also gets a fresh `ModelManager`, which remembers
+ * one version per model name, but all of them share one cache of built models: building FHIR takes 1-3 s.
  */
 import { createRequire } from "node:module";
 import * as c2e from "@cqframework/cql/cql-to-elm";
 import { SystemModelInfoProvider } from "@cqframework/cql/cql";
+import { bundledModelInfo } from "./bundled.ts";
 import { PROFILE } from "./pin.ts";
 
 const require = createRequire(import.meta.url);
@@ -41,6 +43,22 @@ function makeOptions(): c2e.CqlCompilerOptions {
   return options;
 }
 
+// Keyed by model name and version, so a request can only reuse a model that the same request built. The providers
+// answer a request the same way every time and never with another version, which the cache would not re-check.
+const modelCache = new c2e.ModelManager().globalCache;
+
+function makeModelManager(): c2e.ModelManager {
+  const manager = new c2e.ModelManager(undefined, undefined, undefined, modelCache);
+  manager.modelInfoLoader.registerModelInfoProvider(new SystemModelInfoProvider());
+  manager.modelInfoLoader.registerModelInfoProvider(
+    c2e.createModelInfoProvider((id: string, _system: string | null, version: string | null) => {
+      const xml = bundledModelInfo(id, version);
+      return xml == null ? null : c2e.stringAsSource(xml);
+    }),
+  );
+  return manager;
+}
+
 /** Looks up an included Library's CQL text by name and version; `null` when it isn't in the corpus. */
 export type IncludeSource = (id: string, version: string | null) => string | null;
 
@@ -52,9 +70,7 @@ export type Translation =
 export type TranslatorException = { severity: string; annotation: Record<string, unknown> };
 
 export function translate(cql: string, includeSource: IncludeSource): Translation {
-  const modelManager = new c2e.ModelManager();
-  modelManager.modelInfoLoader.registerModelInfoProvider(new SystemModelInfoProvider());
-  const libraryManager = new c2e.LibraryManager(modelManager, makeOptions(), null, ucumService);
+  const libraryManager = new c2e.LibraryManager(makeModelManager(), makeOptions(), null, ucumService);
   libraryManager.librarySourceLoader.registerProvider(
     c2e.createLibrarySourceProvider((id: string, _system: string | null, version: string | null) => {
       const text = includeSource(id, version);

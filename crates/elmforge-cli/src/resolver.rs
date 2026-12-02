@@ -1,4 +1,4 @@
-//! A [`Resolver`] that reads sources from directories.
+//! The CLI's [`Resolver`]: directories, then the bundled sources (ADR 0013).
 //!
 //! The `<Name>[-<version>].cql` / `.xml` file naming is this CLI's policy, not core behaviour
 //! (ADR 0003): the core only sees the source text it is handed.
@@ -8,18 +8,20 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::bundled::BundledResolver;
 use elmforge::{LibraryRequest, ModelInfoRequest, Resolver, Source, SourceId};
 
 /// Finds included Libraries in `--lib-path` directories and Model Infos in `--model-path`
-/// directories, and remembers every source it hands out so Diagnostics can quote them.
+/// directories, and falls back to the bundled sources only when no directory has a matching file.
+/// Remembers every file it hands out so Diagnostics can quote them.
 #[derive(Debug, Default)]
-pub(crate) struct DirectoryResolver {
+pub(crate) struct CliResolver {
     lib_paths: Vec<PathBuf>,
     model_paths: Vec<PathBuf>,
     loaded: RefCell<HashMap<SourceId, String>>,
 }
 
-impl DirectoryResolver {
+impl CliResolver {
     pub(crate) fn new(lib_paths: Vec<PathBuf>, model_paths: Vec<PathBuf>) -> Self {
         Self {
             lib_paths,
@@ -30,7 +32,11 @@ impl DirectoryResolver {
 
     /// The text of a source this resolver has handed out.
     pub(crate) fn loaded_text(&self, id: &SourceId) -> Option<String> {
-        self.loaded.borrow().get(id).cloned()
+        self.loaded
+            .borrow()
+            .get(id)
+            .cloned()
+            .or_else(|| BundledResolver::text(id.as_str()).map(str::to_owned))
     }
 
     fn load(&self, path: &Path) -> Option<Source> {
@@ -42,26 +48,42 @@ impl DirectoryResolver {
         Some(source)
     }
 
+    /// The first matching file in `dirs`, else what `bundled` has. A matching file always wins,
+    /// even when it cannot be read or declares another version, which the core then reports.
     fn find(
         &self,
         dirs: &[PathBuf],
         name: &str,
         version: Option<&str>,
         ext: &str,
+        bundled: impl FnOnce() -> Option<Source>,
     ) -> Option<Source> {
-        dirs.iter()
-            .find_map(|dir| find_in(dir, name, version, ext))
-            .and_then(|path| self.load(&path))
+        match dirs.iter().find_map(|dir| find_in(dir, name, version, ext)) {
+            Some(path) => self.load(&path),
+            None => bundled(),
+        }
     }
 }
 
-impl Resolver for DirectoryResolver {
+impl Resolver for CliResolver {
     fn model_info(&self, request: &ModelInfoRequest<'_>) -> Option<Source> {
-        self.find(&self.model_paths, request.name, request.version, "xml")
+        self.find(
+            &self.model_paths,
+            request.name,
+            request.version,
+            "xml",
+            || BundledResolver.model_info(request),
+        )
     }
 
     fn library(&self, request: &LibraryRequest<'_>) -> Option<Source> {
-        self.find(&self.lib_paths, request.name, request.version, "cql")
+        self.find(
+            &self.lib_paths,
+            request.name,
+            request.version,
+            "cql",
+            || BundledResolver.library(request),
+        )
     }
 }
 
@@ -104,17 +126,16 @@ fn find_in(dir: &Path, name: &str, version: Option<&str>, ext: &str) -> Option<P
 mod tests {
     use super::*;
 
-    fn in_dir(files: &[&str]) -> (tempfile::TempDir, DirectoryResolver) {
+    fn in_dir(files: &[&str]) -> (tempfile::TempDir, CliResolver) {
         let dir = tempfile::tempdir().unwrap();
         for file in files {
             fs::write(dir.path().join(file), *file).unwrap();
         }
-        let resolver =
-            DirectoryResolver::new(vec![dir.path().to_owned()], vec![dir.path().to_owned()]);
+        let resolver = CliResolver::new(vec![dir.path().to_owned()], vec![dir.path().to_owned()]);
         (dir, resolver)
     }
 
-    fn library(resolver: &DirectoryResolver, name: &str, version: Option<&str>) -> Option<String> {
+    fn library(resolver: &CliResolver, name: &str, version: Option<&str>) -> Option<String> {
         resolver
             .library(&LibraryRequest {
                 namespace: None,
@@ -122,6 +143,14 @@ mod tests {
                 version,
             })
             .map(|source| source.text)
+    }
+
+    fn model(resolver: &CliResolver, name: &str, version: Option<&str>) -> Option<Source> {
+        resolver.model_info(&ModelInfoRequest {
+            name,
+            url: None,
+            version,
+        })
     }
 
     #[test]
@@ -156,15 +185,54 @@ mod tests {
         let (_dir, resolver) = in_dir(&["Common-1.0.cql", "FHIR-4.0.1.xml"]);
         assert_eq!(library(&resolver, "Common", Some("2.0")), None);
         assert_eq!(library(&resolver, "FHIR", None), None);
-        let model = resolver.model_info(&ModelInfoRequest {
-            name: "FHIR",
-            url: None,
-            version: Some("4.0.1"),
-        });
+        let model = model(&resolver, "FHIR", Some("4.0.1"));
         assert_eq!(
             model.map(|source| source.text).as_deref(),
             Some("FHIR-4.0.1.xml")
         );
+    }
+
+    #[test]
+    fn a_model_on_the_path_wins_over_the_bundle() {
+        let file = |source: Option<Source>| {
+            let path = PathBuf::from(source.unwrap().id.as_str());
+            path.file_name().unwrap().to_string_lossy().into_owned()
+        };
+        let (_dir, resolver) = in_dir(&["FHIR-4.0.1.xml"]);
+        assert_eq!(
+            file(model(&resolver, "FHIR", Some("4.0.1"))),
+            "FHIR-4.0.1.xml"
+        );
+        assert_ne!(
+            model(&resolver, "FHIR", None).unwrap().id.as_str(),
+            "<bundled>/FHIR-4.0.1.xml"
+        );
+        // The core checks the version this one declares; it does not fall through.
+        let (_dir, resolver) = in_dir(&["FHIR.xml"]);
+        assert_eq!(file(model(&resolver, "FHIR", Some("4.0.1"))), "FHIR.xml");
+        // Nor does a file that cannot be read as text.
+        let (dir, resolver) = in_dir(&[]);
+        fs::write(dir.path().join("FHIR.xml"), [0xff]).unwrap();
+        assert_eq!(model(&resolver, "FHIR", Some("4.0.1")), None);
+    }
+
+    #[test]
+    fn the_bundle_answers_its_own_version_and_unversioned_requests() {
+        let (_dir, resolver) = in_dir(&["FHIR-4.0.0.xml"]);
+        let bundled = model(&resolver, "FHIR", Some("4.0.1")).unwrap();
+        assert_eq!(bundled.id.as_str(), "<bundled>/FHIR-4.0.1.xml");
+        assert!(bundled.text.contains("name=\"FHIR\" version=\"4.0.1\""));
+        assert_eq!(resolver.loaded_text(&bundled.id), Some(bundled.text));
+
+        let (_dir, resolver) = in_dir(&[]);
+        assert_eq!(
+            model(&resolver, "FHIR", None).unwrap().id.as_str(),
+            "<bundled>/FHIR-4.0.1.xml"
+        );
+        assert_eq!(model(&resolver, "FHIR", Some("3.0.0")), None);
+        assert_eq!(model(&resolver, "QDM", None), None);
+        assert!(library(&resolver, "FHIRHelpers", Some("4.0.1")).is_some());
+        assert_eq!(library(&resolver, "FHIRHelpers", Some("4.0.001")), None);
     }
 
     #[test]

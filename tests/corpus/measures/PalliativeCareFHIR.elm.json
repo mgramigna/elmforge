@@ -1,0 +1,2890 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "240",
+          "s": [
+            {
+              "value": [
+                "",
+                "library PalliativeCareFHIR version '0.6.000'"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "codeSystems": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "212",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "codesystem ",
+                      "\"LOINC\"",
+                      ": ",
+                      "'http://loinc.org'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "id": "http://loinc.org",
+          "localId": "212",
+          "locator": "8:1-8:38",
+          "name": "LOINC",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "214",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "codesystem ",
+                      "\"ObservationCategoryCodes\"",
+                      ": ",
+                      "'http://terminology.hl7.org/CodeSystem/observation-category'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "id": "http://terminology.hl7.org/CodeSystem/observation-category",
+          "localId": "214",
+          "locator": "9:1-9:99",
+          "name": "ObservationCategoryCodes",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+        }
+      ]
+    },
+    "codes": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "220",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "code ",
+                      "\"Functional Assessment of Chronic Illness Therapy - Palliative Care Questionnaire (FACIT-Pal)\"",
+                      ": ",
+                      "'71007-9'",
+                      " from "
+                    ]
+                  },
+                  {
+                    "r": "221",
+                    "s": [
+                      {
+                        "value": [
+                          "\"LOINC\""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " display ",
+                      "'Functional Assessment of Chronic Illness Therapy - Palliative Care Questionnaire (FACIT-Pal)'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": {
+            "annotation": [],
+            "localId": "221",
+            "locator": "14:117-14:123",
+            "name": "LOINC",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+          },
+          "display": "Functional Assessment of Chronic Illness Therapy - Palliative Care Questionnaire (FACIT-Pal)",
+          "id": "71007-9",
+          "localId": "220",
+          "locator": "14:1-14:226",
+          "name": "Functional Assessment of Chronic Illness Therapy - Palliative Care Questionnaire (FACIT-Pal)",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Code"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "223",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "code ",
+                      "\"survey\"",
+                      ": ",
+                      "'survey'",
+                      " from "
+                    ]
+                  },
+                  {
+                    "r": "224",
+                    "s": [
+                      {
+                        "value": [
+                          "\"ObservationCategoryCodes\""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " display ",
+                      "'survey'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": {
+            "annotation": [],
+            "localId": "224",
+            "locator": "15:30-15:55",
+            "name": "ObservationCategoryCodes",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+          },
+          "display": "survey",
+          "id": "survey",
+          "localId": "223",
+          "locator": "15:1-15:72",
+          "name": "survey",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Code"
+        }
+      ]
+    },
+    "contexts": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "237",
+          "locator": "19:1-19:15",
+          "name": "Patient"
+        }
+      ]
+    },
+    "identifier": {
+      "id": "PalliativeCareFHIR",
+      "version": "0.6.000"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "MATGlobalCommonFunctionsFHIR4"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'6.1.000'",
+                      " called ",
+                      "Global"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "208",
+          "localIdentifier": "Global",
+          "locator": "5:1-5:69",
+          "path": "MATGlobalCommonFunctionsFHIR4",
+          "version": "6.1.000"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIRHelpers"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'4.0.001'",
+                      " called ",
+                      "FHIRHelpers"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "210",
+          "localIdentifier": "FHIRHelpers",
+          "locator": "6:1-6:56",
+          "path": "FHIRHelpers",
+          "version": "4.0.001"
+        }
+      ]
+    },
+    "localId": "0",
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "226",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "\"Measurement Period\"",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "227",
+                    "s": [
+                      {
+                        "value": [
+                          "Interval<"
+                        ]
+                      },
+                      {
+                        "r": "228",
+                        "s": [
+                          {
+                            "value": [
+                              "DateTime"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ">"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "226",
+          "locator": "17:1-17:49",
+          "name": "Measurement Period",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "localId": "227",
+            "locator": "17:32-17:49",
+            "pointType": {
+              "annotation": [],
+              "localId": "228",
+              "locator": "17:41-17:48",
+              "name": "{urn:hl7-org:elm-types:r1}DateTime",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+              "type": "NamedTypeSpecifier"
+            },
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "localId": "229",
+              "pointType": {
+                "annotation": [],
+                "localId": "230",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            },
+            "type": "IntervalTypeSpecifier"
+          },
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "localId": "232",
+            "pointType": {
+              "annotation": [],
+              "localId": "233",
+              "name": "{urn:hl7-org:elm-types:r1}DateTime",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "IntervalTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "annotation": [],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "236",
+            "operand": {
+              "annotation": [],
+              "codeFilter": [],
+              "dataType": "{http://hl7.org/fhir}Patient",
+              "dateFilter": [],
+              "include": [],
+              "localId": "234",
+              "locator": "19:1-19:15",
+              "otherFilter": [],
+              "templateId": "http://hl7.org/fhir/StructureDefinition/Patient",
+              "type": "Retrieve"
+            },
+            "signature": [],
+            "type": "SingletonFrom"
+          },
+          "localId": "235",
+          "locator": "19:1-19:15",
+          "name": "Patient",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "240",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Palliative Care in the Measurement Period\"",
+                      ":\n  "
+                    ]
+                  },
+                  {
+                    "r": "241",
+                    "s": [
+                      {
+                        "r": "242",
+                        "s": [
+                          {
+                            "r": "243",
+                            "s": [
+                              {
+                                "value": [
+                                  "exists "
+                                ]
+                              },
+                              {
+                                "r": "351",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "( "
+                                    ]
+                                  },
+                                  {
+                                    "r": "351",
+                                    "s": [
+                                      {
+                                        "s": [
+                                          {
+                                            "r": "244",
+                                            "s": [
+                                              {
+                                                "r": "247",
+                                                "s": [
+                                                  {
+                                                    "r": "247",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "[",
+                                                          "Observation",
+                                                          ": "
+                                                        ]
+                                                      },
+                                                      {
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "\"Functional Assessment of Chronic Illness Therapy - Palliative Care Questionnaire (FACIT-Pal)\""
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          "]"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  " ",
+                                                  "PalliativeAssessment"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "\n              "
+                                        ]
+                                      },
+                                      {
+                                        "r": "264",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "where "
+                                            ]
+                                          },
+                                          {
+                                            "r": "264",
+                                            "s": [
+                                              {
+                                                "r": "265",
+                                                "s": [
+                                                  {
+                                                    "r": "277",
+                                                    "s": [
+                                                      {
+                                                        "r": "267",
+                                                        "s": [
+                                                          {
+                                                            "r": "266",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "PalliativeAssessment"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              "."
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "267",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "status"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          " in "
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "268",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "{ "
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "269",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "'final'"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              ", "
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "271",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "'amended'"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              ", "
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "273",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "'corrected'"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              " }"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      "\n                and "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "283",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "exists "
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "306",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "( "
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "306",
+                                                            "s": [
+                                                              {
+                                                                "s": [
+                                                                  {
+                                                                    "r": "284",
+                                                                    "s": [
+                                                                      {
+                                                                        "r": "286",
+                                                                        "s": [
+                                                                          {
+                                                                            "s": [
+                                                                              {
+                                                                                "value": [
+                                                                                  "PalliativeAssessment",
+                                                                                  ".",
+                                                                                  "category"
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "value": [
+                                                                          " ",
+                                                                          "PalliativeAssessmentCategory"
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "value": [
+                                                                  "\n                    "
+                                                                ]
+                                                              },
+                                                              {
+                                                                "r": "302",
+                                                                "s": [
+                                                                  {
+                                                                    "value": [
+                                                                      "where "
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "r": "302",
+                                                                    "s": [
+                                                                      {
+                                                                        "r": "292",
+                                                                        "s": [
+                                                                          {
+                                                                            "value": [
+                                                                              "\"survey\""
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "value": [
+                                                                          " in "
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "r": "297",
+                                                                        "s": [
+                                                                          {
+                                                                            "r": "295",
+                                                                            "s": [
+                                                                              {
+                                                                                "r": "293",
+                                                                                "s": [
+                                                                                  {
+                                                                                    "value": [
+                                                                                      "FHIRHelpers"
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              },
+                                                                              {
+                                                                                "value": [
+                                                                                  "."
+                                                                                ]
+                                                                              },
+                                                                              {
+                                                                                "r": "295",
+                                                                                "s": [
+                                                                                  {
+                                                                                    "value": [
+                                                                                      "ToConcept",
+                                                                                      " ( "
+                                                                                    ]
+                                                                                  },
+                                                                                  {
+                                                                                    "r": "294",
+                                                                                    "s": [
+                                                                                      {
+                                                                                        "value": [
+                                                                                          "PalliativeAssessmentCategory"
+                                                                                        ]
+                                                                                      }
+                                                                                    ]
+                                                                                  },
+                                                                                  {
+                                                                                    "value": [
+                                                                                      " )"
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          },
+                                                                          {
+                                                                            "value": [
+                                                                              "."
+                                                                            ]
+                                                                          },
+                                                                          {
+                                                                            "r": "297",
+                                                                            "s": [
+                                                                              {
+                                                                                "value": [
+                                                                                  "codes"
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              "\n                )"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  "\n                and "
+                                                ]
+                                              },
+                                              {
+                                                "r": "344",
+                                                "s": [
+                                                  {
+                                                    "r": "328",
+                                                    "s": [
+                                                      {
+                                                        "r": "315",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "Global"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          "."
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "328",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "\"Normalize Interval\"",
+                                                              " ( "
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "317",
+                                                            "s": [
+                                                              {
+                                                                "r": "316",
+                                                                "s": [
+                                                                  {
+                                                                    "value": [
+                                                                      "PalliativeAssessment"
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "value": [
+                                                                  "."
+                                                                ]
+                                                              },
+                                                              {
+                                                                "r": "317",
+                                                                "s": [
+                                                                  {
+                                                                    "value": [
+                                                                      "effective"
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              " )"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "344",
+                                                    "value": [
+                                                      " ",
+                                                      "overlaps",
+                                                      " "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "341",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "\"Measurement Period\""
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "\n          )"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "\n            or "
+                            ]
+                          },
+                          {
+                            "r": "358",
+                            "s": [
+                              {
+                                "value": [
+                                  "exists "
+                                ]
+                              },
+                              {
+                                "r": "424",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "( "
+                                    ]
+                                  },
+                                  {
+                                    "r": "424",
+                                    "s": [
+                                      {
+                                        "s": [
+                                          {
+                                            "r": "359",
+                                            "s": [
+                                              {
+                                                "r": "362",
+                                                "s": [
+                                                  {
+                                                    "r": "362",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "[",
+                                                          "Encounter",
+                                                          ": "
+                                                        ]
+                                                      },
+                                                      {
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "\"Palliative Care Encounter\""
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          "]"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  " ",
+                                                  "PalliativeEncounter"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "value": [
+                                          "\n                "
+                                        ]
+                                      },
+                                      {
+                                        "r": "379",
+                                        "s": [
+                                          {
+                                            "value": [
+                                              "where "
+                                            ]
+                                          },
+                                          {
+                                            "r": "379",
+                                            "s": [
+                                              {
+                                                "r": "380",
+                                                "s": [
+                                                  {
+                                                    "r": "382",
+                                                    "s": [
+                                                      {
+                                                        "r": "381",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "PalliativeEncounter"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          "."
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "382",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "status"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      " ",
+                                                      "=",
+                                                      " "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "383",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "'finished'"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  "\n                  and "
+                                                ]
+                                              },
+                                              {
+                                                "r": "417",
+                                                "s": [
+                                                  {
+                                                    "r": "392",
+                                                    "s": [
+                                                      {
+                                                        "r": "389",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "Global"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          "."
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "392",
+                                                        "s": [
+                                                          {
+                                                            "value": [
+                                                              "\"Normalize Interval\"",
+                                                              " ( "
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "391",
+                                                            "s": [
+                                                              {
+                                                                "r": "390",
+                                                                "s": [
+                                                                  {
+                                                                    "value": [
+                                                                      "PalliativeEncounter"
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "value": [
+                                                                  "."
+                                                                ]
+                                                              },
+                                                              {
+                                                                "r": "391",
+                                                                "s": [
+                                                                  {
+                                                                    "value": [
+                                                                      "period"
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              " )"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "417",
+                                                    "value": [
+                                                      " ",
+                                                      "overlaps",
+                                                      " "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "414",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "\"Measurement Period\""
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "\n            )"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "\n            or "
+                        ]
+                      },
+                      {
+                        "r": "433",
+                        "s": [
+                          {
+                            "value": [
+                              "exists "
+                            ]
+                          },
+                          {
+                            "r": "503",
+                            "s": [
+                              {
+                                "value": [
+                                  "( "
+                                ]
+                              },
+                              {
+                                "r": "503",
+                                "s": [
+                                  {
+                                    "s": [
+                                      {
+                                        "r": "434",
+                                        "s": [
+                                          {
+                                            "r": "437",
+                                            "s": [
+                                              {
+                                                "r": "437",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "[",
+                                                      "Procedure",
+                                                      ": "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "\"Palliative Care Intervention\""
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      "]"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              " ",
+                                              "PalliativeIntervention"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "value": [
+                                      "\n                "
+                                    ]
+                                  },
+                                  {
+                                    "r": "449",
+                                    "s": [
+                                      {
+                                        "value": [
+                                          "where "
+                                        ]
+                                      },
+                                      {
+                                        "r": "449",
+                                        "s": [
+                                          {
+                                            "r": "459",
+                                            "s": [
+                                              {
+                                                "r": "451",
+                                                "s": [
+                                                  {
+                                                    "r": "450",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "PalliativeIntervention"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      "."
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "451",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "status"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "value": [
+                                                  " in "
+                                                ]
+                                              },
+                                              {
+                                                "r": "452",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "{ "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "453",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "'completed'"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      ", "
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "455",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "'in-progress'"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      " }"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "value": [
+                                              "\n                  and "
+                                            ]
+                                          },
+                                          {
+                                            "r": "496",
+                                            "s": [
+                                              {
+                                                "r": "480",
+                                                "s": [
+                                                  {
+                                                    "r": "465",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "Global"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "value": [
+                                                      "."
+                                                    ]
+                                                  },
+                                                  {
+                                                    "r": "480",
+                                                    "s": [
+                                                      {
+                                                        "value": [
+                                                          "\"Normalize Interval\"",
+                                                          " ( "
+                                                        ]
+                                                      },
+                                                      {
+                                                        "r": "467",
+                                                        "s": [
+                                                          {
+                                                            "r": "466",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "PalliativeIntervention"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "value": [
+                                                              "."
+                                                            ]
+                                                          },
+                                                          {
+                                                            "r": "467",
+                                                            "s": [
+                                                              {
+                                                                "value": [
+                                                                  "performed"
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "value": [
+                                                          " )"
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "r": "496",
+                                                "value": [
+                                                  " ",
+                                                  "overlaps",
+                                                  " "
+                                                ]
+                                              },
+                                              {
+                                                "r": "493",
+                                                "s": [
+                                                  {
+                                                    "value": [
+                                                      "\"Measurement Period\""
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "\n            )"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "241",
+            "locator": "22:3-36:13",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "242",
+                "locator": "22:3-32:13",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "243",
+                    "locator": "22:3-28:11",
+                    "operand": {
+                      "annotation": [],
+                      "let": [],
+                      "localId": "351",
+                      "locator": "22:10-28:11",
+                      "relationship": [],
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "355",
+                          "name": "{http://hl7.org/fhir}Observation",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "354",
+                        "type": "ListTypeSpecifier"
+                      },
+                      "source": [
+                        {
+                          "alias": "PalliativeAssessment",
+                          "annotation": [],
+                          "expression": {
+                            "annotation": [],
+                            "codeComparator": "~",
+                            "codeFilter": [],
+                            "codeProperty": "code",
+                            "codes": {
+                              "annotation": [],
+                              "localId": "256",
+                              "operand": {
+                                "annotation": [],
+                                "localId": "246",
+                                "locator": "22:26-22:119",
+                                "name": "Functional Assessment of Chronic Illness Therapy - Palliative Care Questionnaire (FACIT-Pal)",
+                                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                                "type": "CodeRef"
+                              },
+                              "signature": [],
+                              "type": "ToList"
+                            },
+                            "dataType": "{http://hl7.org/fhir}Observation",
+                            "dateFilter": [],
+                            "include": [],
+                            "localId": "247",
+                            "locator": "22:12-22:120",
+                            "otherFilter": [],
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "localId": "260",
+                                "name": "{http://hl7.org/fhir}Observation",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "localId": "259",
+                              "type": "ListTypeSpecifier"
+                            },
+                            "templateId": "http://hl7.org/fhir/StructureDefinition/Observation",
+                            "type": "Retrieve"
+                          },
+                          "localId": "244",
+                          "locator": "22:12-22:141",
+                          "resultTypeSpecifier": {
+                            "annotation": [],
+                            "elementType": {
+                              "annotation": [],
+                              "localId": "262",
+                              "name": "{http://hl7.org/fhir}Observation",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            "localId": "261",
+                            "type": "ListTypeSpecifier"
+                          }
+                        }
+                      ],
+                      "type": "Query",
+                      "where": {
+                        "annotation": [],
+                        "localId": "264",
+                        "locator": "23:15-27:112",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "localId": "265",
+                            "locator": "23:21-26:17",
+                            "operand": [
+                              {
+                                "annotation": [],
+                                "localId": "277",
+                                "locator": "23:21-23:86",
+                                "operand": [
+                                  {
+                                    "annotation": [],
+                                    "libraryName": "FHIRHelpers",
+                                    "localId": "278",
+                                    "name": "ToString",
+                                    "operand": [
+                                      {
+                                        "annotation": [],
+                                        "localId": "267",
+                                        "locator": "23:21-23:47",
+                                        "path": "status",
+                                        "resultTypeName": "{http://hl7.org/fhir}ObservationStatus",
+                                        "scope": "PalliativeAssessment",
+                                        "type": "Property"
+                                      }
+                                    ],
+                                    "signature": [
+                                      {
+                                        "annotation": [],
+                                        "localId": "279",
+                                        "name": "{http://hl7.org/fhir}ObservationStatus",
+                                        "type": "NamedTypeSpecifier"
+                                      }
+                                    ],
+                                    "type": "FunctionRef"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "element": [
+                                      {
+                                        "annotation": [],
+                                        "localId": "269",
+                                        "locator": "23:54-23:60",
+                                        "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                                        "type": "Literal",
+                                        "value": "final",
+                                        "valueType": "{urn:hl7-org:elm-types:r1}String"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "271",
+                                        "locator": "23:63-23:71",
+                                        "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                                        "type": "Literal",
+                                        "value": "amended",
+                                        "valueType": "{urn:hl7-org:elm-types:r1}String"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "273",
+                                        "locator": "23:74-23:84",
+                                        "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                                        "type": "Literal",
+                                        "value": "corrected",
+                                        "valueType": "{urn:hl7-org:elm-types:r1}String"
+                                      }
+                                    ],
+                                    "localId": "268",
+                                    "locator": "23:52-23:86",
+                                    "resultTypeSpecifier": {
+                                      "annotation": [],
+                                      "elementType": {
+                                        "annotation": [],
+                                        "localId": "276",
+                                        "name": "{urn:hl7-org:elm-types:r1}String",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      "localId": "275",
+                                      "type": "ListTypeSpecifier"
+                                    },
+                                    "type": "List"
+                                  }
+                                ],
+                                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                                "signature": [
+                                  {
+                                    "annotation": [],
+                                    "localId": "280",
+                                    "name": "{urn:hl7-org:elm-types:r1}String",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "elementType": {
+                                      "annotation": [],
+                                      "localId": "282",
+                                      "name": "{urn:hl7-org:elm-types:r1}String",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    "localId": "281",
+                                    "type": "ListTypeSpecifier"
+                                  }
+                                ],
+                                "type": "In"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "283",
+                                "locator": "24:21-26:17",
+                                "operand": {
+                                  "annotation": [],
+                                  "let": [],
+                                  "localId": "306",
+                                  "locator": "24:28-26:17",
+                                  "relationship": [],
+                                  "resultTypeSpecifier": {
+                                    "annotation": [],
+                                    "elementType": {
+                                      "annotation": [],
+                                      "localId": "310",
+                                      "name": "{http://hl7.org/fhir}CodeableConcept",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    "localId": "309",
+                                    "type": "ListTypeSpecifier"
+                                  },
+                                  "source": [
+                                    {
+                                      "alias": "PalliativeAssessmentCategory",
+                                      "annotation": [],
+                                      "expression": {
+                                        "annotation": [],
+                                        "localId": "286",
+                                        "locator": "24:30-24:58",
+                                        "path": "category",
+                                        "resultTypeSpecifier": {
+                                          "annotation": [],
+                                          "elementType": {
+                                            "annotation": [],
+                                            "localId": "288",
+                                            "name": "{http://hl7.org/fhir}CodeableConcept",
+                                            "type": "NamedTypeSpecifier"
+                                          },
+                                          "localId": "287",
+                                          "type": "ListTypeSpecifier"
+                                        },
+                                        "scope": "PalliativeAssessment",
+                                        "type": "Property"
+                                      },
+                                      "localId": "284",
+                                      "locator": "24:30-24:87",
+                                      "resultTypeSpecifier": {
+                                        "annotation": [],
+                                        "elementType": {
+                                          "annotation": [],
+                                          "localId": "290",
+                                          "name": "{http://hl7.org/fhir}CodeableConcept",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        "localId": "289",
+                                        "type": "ListTypeSpecifier"
+                                      }
+                                    }
+                                  ],
+                                  "type": "Query",
+                                  "where": {
+                                    "annotation": [],
+                                    "localId": "302",
+                                    "locator": "25:21-25:98",
+                                    "operand": [
+                                      {
+                                        "annotation": [],
+                                        "localId": "292",
+                                        "locator": "25:27-25:34",
+                                        "name": "survey",
+                                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                                        "type": "CodeRef"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "297",
+                                        "locator": "25:39-25:98",
+                                        "path": "codes",
+                                        "resultTypeSpecifier": {
+                                          "annotation": [],
+                                          "elementType": {
+                                            "annotation": [],
+                                            "localId": "301",
+                                            "name": "{urn:hl7-org:elm-types:r1}Code",
+                                            "type": "NamedTypeSpecifier"
+                                          },
+                                          "localId": "300",
+                                          "type": "ListTypeSpecifier"
+                                        },
+                                        "source": {
+                                          "annotation": [],
+                                          "libraryName": "FHIRHelpers",
+                                          "localId": "295",
+                                          "locator": "25:39-25:92",
+                                          "name": "ToConcept",
+                                          "operand": [
+                                            {
+                                              "annotation": [],
+                                              "localId": "294",
+                                              "locator": "25:63-25:90",
+                                              "name": "PalliativeAssessmentCategory",
+                                              "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                                              "type": "AliasRef"
+                                            }
+                                          ],
+                                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                                          "signature": [
+                                            {
+                                              "annotation": [],
+                                              "localId": "296",
+                                              "name": "{http://hl7.org/fhir}CodeableConcept",
+                                              "type": "NamedTypeSpecifier"
+                                            }
+                                          ],
+                                          "type": "FunctionRef"
+                                        },
+                                        "type": "Property"
+                                      }
+                                    ],
+                                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                                    "signature": [
+                                      {
+                                        "annotation": [],
+                                        "localId": "303",
+                                        "name": "{urn:hl7-org:elm-types:r1}Code",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "elementType": {
+                                          "annotation": [],
+                                          "localId": "305",
+                                          "name": "{urn:hl7-org:elm-types:r1}Code",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        "localId": "304",
+                                        "type": "ListTypeSpecifier"
+                                      }
+                                    ],
+                                    "type": "In"
+                                  }
+                                },
+                                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                                "signature": [
+                                  {
+                                    "annotation": [],
+                                    "elementType": {
+                                      "annotation": [],
+                                      "localId": "312",
+                                      "name": "{http://hl7.org/fhir}CodeableConcept",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    "localId": "311",
+                                    "type": "ListTypeSpecifier"
+                                  }
+                                ],
+                                "type": "Exists"
+                              }
+                            ],
+                            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                            "signature": [
+                              {
+                                "annotation": [],
+                                "localId": "313",
+                                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "314",
+                                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "And"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "344",
+                            "locator": "27:21-27:112",
+                            "operand": [
+                              {
+                                "annotation": [],
+                                "libraryName": "Global",
+                                "localId": "328",
+                                "locator": "27:21-27:82",
+                                "name": "Normalize Interval",
+                                "operand": [
+                                  {
+                                    "annotation": [],
+                                    "localId": "317",
+                                    "locator": "27:51-27:80",
+                                    "path": "effective",
+                                    "resultTypeSpecifier": {
+                                      "annotation": [],
+                                      "choice": [
+                                        {
+                                          "annotation": [],
+                                          "localId": "324",
+                                          "name": "{http://hl7.org/fhir}Period",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "325",
+                                          "name": "{http://hl7.org/fhir}Timing",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "326",
+                                          "name": "{http://hl7.org/fhir}dateTime",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "327",
+                                          "name": "{http://hl7.org/fhir}instant",
+                                          "type": "NamedTypeSpecifier"
+                                        }
+                                      ],
+                                      "localId": "323",
+                                      "type": "ChoiceTypeSpecifier"
+                                    },
+                                    "scope": "PalliativeAssessment",
+                                    "type": "Property"
+                                  }
+                                ],
+                                "resultTypeSpecifier": {
+                                  "annotation": [],
+                                  "localId": "339",
+                                  "pointType": {
+                                    "annotation": [],
+                                    "localId": "340",
+                                    "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  "type": "IntervalTypeSpecifier"
+                                },
+                                "signature": [
+                                  {
+                                    "annotation": [],
+                                    "choice": [
+                                      {
+                                        "annotation": [],
+                                        "localId": "330",
+                                        "name": "{http://hl7.org/fhir}Age",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "331",
+                                        "name": "{http://hl7.org/fhir}Period",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "332",
+                                        "name": "{http://hl7.org/fhir}Range",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "333",
+                                        "name": "{http://hl7.org/fhir}Timing",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "334",
+                                        "name": "{http://hl7.org/fhir}dateTime",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "335",
+                                        "name": "{http://hl7.org/fhir}instant",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "336",
+                                        "name": "{http://hl7.org/fhir}string",
+                                        "type": "NamedTypeSpecifier"
+                                      }
+                                    ],
+                                    "localId": "329",
+                                    "type": "ChoiceTypeSpecifier"
+                                  }
+                                ],
+                                "type": "FunctionRef"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "341",
+                                "locator": "27:93-27:112",
+                                "name": "Measurement Period",
+                                "resultTypeSpecifier": {
+                                  "annotation": [],
+                                  "localId": "342",
+                                  "pointType": {
+                                    "annotation": [],
+                                    "localId": "343",
+                                    "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  "type": "IntervalTypeSpecifier"
+                                },
+                                "type": "ParameterRef"
+                              }
+                            ],
+                            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                            "signature": [
+                              {
+                                "annotation": [],
+                                "localId": "345",
+                                "pointType": {
+                                  "annotation": [],
+                                  "localId": "346",
+                                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                "type": "IntervalTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "347",
+                                "pointType": {
+                                  "annotation": [],
+                                  "localId": "348",
+                                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                "type": "IntervalTypeSpecifier"
+                              }
+                            ],
+                            "type": "Overlaps"
+                          }
+                        ],
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "349",
+                            "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "350",
+                            "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "And"
+                      }
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "357",
+                          "name": "{http://hl7.org/fhir}Observation",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "356",
+                        "type": "ListTypeSpecifier"
+                      }
+                    ],
+                    "type": "Exists"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "358",
+                    "locator": "29:16-32:13",
+                    "operand": {
+                      "annotation": [],
+                      "let": [],
+                      "localId": "424",
+                      "locator": "29:23-32:13",
+                      "relationship": [],
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "428",
+                          "name": "{http://hl7.org/fhir}Encounter",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "427",
+                        "type": "ListTypeSpecifier"
+                      },
+                      "source": [
+                        {
+                          "alias": "PalliativeEncounter",
+                          "annotation": [],
+                          "expression": {
+                            "annotation": [],
+                            "codeComparator": "in",
+                            "codeFilter": [],
+                            "codeProperty": "type",
+                            "codes": {
+                              "annotation": [],
+                              "localId": "361",
+                              "locator": "29:37-29:63",
+                              "name": "Palliative Care Encounter",
+                              "preserve": true,
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+                              "type": "ValueSetRef"
+                            },
+                            "dataType": "{http://hl7.org/fhir}Encounter",
+                            "dateFilter": [],
+                            "include": [],
+                            "localId": "362",
+                            "locator": "29:25-29:64",
+                            "otherFilter": [],
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "localId": "375",
+                                "name": "{http://hl7.org/fhir}Encounter",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "localId": "374",
+                              "type": "ListTypeSpecifier"
+                            },
+                            "templateId": "http://hl7.org/fhir/StructureDefinition/Encounter",
+                            "type": "Retrieve"
+                          },
+                          "localId": "359",
+                          "locator": "29:25-29:84",
+                          "resultTypeSpecifier": {
+                            "annotation": [],
+                            "elementType": {
+                              "annotation": [],
+                              "localId": "377",
+                              "name": "{http://hl7.org/fhir}Encounter",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            "localId": "376",
+                            "type": "ListTypeSpecifier"
+                          }
+                        }
+                      ],
+                      "type": "Query",
+                      "where": {
+                        "annotation": [],
+                        "localId": "379",
+                        "locator": "30:17-31:110",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "localId": "380",
+                            "locator": "30:23-30:61",
+                            "operand": [
+                              {
+                                "annotation": [],
+                                "libraryName": "FHIRHelpers",
+                                "localId": "385",
+                                "name": "ToString",
+                                "operand": [
+                                  {
+                                    "annotation": [],
+                                    "localId": "382",
+                                    "locator": "30:23-30:48",
+                                    "path": "status",
+                                    "resultTypeName": "{http://hl7.org/fhir}EncounterStatus",
+                                    "scope": "PalliativeEncounter",
+                                    "type": "Property"
+                                  }
+                                ],
+                                "signature": [
+                                  {
+                                    "annotation": [],
+                                    "localId": "386",
+                                    "name": "{http://hl7.org/fhir}EncounterStatus",
+                                    "type": "NamedTypeSpecifier"
+                                  }
+                                ],
+                                "type": "FunctionRef"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "383",
+                                "locator": "30:52-30:61",
+                                "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                                "type": "Literal",
+                                "value": "finished",
+                                "valueType": "{urn:hl7-org:elm-types:r1}String"
+                              }
+                            ],
+                            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                            "signature": [
+                              {
+                                "annotation": [],
+                                "localId": "387",
+                                "name": "{urn:hl7-org:elm-types:r1}String",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "388",
+                                "name": "{urn:hl7-org:elm-types:r1}String",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "Equal"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "417",
+                            "locator": "31:23-31:110",
+                            "operand": [
+                              {
+                                "annotation": [],
+                                "libraryName": "Global",
+                                "localId": "392",
+                                "locator": "31:23-31:80",
+                                "name": "Normalize Interval",
+                                "operand": [
+                                  {
+                                    "annotation": [],
+                                    "asTypeSpecifier": {
+                                      "annotation": [],
+                                      "choice": [
+                                        {
+                                          "annotation": [],
+                                          "localId": "395",
+                                          "name": "{http://hl7.org/fhir}Age",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "396",
+                                          "name": "{http://hl7.org/fhir}Period",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "397",
+                                          "name": "{http://hl7.org/fhir}Range",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "398",
+                                          "name": "{http://hl7.org/fhir}Timing",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "399",
+                                          "name": "{http://hl7.org/fhir}dateTime",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "400",
+                                          "name": "{http://hl7.org/fhir}instant",
+                                          "type": "NamedTypeSpecifier"
+                                        },
+                                        {
+                                          "annotation": [],
+                                          "localId": "401",
+                                          "name": "{http://hl7.org/fhir}string",
+                                          "type": "NamedTypeSpecifier"
+                                        }
+                                      ],
+                                      "localId": "394",
+                                      "type": "ChoiceTypeSpecifier"
+                                    },
+                                    "localId": "393",
+                                    "operand": {
+                                      "annotation": [],
+                                      "localId": "391",
+                                      "locator": "31:53-31:78",
+                                      "path": "period",
+                                      "resultTypeName": "{http://hl7.org/fhir}Period",
+                                      "scope": "PalliativeEncounter",
+                                      "type": "Property"
+                                    },
+                                    "signature": [],
+                                    "type": "As"
+                                  }
+                                ],
+                                "resultTypeSpecifier": {
+                                  "annotation": [],
+                                  "localId": "412",
+                                  "pointType": {
+                                    "annotation": [],
+                                    "localId": "413",
+                                    "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  "type": "IntervalTypeSpecifier"
+                                },
+                                "signature": [
+                                  {
+                                    "annotation": [],
+                                    "choice": [
+                                      {
+                                        "annotation": [],
+                                        "localId": "403",
+                                        "name": "{http://hl7.org/fhir}Age",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "404",
+                                        "name": "{http://hl7.org/fhir}Period",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "405",
+                                        "name": "{http://hl7.org/fhir}Range",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "406",
+                                        "name": "{http://hl7.org/fhir}Timing",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "407",
+                                        "name": "{http://hl7.org/fhir}dateTime",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "408",
+                                        "name": "{http://hl7.org/fhir}instant",
+                                        "type": "NamedTypeSpecifier"
+                                      },
+                                      {
+                                        "annotation": [],
+                                        "localId": "409",
+                                        "name": "{http://hl7.org/fhir}string",
+                                        "type": "NamedTypeSpecifier"
+                                      }
+                                    ],
+                                    "localId": "402",
+                                    "type": "ChoiceTypeSpecifier"
+                                  }
+                                ],
+                                "type": "FunctionRef"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "414",
+                                "locator": "31:91-31:110",
+                                "name": "Measurement Period",
+                                "resultTypeSpecifier": {
+                                  "annotation": [],
+                                  "localId": "415",
+                                  "pointType": {
+                                    "annotation": [],
+                                    "localId": "416",
+                                    "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  "type": "IntervalTypeSpecifier"
+                                },
+                                "type": "ParameterRef"
+                              }
+                            ],
+                            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                            "signature": [
+                              {
+                                "annotation": [],
+                                "localId": "418",
+                                "pointType": {
+                                  "annotation": [],
+                                  "localId": "419",
+                                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                "type": "IntervalTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "420",
+                                "pointType": {
+                                  "annotation": [],
+                                  "localId": "421",
+                                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                "type": "IntervalTypeSpecifier"
+                              }
+                            ],
+                            "type": "Overlaps"
+                          }
+                        ],
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "422",
+                            "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "423",
+                            "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "And"
+                      }
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "430",
+                          "name": "{http://hl7.org/fhir}Encounter",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "429",
+                        "type": "ListTypeSpecifier"
+                      }
+                    ],
+                    "type": "Exists"
+                  }
+                ],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "431",
+                    "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "localId": "432",
+                    "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Or"
+              },
+              {
+                "annotation": [],
+                "localId": "433",
+                "locator": "33:16-36:13",
+                "operand": {
+                  "annotation": [],
+                  "let": [],
+                  "localId": "503",
+                  "locator": "33:23-36:13",
+                  "relationship": [],
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "507",
+                      "name": "{http://hl7.org/fhir}Procedure",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "506",
+                    "type": "ListTypeSpecifier"
+                  },
+                  "source": [
+                    {
+                      "alias": "PalliativeIntervention",
+                      "annotation": [],
+                      "expression": {
+                        "annotation": [],
+                        "codeComparator": "in",
+                        "codeFilter": [],
+                        "codeProperty": "code",
+                        "codes": {
+                          "annotation": [],
+                          "localId": "436",
+                          "locator": "33:37-33:66",
+                          "name": "Palliative Care Intervention",
+                          "preserve": true,
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+                          "type": "ValueSetRef"
+                        },
+                        "dataType": "{http://hl7.org/fhir}Procedure",
+                        "dateFilter": [],
+                        "include": [],
+                        "localId": "437",
+                        "locator": "33:25-33:67",
+                        "otherFilter": [],
+                        "resultTypeSpecifier": {
+                          "annotation": [],
+                          "elementType": {
+                            "annotation": [],
+                            "localId": "445",
+                            "name": "{http://hl7.org/fhir}Procedure",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          "localId": "444",
+                          "type": "ListTypeSpecifier"
+                        },
+                        "templateId": "http://hl7.org/fhir/StructureDefinition/Procedure",
+                        "type": "Retrieve"
+                      },
+                      "localId": "434",
+                      "locator": "33:25-33:90",
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "localId": "447",
+                          "name": "{http://hl7.org/fhir}Procedure",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "localId": "446",
+                        "type": "ListTypeSpecifier"
+                      }
+                    }
+                  ],
+                  "type": "Query",
+                  "where": {
+                    "annotation": [],
+                    "localId": "449",
+                    "locator": "34:17-35:116",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "localId": "459",
+                        "locator": "34:23-34:85",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "libraryName": "FHIRHelpers",
+                            "localId": "460",
+                            "name": "ToString",
+                            "operand": [
+                              {
+                                "annotation": [],
+                                "localId": "451",
+                                "locator": "34:23-34:51",
+                                "path": "status",
+                                "resultTypeName": "{http://hl7.org/fhir}ProcedureStatus",
+                                "scope": "PalliativeIntervention",
+                                "type": "Property"
+                              }
+                            ],
+                            "signature": [
+                              {
+                                "annotation": [],
+                                "localId": "461",
+                                "name": "{http://hl7.org/fhir}ProcedureStatus",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "FunctionRef"
+                          },
+                          {
+                            "annotation": [],
+                            "element": [
+                              {
+                                "annotation": [],
+                                "localId": "453",
+                                "locator": "34:58-34:68",
+                                "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                                "type": "Literal",
+                                "value": "completed",
+                                "valueType": "{urn:hl7-org:elm-types:r1}String"
+                              },
+                              {
+                                "annotation": [],
+                                "localId": "455",
+                                "locator": "34:71-34:83",
+                                "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                                "type": "Literal",
+                                "value": "in-progress",
+                                "valueType": "{urn:hl7-org:elm-types:r1}String"
+                              }
+                            ],
+                            "localId": "452",
+                            "locator": "34:56-34:85",
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "localId": "458",
+                                "name": "{urn:hl7-org:elm-types:r1}String",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "localId": "457",
+                              "type": "ListTypeSpecifier"
+                            },
+                            "type": "List"
+                          }
+                        ],
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "462",
+                            "name": "{urn:hl7-org:elm-types:r1}String",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "elementType": {
+                              "annotation": [],
+                              "localId": "464",
+                              "name": "{urn:hl7-org:elm-types:r1}String",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            "localId": "463",
+                            "type": "ListTypeSpecifier"
+                          }
+                        ],
+                        "type": "In"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "496",
+                        "locator": "35:23-35:116",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "libraryName": "Global",
+                            "localId": "480",
+                            "locator": "35:23-35:86",
+                            "name": "Normalize Interval",
+                            "operand": [
+                              {
+                                "annotation": [],
+                                "localId": "467",
+                                "locator": "35:53-35:84",
+                                "path": "performed",
+                                "resultTypeSpecifier": {
+                                  "annotation": [],
+                                  "choice": [
+                                    {
+                                      "annotation": [],
+                                      "localId": "475",
+                                      "name": "{http://hl7.org/fhir}Age",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "localId": "476",
+                                      "name": "{http://hl7.org/fhir}Period",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "localId": "477",
+                                      "name": "{http://hl7.org/fhir}Range",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "localId": "478",
+                                      "name": "{http://hl7.org/fhir}dateTime",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "localId": "479",
+                                      "name": "{http://hl7.org/fhir}string",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "localId": "474",
+                                  "type": "ChoiceTypeSpecifier"
+                                },
+                                "scope": "PalliativeIntervention",
+                                "type": "Property"
+                              }
+                            ],
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "localId": "491",
+                              "pointType": {
+                                "annotation": [],
+                                "localId": "492",
+                                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "type": "IntervalTypeSpecifier"
+                            },
+                            "signature": [
+                              {
+                                "annotation": [],
+                                "choice": [
+                                  {
+                                    "annotation": [],
+                                    "localId": "482",
+                                    "name": "{http://hl7.org/fhir}Age",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "localId": "483",
+                                    "name": "{http://hl7.org/fhir}Period",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "localId": "484",
+                                    "name": "{http://hl7.org/fhir}Range",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "localId": "485",
+                                    "name": "{http://hl7.org/fhir}Timing",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "localId": "486",
+                                    "name": "{http://hl7.org/fhir}dateTime",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "localId": "487",
+                                    "name": "{http://hl7.org/fhir}instant",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "localId": "488",
+                                    "name": "{http://hl7.org/fhir}string",
+                                    "type": "NamedTypeSpecifier"
+                                  }
+                                ],
+                                "localId": "481",
+                                "type": "ChoiceTypeSpecifier"
+                              }
+                            ],
+                            "type": "FunctionRef"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "493",
+                            "locator": "35:97-35:116",
+                            "name": "Measurement Period",
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "localId": "494",
+                              "pointType": {
+                                "annotation": [],
+                                "localId": "495",
+                                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "type": "IntervalTypeSpecifier"
+                            },
+                            "type": "ParameterRef"
+                          }
+                        ],
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "localId": "497",
+                            "pointType": {
+                              "annotation": [],
+                              "localId": "498",
+                              "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            "type": "IntervalTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "499",
+                            "pointType": {
+                              "annotation": [],
+                              "localId": "500",
+                              "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            "type": "IntervalTypeSpecifier"
+                          }
+                        ],
+                        "type": "Overlaps"
+                      }
+                    ],
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "localId": "501",
+                        "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "localId": "502",
+                        "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "And"
+                  }
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "localId": "509",
+                      "name": "{http://hl7.org/fhir}Procedure",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "508",
+                    "type": "ListTypeSpecifier"
+                  }
+                ],
+                "type": "Exists"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "510",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "511",
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Or"
+          },
+          "localId": "240",
+          "locator": "21:1-36:13",
+          "name": "Palliative Care in the Measurement Period",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "valueSets": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "216",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Palliative Care Encounter\"",
+                      ": ",
+                      "'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.101.12.1090'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.101.12.1090",
+          "localId": "216",
+          "locator": "11:1-11:117",
+          "name": "Palliative Care Encounter",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "218",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Palliative Care Intervention\"",
+                      ": ",
+                      "'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.198.12.1135'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.198.12.1135",
+          "localId": "218",
+          "locator": "12:1-12:120",
+          "name": "Palliative Care Intervention",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        }
+      ]
+    }
+  }
+}
