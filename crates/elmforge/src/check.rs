@@ -60,12 +60,13 @@
 //!
 //! Tuple selectors take a tuple type of their elements, in order, and tuples compare with `=` and
 //! `~` through the System Catalog's tuple overloads. `x.name` reads an element of a tuple or of a
-//! class instance. Queries, their scopes, and `$this`, `$index`, and `$total` are in
-//! [`query`].
+//! class instance. Queries, their scopes, element access, and `$this`, `$index`, and `$total` are
+//! in [`query`], and `FHIRPath` methods in [`method`].
 //!
 //! Everything this slice cannot compile yet is reported as [`Code::Unsupported`], so a Library is
 //! never silently half-compiled.
 
+mod method;
 mod query;
 
 use crate::bind::{Binding, Bound};
@@ -397,8 +398,10 @@ pub(crate) enum NodeKind {
     /// A reference, in a sort clause, to an element of the query's result, or to the result
     /// itself as `$this`.
     IdentifierRef(String),
-    /// `$index` in a sort clause: the 0-based index of the current iteration.
+    /// `$index`: the 0-based index of the current iteration.
     Iteration,
+    /// `$total` in the `FHIRPath` `aggregate` method: its accumulator.
+    Total,
     /// A tuple selector; this node's type is the tuple type.
     Tuple(Vec<(String, NodeId)>),
     /// An instance selector of this node's class type.
@@ -413,6 +416,22 @@ pub(crate) enum NodeKind {
     Structure {
         operator: StructureOperator,
         source: NodeId,
+    },
+    /// `.is(<type>)`, or the test of `.ofType(<type>)`, which name the type as `asType` does.
+    IsType {
+        operand: NodeId,
+        ty: TypeId,
+    },
+    /// `.repeat(<element>)`, with the alias `$this` for the item.
+    Repeat {
+        source: NodeId,
+        element: NodeId,
+    },
+    /// `.aggregate(<iteration>, <initial>)`, with the alias `$this` for the item.
+    Aggregate {
+        source: NodeId,
+        iteration: NodeId,
+        initial: Option<NodeId>,
     },
     /// A node whose operands moved into a later node, as an interval selector does when a
     /// conversion rebuilds it. It lowers to nothing.
@@ -439,7 +458,7 @@ pub(crate) enum ElementOf {
 }
 
 /// A checked query. Every clause's nodes come before it in the arena.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct QueryNode {
     /// Each primary source: its alias, expression, and range with the alias.
     pub(crate) sources: Vec<(String, NodeId, TextRange)>,
@@ -608,11 +627,19 @@ impl NodeKind {
                 .collect(),
             Self::Cast { operand, .. }
             | Self::Is { operand, .. }
+            | Self::IsType { operand, .. }
             | Self::Convert { operand, .. } => vec![*operand],
             Self::Operator { operands, .. } | Self::FunctionRef { operands, .. } => {
                 operands.clone()
             }
-            Self::ListConvert { source, element } => vec![*source, *element],
+            Self::ListConvert { source, element } | Self::Repeat { source, element } => {
+                vec![*source, *element]
+            }
+            Self::Aggregate {
+                source,
+                iteration,
+                initial,
+            } => [*source, *iteration].into_iter().chain(*initial).collect(),
             Self::Interval {
                 low,
                 low_closed,
@@ -646,6 +673,7 @@ impl NodeKind {
             | Self::QueryLetRef(_)
             | Self::IdentifierRef(_)
             | Self::Iteration
+            | Self::Total
             | Self::Literal(_)
             | Self::Null
             | Self::Temporal { .. }
@@ -709,6 +737,23 @@ impl NodeKind {
             Self::Is { operand, type_spec } => Self::Is {
                 operand: map(operand),
                 type_spec,
+            },
+            Self::IsType { operand, ty } => Self::IsType {
+                operand: map(operand),
+                ty,
+            },
+            Self::Repeat { source, element } => Self::Repeat {
+                source: map(source),
+                element: map(element),
+            },
+            Self::Aggregate {
+                source,
+                iteration,
+                initial,
+            } => Self::Aggregate {
+                source: map(source),
+                iteration: map(iteration),
+                initial: initial.map(&map),
             },
             Self::Operator {
                 name,
@@ -794,6 +839,7 @@ impl NodeKind {
             | Self::QueryLetRef(_)
             | Self::IdentifierRef(_)
             | Self::Iteration
+            | Self::Total
             | Self::Literal(_)
             | Self::Null
             | Self::Temporal { .. }
@@ -892,6 +938,7 @@ pub(crate) fn check(
         headers: vec![None; library.definitions.len()],
         operands: Vec::new(),
         scopes: Vec::new(),
+        repeating: false,
     };
     checker.headers();
     for index in post_order(&bound.references) {
@@ -979,97 +1026,6 @@ fn assemble(
         definitions,
     }
 }
-
-/// The `FHIRPath` method `name` that reads a value's structure, if it is one.
-fn structure_operator(name: &str) -> Option<StructureOperator> {
-    match name {
-        "children" => Some(StructureOperator::Children),
-        "descendents" => Some(StructureOperator::Descendents),
-        "descendants" => Some(StructureOperator::Descendants),
-        _ => None,
-    }
-}
-
-/// The names the translator reads as `FHIRPath` methods before any fluent function
-/// (`SystemMethodResolver.kt` at v5.7.0).
-const FHIRPATH_METHODS: &[&str] = &[
-    "abs",
-    "aggregate",
-    "all",
-    "allFalse",
-    "allTrue",
-    "anyFalse",
-    "anyTrue",
-    "as",
-    "ceiling",
-    "children",
-    "combine",
-    "contains",
-    "convertsToBoolean",
-    "convertsToDate",
-    "convertsToDateTime",
-    "convertsToDecimal",
-    "convertsToInteger",
-    "convertsToQuantity",
-    "convertsToString",
-    "convertsToTime",
-    "count",
-    "descendants",
-    "descendents",
-    "distinct",
-    "empty",
-    "endsWith",
-    "exclude",
-    "exists",
-    "exp",
-    "first",
-    "floor",
-    "hasValue",
-    "iif",
-    "indexOf",
-    "intersect",
-    "last",
-    "lastIndexOf",
-    "length",
-    "ln",
-    "log",
-    "lower",
-    "matches",
-    "memberOf",
-    "not",
-    "ofType",
-    "power",
-    "repeat",
-    "replace",
-    "replaceMatches",
-    "round",
-    "select",
-    "single",
-    "skip",
-    "sqrt",
-    "startsWith",
-    "subsetOf",
-    "substring",
-    "subsumedBy",
-    "subsumes",
-    "supersetOf",
-    "tail",
-    "take",
-    "toBoolean",
-    "toChars",
-    "toDate",
-    "toDateTime",
-    "toDecimal",
-    "toInteger",
-    "toQuantity",
-    "toString",
-    "toTime",
-    "trace",
-    "truncate",
-    "union",
-    "upper",
-    "where",
-];
 
 /// The types `minimum` and `maximum` are defined for that the catalog has (09-b#minimum).
 const EXTENT_TYPES: [TypeId; 7] = [
@@ -1220,6 +1176,8 @@ struct Checker<'a> {
     /// The queries enclosing the expression being checked, outermost first. Only those owned by
     /// the innermost definition in progress are in scope.
     scopes: Vec<QueryScope>,
+    /// Whether a `repeat` is checking its argument a second time, to find its type.
+    repeating: bool,
 }
 
 /// The names one query brings into scope.
@@ -1231,6 +1189,11 @@ struct QueryScope {
     /// Its aliases, each with its element type: the primary sources, and a `with` or `without`
     /// source's alias inside its `such that`.
     aliases: Vec<(String, TypeId)>,
+    /// The type of the item that the argument of a `FHIRPath` iteration method is evaluated for:
+    /// `$this` there. The scope is that method's, not a query's.
+    item: Option<TypeId>,
+    /// The type of `$total`, in the argument of the `FHIRPath` `aggregate` method.
+    total: Option<TypeId>,
     /// Its `let` items so far, and an aggregate clause's accumulator, each with its type.
     lets: Vec<(String, TypeId)>,
     /// In the sort clause, the type of each element of the query's result. The query's own
@@ -3162,18 +3125,21 @@ impl Checker<'_> {
             })
     }
 
-    /// Reports a mismatch that involves a type of a Model as not compiled yet, because a Model's
-    /// conversions, and System's overloads for any class, might resolve it. Returns whether it
+    /// Reports a mismatch that involves a choice or a type of a Model as not compiled yet, because a
+    /// choice's alternatives, a Model's conversions, or System's overloads for any class, might
+    /// resolve it. Returns whether it
     /// did.
     #[cold]
     #[inline(never)]
     fn unsupported_model(&mut self, types: &[TypeId], range: TextRange) -> bool {
-        let involved = types.iter().any(|&ty| self.types.mentions_model(ty));
+        let involved = types
+            .iter()
+            .any(|&ty| self.types.mentions_model_or_choice(ty));
         if involved {
             self.unsupported(
                 range,
                 &format!(
-                    "this conversion or operator on Model Info types ({})",
+                    "this conversion or operator on Model Info or choice types ({})",
                     self.shown(types)
                 ),
             );
@@ -3195,8 +3161,13 @@ impl Checker<'_> {
     }
 
     /// A call by name: to the Library's own overloads first, then to System (ADR 0008). A
-    /// local overload that wins over a cheaper System match keeps the call, with a warning.
+    /// local overload that wins over a cheaper System match keeps the call, with a warning. In the
+    /// argument of a `FHIRPath` iteration method, a method or a fluent function that takes `$this`
+    /// comes before both.
     fn call(&mut self, call: &ast::Call) -> (NodeKind, TypeId) {
+        if let Some(item) = self.implicit_this() {
+            return self.call_of_this(item, call);
+        }
         let Some(args) = self.arguments(&call.args) else {
             return (NodeKind::Error, TypeId::ERROR);
         };
@@ -3247,11 +3218,11 @@ impl Checker<'_> {
     }
 
     /// `<receiver>.<name>(<args>)`: a fluent function call with the receiver as its first
-    /// argument. `FHIRPath` method names resolve to System operators first, as the translator
-    /// has it, which is not compiled yet; so is a member without arguments.
+    /// argument. `FHIRPath` method names come first, as the translator has it ([`method`]).
+    /// Without arguments it is an element access.
     fn member(&mut self, member: &ast::Member) -> (NodeKind, TypeId) {
         if let Expr::Name(receiver) = &member.receiver
-            && self.local(&receiver.value).is_none()
+            && !self.has_local(&receiver.value)
             && !self.operands.iter().any(|(n, _)| *n == receiver.value)
             && let Some(Binding::Library(_)) = self.bound.lookup(&receiver.value)
         {
@@ -3261,39 +3232,23 @@ impl Checker<'_> {
             return self.element_access(member);
         };
         let name = &member.name;
-        if let Some(operator) = structure_operator(&name.value) {
-            return self.structure(operator, member, args);
-        }
-        if FHIRPATH_METHODS.contains(&name.value.as_str()) {
-            return self.unsupported(name.range, "FHIRPath method invocations");
+        if method::is_method(&name.value) {
+            let receiver = self.expression(&member.receiver);
+            return self.method(receiver, name, args, member.range);
         }
         let Some(operands) = self.arguments(std::iter::once(&member.receiver).chain(args)) else {
             return (NodeKind::Error, TypeId::ERROR);
         };
-        let local = self.bound.functions(&name.value);
-        if let Some(resolved) = self.user_call(local, operands.clone(), name, true) {
+        if let Some(resolved) = self.fluent_call(&operands, name, false) {
             return resolved;
         }
-        // A fluent call cannot name a Library, so it falls back to each include's public fluent
-        // functions in turn, as the translator has it.
-        let mut failed = self.bound.has_failed_function(&name.value);
-        for include in 0..self.includes.len() {
-            let Some(interface) = self.includes[include].clone() else {
-                continue;
-            };
-            failed |= interface.has_failed_function(&name.value);
-            let alias = self.library.includes[include].local_name().value.clone();
-            let public: Vec<FunctionSig> = interface
-                .functions(&name.value)
+        let local = self.bound.functions(&name.value);
+        let failed = self.bound.has_failed_function(&name.value)
+            || self
+                .includes
                 .iter()
-                .filter(|sig| sig.access == Access::Public)
-                .cloned()
-                .collect();
-            if let Some(resolved) = self.library_call(&alias, &public, operands.clone(), name, true)
-            {
-                return resolved;
-            }
-        }
+                .flatten()
+                .any(|interface| interface.has_failed_function(&name.value));
         if failed {
         } else if local.is_empty() {
             self.report_no_function(name, "fluent function");
@@ -3303,85 +3258,50 @@ impl Checker<'_> {
         (NodeKind::Error, TypeId::ERROR)
     }
 
-    /// `<receiver>.children()`, `.descendents()`, or `.descendants()`. The result is a list of
-    /// the receiver's child types, gathered as the translator does (`SystemMethodResolver.kt`
-    /// at v5.7.0); a list of a Choice of several is not compiled yet.
-    #[inline(never)]
-    fn structure(
+    /// A dot call of a user-defined function, with the receiver the first of `operands`; an
+    /// `implicit` one, which has no receiver in the source, considers only fluent functions.
+    /// `None` when none matches and nothing is reported.
+    fn fluent_call(
         &mut self,
-        operator: StructureOperator,
-        member: &ast::Member,
-        args: &[Expr],
-    ) -> (NodeKind, TypeId) {
-        let error = (NodeKind::Error, TypeId::ERROR);
-        let source = self.expression(&member.receiver);
-        let name = &member.name;
-        if !args.is_empty() {
-            self.diagnostics.push(Diagnostic::error(
-                Code::NoMatchingOverload,
-                name.range.in_source(self.source),
-                format!("`{}()` takes no arguments", name.value),
-            ));
-            return error;
+        operands: &[NodeId],
+        name: &ast::Text,
+        implicit: bool,
+    ) -> Option<(NodeKind, TypeId)> {
+        let local: Vec<usize> = self
+            .bound
+            .functions(&name.value)
+            .iter()
+            .copied()
+            .filter(|&index| {
+                !implicit
+                    || self.headers[index]
+                        .as_ref()
+                        .is_some_and(|header| header.fluent)
+            })
+            .collect();
+        if let Some(resolved) = self.user_call(&local, operands.to_vec(), name, true) {
+            return Some(resolved);
         }
-        let ty = self.ty(source);
-        if ty == TypeId::ERROR {
-            return error;
-        }
-        if self.types.mentions_model(ty) {
-            return self.unsupported(
-                name.range,
-                "`children()` and `descendants()` of Model Info types",
-            );
-        }
-        let recurse = operator != StructureOperator::Children;
-        match self.child_types(ty, recurse).as_slice() {
-            [child] => (
-                NodeKind::Structure { operator, source },
-                self.types.list(*child),
-            ),
-            _ => self.unsupported(
-                name.range,
-                "`children()` and `descendants()` of values whose elements differ in type",
-            ),
-        }
-    }
-
-    /// The distinct types of the elements of `ty`, and of theirs when `recurse`. A list-valued
-    /// element counts as its element type. A list's child is its element type; any other type
-    /// without elements has `Any`. `ValueSet` and `CodeSystem` declare no elements of their own
-    /// in the translator's System Model Info, so they contribute none.
-    fn child_types(&self, ty: TypeId, recurse: bool) -> Vec<TypeId> {
-        let mut found: Vec<TypeId> = Vec::new();
-        let mut pending = vec![ty];
-        while let Some(ty) = pending.pop() {
-            let children: Vec<TypeId> = if let Some(elements) = self.types.elements(ty) {
-                elements
-                    .iter()
-                    .map(|&(_, element)| self.types.element(element).unwrap_or(element))
-                    .collect()
-            } else if [TypeId::VALUE_SET, TypeId::CODE_SYSTEM].contains(&ty) {
-                Vec::new()
-            } else if let Some(elements) = self.class_elements(ty) {
-                elements
-                    .into_iter()
-                    .map(|(_, element)| self.types.element(element).unwrap_or(element))
-                    .collect()
-            } else if let Some(element) = self.types.element(ty) {
-                vec![element]
-            } else {
-                vec![TypeId::ANY]
+        // A fluent call cannot name a Library, so it falls back to each include's public fluent
+        // functions in turn, as the translator has it.
+        for include in 0..self.includes.len() {
+            let Some(interface) = self.includes[include].clone() else {
+                continue;
             };
-            for child in children {
-                if !found.contains(&child) {
-                    found.push(child);
-                    if recurse {
-                        pending.push(child);
-                    }
-                }
+            let alias = self.library.includes[include].local_name().value.clone();
+            let public: Vec<FunctionSig> = interface
+                .functions(&name.value)
+                .iter()
+                .filter(|sig| sig.access == Access::Public && (!implicit || sig.fluent))
+                .cloned()
+                .collect();
+            if let Some(resolved) =
+                self.library_call(&alias, &public, operands.to_vec(), name, true)
+            {
+                return Some(resolved);
             }
         }
-        found
+        None
     }
 
     /// `L.name` or `L.name(…)`, where `L` is an included Library.
@@ -3955,7 +3875,8 @@ impl Checker<'_> {
     }
 
     /// `operand as <type>` or `cast operand as <type>`: the operand's type and the target must
-    /// be related, one a subtype of the other, as the translator requires.
+    /// be related, one a subtype of the other, as the translator requires. A choice is cast as an
+    /// alternative, or as a type related to one.
     fn cast(&mut self, node: &ast::AsType) -> (NodeKind, TypeId) {
         let operand = self.expression(&node.operand);
         let Some(type_spec) = self.type_spec(&node.type_spec) else {
@@ -3966,24 +3887,8 @@ impl Checker<'_> {
         if from == TypeId::ERROR {
             return (NodeKind::Error, TypeId::ERROR);
         }
-        let related = self.types.is_subtype(&SYSTEM, from, target)
-            || self.types.is_subtype(&SYSTEM, target, from);
-        if !related {
-            self.diagnostics.push(
-                Diagnostic::error(
-                    Code::TypeMismatch,
-                    node.range.in_source(self.source),
-                    format!(
-                        "{} cannot be cast as {}",
-                        self.display(from),
-                        self.display(target)
-                    ),
-                )
-                .with_note(
-                    "a cast needs one type to be a subtype of the other; use `convert` to change \
-                     a value's type",
-                ),
-            );
+        if !self.castable(from, target) {
+            self.report_uncastable(from, target, node.range);
             return (NodeKind::Error, TypeId::ERROR);
         }
         (
@@ -3994,6 +3899,45 @@ impl Checker<'_> {
             },
             target,
         )
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn report_uncastable(&mut self, from: TypeId, target: TypeId, range: TextRange) {
+        self.diagnostics.push(
+            Diagnostic::error(
+                Code::TypeMismatch,
+                range.in_source(self.source),
+                format!(
+                    "{} cannot be cast as {}",
+                    self.display(from),
+                    self.display(target)
+                ),
+            )
+            .with_note(
+                "a cast needs one type to be a subtype of the other; use `convert` to change a \
+                 value's type",
+            ),
+        );
+    }
+
+    /// Whether a value of type `from` may be cast as `target`: one is a subtype of the other, or
+    /// that holds for an alternative of `from`, a choice, or `target` is a choice with a supertype
+    /// of `from`.
+    fn castable(&self, from: TypeId, target: TypeId) -> bool {
+        let related = |from, target| {
+            self.types.is_subtype(&SYSTEM, from, target)
+                || self.types.is_subtype(&SYSTEM, target, from)
+        };
+        related(from, target)
+            || self
+                .types
+                .alternatives(from)
+                .is_some_and(|alternatives| alternatives.iter().any(|&ty| related(ty, target)))
+            || matches!(
+                resolve::implicit(&SYSTEM, self.types, from, target),
+                Some(Conversion::As)
+            )
     }
 
     /// `operand is <type>`, which any operand may be tested against.
@@ -4417,7 +4361,7 @@ impl Checker<'_> {
 
     fn reference(&mut self, name: &ast::Text) -> (NodeKind, TypeId) {
         let error = (NodeKind::Error, TypeId::ERROR);
-        if let Some(local) = self.local(&name.value) {
+        if let Some(local) = self.local(name) {
             return local;
         }
         // An operand hides any Library-level declaration of the same name.
@@ -4432,11 +4376,6 @@ impl Checker<'_> {
                 return error;
             }
             Some(Binding::Model) | None => {
-                if let Some(element) = self.visible().last().and_then(|s| s.sort_element)
-                    && self.types.mentions_model(element)
-                {
-                    return self.unsupported(name.range, "sorting by a Model Info element");
-                }
                 self.report_unresolved(name);
                 return error;
             }

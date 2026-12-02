@@ -1,0 +1,63 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "FhirpathIifWithoutElse"
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "condition": {
+              "annotation": [],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "type": "Literal",
+              "value": "true",
+              "valueType": "{urn:hl7-org:elm-types:r1}Boolean"
+            },
+            "else": {
+              "annotation": [],
+              "asType": "{urn:hl7-org:elm-types:r1}Integer",
+              "operand": {
+                "annotation": [],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                "type": "Null"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+              "signature": [],
+              "type": "As"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "then": {
+              "annotation": [],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "Literal",
+              "value": "1",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "type": "If"
+          },
+          "name": "Iif",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

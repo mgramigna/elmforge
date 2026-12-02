@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    name="Test" version="1.0" url="urn:test:test">
+  <requiredModelInfo name="System" version="1.0.0"/>
+  <typeInfo xsi:type="SimpleTypeInfo" namespace="Test" name="Word" baseType="System.Any"/>
+  <typeInfo xsi:type="ClassInfo" namespace="Test" name="Base">
+    <element name="id" elementType="System.String"/>
+  </typeInfo>
+  <typeInfo xsi:type="ClassInfo" namespace="Test" name="Left" baseType="Test.Base">
+    <element name="value" elementType="Test.Word"/>
+    <element name="values" elementType="List&lt;System.Integer&gt;"/>
+    <element name="only" elementType="System.Integer"/>
+    <element name="shared" elementType="System.String"/>
+    <element name="inner">
+      <elementTypeSpecifier xsi:type="ChoiceTypeSpecifier">
+        <choice xsi:type="NamedTypeSpecifier" namespace="System" name="String"/>
+        <choice xsi:type="NamedTypeSpecifier" namespace="System" name="Code"/>
+      </elementTypeSpecifier>
+    </element>
+  </typeInfo>
+  <typeInfo xsi:type="ClassInfo" namespace="Test" name="Right" baseType="Test.Base">
+    <element name="value" elementType="System.Quantity"/>
+    <element name="values" elementType="List&lt;System.String&gt;"/>
+    <element name="shared" elementType="System.String"/>
+    <element name="inner" elementType="System.Integer"/>
+  </typeInfo>
+  <typeInfo xsi:type="ClassInfo" namespace="Test" name="Thing" baseType="Test.Base">
+    <element name="either">
+      <elementTypeSpecifier xsi:type="ChoiceTypeSpecifier">
+        <choice xsi:type="NamedTypeSpecifier" namespace="Test" name="Right"/>
+        <choice xsi:type="NamedTypeSpecifier" namespace="Test" name="Left"/>
+      </elementTypeSpecifier>
+    </element>
+    <element name="eithers">
+      <elementTypeSpecifier xsi:type="ListTypeSpecifier">
+        <elementTypeSpecifier xsi:type="ChoiceTypeSpecifier">
+          <choice xsi:type="NamedTypeSpecifier" namespace="Test" name="Left"/>
+          <choice xsi:type="NamedTypeSpecifier" namespace="Test" name="Right"/>
+        </elementTypeSpecifier>
+      </elementTypeSpecifier>
+    </element>
+    <element name="mixed">
+      <elementTypeSpecifier xsi:type="ChoiceTypeSpecifier">
+        <choice xsi:type="IntervalTypeSpecifier" pointType="System.Integer"/>
+        <choice xsi:type="ListTypeSpecifier" elementType="Test.Left"/>
+        <choice xsi:type="NamedTypeSpecifier" namespace="Test" name="Right"/>
+      </elementTypeSpecifier>
+    </element>
+    <element name="simple">
+      <elementTypeSpecifier xsi:type="ChoiceTypeSpecifier">
+        <choice xsi:type="NamedTypeSpecifier" namespace="System" name="Quantity"/>
+        <choice xsi:type="NamedTypeSpecifier" namespace="System" name="Ratio"/>
+        <choice xsi:type="NamedTypeSpecifier" namespace="System" name="Integer"/>
+      </elementTypeSpecifier>
+    </element>
+    <element name="others" elementType="List&lt;Test.Thing&gt;"/>
+  </typeInfo>
+</modelInfo>

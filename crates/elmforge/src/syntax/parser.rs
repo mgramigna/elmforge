@@ -40,7 +40,7 @@ use super::ast::{
     QuantityLiteral, QuantityOffset, Query, QueryResult, Relation, Relationship, ReturnClause,
     SameRelation, SetAggregate, Side, Sort, SortBy, SortDirection, SortItem, Special, TemporalKind,
     TemporalLiteral, Test, TestKind, Text, Timing, TimingPhrase, TupleSelector, TypeExtent,
-    TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef,
+    TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef, dotted_names,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -209,20 +209,6 @@ fn is_query_source(expr: &Expr) -> bool {
         Expr::Paren(_) | Expr::Name(_) => true,
         Expr::Member(member) => member.args.is_none() && is_query_source(&member.receiver),
         _ => false,
-    }
-}
-
-/// The names of a dotted chain of bare names, `A` or `A.B.C`: the qualifiers of a type name
-/// that an instance selector's `{` follows. `None` for anything else.
-fn qualifiers_of(expr: &Expr) -> Option<Vec<Text>> {
-    match expr {
-        Expr::Name(name) => Some(vec![name.clone()]),
-        Expr::Member(member) if member.args.is_none() => {
-            let mut qualifiers = qualifiers_of(&member.receiver)?;
-            qualifiers.push(member.name.clone());
-            Some(qualifiers)
-        }
-        _ => None,
     }
 }
 
@@ -1007,9 +993,10 @@ impl Parser<'_> {
             };
             // `Q.Name { … }`: a qualified type name starts an instance selector.
             if self.at_punct(Punct::LBrace)
-                && let Some(qualifiers) = qualifiers_of(&receiver)
+                && let Some(qualifiers) = dotted_names(&receiver)
             {
-                return self.qualified_instance_selector(qualifiers, name);
+                (receiver, height) = self.qualified_instance_selector(qualifiers, name)?;
+                continue;
             }
             let (args, end, args_height) = if self.at_punct(Punct::LParen) {
                 self.pos += 1;

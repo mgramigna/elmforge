@@ -401,21 +401,68 @@ fn an_unresolved_element_type_warns_where_it_is_first_read() {
     }
 }
 
-#[test]
-fn elements_of_choice_type_are_not_compiled_yet() {
-    let sources = Sources::default().model(
+/// A Model Info whose `T` has a choice `c` of `A` and `B`, and prohibited elements.
+fn choices() -> Sources {
+    Sources::default().model(
         "M",
         info(
             "M",
             "1",
-            "<typeInfo xsi:type=\"ClassInfo\" name=\"T\"><element name=\"c\">\
+            "<typeInfo xsi:type=\"ClassInfo\" name=\"A\">\
+             <element name=\"a\" elementType=\"System.String\"/>\
+             <element name=\"no\" elementType=\"System.String\" prohibited=\"true\"/></typeInfo>\
+             <typeInfo xsi:type=\"ClassInfo\" name=\"B\">\
+             <element name=\"b\" elementType=\"System.Integer\"/>\
+             <element name=\"no\" elementType=\"System.String\"/>\
+             <element name=\"gone\" elementType=\"M.Gone\"/></typeInfo>\
+             <typeInfo xsi:type=\"ClassInfo\" name=\"T\" baseType=\"M.A\"><element name=\"c\">\
              <elementTypeSpecifier xsi:type=\"ChoiceTypeSpecifier\">\
-             <choice xsi:type=\"NamedTypeSpecifier\" namespace=\"System\" name=\"String\"/>\
-             <choice namespace=\"M\" name=\"T\"/></elementTypeSpecifier></element></typeInfo>",
+             <choice xsi:type=\"NamedTypeSpecifier\" namespace=\"M\" name=\"A\"/>\
+             <choice namespace=\"M\" name=\"B\"/></elementTypeSpecifier></element></typeInfo>",
         ),
-    );
-    let text = "using M\ndefine function F(t M.T): t.c";
-    rejects(&sources, text, Code::Unsupported, "c", &[]);
+    )
+}
+
+#[test]
+fn element_access_reports_at_the_element() {
+    let sources = choices();
+    for (body, code, at) in [
+        ("t.no", Code::ProhibitedElement, "no"),
+        ("t.c.no", Code::ProhibitedElement, "no"),
+        ("{ t }.no", Code::ProhibitedElement, "no"),
+        ("{ t }.where(no = 'a')", Code::ProhibitedElement, "no"),
+        ("M.T { no: 'a' }", Code::ProhibitedElement, "no"),
+        ("t.c.nope", Code::UnknownElement, "nope"),
+        ("{ t }.nope", Code::UnknownElement, "nope"),
+        ("{ t }.where(nope = 1)", Code::UnresolvedName, "nope"),
+        (
+            "t.c as System.Integer",
+            Code::TypeMismatch,
+            "t.c as System.Integer",
+        ),
+        ("t.c.as(Integer)", Code::TypeMismatch, "t.c.as(Integer)"),
+        ("t.as(1)", Code::TypeMismatch, "1"),
+        ("t.as('M.Nope')", Code::UnresolvedName, "'M.Nope'"),
+        ("t.where()", Code::NoMatchingOverload, "where"),
+        ("{ t }.where(1)", Code::TypeMismatch, "1"),
+        ("t.aggregate(1)", Code::NoMatchingOverload, "aggregate"),
+        ("t.replace('a', 'b')", Code::UnresolvedName, "replace"),
+    ] {
+        let text = format!("using M\ndefine function F(t M.T): {body}");
+        let compilation = run(&sources, &Cache::default(), &text);
+        let found = found(&compilation, &text);
+        assert!(compilation.elm.is_none(), "{body}");
+        assert_eq!(found, [(code, at.to_owned(), found[0].2.clone())], "{body}");
+    }
+}
+
+#[test]
+fn an_unresolved_element_of_a_choice_warns_once() {
+    let text = "using M\ndefine function F(t M.T): t.c.gone\ndefine function G(t M.T): t.c.gone";
+    let compilation = run(&choices(), &Cache::default(), text);
+    assert!(compilation.elm.is_some());
+    let [(code, at, _)] = found(&compilation, text).try_into().unwrap();
+    assert_eq!((code, at.as_str()), (Code::ModelElementUnresolved, "gone"));
 }
 
 #[test]
@@ -428,8 +475,7 @@ fn a_mismatch_on_model_types_is_not_compiled_yet() {
         ("if t then 1 else 2", "t"),
         ("convert t to Integer", "convert t to Integer"),
         ("F(t, t)", "F"),
-        ("t.children()", "children"),
-        ("M.T { : }", "M.T { : }"),
+        ("{ t }.where($this = 1)", "$this = 1"),
     ] {
         let text = format!(
             "using M\ndefine function F(u M.U, v M.U): 1\ndefine function X(t M.T): {body}"

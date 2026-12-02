@@ -1,0 +1,422 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "ModelChildren"
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ChoiceTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [],
+            "source": {
+              "annotation": [],
+              "name": "thing",
+              "resultTypeName": "{urn:test:test}Right",
+              "type": "OperandRef"
+            },
+            "type": "Children"
+          },
+          "name": "Children",
+          "operand": [
+            {
+              "annotation": [],
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "name": "{urn:test:test}Right",
+                "resultTypeName": "{urn:test:test}Right",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ChoiceTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}Code",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{urn:test:test}Word",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ChoiceTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [],
+            "source": {
+              "annotation": [],
+              "path": "either",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "name": "{urn:test:test}Left",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{urn:test:test}Right",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ChoiceTypeSpecifier"
+              },
+              "source": {
+                "annotation": [],
+                "name": "thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "OperandRef"
+              },
+              "type": "Property"
+            },
+            "type": "Children"
+          },
+          "name": "OfChoice",
+          "operand": [
+            {
+              "annotation": [],
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Code",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "name": "{urn:test:test}Word",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ChoiceTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "return": {
+              "annotation": [],
+              "distinct": false,
+              "expression": {
+                "annotation": [],
+                "path": "unit",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                "source": {
+                  "annotation": [],
+                  "name": "$this",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "name": "{urn:hl7-org:elm-types:r1}String",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "type": "AliasRef"
+                },
+                "type": "Property"
+              }
+            },
+            "source": [
+              {
+                "alias": "$this",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}String",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "type": "ListTypeSpecifier"
+                  },
+                  "signature": [],
+                  "source": {
+                    "annotation": [],
+                    "name": "thing",
+                    "resultTypeName": "{urn:test:test}Right",
+                    "type": "OperandRef"
+                  },
+                  "type": "Children"
+                },
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "name": "{urn:hl7-org:elm-types:r1}Integer",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "name": "{urn:hl7-org:elm-types:r1}String",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query",
+            "where": {
+              "annotation": [],
+              "operand": {
+                "annotation": [],
+                "operand": {
+                  "annotation": [],
+                  "path": "unit",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "source": {
+                    "annotation": [],
+                    "name": "$this",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}Integer",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}String",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "type": "AliasRef"
+                  },
+                  "type": "Property"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "signature": [],
+                "type": "IsNull"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [],
+              "type": "Not"
+            }
+          },
+          "name": "Traversed",
+          "operand": [
+            {
+              "annotation": [],
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "name": "{urn:test:test}Right",
+                "resultTypeName": "{urn:test:test}Right",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "name": "{urn:hl7-org:elm-types:r1}String",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [],
+          "localIdentifier": "Test",
+          "uri": "urn:test:test",
+          "version": "1.0"
+        }
+      ]
+    }
+  }
+}

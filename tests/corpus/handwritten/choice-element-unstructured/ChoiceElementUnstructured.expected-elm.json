@@ -1,0 +1,97 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "ChoiceElementUnstructured"
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "path": "value",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+            "source": {
+              "annotation": [],
+              "path": "mixed",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "name": "{urn:test:test}Right",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "pointType": {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "name": "{urn:test:test}Left",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "ListTypeSpecifier"
+                  }
+                ],
+                "type": "ChoiceTypeSpecifier"
+              },
+              "source": {
+                "annotation": [],
+                "name": "thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "OperandRef"
+              },
+              "type": "Property"
+            },
+            "type": "Property"
+          },
+          "name": "Value",
+          "operand": [
+            {
+              "annotation": [],
+              "name": "thing",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "name": "{urn:test:test}Thing",
+                "resultTypeName": "{urn:test:test}Thing",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+          "type": "FunctionDef"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [],
+          "localIdentifier": "Test",
+          "uri": "urn:test:test",
+          "version": "1.0"
+        }
+      ]
+    }
+  }
+}

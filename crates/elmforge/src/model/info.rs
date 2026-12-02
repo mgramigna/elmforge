@@ -77,6 +77,8 @@ pub(super) struct ElementInfo {
     pub(super) name: String,
     /// `None` when the element names no type.
     pub(super) specifier: Option<Specifier>,
+    /// Whether the Model Info forbids referring to the element.
+    pub(super) prohibited: bool,
     /// The `element` start tag.
     pub(super) range: TextRange,
 }
@@ -221,6 +223,10 @@ fn type_info(node: Node<'_, '_>, model: &str) -> Result<Option<TypeInfo>, Proble
             class_elements.push(ElementInfo {
                 name: required(element, "name")?.to_owned(),
                 specifier: element_type(element, model, 0)?,
+                prohibited: matches!(
+                    attribute(element, "prohibited").map(str::trim),
+                    Some("true" | "1")
+                ),
                 range: start_tag(element),
             });
         }

@@ -191,6 +191,8 @@ pub enum Code {
     AccessorOutOfScope,
     /// An access to an element that a tuple or class type does not have.
     UnknownElement,
+    /// An access to an element that the Model Info marks as prohibited.
+    ProhibitedElement,
     /// A sort clause on a query that returns a single value.
     SortNotAllowed,
     /// Valid CQL that Elmforge does not compile yet.
@@ -243,6 +245,7 @@ impl Code {
             Self::NonConstantDefault => "parameter/non-constant-default",
             Self::AccessorOutOfScope => "name/accessor-out-of-scope",
             Self::UnknownElement => "type/unknown-element",
+            Self::ProhibitedElement => "type/prohibited-element",
             Self::SortNotAllowed => "query/sort-not-allowed",
             Self::Unsupported => "unsupported",
             Self::Internal => "internal",

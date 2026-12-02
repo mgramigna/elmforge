@@ -386,6 +386,15 @@ operator Tail<T>(List<T>) List<T>
 operator Take<T>(List<T>, Integer) List<T>
 operator Union<T>(List<T>, List<T>) List<T>
 
+# Clinical Operators (09-b#clinical-operators-3).
+operator InValueSet(String, ValueSet) Boolean
+operator InValueSet(Code, ValueSet) Boolean
+operator InValueSet(Concept, ValueSet) Boolean
+operator Subsumes(Code, Code) Boolean
+operator Subsumes(Concept, Concept) Boolean
+operator SubsumedBy(Code, Code) Boolean
+operator SubsumedBy(Concept, Concept) Boolean
+
 # Aggregate Functions (09-b#aggregate-functions).
 operator AllTrue(List<Boolean>) Boolean
 operator AnyTrue(List<Boolean>) Boolean

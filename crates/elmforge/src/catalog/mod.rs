@@ -25,6 +25,8 @@ impl Kind {
     pub(crate) const INTERVAL_PRECEDENCE: u32 = 4;
     /// The translator's precedence for list types.
     pub(crate) const LIST_PRECEDENCE: u32 = 5;
+    /// The translator's precedence for choice types.
+    pub(crate) const CHOICE_PRECEDENCE: u32 = 6;
     /// The translator's precedence for anything without a category.
     pub(crate) const OTHER_PRECEDENCE: u32 = 7;
 

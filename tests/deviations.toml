@@ -590,3 +590,226 @@ type than it declares and can change the overload a caller chooses. Elmforge use
 type; the body expression keeps its own.\
 """
 expected = "accept"
+
+[[deviation]]
+id = "fhirpath-aggregate"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = "16-i-fhirpathtranslation#aggregate (https://cql.hl7.org/16-i-fhirpathtranslation.html#aggregate)"
+reason = """
+`X.aggregate(<iteration>, <init>) === Aggregate(<iteration>, <init>)`, with `$total` the accumulator. \
+The translator looks for a System operator `Aggregate`, which there is none of, and defines neither \
+`$this` nor `$total` in the iteration, so it rejects every use. Elmforge emits ELM's `Aggregate`, \
+with the item as the alias `$this`, as in the other iteration methods. `$total` has the type of \
+`<init>`, and the result that of `<iteration>`.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "fhirpath-index"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = "16-i-fhirpathtranslation (https://cql.hl7.org/16-i-fhirpathtranslation.html)"
+reason = """
+"The $index accessor can be used within the FHIRPath iteration functions ... to access the 0-based \
+index of the current iteration." The translator has no visitor for `$index`, so it fails with an \
+internal error, as it does in a sort clause. Elmforge emits `Iteration`.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "fhirpath-any-all-false"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+16-i-fhirpathtranslation#allfalse (https://cql.hl7.org/16-i-fhirpathtranslation.html#allfalse); \
+16-i-fhirpathtranslation#anyfalse (https://cql.hl7.org/16-i-fhirpathtranslation.html#anyfalse)\
+"""
+reason = """
+`X.allFalse() === AllTrue(X A return not A)`, and `anyFalse` likewise with `AnyTrue`. The translator \
+looks for System operators `AllFalse` and `AnyFalse`, which there are none of. Elmforge emits the \
+spec's query, with the alias `$this`.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "fhirpath-iif-without-else"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = "16-i-fhirpathtranslation#iif (https://cql.hl7.org/16-i-fhirpathtranslation.html#iif)"
+reason = """
+`iif(X, Y) === if X then Y else null`. The translator builds that `null` without a type and fails \
+with an internal error. Elmforge emits what it emits for the `if`.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "fhirpath-qualified-type"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = "03-developersguide#using-fhirpath (https://cql.hl7.org/03-developersguide.html#using-fhirpath)"
+reason = """
+"Any valid FHIRPath expression is also a valid CQL expression", and a FHIRPath type specifier may be \
+qualified by its model, as in `as(FHIR.Quantity)`. The translator accepts `as(Quantity)` and \
+`as('FHIR.Quantity')`, but reads the qualified name as an element access and rejects it. Elmforge \
+accepts all three.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "fhirpath-cast-unrelated"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+16-i-fhirpathtranslation#as (https://cql.hl7.org/16-i-fhirpathtranslation.html#as); \
+16-i-fhirpathtranslation#oftype (https://cql.hl7.org/16-i-fhirpathtranslation.html#oftype)\
+"""
+reason = """
+`X.as(T) === X as T`, and `ofType` returns `$this as T`. A cast between unrelated types is invalid, \
+and the translator rejects `5 as String`, but it does not check the method spellings. Elmforge \
+checks both.\
+"""
+expected = "reject"
+diagnostic = "type/mismatch"
+
+[[deviation]]
+id = "fhirpath-criterion-not-boolean"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = "16-i-fhirpathtranslation#where (https://cql.hl7.org/16-i-fhirpathtranslation.html#where)"
+reason = """
+`X.where(<condition>) === X $this where <condition>`, and the condition of a query must be Boolean. \
+The translator checks that in a query, where it rejects even `null`, but not in the method. Elmforge \
+checks both.\
+"""
+expected = "reject"
+diagnostic = "type/mismatch"
+
+[[deviation]]
+id = "fhirpath-terminology"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = """\
+16-i-fhirpathtranslation#memberof (https://cql.hl7.org/16-i-fhirpathtranslation.html#memberof); \
+16-i-fhirpathtranslation#subsumes (https://cql.hl7.org/16-i-fhirpathtranslation.html#subsumes)\
+"""
+reason = """
+`memberOf` is `InValueSet`, and `subsumes` and `subsumedBy` are `Subsumes` and `SubsumedBy`, each an \
+ELM node. The translator emits a `FunctionRef` with that name instead, to a function no Library \
+defines. Elmforge emits the nodes.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "fhirpath-repeat-type"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = "16-i-fhirpathtranslation#repeat (https://cql.hl7.org/16-i-fhirpathtranslation.html#repeat)"
+reason = """
+The type of `X.repeat(<element>)` is that of `X.select(<element>).select(<element>)`, a list when `X` \
+is one. The translator gives it the element's own type, so `{ 1, 2 }.repeat($this + 1)` is an \
+Integer. Elmforge types it as a list.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "fhirpath-repeat-element-missing"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = "16-i-fhirpathtranslation#repeat (https://cql.hl7.org/16-i-fhirpathtranslation.html#repeat)"
+reason = """
+`X.repeat(<element>)` has the type of `X.select(<element>).select(<element>)`, so the element must be \
+valid for its own results too. The translator checks it for the items of `X` only. Elmforge checks \
+both.\
+"""
+expected = "reject"
+diagnostic = "name/unresolved"
+
+[[deviation]]
+id = "fhirpath-call-in-criterion"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = "03-developersguide#function-resolution (https://cql.hl7.org/03-developersguide.html#function-resolution)"
+reason = """
+In the argument of an iteration method, the translator first tries a call with `$this` before its \
+arguments, also against System operators, and then rejects the System operator it finds, because it \
+is not fluent: `Coalesce(null, 5)` becomes `Coalesce($this, null, 5)`. The call names a System \
+function and is valid as written. Elmforge tries `$this` only for FHIRPath methods and fluent \
+functions, as the translator resolves those.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "fhirpath-list-items"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = "16-i-fhirpathtranslation#select (https://cql.hl7.org/16-i-fhirpathtranslation.html#select)"
+reason = """
+When the items are lists, the translator looks `$this` up as an element of their items, finds none, \
+and rejects it. The item is what `$this` is. Elmforge accepts it.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "list-traversal-nested-lists"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = "03-developersguide#path-traversal (https://cql.hl7.org/03-developersguide.html#path-traversal)"
+reason = """
+Property access on a list "is invoked for each name in the list". Where the items are lists \
+themselves, or the list is what an alias stands for, the translator fails with an internal error. \
+Elmforge flattens a list of lists and then traverses it as any other list.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "choice-cast-related"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#casting (https://cql.hl7.org/03-developersguide.html#casting); \
+03-developersguide#choice-types (https://cql.hl7.org/03-developersguide.html#choice-types)\
+"""
+reason = """
+A cast to a subtype is valid, and a choice may be used as any of its alternatives, so a choice with \
+a Quantity alternative may be cast as an Age, its subtype. The translator accepts only the \
+alternatives themselves.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "choice-element-unstructured"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = "03-developersguide#choice-types (https://cql.hl7.org/03-developersguide.html#choice-types)"
+reason = """
+"When accessing an element of a choice type with structured types as components, any element can be \
+accessed." The translator fails when another alternative is an interval without that element, or a \
+list. Elmforge reads the element of the alternatives that have it.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "children-element-types"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = "03-developersguide#type-resolution (https://cql.hl7.org/03-developersguide.html#type-resolution)"
+reason = """
+"The types in the choice are the distinct set of types of child elements." The translator leaves out \
+inherited elements, repeats an alternative that two elements share, and gives a choice the child \
+`Any`. Elmforge has the distinct types of every element, inherited ones and those of each \
+alternative included.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "descendants-recursive"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = "03-developersguide#type-resolution (https://cql.hl7.org/03-developersguide.html#type-resolution)"
+reason = """
+`descendants()` is typed like `children()`, through every level. The translator follows a class that \
+contains itself without end and overflows its stack; in FHIR, every element's extensions do. Elmforge \
+visits each type once.\
+"""
+expected = "accept"

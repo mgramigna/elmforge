@@ -222,6 +222,9 @@ pub(crate) enum OperatorName {
     Tail,
     Take,
     Union,
+    InValueSet,
+    Subsumes,
+    SubsumedBy,
     AllTrue,
     AnyTrue,
     Avg,
@@ -372,6 +375,9 @@ impl OperatorName {
             Self::Tail => "Tail",
             Self::Take => "Take",
             Self::Union => "Union",
+            Self::InValueSet => "InValueSet",
+            Self::Subsumes => "Subsumes",
+            Self::SubsumedBy => "SubsumedBy",
             Self::AllTrue => "AllTrue",
             Self::AnyTrue => "AnyTrue",
             Self::Avg => "Avg",
@@ -407,7 +413,7 @@ impl OperatorName {
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 357] = [
+pub(super) static OPERATORS: [Operator; 364] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -2321,6 +2327,48 @@ pub(super) static OPERATORS: [Operator; 357] = [
         generic: Generic::Symmetric,
         params: &[Param::Interval(&Param::T), Param::Interval(&Param::T)],
         result: Param::Interval(&Param::T),
+    },
+    Operator {
+        name: OperatorName::InValueSet,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::STRING), Param::Type(TypeId::VALUE_SET)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::InValueSet,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::CODE), Param::Type(TypeId::VALUE_SET)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::InValueSet,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::CONCEPT), Param::Type(TypeId::VALUE_SET)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Subsumes,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::CODE), Param::Type(TypeId::CODE)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Subsumes,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::CONCEPT), Param::Type(TypeId::CONCEPT)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::SubsumedBy,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::CODE), Param::Type(TypeId::CODE)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::SubsumedBy,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::CONCEPT), Param::Type(TypeId::CONCEPT)],
+        result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {
         name: OperatorName::AllTrue,

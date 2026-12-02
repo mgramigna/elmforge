@@ -3,7 +3,7 @@
 //!
 //! Each candidate is scored by summing, over its operands, the cost of the cheapest implicit
 //! conversion from the argument to the parameter: Exact 0, Subtype 1, Compatible 2 (an `Any`
-//! argument, cast with `As`), simple conversion 4, class conversion 5. A list converts to another
+//! argument, or a value of one of a choice's alternatives, cast with `As`), simple conversion 4, class conversion 5. A list converts to another
 //! list element by element, as the translator's list conversion does: 4 for a simple element
 //! type, else 5, plus the element conversion's cost. An interval converts to another interval
 //! point by point, scored the same way. List promotion and demotion, and interval promotion and
@@ -30,7 +30,8 @@ const CLASS_CONVERSION: u32 = 5;
 pub(crate) enum Conversion {
     /// The argument already has the parameter type, or a subtype of it.
     None,
-    /// An `Any` argument cast to the parameter type.
+    /// A cast to the parameter type: of an `Any` argument, or of a value to a choice that has its
+    /// type among the alternatives.
     As,
     /// An implicit conversion operator.
     Operator(OperatorName),
@@ -290,6 +291,13 @@ fn convert(
         Some((COMPATIBLE, Conversion::As))
     } else if types.is_subtype(catalog, arg, param) {
         Some((SUBTYPE, Conversion::None))
+    } else if types.alternatives(arg).is_none()
+        && let Some(alternatives) = types.alternatives(param)
+        && alternatives
+            .iter()
+            .any(|&ty| types.is_subtype(catalog, arg, ty))
+    {
+        Some((COMPATIBLE, Conversion::As))
     } else if let (Some(from), Some(to)) = (types.element(arg), types.element(param)) {
         let (cost, _) = convert(catalog, types, from, to)?;
         let base = match types.kind(catalog, to) {
