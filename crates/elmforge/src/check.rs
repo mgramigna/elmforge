@@ -699,7 +699,9 @@ impl NodeKind {
                 elements.iter().map(|(_, id)| *id).collect()
             }
             Self::Query(query) => query.children(),
-            Self::Retrieve(retrieve) => retrieve.codes.into_iter().collect(),
+            Self::Retrieve(retrieve) => {
+                retrieve.context.into_iter().chain(retrieve.codes).collect()
+            }
             Self::Element {
                 source: ElementOf::Alias(_),
                 ..
@@ -867,7 +869,8 @@ impl NodeKind {
             },
             Self::Query(query) => Self::Query(Box::new(query.remap(&map))),
             Self::Retrieve(retrieve) => Self::Retrieve(Box::new(RetrieveNode {
-                codes: retrieve.codes.map(map),
+                context: retrieve.context.map(&map),
+                codes: retrieve.codes.map(&map),
                 ..*retrieve
             })),
             Self::ToList(operand) => Self::ToList(map(operand)),
@@ -1210,7 +1213,7 @@ fn days_in_month(year: u32, month: u32) -> u32 {
     }
 }
 
-/// The most Checked Tree nodes `between` copies. Each nested `between` doubles its operand, so
+/// The most Checked Tree nodes copied at once. Each nested `between` doubles its operand, so
 /// without a cap a short Library could need exponential memory.
 const MAX_COPIED_NODES: usize = 1 << 16;
 
@@ -2907,7 +2910,7 @@ impl Checker<'_> {
                 Diagnostic::error(
                     Code::ExpressionTooLarge,
                     range.in_source(self.source),
-                    "this operand is too large to copy into each place the phrase uses it",
+                    "this operand is too large to copy into each place that uses it",
                 )
                 .with_note("move the operand into its own definition and refer to it"),
             );
@@ -4450,9 +4453,21 @@ impl Checker<'_> {
         }
     }
 
+    /// The include of `library`, which a Model Info converts with. It is found by its local name, as
+    /// the translator does, or else by its own (a Deviation).
+    fn conversion_library(&self, library: &str) -> Option<usize> {
+        match self.bound.lookup(library) {
+            Some(Binding::Library(index)) => Some(index),
+            _ => self
+                .library
+                .includes
+                .iter()
+                .position(|include| include.library.name.value == library),
+        }
+    }
+
     /// The call of the function that converts `operand` to `to`; `None` once reported, or when its
-    /// Library failed. A Library is found by its local name, as the translator does, or else by its
-    /// own (a Deviation).
+    /// Library failed.
     fn conversion_call(
         &mut self,
         operand: NodeId,
@@ -4461,18 +4476,11 @@ impl Checker<'_> {
     ) -> Option<(NodeKind, TypeId)> {
         let from = self.ty(operand);
         let conversion = self.env().model_conversion(from, to)?.clone();
-        let includes = &self.library.includes;
-        let include = match self.bound.lookup(&conversion.library) {
-            Some(Binding::Library(index)) => Some(index),
-            _ => includes
-                .iter()
-                .position(|include| include.library.name.value == conversion.library),
-        };
-        let Some(include) = include else {
+        let Some(include) = self.conversion_library(&conversion.library) else {
             self.report_missing_conversion_library(&conversion, range);
             return None;
         };
-        let alias = includes[include].local_name().value.clone();
+        let alias = self.library.includes[include].local_name().value.clone();
         let interface = self.includes.get(include)?.clone()?;
         if self.constant {
             self.diagnostics.push(Diagnostic::error(

@@ -383,6 +383,8 @@ struct Parser<'a> {
 /// What a retrieve has before its `]`.
 struct RetrieveHead {
     start: TextRange,
+    /// The related context and its height.
+    context: Option<(Expr, u32)>,
     type_name: QualifiedName,
     path: Option<(CodePath, CodeComparator)>,
     /// Whether a terminology comes next.
@@ -2251,8 +2253,8 @@ impl Parser<'_> {
         self.bump_then(Ok((Expr::Special(special, token.range), 1)))
     }
 
-    /// `[<type>]`, `[<type>: <terminology>]`, or `[<type>: <path> <comparator> <terminology>]`. This
-    /// frame is on the path of every nested retrieve, so all but the recursion is out of line.
+    /// `[<type>]`, `[<type>: <terminology>]`, or `[<type>: <path> <comparator> <terminology>]`, each
+    /// with `<context> ->` before the type or without. This frame is on the path of every nested retrieve, so all but the recursion is out of line.
     #[inline(never)]
     fn retrieve(&mut self) -> Result<(Expr, u32), Reported> {
         let mut head = self.retrieve_head()?;
@@ -2270,10 +2272,8 @@ impl Parser<'_> {
             return Err(self.unexpected("a term, where a retrieve needs parentheses"));
         }
         let start = self.bump_range();
+        let context = self.related_context()?;
         let type_name = self.type_name()?;
-        if self.at_punct(Punct::Arrow) {
-            return Err(self.unsupported(start.cover(type_name.range), "related-context retrieves"));
-        }
         let filtered = self.at_punct(Punct::Colon);
         let path = if filtered {
             self.pos += 1;
@@ -2283,6 +2283,7 @@ impl Parser<'_> {
         };
         Ok(Box::new(RetrieveHead {
             start,
+            context,
             type_name,
             path,
             filtered,
@@ -2290,12 +2291,37 @@ impl Parser<'_> {
         }))
     }
 
+    /// `<context> ->`, if one is here: a qualified identifier, with its height.
+    fn related_context(&mut self) -> Result<Option<(Expr, u32)>, Reported> {
+        let mut arrow = 1;
+        while self.peek_kind(arrow) == Some(TokenKind::Punct(Punct::Dot)) {
+            arrow += 2;
+        }
+        if self.peek_kind(arrow) != Some(TokenKind::Punct(Punct::Arrow)) {
+            return Ok(None);
+        }
+        let mut context = Expr::Name(self.referential_name("a name")?);
+        let mut height = 1;
+        while self.at_punct(Punct::Dot) {
+            let dot = self.bump_range();
+            if self.depth + height >= NESTING_LIMIT {
+                return Err(self.too_deep(dot));
+            }
+            let name = self.referential_name("a name")?;
+            height += 1;
+            context = Expr::Member(Box::new(Member {
+                range: context.range().cover(name.range),
+                receiver: context,
+                name,
+                args: None,
+            }));
+        }
+        self.pos += 1;
+        Ok(Some((context, height)))
+    }
+
     /// A retrieve from its `]`, with the `terminology` that `head` does not have yet.
     #[inline(never)]
-    #[expect(
-        clippy::boxed_local,
-        reason = "the box keeps the recursive frame that passes it small"
-    )]
     fn finish_retrieve(
         &mut self,
         mut head: Box<RetrieveHead>,
@@ -2313,17 +2339,22 @@ impl Parser<'_> {
         }
         let range = head.start.cover(self.bump_range());
         let path = head.path;
-        let mut height = 1;
-        let filter = head.terminology.map(|(terminology, below)| {
-            height += below;
+        let mut below = 0;
+        let context = head.context.map(|(context, height)| {
+            below = height;
+            context
+        });
+        let filter = head.terminology.map(|(terminology, height)| {
+            below = below.max(height);
             TerminologyFilter { path, terminology }
         });
         let retrieve = Retrieve {
+            context,
             type_name: head.type_name,
             filter,
             range,
         };
-        Ok((Expr::Retrieve(Box::new(retrieve)), height))
+        Ok((Expr::Retrieve(Box::new(retrieve)), below + 1))
     }
 
     /// Takes a terminology that is a name alone, and returns whether it is. It may be any keyword
@@ -3093,18 +3124,6 @@ mod tests {
     }
 
     #[test]
-    fn valid_cql_beyond_the_slice_is_unsupported() {
-        assert_eq!(
-            codes("library A define B: [Mother -> Condition]"),
-            [(Code::Unsupported, 20)]
-        );
-        assert_eq!(
-            codes("library A define B: F([Mother -> Condition])"),
-            [(Code::Unsupported, 22)]
-        );
-    }
-
-    #[test]
     fn reads_tuple_and_choice_type_specifiers() {
         let parsed = parsed(
             "library A parameter P Choice<List<Integer>, String> \
@@ -3141,6 +3160,11 @@ mod tests {
             ("[A: p in day of X]", "[A: (p in X)]"),
             ("exists [A: X]", "(exists [A: X])"),
             ("[A] union [B]", "([A] union [B])"),
+            ("[A -> B]", "[A -> B]"),
+            (
+                "[L.\"a b\".start -> M.B: p in X]",
+                "[l.a b.start -> B: p in X]",
+            ),
         ] {
             let shape = shape(&format!("library L define D: {text}"));
             assert_eq!(shape.to_lowercase(), expected.to_lowercase());
@@ -3584,7 +3608,10 @@ mod tests {
                         });
                         format!(":{path} {}", write(&filter.terminology))
                     });
-                    format!("[{}{filter}]", node.type_name.name.value)
+                    let context = node.context.as_ref();
+                    let context = context
+                        .map_or_else(String::new, |context| format!("{} -> ", write(context)));
+                    format!("[{context}{}{filter}]", node.type_name.name.value)
                 }
             }
         }

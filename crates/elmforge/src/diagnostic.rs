@@ -213,6 +213,9 @@ pub enum Code {
     /// A retrieve whose terminology has no comparison with its code path: an error when the Model
     /// Info asks for strict retrieve typing, else a warning.
     TerminologyMismatch,
+    /// A related-context retrieve whose context is not one value that a Model Info knows the context
+    /// of.
+    InvalidRelatedContext,
     /// Valid CQL that Elmforge does not compile yet.
     Unsupported,
     /// A broken invariant inside Elmforge. Please report it.
@@ -273,6 +276,7 @@ impl Code {
             Self::NotRetrievable => "retrieve/not-retrievable",
             Self::CodePathMissing => "retrieve/code-path-missing",
             Self::TerminologyMismatch => "retrieve/terminology-mismatch",
+            Self::InvalidRelatedContext => "retrieve/invalid-context",
             Self::Unsupported => "unsupported",
             Self::Internal => "internal",
         }
