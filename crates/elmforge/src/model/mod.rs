@@ -233,6 +233,11 @@ impl Model {
         self.conversions.values().flatten()
     }
 
+    /// Every context it declares.
+    pub(crate) fn contexts(&self) -> impl Iterator<Item = &ModelContext> {
+        self.contexts.values()
+    }
+
     /// The context it declares as `name`.
     pub(crate) fn context(&self, name: &str) -> Option<&ModelContext> {
         self.contexts.get(name)

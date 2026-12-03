@@ -84,13 +84,6 @@ fn lexical_errors_are_diagnostics() {
 }
 
 #[test]
-fn syntax_not_yet_compiled_is_unsupported_not_a_syntax_error() {
-    let compilation = compile_with(Options::default(), "library Foo\ndefine X: [A -> B] C");
-    assert!(compilation.elm.is_none());
-    assert_eq!(found(&compilation), [(Code::Unsupported, 22, 24)]);
-}
-
-#[test]
 fn scans_using_and_include_declarations() {
     let dependencies = scan_dependencies(
         "library Measure version '1'\nusing FHIR version '4.0.1'\n\
@@ -287,6 +280,17 @@ fn nested_retrieves_check_on_a_small_stack() {
     let compilation = on_small_stack(move || compile_with(Options::default(), &text));
     assert!(compilation.elm.is_none());
     assert_eq!(compilation.diagnostics.len(), 255);
+}
+
+#[test]
+fn long_related_contexts_are_limited() {
+    let text = format!("library Deep\ndefine X: [a{} -> A]", ".a".repeat(255));
+    let compilation = on_small_stack({
+        let text = text.clone();
+        move || compile_with(Options::default(), &text)
+    });
+    let dot = u32::try_from(text.rfind('.').unwrap()).unwrap();
+    assert_eq!(found(&compilation), [(Code::NestingTooDeep, dot, dot + 1)]);
 }
 
 #[test]

@@ -1210,6 +1210,11 @@ impl Lowerer<'_> {
                 Expression::Retrieve(Retrieve {
                     code_property,
                     code_comparator,
+                    context: retrieve
+                        .context
+                        .map(&mut operand)
+                        .transpose()?
+                        .map(Box::new),
                     codes: retrieve.codes.map(&mut operand).transpose()?.map(Box::new),
                     ..bare_retrieve(data_type, retrieve.template.clone(), meta)
                 })

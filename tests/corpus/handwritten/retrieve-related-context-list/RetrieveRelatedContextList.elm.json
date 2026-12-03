@@ -1,0 +1,578 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "263",
+          "s": [
+            {
+              "value": [
+                "",
+                "library RetrieveRelatedContextList version '1.0.0'"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "contexts": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "219",
+          "locator": "11:1-11:15",
+          "name": "Patient"
+        }
+      ]
+    },
+    "identifier": {
+      "id": "RetrieveRelatedContextList",
+      "version": "1.0.0"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIRHelpers"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "208",
+          "localIdentifier": "FHIRHelpers",
+          "locator": "5:1-5:35",
+          "path": "FHIRHelpers",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "annotation": [],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "218",
+            "operand": {
+              "annotation": [],
+              "codeFilter": [],
+              "dataType": "{http://hl7.org/fhir}Patient",
+              "dateFilter": [],
+              "include": [],
+              "localId": "216",
+              "locator": "11:1-11:15",
+              "otherFilter": [],
+              "templateId": "http://hl7.org/fhir/StructureDefinition/Patient",
+              "type": "Retrieve"
+            },
+            "signature": [],
+            "type": "SingletonFrom"
+          },
+          "localId": "217",
+          "locator": "11:1-11:15",
+          "name": "Patient",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "222",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Mother\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "223",
+                    "s": [
+                      {
+                        "value": [
+                          "singleton from "
+                        ]
+                      },
+                      {
+                        "r": "226",
+                        "s": [
+                          {
+                            "value": [
+                              "("
+                            ]
+                          },
+                          {
+                            "r": "226",
+                            "s": [
+                              {
+                                "value": [
+                                  "[",
+                                  "RelatedPerson",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "s": [
+                                  {
+                                    "value": [
+                                      "\"Mother Relationship\""
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "]"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ")"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "223",
+            "locator": "13:18-13:72",
+            "operand": {
+              "annotation": [],
+              "codeComparator": "in",
+              "codeFilter": [],
+              "codeProperty": "relationship",
+              "codes": {
+                "annotation": [],
+                "localId": "225",
+                "locator": "13:50-13:70",
+                "name": "Mother Relationship",
+                "preserve": true,
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+                "type": "ValueSetRef"
+              },
+              "dataType": "{http://hl7.org/fhir}RelatedPerson",
+              "dateFilter": [],
+              "include": [],
+              "localId": "226",
+              "locator": "13:33-13:72",
+              "otherFilter": [],
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "239",
+                  "name": "{http://hl7.org/fhir}RelatedPerson",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "238",
+                "type": "ListTypeSpecifier"
+              },
+              "templateId": "http://hl7.org/fhir/StructureDefinition/RelatedPerson",
+              "type": "Retrieve"
+            },
+            "resultTypeName": "{http://hl7.org/fhir}RelatedPerson",
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "241",
+                  "name": "{http://hl7.org/fhir}RelatedPerson",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "240",
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "type": "SingletonFrom"
+          },
+          "localId": "222",
+          "locator": "13:1-13:72",
+          "name": "Mother",
+          "resultTypeName": "{http://hl7.org/fhir}RelatedPerson"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "244",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Mothers\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "247",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "RelatedPerson",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "\"Mother Relationship\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "in",
+            "codeFilter": [],
+            "codeProperty": "relationship",
+            "codes": {
+              "annotation": [],
+              "localId": "246",
+              "locator": "15:35-15:55",
+              "name": "Mother Relationship",
+              "preserve": true,
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+              "type": "ValueSetRef"
+            },
+            "dataType": "{http://hl7.org/fhir}RelatedPerson",
+            "dateFilter": [],
+            "include": [],
+            "localId": "247",
+            "locator": "15:19-15:56",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "258",
+                "name": "{http://hl7.org/fhir}RelatedPerson",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "257",
+              "type": "ListTypeSpecifier"
+            },
+            "templateId": "http://hl7.org/fhir/StructureDefinition/RelatedPerson",
+            "type": "Retrieve"
+          },
+          "localId": "244",
+          "locator": "15:1-15:56",
+          "name": "Mothers",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "260",
+              "name": "{http://hl7.org/fhir}RelatedPerson",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "259",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "263",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "D",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "264",
+                    "s": [
+                      {
+                        "value": [
+                          "["
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "\"Mothers\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " -> ",
+                          "Observation",
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeFilter": [],
+            "context": {
+              "annotation": [],
+              "localId": "265",
+              "name": "Mothers",
+              "type": "ExpressionRef"
+            },
+            "dataType": "{http://hl7.org/fhir}Observation",
+            "dateFilter": [],
+            "include": [],
+            "localId": "264",
+            "locator": "16:11-16:36",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "267",
+                "name": "{http://hl7.org/fhir}Observation",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "266",
+              "type": "ListTypeSpecifier"
+            },
+            "templateId": "http://hl7.org/fhir/StructureDefinition/Observation",
+            "type": "Retrieve"
+          },
+          "localId": "263",
+          "locator": "16:1-16:36",
+          "name": "D",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "269",
+              "name": "{http://hl7.org/fhir}Observation",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "268",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "valueSets": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Drugs\"",
+                      ": ",
+                      "'http://example.org/ValueSet/drugs'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://example.org/ValueSet/drugs",
+          "localId": "210",
+          "locator": "7:1-7:53",
+          "name": "Drugs",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "212",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Exams\"",
+                      ": ",
+                      "'http://example.org/ValueSet/exams'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://example.org/ValueSet/exams",
+          "localId": "212",
+          "locator": "8:1-8:53",
+          "name": "Exams",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "214",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Mother Relationship\"",
+                      ": ",
+                      "'http://example.org/ValueSet/mother'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://example.org/ValueSet/mother",
+          "localId": "214",
+          "locator": "9:1-9:68",
+          "name": "Mother Relationship",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        }
+      ]
+    }
+  }
+}

@@ -405,8 +405,8 @@ fn strip_node<'a>(
         }
         Expression::Retrieve(node) => {
             let node = node!(node);
-            if let Some(codes) = &mut node.codes {
-                pending.push(codes);
+            for operand in [&mut node.codes, &mut node.context].into_iter().flatten() {
+                pending.push(operand);
             }
         }
         Expression::ToList(node) => invocation!(node, unary),

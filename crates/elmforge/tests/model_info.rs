@@ -706,11 +706,29 @@ fn retrievable(strict: bool) -> Sources {
          <element name=\"b\" elementType=\"System.Date\"/></typeInfo>\
          <typeInfo xsi:type=\"ClassInfo\" name=\"U\" retrievable=\"1\"/>\
          <typeInfo xsi:type=\"ClassInfo\" name=\"W\"/>\
+         <typeInfo xsi:type=\"ClassInfo\" name=\"S\" baseType=\"M.T\" retrievable=\"true\"/>\
+         <typeInfo xsi:type=\"ClassInfo\" name=\"V\" retrievable=\"true\"/>\
+         {}{}\
          <contextInfo name=\"T\" birthDateElement=\"b\"><contextType namespace=\"M\" name=\"T\"/></contextInfo>\
          <contextInfo name=\"U\"><contextType namespace=\"M\" name=\"U\"/></contextInfo>\
-         </modelInfo>"
+         </modelInfo>",
+        choice("X", ["Integer", "String", "Boolean", "Decimal"]),
+        choice("Y", ["Code", "ValueSet", "Boolean", "Decimal"]),
     );
     Sources::default().model("M", model)
+}
+
+/// A class `name` whose primary code path is a choice of these System types.
+fn choice(name: &str, types: [&str; 4]) -> String {
+    let choices = types.map(|ty| {
+        format!("<choice xsi:type=\"NamedTypeSpecifier\" namespace=\"System\" name=\"{ty}\"/>")
+    });
+    format!(
+        "<typeInfo xsi:type=\"ClassInfo\" name=\"{name}\" retrievable=\"true\" primaryCodePath=\"c\">\
+         <element name=\"c\"><elementTypeSpecifier xsi:type=\"ChoiceTypeSpecifier\">{}\
+         </elementTypeSpecifier></element></typeInfo>",
+        choices.concat()
+    )
 }
 
 #[test]
@@ -731,7 +749,9 @@ fn retrieves_are_checked_against_the_model() {
         ("parameter P default [T]", Code::NonConstantDefault, "[T]"),
         ("define A: [T].c", Code::UnexpectedToken, "."),
         ("define A: start of [T]", Code::UnexpectedToken, "["),
-        ("define A: [U -> T]", Code::Unsupported, "[U"),
+        ("define A: [U -> T]", Code::UnresolvedName, "U"),
+        ("define A: [Date -> T]", Code::UnresolvedName, "Date"),
+        ("define A: [\"VS\".f() -> T]", Code::UnexpectedToken, "("),
     ] {
         let text = format!("using M\nvalueset \"VS\": 'urn:vs'\n{body}");
         rejects(&retrievable(true), &text, code, at, &[]);
@@ -745,6 +765,65 @@ fn a_mismatched_terminology_is_a_warning_without_strict_retrieve_typing() {
     assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
     assert_eq!(codes(&compilation), [Code::TerminologyMismatch]);
     assert_eq!(compilation.diagnostics[0].severity, Severity::Warning);
+}
+
+#[test]
+fn a_related_context_is_one_value_with_a_context_id() {
+    for (value, valid) in [
+        ("null", true),
+        ("'id'", true),
+        ("First([T])", true),
+        ("First([S])", true),
+        ("if true then First([T]) else {1}", true),
+        ("[T]", false),
+        ("{'id'}", false),
+        ("First([V])", false),
+        ("First([T]).c", false),
+        ("Tuple { id: 'id' }", false),
+        ("Interval['a', 'b']", false),
+        ("if true then First([V]) else {1}", false),
+    ] {
+        let text = format!("using M\ncontext T\ndefine C: {value}\ndefine A: [C -> T]");
+        let compilation = run(&retrievable(true), &Cache::default(), &text);
+        let invalid = codes(&compilation).contains(&Code::InvalidRelatedContext);
+        assert_eq!(compilation.elm.is_some(), valid, "{value}");
+        assert_eq!(invalid, !valid, "{value}");
+    }
+    // Outside the context, its subject is a list.
+    let text = "using M\ncontext T\ncontext Unfiltered\ndefine A: [T -> U]";
+    rejects(
+        &retrievable(true),
+        text,
+        Code::InvalidRelatedContext,
+        "T",
+        &[],
+    );
+    let text = "using M\ndefine A: 'id'\nparameter P default [A -> T]";
+    let compilation = run(&retrievable(true), &Cache::default(), text);
+    assert!(compilation.elm.is_none());
+}
+
+#[test]
+fn a_choice_code_path_expands_to_each_alternative() {
+    let text =
+        "using M\ncodesystem \"S\": 'urn:s'\ncode \"C\": 'c' from \"S\"\ndefine A: [X: \"C\"]";
+    let compilation = run(&retrievable(false), &Cache::default(), text);
+    let json = to_json(compilation.elm.as_ref().unwrap());
+    // ((1 union 2) union (3 union 4)), as a chain of `union` nests.
+    assert_eq!(json.matches("\"type\":\"Union\"").count(), 3);
+    assert_eq!(json.matches("\"type\":\"Retrieve\"").count(), 4);
+    // Reported once, not once per alternative.
+    assert_eq!(codes(&compilation), [Code::TerminologyMismatch]);
+    let compilation = run(&retrievable(true), &Cache::default(), text);
+    assert!(compilation.elm.is_none());
+    assert_eq!(codes(&compilation), [Code::TerminologyMismatch]);
+    rejects(
+        &retrievable(false),
+        &text.replace("[X:", "[Y:"),
+        Code::Unsupported,
+        "Y",
+        &[],
+    );
 }
 
 #[test]

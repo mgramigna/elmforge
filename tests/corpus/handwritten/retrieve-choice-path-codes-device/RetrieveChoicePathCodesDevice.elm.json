@@ -1,0 +1,585 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "endChar": 40,
+        "endLine": 14,
+        "errorSeverity": "warning",
+        "errorType": "semantic",
+        "libraryId": "RetrieveChoicePathCodesDevice",
+        "libraryVersion": "1.0.0",
+        "message": "Could not resolve membership operator for terminology target of the retrieve.",
+        "startChar": 11,
+        "startLine": 14,
+        "type": "CqlToElmError"
+      },
+      {
+        "endChar": 40,
+        "endLine": 14,
+        "errorSeverity": "warning",
+        "errorType": "semantic",
+        "libraryId": "RetrieveChoicePathCodesDevice",
+        "libraryVersion": "1.0.0",
+        "message": "Could not resolve membership operator for terminology target of the retrieve.",
+        "startChar": 11,
+        "startLine": 14,
+        "type": "CqlToElmError"
+      },
+      {
+        "s": {
+          "r": "225",
+          "s": [
+            {
+              "value": [
+                "",
+                "library RetrieveChoicePathCodesDevice version '1.0.0'"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "codeSystems": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "codesystem ",
+                      "\"RxNorm\"",
+                      ": ",
+                      "'http://www.nlm.nih.gov/research/umls/rxnorm'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "id": "http://www.nlm.nih.gov/research/umls/rxnorm",
+          "localId": "210",
+          "locator": "7:1-7:66",
+          "name": "RxNorm",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+        }
+      ]
+    },
+    "codes": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "214",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "code ",
+                      "\"Aspirin\"",
+                      ": ",
+                      "'1191'",
+                      " from "
+                    ]
+                  },
+                  {
+                    "r": "215",
+                    "s": [
+                      {
+                        "value": [
+                          "\"RxNorm\""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": {
+            "annotation": [],
+            "localId": "215",
+            "locator": "9:29-9:36",
+            "name": "RxNorm",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+          },
+          "id": "1191",
+          "localId": "214",
+          "locator": "9:1-9:36",
+          "name": "Aspirin",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Code"
+        }
+      ]
+    },
+    "concepts": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "217",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "concept ",
+                      "\"Painkillers\"",
+                      ": { "
+                    ]
+                  },
+                  {
+                    "r": "218",
+                    "s": [
+                      {
+                        "value": [
+                          "\"Aspirin\""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " }"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "code": [
+            {
+              "annotation": [],
+              "localId": "218",
+              "locator": "10:26-10:34",
+              "name": "Aspirin",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Code"
+            }
+          ],
+          "localId": "217",
+          "locator": "10:1-10:36",
+          "name": "Painkillers",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept"
+        }
+      ]
+    },
+    "contexts": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "222",
+          "locator": "12:1-12:15",
+          "name": "Patient"
+        }
+      ]
+    },
+    "identifier": {
+      "id": "RetrieveChoicePathCodesDevice",
+      "version": "1.0.0"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIRHelpers"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "208",
+          "localIdentifier": "FHIRHelpers",
+          "locator": "5:1-5:35",
+          "path": "FHIRHelpers",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "annotation": [],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "221",
+            "operand": {
+              "annotation": [],
+              "codeFilter": [],
+              "dataType": "{http://hl7.org/fhir}Patient",
+              "dateFilter": [],
+              "include": [],
+              "localId": "219",
+              "locator": "12:1-12:15",
+              "otherFilter": [],
+              "templateId": "http://hl7.org/fhir/StructureDefinition/Patient",
+              "type": "Retrieve"
+            },
+            "signature": [],
+            "type": "SingletonFrom"
+          },
+          "localId": "220",
+          "locator": "12:1-12:15",
+          "name": "Patient",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "225",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "D",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "239",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "DeviceRequest",
+                          ": "
+                        ]
+                      },
+                      {
+                        "r": "227",
+                        "s": [
+                          {
+                            "value": [
+                              "{ "
+                            ]
+                          },
+                          {
+                            "r": "228",
+                            "s": [
+                              {
+                                "value": [
+                                  "\"Aspirin\""
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "239",
+            "locator": "14:11-14:40",
+            "operand": [
+              {
+                "annotation": [],
+                "codeComparator": "in",
+                "codeFilter": [],
+                "codeProperty": "code",
+                "codes": {
+                  "annotation": [],
+                  "localId": "233",
+                  "operand": {
+                    "annotation": [],
+                    "element": [
+                      {
+                        "annotation": [],
+                        "localId": "228",
+                        "locator": "14:29-14:37",
+                        "name": "Aspirin",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                        "type": "CodeRef"
+                      }
+                    ],
+                    "localId": "227",
+                    "locator": "14:27-14:39",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "230",
+                        "name": "{urn:hl7-org:elm-types:r1}Code",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "229",
+                      "type": "ListTypeSpecifier"
+                    },
+                    "type": "List"
+                  },
+                  "signature": [],
+                  "type": "ToList"
+                },
+                "dataType": "{http://hl7.org/fhir}DeviceRequest",
+                "dateFilter": [],
+                "include": [],
+                "localId": "231",
+                "otherFilter": [],
+                "templateId": "http://hl7.org/fhir/StructureDefinition/DeviceRequest",
+                "type": "Retrieve"
+              },
+              {
+                "annotation": [],
+                "codeComparator": "in",
+                "codeFilter": [],
+                "codeProperty": "code",
+                "codes": {
+                  "annotation": [],
+                  "localId": "236",
+                  "operand": {
+                    "annotation": [],
+                    "element": [
+                      {
+                        "annotation": [],
+                        "localId": "228",
+                        "locator": "14:29-14:37",
+                        "name": "Aspirin",
+                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                        "type": "CodeRef"
+                      }
+                    ],
+                    "localId": "227",
+                    "locator": "14:27-14:39",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "230",
+                        "name": "{urn:hl7-org:elm-types:r1}Code",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "229",
+                      "type": "ListTypeSpecifier"
+                    },
+                    "type": "List"
+                  },
+                  "signature": [],
+                  "type": "ToList"
+                },
+                "dataType": "{http://hl7.org/fhir}DeviceRequest",
+                "dateFilter": [],
+                "include": [],
+                "localId": "234",
+                "locator": "14:11-14:40",
+                "otherFilter": [],
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "238",
+                    "name": "{http://hl7.org/fhir}DeviceRequest",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "237",
+                  "type": "ListTypeSpecifier"
+                },
+                "templateId": "http://hl7.org/fhir/StructureDefinition/DeviceRequest",
+                "type": "Retrieve"
+              }
+            ],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "245",
+                "name": "{http://hl7.org/fhir}DeviceRequest",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "244",
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "241",
+                  "name": "{http://hl7.org/fhir}DeviceRequest",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "240",
+                "type": "ListTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "243",
+                  "name": "{http://hl7.org/fhir}DeviceRequest",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "242",
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "type": "Union"
+          },
+          "localId": "225",
+          "locator": "14:1-14:40",
+          "name": "D",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "247",
+              "name": "{http://hl7.org/fhir}DeviceRequest",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "246",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "valueSets": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "212",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"Drugs\"",
+                      ": ",
+                      "'http://example.org/ValueSet/drugs'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "http://example.org/ValueSet/drugs",
+          "localId": "212",
+          "locator": "8:1-8:53",
+          "name": "Drugs",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        }
+      ]
+    }
+  }
+}

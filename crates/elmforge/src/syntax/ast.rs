@@ -363,7 +363,10 @@ impl Expr {
             Self::Tuple(node) => node.elements.iter().map(|e| &e.value).collect(),
             Self::Instance(node) => node.elements.iter().map(|e| &e.value).collect(),
             Self::Query(node) => node.children(),
-            Self::Retrieve(node) => node.filter.iter().map(|f| &f.terminology).collect(),
+            Self::Retrieve(node) => {
+                let terminology = node.filter.iter().map(|filter| &filter.terminology);
+                node.context.iter().chain(terminology).collect()
+            }
             Self::Paren(paren) => vec![&paren.inner],
             Self::Unary(unary) => vec![&unary.operand],
             Self::Binary(binary) => vec![&binary.left, &binary.right],
@@ -957,9 +960,11 @@ impl Query {
     }
 }
 
-/// `[<type>]` or `[<type>: <terminology>]`.
+/// `[<type>]` or `[<type>: <terminology>]`, either with `<context> ->` before the type.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Retrieve {
+    /// The related context, a name, qualified or not.
+    pub(crate) context: Option<Expr>,
     pub(crate) type_name: QualifiedName,
     pub(crate) filter: Option<TerminologyFilter>,
     pub(crate) range: TextRange,

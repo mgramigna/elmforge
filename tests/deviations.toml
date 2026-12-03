@@ -1197,3 +1197,65 @@ same as the 2.0 text.\
 """
 expected = "reject"
 diagnostic = "retrieve/code-path-missing"
+
+[[deviation]]
+id = "retrieve-choice-path-alias"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = "02-authorsguide#filtering-with-terminology (https://cql.hl7.org/02-authorsguide.html#filtering-with-terminology)"
+reason = """
+A retrieve filters by the terminology it names. For a reference to a Medication, the translator puts \
+that terminology inside a query with the aliases MR and M, so an alias of an enclosing query with either \
+name is captured, and means the Medication or the item that refers to it. Elmforge numbers its own alias \
+then. The 1.5.3 text is the same as the 2.0 text.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "retrieve-context-list"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#related-context-retrieves \
+(https://cql.hl7.org/03-developersguide.html#related-context-retrieves)\
+"""
+reason = """
+The expression of a related context "is not allowed to return a list, it must evaluate to a single class \
+or primitive value". The translator accepts any expression (ADR 0012). The 1.5.3 text is the same as the \
+2.0 text.\
+"""
+expected = "reject"
+diagnostic = "retrieve/invalid-context"
+
+[[deviation]]
+id = "retrieve-context-class"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#related-context-retrieves \
+(https://cql.hl7.org/03-developersguide.html#related-context-retrieves)\
+"""
+reason = """
+When the expression of a related context returns a class instance, "the model information is used to \
+determine the attribute of the class that contains the value for the context id". The translator accepts \
+a class that no Model Info declares a context for, so there is no such attribute (ADR 0012). The 1.5.3 \
+text is the same as the 2.0 text.\
+"""
+expected = "reject"
+diagnostic = "retrieve/invalid-context"
+
+[[deviation]]
+id = "in-list-of-converted-items"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#function-resolution (https://cql.hl7.org/03-developersguide.html#function-resolution); \
+03-developersguide#implicit-conversions (https://cql.hl7.org/03-developersguide.html#implicit-conversions)\
+"""
+reason = """
+`in` takes a `T` and a `List<T>`, and a CodeableConcept and a Code both convert to a Concept, so \
+`In<Concept>` matches a CodeableConcept and a list of Codes. The translator finds it only when an earlier \
+definition has used `In<Concept>`, and otherwise rejects the call, or a retrieve of a Medication by a list \
+of codes, which makes it. Elmforge does not depend on the order of definitions (ADR 0008).\
+"""
+expected = "accept"
