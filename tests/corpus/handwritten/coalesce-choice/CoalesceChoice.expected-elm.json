@@ -1,0 +1,211 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "CoalesceChoice"
+    },
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "name": "IsChoice",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "choice": [
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ChoiceTypeSpecifier"
+            },
+            "type": "ChoiceTypeSpecifier"
+          },
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "choice": [
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "ChoiceTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "operand": [
+              {
+                "annotation": [],
+                "name": "IsChoice",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "choice": [
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "ChoiceTypeSpecifier"
+                },
+                "type": "ParameterRef"
+              },
+              {
+                "annotation": [],
+                "asTypeSpecifier": {
+                  "annotation": [],
+                  "choice": [
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}Integer",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "ChoiceTypeSpecifier"
+                },
+                "operand": {
+                  "annotation": [],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "signature": [],
+                "type": "As"
+              }
+            ],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ChoiceTypeSpecifier"
+            },
+            "signature": [
+              {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ChoiceTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}Integer",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ChoiceTypeSpecifier"
+              }
+            ],
+            "type": "Coalesce"
+          },
+          "name": "Value",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "choice": [
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "ChoiceTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}

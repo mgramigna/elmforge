@@ -154,3 +154,15 @@ fn a_local_id_reference_in_the_oracle_fails() {
         );
     }
 }
+
+/// The corpus's copy of `FHIRHelpers` 4.0.1 has an Oracle of its own only because it is the one the
+/// CLI bundles.
+#[test]
+fn the_corpus_has_the_bundled_fhir_helpers() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let read = |path: &str| fs::read(root.join(path)).unwrap();
+    assert!(
+        read("tests/corpus/handwritten/fhir-helpers/FHIRHelpers.cql")
+            == read("crates/elmforge-cli/bundled/FHIRHelpers-4.0.1.cql")
+    );
+}

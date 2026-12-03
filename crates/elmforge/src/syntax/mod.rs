@@ -5,6 +5,8 @@ mod keywords;
 mod lexer;
 mod locate;
 mod parser;
+mod tags;
 
 pub(crate) use locate::Locator;
 pub(crate) use parser::{NESTING_LIMIT, Parse, parse};
+pub(crate) use tags::Tag;

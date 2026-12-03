@@ -9,36 +9,39 @@
 //! A named type is written as `resultTypeName` and a list or interval type as `resultTypeSpecifier`, as the
 //! translator writes them. Neither do the components of a Date, `DateTime`, or Time literal get locators.
 
+use std::collections::HashMap;
+
 use elmforge_elm::{
     Abs, AccessModifier, Add, After, Aggregate, AggregateClause, AliasRef, AliasedQuerySource,
-    AllTrue, And, AnyAliasedQuerySource, AnyExpressionDef, AnyTrue, As, Avg, Before, ByColumn,
-    ByDirection, ByExpression, CanConvertQuantity, Case, CaseItem, Ceiling, Children,
-    ChoiceTypeSpecifier, Coalesce, CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, Collapse,
-    Combine, Concatenate, ConceptDef, ConceptRef, Contains, ConvertQuantity, ConvertsToBoolean,
-    ConvertsToDate, ConvertsToDateTime, ConvertsToDecimal, ConvertsToInteger, ConvertsToLong,
-    ConvertsToQuantity, ConvertsToRatio, ConvertsToString, ConvertsToTime, Count, Date, DateFrom,
-    DateTime, DateTimeComponentFrom, DateTimePrecision, Decimal, Descendants, Descendents,
-    DifferenceBetween, Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal, Equivalent,
-    Except, Exists, Exp, Expand, Expression, ExpressionDef, ExpressionRef, First, Flatten, Floor,
-    FunctionDef, FunctionRef, GeometricMean, Greater, GreaterOrEqual, HighBoundary, IdentifierRef,
-    If, Implies, In, InValueSet, IncludeDef, IncludedIn, Includes, IndexOf, Indexer, Instance,
+    AllTrue, And, Annotation, AnyAliasedQuerySource, AnyExpressionDef, AnyInCodeSystem,
+    AnyInValueSet, AnyTrue, As, Avg, Before, ByColumn, ByDirection, ByExpression,
+    CanConvertQuantity, Case, CaseItem, Ceiling, Children, ChoiceTypeSpecifier, Coalesce, CodeDef,
+    CodeRef, CodeSystemDef, CodeSystemRef, Collapse, Combine, Concatenate, ConceptDef, ConceptRef,
+    Contains, ContextDef, ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime,
+    ConvertsToDecimal, ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio,
+    ConvertsToString, ConvertsToTime, Count, CqlToElmBase, Date, DateFrom, DateTime,
+    DateTimeComponentFrom, DateTimePrecision, Decimal, Descendants, Descendents, DifferenceBetween,
+    Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal, Equivalent, Except, Exists, Exp,
+    Expand, Expression, ExpressionDef, ExpressionRef, First, Flatten, Floor, FunctionDef,
+    FunctionRef, GeometricMean, Greater, GreaterOrEqual, HighBoundary, IdentifierRef, If, Implies,
+    In, InCodeSystem, InValueSet, IncludeDef, IncludedIn, Includes, IndexOf, Indexer, Instance,
     InstanceElement, Intersect, Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull, IsTrue,
     Iteration, Last, LastPositionOf, Length, Less, LessOrEqual, LetClause, Library,
-    LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryIncludes, LibraryParameters,
-    LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log,
-    LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message,
-    Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef,
-    OperandRef, Or, Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom,
-    PopulationStdDev, PopulationVariance, PositionOf, Power, Precision, Predecessor, Product,
-    ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query,
-    QueryLetRef, Ratio, RelationshipClause, Repeat, ReplaceMatches, ReturnClause, Round, SameAs,
-    SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause, SortDirection,
-    Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, SubsumedBy, Subsumes,
-    Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars,
-    ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger, ToLong, ToQuantity, ToRatio, ToString,
-    ToTime, Today, Total, Truncate, TruncatedDivide, Tuple, TupleElement, TupleElementDefinition,
-    TupleTypeSpecifier, TypeSpecifier, Union, Upper, UsingDef, ValueSetDef, ValueSetRef, Variance,
-    VersionedIdentifier, Width, With, Without, Xor,
+    LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryContexts, LibraryIncludes,
+    LibraryParameters, LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier,
+    Literal, Ln, Log, LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter,
+    MeetsBefore, Message, Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not,
+    Now, Null, OperandDef, OperandRef, Or, Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef,
+    ParameterRef, PointFrom, PopulationStdDev, PopulationVariance, PositionOf, Power, Precision,
+    Predecessor, Product, ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property,
+    QName, Quantity, Query, QueryLetRef, Ratio, RelationshipClause, Repeat, ReplaceMatches,
+    Retrieve, ReturnClause, Round, SameAs, SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice,
+    SortByItem, SortClause, SortDirection, Split, SplitOnMatches, Start, Starts, StartsWith,
+    StdDev, Substring, SubsumedBy, Subsumes, Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay,
+    TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger,
+    ToLong, ToQuantity, ToRatio, ToString, ToTime, Today, Total, Truncate, TruncatedDivide, Tuple,
+    TupleElement, TupleElementDefinition, TupleTypeSpecifier, TypeSpecifier, Union, Upper,
+    UsingDef, ValueSetDef, ValueSetRef, Variance, VersionedIdentifier, Width, With, Without, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
@@ -48,8 +51,8 @@ use crate::check::{
 };
 use crate::diagnostic::{Code, Diagnostic};
 use crate::source::{SourceId, TextRange};
-use crate::syntax::Locator;
 use crate::syntax::ast::{self, Access, TemporalKind};
+use crate::syntax::{Locator, Tag};
 use crate::types::{SYSTEM_URI, Shape, TypeId, Types};
 
 /// The alias of the Query that converts a list element by element, as the translator names it.
@@ -57,9 +60,6 @@ const LIST_ALIAS: &str = "X";
 
 /// The scope of a `Repeat`, as the translator names it.
 const THIS: &str = "$this";
-
-/// The context every definition is in while Libraries cannot declare one.
-const UNFILTERED: &str = "Unfiltered";
 
 /// Numbers ELM nodes in the order lowering creates them.
 #[derive(Debug, Default)]
@@ -85,6 +85,7 @@ struct Sections {
 }
 
 struct Lowerer<'a> {
+    tags: &'a HashMap<u32, Vec<Tag>>,
     ids: LocalIds,
     locator: &'a Locator<'a>,
     source: &'a SourceId,
@@ -100,6 +101,7 @@ pub(crate) fn lower(
     source: &SourceId,
 ) -> Result<Library, Box<Diagnostic>> {
     let mut lowerer = Lowerer {
+        tags: &library.tags,
         ids: LocalIds::default(),
         locator,
         source,
@@ -114,7 +116,9 @@ pub(crate) fn lower(
         uri: SYSTEM_URI.to_owned(),
         name: None,
         version: None,
-        annotation: Vec::new(),
+        annotation: library
+            .system
+            .map_or_else(Vec::new, |range| lowerer.annotation(range)),
         result_type_specifier: None,
     };
     let mut usings = vec![system];
@@ -126,7 +130,7 @@ pub(crate) fn lower(
         uri: using.url.clone(),
         name: None,
         version: using.version.clone(),
-        annotation: Vec::new(),
+        annotation: lowerer.annotation(using.range),
         result_type_specifier: None,
     }));
     let includes: Vec<IncludeDef> = library
@@ -140,11 +144,12 @@ pub(crate) fn lower(
             media_type: None,
             path: include.path.clone(),
             version: include.version.clone(),
-            annotation: Vec::new(),
+            annotation: lowerer.annotation(include.range),
             result_type_specifier: None,
             bind: None,
         })
         .collect();
+    let contexts = lowerer.contexts(&library.contexts);
     let mut sections = Sections::default();
     for def in &library.definitions {
         lowerer.declaration(def, &mut sections)?;
@@ -161,7 +166,7 @@ pub(crate) fn lower(
         local_id,
         locator: None,
         result_type_name: None,
-        annotation: Vec::new(),
+        annotation: lowerer.annotation(library.range),
         result_type_specifier: None,
         identifier: VersionedIdentifier {
             id: Some(library.name.clone()),
@@ -182,7 +187,7 @@ pub(crate) fn lower(
         value_sets: (!value_sets.is_empty()).then_some(LibraryValueSets { def: value_sets }),
         codes: (!codes.is_empty()).then_some(LibraryCodes { def: codes }),
         concepts: (!concepts.is_empty()).then_some(LibraryConcepts { def: concepts }),
-        contexts: None,
+        contexts,
         statements: (!statements.is_empty()).then_some(LibraryStatements { def: statements }),
         info_defs: None,
     })
@@ -191,6 +196,41 @@ pub(crate) fn lower(
 impl Lowerer<'_> {
     fn internal(&self, range: TextRange, what: &str) -> Diagnostic {
         internal(self.source, range, what)
+    }
+
+    /// The `context` declarations, each as it is named.
+    fn contexts(&mut self, contexts: &[(String, TextRange)]) -> Option<LibraryContexts> {
+        let def: Vec<ContextDef> = contexts
+            .iter()
+            .map(|(name, range)| ContextDef {
+                local_id: Some(self.ids.next()),
+                locator: Some(self.locator.locate(*range)),
+                result_type_name: None,
+                name: Some(name.clone()),
+                annotation: Vec::new(),
+                result_type_specifier: None,
+            })
+            .collect();
+        (!def.is_empty()).then_some(LibraryContexts { def })
+    }
+
+    /// The annotation of the declaration at `range`: its comment tags, if it has any.
+    fn annotation(&self, range: TextRange) -> Vec<CqlToElmBase> {
+        let Some(tags) = self.tags.get(&range.start) else {
+            return Vec::new();
+        };
+        let t = tags
+            .iter()
+            .map(|tag| elmforge_elm::Tag {
+                name: Some(tag.name.clone()),
+                value: tag.value.clone(),
+            })
+            .collect();
+        vec![CqlToElmBase::Annotation(Annotation {
+            t,
+            s: None,
+            locator: None,
+        })]
     }
 
     fn type_name(&self, ty: TypeId, range: TextRange) -> Result<QName, Box<Diagnostic>> {
@@ -320,6 +360,12 @@ impl Lowerer<'_> {
             CheckedKind::Expression(tree) => sections.statements.push(
                 AnyExpressionDef::ExpressionDef(self.expression_def(local_id, def, tree)?),
             ),
+            CheckedKind::Context { template } => {
+                let subject = self.context_def(local_id, def, template.clone())?;
+                sections
+                    .statements
+                    .push(AnyExpressionDef::ExpressionDef(subject));
+            }
             CheckedKind::Parameter { type_spec, default } => {
                 let parameter = self.parameter(local_id, def, type_spec.as_ref(), default.as_ref());
                 sections.parameters.push(parameter?);
@@ -332,7 +378,7 @@ impl Lowerer<'_> {
                 id: id.clone(),
                 version: version.clone(),
                 access_level,
-                annotation: Vec::new(),
+                annotation: self.annotation(def.range),
                 result_type_specifier: None,
             }),
             CheckedKind::ValueSet {
@@ -347,7 +393,7 @@ impl Lowerer<'_> {
                 id: id.clone(),
                 version: version.clone(),
                 access_level,
-                annotation: Vec::new(),
+                annotation: self.annotation(def.range),
                 result_type_specifier: None,
                 code_system: code_systems
                     .iter()
@@ -366,7 +412,7 @@ impl Lowerer<'_> {
                 id: id.clone(),
                 display: display.clone(),
                 access_level,
-                annotation: Vec::new(),
+                annotation: self.annotation(def.range),
                 result_type_specifier: None,
                 code_system: Some(self.code_system_ref(code_system)),
             }),
@@ -388,7 +434,7 @@ impl Lowerer<'_> {
                 name: def.name.clone(),
                 display: display.clone(),
                 access_level,
-                annotation: Vec::new(),
+                annotation: self.annotation(def.range),
                 result_type_specifier: None,
                 code: codes
                     .iter()
@@ -437,11 +483,11 @@ impl Lowerer<'_> {
             locator,
             result_type_name,
             name: Some(def.name.clone()),
-            context: Some(UNFILTERED.to_owned()),
+            context: Some(def.context.clone()),
             access_level: Some(access(def.access)),
             external: body.is_none().then_some(true),
             fluent: fluent.then_some(true),
-            annotation: Vec::new(),
+            annotation: self.annotation(def.range),
             result_type_specifier,
             expression: body.map(|tree| self.tree(tree)).transpose()?,
             operand,
@@ -461,11 +507,74 @@ impl Lowerer<'_> {
             locator: Some(self.locator.locate(def.range)),
             result_type_name,
             name: Some(def.name.clone()),
-            context: Some(UNFILTERED.to_owned()),
+            context: Some(def.context.clone()),
             access_level: Some(access(def.access)),
-            annotation: Vec::new(),
+            annotation: self.annotation(def.range),
             result_type_specifier,
             expression: Some(self.tree(tree)?),
+        })
+    }
+
+    /// The definition of a context's subject: the one instance of its class, without an access
+    /// level, as the translator writes it.
+    fn context_def(
+        &mut self,
+        local_id: Option<String>,
+        def: &CheckedDef,
+        template_id: Option<String>,
+    ) -> Result<ExpressionDef, Box<Diagnostic>> {
+        let locator = Some(self.locator.locate(def.range));
+        let name = self.type_name(def.ty, def.range)?;
+        let list = self.types.list(def.ty);
+        let retrieve = Retrieve {
+            local_id: Some(self.ids.next()),
+            locator: locator.clone(),
+            result_type_name: None,
+            data_type: name.clone(),
+            template_id,
+            id_property: None,
+            id_search: None,
+            context_property: None,
+            context_search: None,
+            code_property: None,
+            code_search: None,
+            code_comparator: None,
+            value_set_property: None,
+            date_property: None,
+            date_low_property: None,
+            date_high_property: None,
+            date_search: None,
+            included_in: None,
+            annotation: Vec::new(),
+            result_type_specifier: Some(self.type_specifier(list, def.range)?),
+            id: None,
+            codes: None,
+            date_range: None,
+            context: None,
+            include: Vec::new(),
+            code_filter: Vec::new(),
+            date_filter: Vec::new(),
+            other_filter: Vec::new(),
+        };
+        let singleton = SingletonFrom {
+            local_id: Some(self.ids.next()),
+            locator: None,
+            result_type_name: Some(name.clone()),
+            annotation: Vec::new(),
+            result_type_specifier: None,
+            signature: Vec::new(),
+            operand: Box::new(Expression::Retrieve(retrieve)),
+        };
+        Ok(ExpressionDef {
+            local_id,
+            locator,
+            result_type_name: Some(name),
+            name: Some(def.name.clone()),
+            context: Some(def.context.clone()),
+            access_level: None,
+            annotation: Vec::new(),
+            result_type_specifier: None,
+            expression: Some(Expression::SingletonFrom(singleton)),
         })
     }
 
@@ -484,7 +593,7 @@ impl Lowerer<'_> {
             name: Some(def.name.clone()),
             parameter_type: None,
             access_level: Some(access(def.access)),
-            annotation: Vec::new(),
+            annotation: self.annotation(def.range),
             result_type_specifier,
             default: default.map(|tree| self.tree(tree)).transpose()?,
             parameter_type_specifier: type_spec.map(|spec| self.declared_type(spec)).transpose()?,
@@ -496,42 +605,87 @@ impl Lowerer<'_> {
     fn declared_type(&mut self, spec: &CheckedTypeSpec) -> Result<TypeSpecifier, Box<Diagnostic>> {
         let local_id = Some(self.ids.next());
         let locator = Some(self.locator.locate(spec.range));
-        if let (Some(point), Some(Shape::Interval(_))) = (&spec.element, self.types.shape(spec.ty))
-        {
-            let result_type_specifier = Some(Box::new(self.type_specifier(spec.ty, spec.range)?));
-            let point_type = Box::new(self.declared_type(point)?);
-            Ok(TypeSpecifier::IntervalTypeSpecifier(
-                IntervalTypeSpecifier {
-                    local_id,
-                    locator,
-                    result_type_name: None,
-                    annotation: Vec::new(),
-                    result_type_specifier,
-                    point_type,
-                },
-            ))
-        } else if let Some(element) = &spec.element {
-            let result_type_specifier = Some(Box::new(self.type_specifier(spec.ty, spec.range)?));
-            let element_type = Box::new(self.declared_type(element)?);
-            Ok(TypeSpecifier::ListTypeSpecifier(ListTypeSpecifier {
-                local_id,
-                locator,
-                result_type_name: None,
-                annotation: Vec::new(),
-                result_type_specifier,
-                element_type,
-            }))
-        } else {
+        let shape = self.types.shape(spec.ty);
+        if let Some(Shape::Named(_)) | None = shape {
             let name = self.type_name(spec.ty, spec.range)?;
-            Ok(TypeSpecifier::NamedTypeSpecifier(NamedTypeSpecifier {
+            return Ok(TypeSpecifier::NamedTypeSpecifier(NamedTypeSpecifier {
                 local_id,
                 locator,
                 result_type_name: Some(name.clone()),
                 name,
                 annotation: Vec::new(),
                 result_type_specifier: None,
-            }))
+            }));
         }
+        let result_type_specifier = Some(Box::new(self.type_specifier(spec.ty, spec.range)?));
+        let inner = match (&shape, spec.parts.first()) {
+            (Some(Shape::Interval(_) | Shape::List(_)), Some(part)) => {
+                Some(self.declared_type(part)?)
+            }
+            _ => None,
+        };
+        Ok(match (shape, inner) {
+            (Some(Shape::Interval(_)), Some(point)) => {
+                TypeSpecifier::IntervalTypeSpecifier(IntervalTypeSpecifier {
+                    local_id,
+                    locator,
+                    result_type_name: None,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    point_type: Box::new(point),
+                })
+            }
+            (Some(Shape::List(_)), Some(element)) => {
+                TypeSpecifier::ListTypeSpecifier(ListTypeSpecifier {
+                    local_id,
+                    locator,
+                    result_type_name: None,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    element_type: Box::new(element),
+                })
+            }
+            (Some(Shape::Tuple(elements)), _) => {
+                let element = elements
+                    .iter()
+                    .zip(&spec.parts)
+                    .map(|((name, _), part)| {
+                        Ok(TupleElementDefinition {
+                            local_id: Some(self.ids.next()),
+                            locator: None,
+                            result_type_name: None,
+                            name: name.clone(),
+                            annotation: Vec::new(),
+                            result_type_specifier: None,
+                            element_type: Some(Box::new(self.declared_type(part)?)),
+                        })
+                    })
+                    .collect::<Result<_, Box<Diagnostic>>>()?;
+                TypeSpecifier::TupleTypeSpecifier(TupleTypeSpecifier {
+                    local_id,
+                    locator,
+                    result_type_name: None,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    element,
+                })
+            }
+            _ => {
+                let choice = spec
+                    .parts
+                    .iter()
+                    .map(|part| self.declared_type(part))
+                    .collect::<Result<_, _>>()?;
+                TypeSpecifier::ChoiceTypeSpecifier(ChoiceTypeSpecifier {
+                    local_id,
+                    locator,
+                    result_type_name: None,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    choice,
+                })
+            }
+        })
     }
 
     fn code_system_ref(&mut self, reference: &TermRef) -> CodeSystemRef {
@@ -587,14 +741,15 @@ impl Lowerer<'_> {
                 })
         };
         let local_id = Some(self.ids.next());
-        let implicit = matches!(
-            node.kind,
-            NodeKind::Convert { implicit: true, .. }
-                | NodeKind::Alias
-                | NodeKind::ListConvert { .. }
-                | NodeKind::Interval { implicit: true, .. }
-                | NodeKind::Property { .. }
-        );
+        let implicit = node.implicit
+            || matches!(
+                node.kind,
+                NodeKind::Convert { implicit: true, .. }
+                    | NodeKind::Alias
+                    | NodeKind::ListConvert { .. }
+                    | NodeKind::Interval { implicit: true, .. }
+                    | NodeKind::Property { .. }
+            );
         let locator = (!implicit).then(|| self.locator.locate(node.range));
         let (result_type_name, result_type_specifier) = self.result_type(node.ty, node.range)?;
         let meta = Meta {
@@ -742,7 +897,7 @@ impl Lowerer<'_> {
                         when: Box::new(operand(item.when)?),
                         then: Box::new(operand(item.then)?),
                         local_id: Some(self.ids.next()),
-                        locator: Some(self.locator.locate(item.range)),
+                        locator: (!implicit).then(|| self.locator.locate(item.range)),
                         result_type_name: None,
                         annotation: Vec::new(),
                         result_type_specifier: None,
@@ -1605,6 +1760,61 @@ impl Lowerer<'_> {
                     code: Box::new(code),
                     valueset,
                     valueset_expression,
+                })
+            }
+            OperatorName::AnyInValueSet => {
+                let [codes, value_set] =
+                    <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
+                let (valueset, valueset_expression) = match value_set {
+                    Expression::ValueSetRef(reference) => (Some(reference), None),
+                    other => (None, Some(Box::new(other))),
+                };
+                Expression::AnyInValueSet(AnyInValueSet {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    codes: Box::new(codes),
+                    valueset,
+                    valueset_expression,
+                })
+            }
+            OperatorName::InCodeSystem => {
+                let [code, system] = <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
+                let (codesystem, codesystem_expression) = match system {
+                    Expression::CodeSystemRef(reference) => (Some(reference), None),
+                    other => (None, Some(Box::new(other))),
+                };
+                Expression::InCodeSystem(InCodeSystem {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    code: Box::new(code),
+                    codesystem,
+                    codesystem_expression,
+                })
+            }
+            OperatorName::AnyInCodeSystem => {
+                let [codes, system] = <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
+                let (codesystem, codesystem_expression) = match system {
+                    Expression::CodeSystemRef(reference) => (Some(reference), None),
+                    other => (None, Some(Box::new(other))),
+                };
+                Expression::AnyInCodeSystem(AnyInCodeSystem {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    codes: Box::new(codes),
+                    codesystem,
+                    codesystem_expression,
                 })
             }
             OperatorName::Equal => binary!(Equal),

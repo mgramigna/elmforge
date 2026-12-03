@@ -33,6 +33,10 @@ pub(crate) struct Model {
     names: HashMap<String, TypeId>,
     /// Each label's types: more than one makes the label ambiguous.
     labels: HashMap<String, Vec<TypeId>>,
+    /// Its implicit conversions, by the type each converts from.
+    conversions: HashMap<TypeId, Vec<ModelConversion>>,
+    /// The type of each context's subject.
+    contexts: HashMap<String, TypeId>,
     /// The Models it requires, other than System, which every Model is linked to.
     pub(crate) required: Vec<Arc<Model>>,
 }
@@ -44,8 +48,19 @@ pub(crate) struct ModelType {
     pub(crate) name: String,
     pub(crate) kind: Kind,
     pub(crate) base: TypeId,
+    /// The identifier of a class, a profile's URL.
+    pub(crate) identifier: Option<String>,
     infos: Vec<ElementInfo>,
     elements: OnceLock<Vec<Element>>,
+}
+
+/// An implicit conversion by a function of a Library.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ModelConversion {
+    pub(crate) from: TypeId,
+    pub(crate) to: TypeId,
+    pub(crate) library: String,
+    pub(crate) function: String,
 }
 
 /// An element of a class, with its type resolved.
@@ -81,6 +96,7 @@ impl Model {
     /// or that leads back to itself, makes the Model Info malformed: every subtype check depends
     /// on it.
     fn build(
+        types: &Types,
         info: info::ModelInfo,
         source: SourceId,
         required: Vec<Arc<Self>>,
@@ -95,6 +111,8 @@ impl Model {
             types: Vec::with_capacity(info.types.len()),
             names: HashMap::with_capacity(info.types.len()),
             labels: HashMap::new(),
+            conversions: HashMap::new(),
+            contexts: HashMap::new(),
             required,
         };
         for (index, ty) in info.types.iter().enumerate() {
@@ -127,12 +145,77 @@ impl Model {
                 name: ty.name,
                 kind: ty.kind,
                 base,
+                identifier: ty.identifier,
                 infos: ty.elements,
                 elements: OnceLock::new(),
             });
         }
         model.check_bases(&ranges)?;
+        for conversion in info.conversions {
+            model.add_conversion(types, conversion)?;
+        }
+        for context in info.contexts {
+            let ty = model.declared(types, &context.ty, context.range)?;
+            model.contexts.entry(context.name).or_insert(ty);
+        }
         Ok(model)
+    }
+
+    /// The type of a specifier that must have one.
+    fn declared(
+        &self,
+        types: &Types,
+        specifier: &Specifier,
+        range: TextRange,
+    ) -> Result<TypeId, Problem> {
+        // A choice is ordered by its alternatives' names, which need the Model this builds.
+        if specifier.has_choice() {
+            return Err(Problem::unsupported("a conversion of a choice type", range));
+        }
+        self.resolve_specifier(types, specifier)
+            .map_err(|problem| match problem {
+                Unresolvable::Name(name) => {
+                    Problem::malformed(format!("the type `{name}` is not declared"), range)
+                }
+                Unresolvable::Missing => Problem::malformed("a type is missing", range),
+                Unresolvable::Unsupported(what) => Problem::unsupported(what, range),
+            })
+    }
+
+    /// Indexes a conversion. A second one between the same types would make every use of either
+    /// ambiguous.
+    fn add_conversion(&mut self, types: &Types, info: info::ConversionInfo) -> Result<(), Problem> {
+        let from = self.declared(types, &info.from, info.range)?;
+        let to = self.declared(types, &info.to, info.range)?;
+        let conversions = self.conversions.entry(from).or_default();
+        if conversions.iter().any(|other| other.to == to) {
+            return Err(Problem::malformed(
+                "another conversion is declared between these types",
+                info.range,
+            ));
+        }
+        conversions.push(ModelConversion {
+            from,
+            to,
+            library: info.library,
+            function: info.function,
+        });
+        Ok(())
+    }
+
+    /// The implicit conversions it declares from exactly `from`.
+    pub(crate) fn conversions(&self, from: TypeId) -> &[ModelConversion] {
+        self.conversions.get(&from).map_or(&[], Vec::as_slice)
+    }
+
+    /// Every implicit conversion it declares.
+    pub(crate) fn all_conversions(&self) -> impl Iterator<Item = &ModelConversion> {
+        self.conversions.values().flatten()
+    }
+
+    /// The type of the subject of context `name`.
+    pub(crate) fn context(&self, name: &str) -> Option<TypeId> {
+        self.contexts.get(name).copied()
     }
 
     /// Reports a type whose base types lead back to it.

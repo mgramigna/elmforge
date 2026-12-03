@@ -332,10 +332,11 @@ fn a_wrong_version_on_the_path_does_not_fall_through_to_the_bundle() {
 #[test]
 fn the_bundle_answers_its_own_version_and_unversioned_requests() {
     for include in ["version '4.0.1'", ""] {
-        // FHIRHelpers has no `Twice`, so this fails either way; what matters is where it looked.
+        // FHIRHelpers has no `Twice`, so this fails either way; what matters is that it was found.
         let text = stderr(&with_helpers(include, &[]));
         assert!(!text.contains("library/not-found"), "{text}");
-        assert!(text.contains(BUNDLED_HELPERS), "{text}");
+        let missing = "no function named `Twice` is declared in `F`";
+        assert!(text.contains(missing), "{text}");
     }
 }
 

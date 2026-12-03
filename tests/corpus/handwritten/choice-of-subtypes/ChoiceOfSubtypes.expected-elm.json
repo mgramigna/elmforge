@@ -1,0 +1,232 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "ChoiceOfSubtypes"
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "type": "Literal",
+            "value": "domain",
+            "valueType": "{urn:hl7-org:elm-types:r1}String"
+          },
+          "name": "F",
+          "operand": [
+            {
+              "annotation": [],
+              "name": "resource",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "name": "{http://hl7.org/fhir}DomainResource",
+                "resultTypeName": "{http://hl7.org/fhir}DomainResource",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "name": "F",
+            "operand": [
+              {
+                "annotation": [],
+                "name": "choice",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "choice": [
+                    {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}Observation",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}Patient",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "ChoiceTypeSpecifier"
+                },
+                "type": "OperandRef"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "signature": [
+              {
+                "annotation": [],
+                "name": "{http://hl7.org/fhir}DomainResource",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "FunctionRef"
+          },
+          "name": "Every",
+          "operand": [
+            {
+              "annotation": [],
+              "name": "choice",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}Observation",
+                    "resultTypeName": "{http://hl7.org/fhir}Observation",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}Patient",
+                    "resultTypeName": "{http://hl7.org/fhir}Patient",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "choice": [
+                    {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}Observation",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}Patient",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "ChoiceTypeSpecifier"
+                },
+                "type": "ChoiceTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "name": "F",
+            "operand": [
+              {
+                "annotation": [],
+                "asType": "{http://hl7.org/fhir}DomainResource",
+                "operand": {
+                  "annotation": [],
+                  "name": "choice",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}Patient",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "name": "{urn:hl7-org:elm-types:r1}String",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "type": "OperandRef"
+                },
+                "signature": [],
+                "type": "As"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "signature": [
+              {
+                "annotation": [],
+                "name": "{http://hl7.org/fhir}DomainResource",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "FunctionRef"
+          },
+          "name": "Some",
+          "operand": [
+            {
+              "annotation": [],
+              "name": "choice",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}Patient",
+                    "resultTypeName": "{http://hl7.org/fhir}Patient",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "choice": [
+                    {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}Patient",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "ChoiceTypeSpecifier"
+                },
+                "type": "ChoiceTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+          "type": "FunctionDef"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [],
+          "localIdentifier": "FHIR",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}

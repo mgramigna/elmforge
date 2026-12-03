@@ -27,7 +27,7 @@ interface NamedType {
 interface Operator {
   name: string;
   /** How `T` binds: `null` for a non-generic overload. */
-  generic: "symmetric" | "first" | "tuple" | null;
+  generic: "symmetric" | "first" | "tuple" | "class" | "choice" | null;
   params: string[];
   result: string;
   line: number;
@@ -57,10 +57,10 @@ function parse(text: string): { types: NamedType[]; operators: Operator[]; conve
     let match: RegExpMatchArray | null;
     if ((match = content.match(/^type (\w+) (simple|class)(?: : (\w+))?$/))) {
       types.push({ name: match[1], kind: match[2] as NamedType["kind"], base: match[3] ?? null });
-    } else if ((match = content.match(/^operator (\w+)(<T( first| tuple)?>)?\(([\w<>, ]*)\) ([\w<>]+)$/))) {
+    } else if ((match = content.match(/^operator (\w+)(<T( first| tuple| class| choice)?>)?\(([\w<>, ]*)\) ([\w<>]+)$/))) {
       const params = match[4].trim() === "" ? [] : match[4].split(",").map((p) => p.trim());
       const generic =
-        match[2] === undefined ? null : match[3] === undefined ? "symmetric" : (match[3].trim() as "first" | "tuple");
+        match[2] === undefined ? null : match[3] === undefined ? "symmetric" : (match[3].trim() as "first" | "tuple" | "class" | "choice");
       operators.push({ name: match[1], generic, params, result: match[5], line });
     } else if ((match = content.match(/^(conversion|explicit) (\w+)\((\w+)\) (\w+)$/))) {
       conversions.push({ operator: match[2], implicit: match[1] === "conversion", from: match[3], to: match[4], line });
@@ -90,7 +90,7 @@ function validate(types: NamedType[], operators: Operator[], conversions: Conver
     if (op.generic && !op.params.some((p) => innermost(p) === TYPE_PARAMETER)) {
       fail(op.line, "a generic operator must take `T`");
     }
-    const twin = operators.find((o) => o !== op && o.name === op.name && o.params.join() === op.params.join());
+    const twin = operators.find((o) => o !== op && o.name === op.name && o.generic === op.generic && o.params.join() === op.params.join());
     if (twin) fail(op.line, `${op.name}(${op.params.join(", ")}) is declared twice`);
   }
   for (const conversion of conversions) {
@@ -138,7 +138,7 @@ function generate(): string {
     return name === TYPE_PARAMETER ? "Param::T" : `Param::Type(${typeRef(name)})`;
   };
   const generic = (op: Operator) =>
-    ({ symmetric: "Generic::Symmetric", first: "Generic::FirstOperand", tuple: "Generic::Tuple" })[
+    ({ symmetric: "Generic::Symmetric", first: "Generic::FirstOperand", tuple: "Generic::Tuple", class: "Generic::Class", choice: "Generic::Choice" })[
       op.generic ?? "none"
     ] ?? "Generic::No";
   // Overloads are grouped by name, in first-declaration order, so each name's overloads are one slice.

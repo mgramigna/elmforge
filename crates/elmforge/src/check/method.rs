@@ -19,6 +19,7 @@ use super::{Checker, NodeId, NodeKind, QueryNode, QueryScope, ReturnNode, Struct
 use crate::catalog::{Kind, OperatorName, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::model::ElementType;
+use crate::resolve;
 use crate::source::TextRange;
 use crate::syntax::NESTING_LIMIT;
 use crate::syntax::ast::{self, Expr, LiteralKind};
@@ -292,17 +293,18 @@ impl Checker<'_> {
     #[inline(never)]
     fn operator_method(
         &mut self,
-        receiver: NodeId,
+        mut receiver: NodeId,
         name: &ast::Text,
         mut args: Vec<NodeId>,
         range: TextRange,
     ) -> (NodeKind, TypeId) {
         let error = (NodeKind::Error, TypeId::ERROR);
         if matches!(name.value.as_str(), "union" | "intersect" | "exclude")
-            && let [other] = args.as_slice()
-            && self.choice_of_lists(receiver, *other)
+            && let &[other] = args.as_slice()
         {
-            return self.unsupported(range, "set operators over lists of different types");
+            let [left, right] = self.lists_of_choice([receiver, other]);
+            receiver = left;
+            args = vec![right];
         }
         if let Some(operator) = operator_of(&name.value) {
             args.insert(0, receiver);
@@ -333,9 +335,12 @@ impl Checker<'_> {
                 self.operator(OperatorName::GreaterOrEqual, vec![position, zero], range)
             }
             ("combine", &[other]) => {
-                let Some((lists, ty)) = self.unify(vec![receiver, other]) else {
-                    return self.unsupported(range, "combining lists of different types");
-                };
+                let mut operands = vec![receiver, other];
+                let types = [self.ty(receiver), self.ty(other)];
+                if resolve::common_type(self.env(), &types, false).is_none() {
+                    operands = self.lists_of_choice([receiver, other]).to_vec();
+                }
+                let (lists, ty) = self.unify_or_choice(operands);
                 let list = self.push(NodeKind::List(lists), self.types.list(ty), range);
                 self.operator(OperatorName::Flatten, vec![list], range)
             }
@@ -361,9 +366,7 @@ impl Checker<'_> {
                     &[otherwise] => otherwise,
                     _ => self.push(NodeKind::Null, TypeId::ANY, range),
                 };
-                let Some((branches, ty)) = self.unify(vec![then, otherwise]) else {
-                    return self.unsupported(range, "`if` branches with no common type");
-                };
+                let (branches, ty) = self.branches(vec![then, otherwise], range);
                 match (condition, branches.as_slice()) {
                     (Some(condition), &[then, otherwise]) if ty != TypeId::ERROR => (
                         NodeKind::If {

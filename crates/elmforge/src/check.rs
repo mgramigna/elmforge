@@ -63,6 +63,15 @@
 //! class instance. Queries, their scopes, element access, and `$this`, `$index`, and `$total` are
 //! in [`query`], and `FHIRPath` methods in [`method`].
 //!
+//! A Model Info's conversion is a call of the function it names, in the included Library it names. A
+//! choice converts by an `As`, or by a conversion of each alternative that has one, in a `case` when
+//! there are several. Set operators over lists of different types cast both to a list of the Choice
+//! of their types, and conditionals and list selectors whose parts have no common type are a Choice.
+//! `in` a value set or a code system is a terminology operator.
+//!
+//! A `context` declaration defines its subject. A reference from one context to an expression in
+//! another is not compiled yet.
+//!
 //! Everything this slice cannot compile yet is reported as [`Code::Unsupported`], so a Library is
 //! never silently half-compiled.
 
@@ -72,13 +81,13 @@ mod query;
 use crate::bind::{Binding, Bound};
 use crate::catalog::{OperatorName, Param, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
-use crate::resolve::{self, Choice, Conversion, Outcome};
+use crate::resolve::{self, Choice, Conversion, Env, Outcome};
 use crate::source::{SourceId, TextRange};
-use crate::syntax::NESTING_LIMIT;
 use crate::syntax::ast::{
     self, Access, BinaryOp, DefinitionKind, Digits, Expr, LiteralKind, Offset, Precision,
     TemporalKind, TestKind, UnaryOp,
 };
+use crate::syntax::{NESTING_LIMIT, Tag};
 
 impl RefKind {
     /// The kind with its article, for Diagnostics.
@@ -93,11 +102,11 @@ impl RefKind {
         }
     }
 }
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use crate::interface::{FunctionSig, Interface, Member};
-use crate::model::Loaded;
+use crate::model::{Loaded, Model, ModelConversion};
 use crate::types::{TypeId, Types};
 
 /// A checked Library: everything lowering needs, with every decision made.
@@ -111,6 +120,12 @@ pub(crate) struct CheckedLibrary {
     pub(crate) usings: Vec<CheckedUsing>,
     /// Each `include`, in source order.
     pub(crate) includes: Vec<CheckedInclude>,
+    /// Each `context` declaration, as named, in source order.
+    pub(crate) contexts: Vec<(String, TextRange)>,
+    /// The `library` declaration.
+    pub(crate) range: TextRange,
+    /// The comment tags of the Library and of each declaration, by where it starts.
+    pub(crate) tags: HashMap<u32, Vec<Tag>>,
     /// Every declaration that checked, in source order.
     pub(crate) definitions: Vec<CheckedDef>,
 }
@@ -153,6 +168,8 @@ pub(crate) struct CheckedDef {
     /// The declaration's type: an expression's result type, a parameter's type, or the System
     /// type of a terminology declaration.
     pub(crate) ty: TypeId,
+    /// The context it is in, as the source names it.
+    pub(crate) context: String,
     pub(crate) kind: CheckedKind,
 }
 
@@ -194,6 +211,10 @@ pub(crate) enum CheckedKind {
         /// The body, or `None` for an external function.
         body: Option<Tree>,
     },
+    /// The subject of a context, of the class with this identifier.
+    Context {
+        template: Option<String>,
+    },
 }
 
 /// The overload a call chose: its definition index, each argument's conversion, and its operand
@@ -214,8 +235,10 @@ struct Header {
 pub(crate) struct CheckedTypeSpec {
     pub(crate) ty: TypeId,
     pub(crate) range: TextRange,
-    /// The element specifier of a `List<…>`, or the point specifier of an `Interval<…>`.
-    pub(crate) element: Option<Box<CheckedTypeSpec>>,
+    /// The element specifier of a `List<…>`, the point specifier of an `Interval<…>`, the
+    /// element specifiers of a `Tuple { … }`, or the specifiers of a `Choice<…>`'s alternatives, in
+    /// the order of the type.
+    pub(crate) parts: Vec<CheckedTypeSpec>,
 }
 
 /// A resolved reference from one terminology declaration to another.
@@ -283,6 +306,8 @@ pub(crate) struct Node {
     pub(crate) ty: TypeId,
     /// The source the node came from, enclosing parentheses included.
     pub(crate) range: TextRange,
+    /// Whether an implicit conversion built it, so it has no source of its own.
+    pub(crate) implicit: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -920,6 +945,8 @@ pub(crate) fn check(
         }
     };
 
+    let models = used_models(usings);
+    report_conflicts(library, &models, source, diagnostics);
     let mut checker = Checker {
         library,
         bound,
@@ -929,6 +956,7 @@ pub(crate) fn check(
         checked: vec![None; library.definitions.len()],
         types,
         usings,
+        models: &models,
         includes,
         unresolved_elements: HashSet::new(),
         nodes: Vec::new(),
@@ -964,6 +992,53 @@ pub(crate) fn check(
     }
 }
 
+/// Each Model used, once.
+fn used_models(usings: &[Loaded]) -> Vec<Arc<Model>> {
+    let mut models: Vec<Arc<Model>> = Vec::new();
+    for using in usings {
+        if let Loaded::Model(model) = using
+            && !models.iter().any(|other| Arc::ptr_eq(other, model))
+        {
+            models.push(model.clone());
+        }
+    }
+    models
+}
+
+/// Reports two Models that convert between the same types by different functions (#16, Q7).
+fn report_conflicts(
+    library: &ast::Library,
+    models: &[Arc<Model>],
+    source: &SourceId,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    for (position, model) in models.iter().enumerate() {
+        for other in &models[..position] {
+            let conflict = model.all_conversions().find(|conversion| {
+                other
+                    .conversions(conversion.from)
+                    .iter()
+                    .any(|o| o.to == conversion.to && o != *conversion)
+            });
+            let using = library
+                .usings
+                .iter()
+                .find(|using| using.model.value == model.name);
+            if let (Some(conversion), Some(using)) = (conflict, using) {
+                diagnostics.push(Diagnostic::error(
+                    Code::AmbiguousConversion,
+                    using.range.in_source(source),
+                    format!(
+                        "the models `{}` and `{}` declare different implicit conversions between \
+                         the same types, one by `{}.{}`",
+                        other.name, model.name, conversion.library, conversion.function
+                    ),
+                ));
+            }
+        }
+    }
+}
+
 /// The Checked Library of a Library that checked without errors.
 fn assemble(
     library: &ast::Library,
@@ -975,9 +1050,10 @@ fn assemble(
     let definitions = library
         .definitions
         .iter()
+        .enumerate()
         .zip(checked)
         .zip(states)
-        .filter_map(|((definition, kind), state)| {
+        .filter_map(|(((index, definition), kind), state)| {
             let State::Done(ty) = state else {
                 return None;
             };
@@ -986,9 +1062,19 @@ fn assemble(
                 access: definition.kind.access(),
                 range: definition.kind.range(),
                 ty,
+                context: match &definition.kind {
+                    DefinitionKind::Context(at, _) => library.contexts.get(*at),
+                    _ => library.context_of(index),
+                }
+                .map_or_else(|| ast::Context::UNFILTERED.to_owned(), ast::Context::text),
                 kind: kind?,
             })
         })
+        .collect();
+    let contexts = library
+        .contexts
+        .iter()
+        .map(|context| (context.text(), context.range))
         .collect();
     let includes = library
         .includes
@@ -1023,6 +1109,9 @@ fn assemble(
         name: header.name.name.value.clone(),
         version: header.version.as_ref().map(|v| v.value.clone()),
         includes,
+        contexts,
+        range: header.range,
+        tags: library.tags.clone(),
         definitions,
     }
 }
@@ -1155,6 +1244,8 @@ struct Checker<'a> {
     types: &'a Types,
     /// What each `using` loaded.
     usings: &'a [Loaded],
+    /// The Models among them, each once.
+    models: &'a [Arc<Model>],
     /// The Model elements whose unresolved type this Library has been warned about.
     unresolved_elements: HashSet<(TypeId, String)>,
     /// The interface of each `include`, `None` for one that failed.
@@ -1292,15 +1383,99 @@ impl Checker<'_> {
                 });
                 (TypeId::CONCEPT, checked)
             }
+            DefinitionKind::Context(index, range) => self.context(*index, *range),
             DefinitionKind::Function(_)
             | DefinitionKind::FailedFunction
             | DefinitionKind::Failed => (TypeId::ERROR, None),
         }
     }
 
+    /// The definition of a context's subject: the type that a Model used declares for the
+    /// context.
+    fn context(&mut self, index: usize, range: TextRange) -> (TypeId, Option<CheckedKind>) {
+        let Some(context) = self.library.contexts.get(index) else {
+            return (TypeId::ERROR, None);
+        };
+        let name = &context.name.value;
+        let models: Vec<&Arc<Model>> = self
+            .models
+            .iter()
+            .filter(|model| {
+                context
+                    .model
+                    .as_ref()
+                    .is_none_or(|wanted| wanted.value == model.name)
+            })
+            .collect();
+        let found: Vec<TypeId> = models
+            .iter()
+            .filter_map(|model| model.context(name))
+            .collect();
+        match found.as_slice() {
+            &[ty] => {
+                let template = self
+                    .types
+                    .model(ty)
+                    .and_then(|model| model.type_at(ty)?.identifier.clone());
+                (ty, Some(CheckedKind::Context { template }))
+            }
+            // The context may be one of a model that failed to load.
+            [] if self.failed_using(context.model.as_ref()) => (TypeId::ERROR, None),
+            [] => {
+                // A type that is not declared as a context, which the translator also accepts.
+                if models.iter().any(|model| !model.lookup(name).is_empty()) {
+                    self.unsupported(range, "a context that its Model Info does not declare");
+                } else {
+                    self.diagnostics.push(Diagnostic::error(
+                        Code::UnresolvedName,
+                        context.name.range.in_source(self.source),
+                        format!("no model used declares a context named `{name}`"),
+                    ));
+                }
+                (TypeId::ERROR, None)
+            }
+            _ => {
+                self.diagnostics.push(Diagnostic::error(
+                    Code::AmbiguousTypeName,
+                    context.name.range.in_source(self.source),
+                    format!("the context name `{name}` is ambiguous"),
+                ));
+                (TypeId::ERROR, None)
+            }
+        }
+    }
+
+    /// Reports a reference, at `range`, to an expression in context `to` from a definition that is
+    /// not in it, and returns whether it did. An expression in the Unfiltered context may be
+    /// referred to from any.
+    #[inline(never)]
+    fn crosses_contexts(&mut self, to: Option<&str>, range: TextRange) -> bool {
+        let from = self
+            .in_progress
+            .last()
+            .and_then(|&(index, _)| self.library.context_of(index))
+            .filter(|context| !context.is_unfiltered())
+            .map(|context| context.name.value.as_str());
+        if to.is_none() || to == from {
+            return false;
+        }
+        self.unsupported(range, "references to expressions in another context");
+        true
+    }
+
+    /// The specific context that the expression defined at `index` is in.
+    fn specific_context(&self, index: usize) -> Option<&str> {
+        let context = match self.library.definitions.get(index)?.kind {
+            DefinitionKind::Expression(_) => self.library.context_of(index)?,
+            DefinitionKind::Context(at, _) => self.library.contexts.get(at)?,
+            _ => return None,
+        };
+        (!context.is_unfiltered()).then_some(context.name.value.as_str())
+    }
+
     /// The Library's interface, once every declaration is checked.
     fn interface(&self) -> Interface {
-        let mut interface = Interface::default();
+        let mut interface = Interface::new(self.library.allows_fluent());
         for (index, definition) in self.library.definitions.iter().enumerate() {
             let name = definition.name.value.as_str();
             let ty = match self.states[index] {
@@ -1328,6 +1503,7 @@ impl Checker<'_> {
                             kind: ref_kind,
                             ty,
                             access: kind.access(),
+                            context: self.specific_context(index).map(Arc::from),
                         },
                     ),
                     None => interface.declare(name, Member::Failed),
@@ -1528,13 +1704,10 @@ impl Checker<'_> {
         if ty == TypeId::ERROR {
             return operand;
         }
-        if let Some(conversion) = resolve::implicit(&SYSTEM, self.types, ty, target) {
+        if let Some(conversion) = resolve::implicit(self.env(), ty, target) {
             return self.convert(operand, conversion, target);
         }
         let range = self.nodes[operand.index()].range;
-        if self.unsupported_model(&[ty, target], range) {
-            return self.push(NodeKind::Error, TypeId::ERROR, range);
-        }
         self.diagnostics.push(Diagnostic::error(
             Code::TypeMismatch,
             range.in_source(self.source),
@@ -1598,14 +1771,14 @@ impl Checker<'_> {
             ast::TypeSpec::Named(name) => Some(CheckedTypeSpec {
                 ty: self.named_type(name)?,
                 range: name.range,
-                element: None,
+                parts: Vec::new(),
             }),
             ast::TypeSpec::List(element, range) => {
                 let element = self.type_spec(element)?;
                 Some(CheckedTypeSpec {
                     ty: self.types.list(element.ty),
                     range: *range,
-                    element: Some(Box::new(element)),
+                    parts: vec![element],
                 })
             }
             ast::TypeSpec::Interval(point, range) => {
@@ -1613,10 +1786,53 @@ impl Checker<'_> {
                 Some(CheckedTypeSpec {
                     ty: self.types.interval(point.ty),
                     range: *range,
-                    element: Some(Box::new(point)),
+                    parts: vec![point],
                 })
             }
+            ast::TypeSpec::Tuple(elements, range) => {
+                let mut types = Vec::with_capacity(elements.len());
+                let mut parts = Vec::with_capacity(elements.len());
+                for (name, spec) in elements {
+                    let part = self.type_spec(spec)?;
+                    types.push((name.value.clone(), part.ty));
+                    parts.push(part);
+                }
+                Some(CheckedTypeSpec {
+                    ty: self.types.tuple(types),
+                    range: *range,
+                    parts,
+                })
+            }
+            ast::TypeSpec::Choice(choices, range) => self.choice_spec(choices, *range),
         }
+    }
+
+    /// `Choice<…>`, with nested choices flattened; of one type alone, that type.
+    fn choice_spec(
+        &mut self,
+        choices: &[ast::TypeSpec],
+        range: TextRange,
+    ) -> Option<CheckedTypeSpec> {
+        let mut written = Vec::with_capacity(choices.len());
+        for choice in choices {
+            let part = self.type_spec(choice)?;
+            if self.types.alternatives(part.ty).is_some() {
+                written.extend(part.parts);
+            } else {
+                written.push(part);
+            }
+        }
+        let ty = self
+            .types
+            .choice(&SYSTEM, written.iter().map(|part| part.ty))?;
+        let Some(alternatives) = self.types.alternatives(ty) else {
+            return written.into_iter().next();
+        };
+        let parts = alternatives
+            .iter()
+            .filter_map(|&ty| written.iter().find(|part| part.ty == ty).cloned())
+            .collect();
+        Some(CheckedTypeSpec { ty, range, parts })
     }
 
     /// A terminology declaration's reference to a code system or code; `None` once reported, or
@@ -1696,7 +1912,7 @@ impl Checker<'_> {
     /// What kind of reference a declaration takes.
     fn ref_kind(&self, index: usize) -> Option<RefKind> {
         Some(match self.library.definitions.get(index)?.kind {
-            DefinitionKind::Expression(_) => RefKind::Expression,
+            DefinitionKind::Expression(_) | DefinitionKind::Context(..) => RefKind::Expression,
             DefinitionKind::Parameter(_) => RefKind::Parameter,
             DefinitionKind::CodeSystem(_) => RefKind::CodeSystem,
             DefinitionKind::ValueSet(_) => RefKind::ValueSet,
@@ -1710,8 +1926,28 @@ impl Checker<'_> {
 
     fn push(&mut self, kind: NodeKind, ty: TypeId, range: TextRange) -> NodeId {
         let id = NodeId(u32::try_from(self.nodes.len()).unwrap_or(u32::MAX));
-        self.nodes.push(Node { kind, ty, range });
+        self.nodes.push(Node {
+            kind,
+            ty,
+            range,
+            implicit: false,
+        });
         id
+    }
+
+    /// A node that an implicit conversion of the operand at `range` builds.
+    fn push_implicit(&mut self, kind: NodeKind, ty: TypeId, range: TextRange) -> NodeId {
+        let id = self.push(kind, ty, range);
+        self.nodes[id.index()].implicit = true;
+        id
+    }
+
+    fn env(&self) -> Env<'_> {
+        Env {
+            catalog: &SYSTEM,
+            types: self.types,
+            models: self.models,
+        }
     }
 
     fn ty(&self, id: NodeId) -> TypeId {
@@ -1848,9 +2084,14 @@ impl Checker<'_> {
         if matches!(
             binary.op,
             BinaryOp::Union | BinaryOp::Intersect | BinaryOp::Except
-        ) && self.choice_of_lists(left, right)
+        ) {
+            return self.set_operator(name, [left, right], range);
+        }
+        if binary.op == BinaryOp::In
+            && binary.precision.is_none()
+            && let Some(checked) = self.in_terminology(left, right, range)
         {
-            return self.unsupported(range, "set operators over lists of different types");
+            return checked;
         }
         if let Some((Precision::Week, week)) = binary.precision {
             return self.week_precision(week);
@@ -1881,15 +2122,105 @@ impl Checker<'_> {
         self.negated(compared, negated, range)
     }
 
-    /// Whether `left` and `right` are lists, neither a subtype of the other. `union`,
-    /// `intersect`, and `except` then take a list of the Choice of their element types (ADR 0008;
-    /// 03-developersguide#choice-types), which Elmforge cannot compile yet.
-    fn choice_of_lists(&self, left: NodeId, right: NodeId) -> bool {
-        let (left, right) = (self.ty(left), self.ty(right));
-        self.types.element(left).is_some()
-            && self.types.element(right).is_some()
-            && !self.types.is_subtype(&SYSTEM, left, right)
-            && !self.types.is_subtype(&SYSTEM, right, left)
+    /// `left <name> right`, for `union`, `intersect`, or `except`. The translator pairs the third and
+    /// fourth operands of a chain of `union` or `intersect` rather than nest to the left, and so on:
+    /// `(a union b) union c`, then `union d`, is `(a union b) union (c union d)`.
+    #[inline(never)]
+    fn set_operator(
+        &mut self,
+        name: OperatorName,
+        [mut left, mut right]: [NodeId; 2],
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
+        let operands = |checker: &Self, id: NodeId| match &checker.nodes[id.index()].kind {
+            NodeKind::Operator {
+                name: operator,
+                operands,
+                ..
+            } if *operator == name => <[NodeId; 2]>::try_from(operands.as_slice()).ok(),
+            _ => None,
+        };
+        if name != OperatorName::Except
+            && self.ty(right) != TypeId::ERROR
+            && let Some([first, second]) = operands(self, left)
+            && operands(self, first).is_some()
+            && operands(self, second).is_none()
+        {
+            self.nodes[left.index()].kind = NodeKind::Moved;
+            left = first;
+            let paired = self.lists_of_choice([second, right]);
+            let (kind, ty) = self.operator(name, paired.to_vec(), range);
+            right = self.push(kind, ty, range);
+        }
+        let operands = self.lists_of_choice([left, right]);
+        self.operator(name, operands.to_vec(), range)
+    }
+
+    /// The operands of `union`, `intersect`, or `except`: lists of different types are each cast to
+    /// a list of the Choice of their element types (ADR 0008; 03-developersguide#choice-types),
+    /// unless the elements of one are a subtype of the other's, and neither are choices.
+    fn lists_of_choice(&mut self, operands: [NodeId; 2]) -> [NodeId; 2] {
+        let lists = operands.map(|id| self.types.element(self.ty(id)));
+        let [Some(left), Some(right)] = lists else {
+            return operands;
+        };
+        let is_choice = |ty| self.types.alternatives(ty).is_some();
+        let related = self.types.is_subtype(&SYSTEM, left, right)
+            || self.types.is_subtype(&SYSTEM, right, left);
+        if left == right
+            || left == TypeId::ANY
+            || right == TypeId::ANY
+            || (related && !is_choice(left) && !is_choice(right))
+        {
+            return operands;
+        }
+        let Some(element) = self.types.choice(&SYSTEM, [left, right]) else {
+            return operands;
+        };
+        let list = self.types.list(element);
+        operands.map(|operand| self.cast_to(operand, list))
+    }
+
+    /// `operand` implicitly cast to `to`, with an `As` even when it needs none.
+    fn cast_to(&mut self, operand: NodeId, to: TypeId) -> NodeId {
+        let kind = NodeKind::Convert {
+            conversion: ConvertKind::As,
+            operand,
+            implicit: true,
+        };
+        self.push(kind, to, self.nodes[operand.index()].range)
+    }
+
+    /// `left in right`, when `right` is a value set or a code system: `InValueSet` or
+    /// `InCodeSystem`, or `AnyInValueSet` or `AnyInCodeSystem` of a list. The translator's signature
+    /// leaves out a value set or code system named directly.
+    #[inline(never)]
+    fn in_terminology(
+        &mut self,
+        left: NodeId,
+        right: NodeId,
+        range: TextRange,
+    ) -> Option<(NodeKind, TypeId)> {
+        let list = self.types.element(self.ty(left)).is_some();
+        let name = match (self.ty(right), list) {
+            (TypeId::VALUE_SET, false) => OperatorName::InValueSet,
+            (TypeId::VALUE_SET, true) => OperatorName::AnyInValueSet,
+            (TypeId::CODE_SYSTEM, false) => OperatorName::InCodeSystem,
+            (TypeId::CODE_SYSTEM, true) => OperatorName::AnyInCodeSystem,
+            _ => return None,
+        };
+        let named = matches!(
+            self.nodes[right.index()].kind,
+            NodeKind::Ref {
+                kind: RefKind::ValueSet | RefKind::CodeSystem,
+                ..
+            }
+        );
+        let mut checked = self.operator(name, vec![left, right], range);
+        if let (NodeKind::Operator { signature, .. }, true) = (&mut checked.0, named) {
+            signature.truncate(1);
+        }
+        Some(checked)
     }
 
     /// `left & right`: `Concatenate` of each operand, as a String, coalesced with `''`, so a null
@@ -2097,12 +2428,29 @@ impl Checker<'_> {
         let mut operands = [left, right];
         let is_point = |checker: &Self, id: NodeId| {
             let ty = checker.ty(id);
-            ty != TypeId::ERROR && ty != TypeId::ANY && checker.types.point(ty).is_none()
+            ty != TypeId::ERROR && ty != TypeId::ANY
         };
-        let intervals = operands.map(|id| self.types.point(self.ty(id)).is_some());
-        if intervals[0] != intervals[1] {
+        let intervals = operands.map(|id| self.is_interval(self.ty(id)));
+        // A choice may have an interval among its alternatives, so it is a point only when the call
+        // resolves no other way.
+        let types = operands.map(|id| self.ty(id));
+        let has_choice = types
+            .iter()
+            .any(|&ty| self.types.alternatives(ty).is_some());
+        let resolved = has_choice
+            && !types.contains(&TypeId::ERROR)
+            && resolve::resolve(self.env(), name, &types) != Outcome::NoMatch;
+        if intervals[0] != intervals[1] && !resolved {
             for (operand, interval) in operands.iter_mut().zip(intervals) {
                 if !interval && is_point(self, *operand) {
+                    // The point converts first, to the point type of the other operand.
+                    let interval = types[usize::from(intervals[1])];
+                    if let Some(point) = self.point_of(interval)
+                        && let Some(conversion) =
+                            resolve::implicit(self.env(), self.ty(*operand), point)
+                    {
+                        *operand = self.convert(*operand, conversion, point);
+                    }
                     match self.promote(*operand) {
                         Some(promoted) => *operand = promoted,
                         None => return (NodeKind::Error, TypeId::ERROR),
@@ -2112,6 +2460,18 @@ impl Checker<'_> {
         }
         let checked = self.operator(name, operands.to_vec(), range);
         with_precision(checked, precision)
+    }
+
+    /// The point type of the interval that `ty` is or converts to.
+    fn point_of(&self, ty: TypeId) -> Option<TypeId> {
+        self.types
+            .point(ty)
+            .or_else(|| self.env().interval_target(ty))
+    }
+
+    /// Whether `ty` is an interval type, or a type that converts to one, such as `FHIR.Period`.
+    fn is_interval(&self, ty: TypeId) -> bool {
+        self.point_of(ty).is_some()
     }
 
     /// `point` promoted to an interval: null when it is null, else the closed interval from it to
@@ -2170,7 +2530,7 @@ impl Checker<'_> {
             (OperatorName::Start, OperatorName::End)
         };
         for (operand, name) in [(&mut left, near_left), (&mut right, near_right)] {
-            if self.types.point(self.ty(*operand)).is_some() {
+            if self.is_interval(self.ty(*operand)) {
                 let at = self.nodes[operand.index()].range;
                 let (kind, ty) = self.operator(name, vec![*operand], at);
                 *operand = self.push(kind, ty, at);
@@ -2288,7 +2648,7 @@ impl Checker<'_> {
         let Some(other) = self.duplicate(right) else {
             return error;
         };
-        let (low, high, tested) = if self.types.point(self.ty(right)).is_some() {
+        let (low, high, tested) = if self.is_interval(self.ty(right)) {
             let (kind, ty) = self.operator(OperatorName::Start, vec![right], at);
             let low = self.push(kind, ty, at);
             let (kind, ty) = self.operator(OperatorName::End, vec![other], at);
@@ -2339,7 +2699,7 @@ impl Checker<'_> {
         range: TextRange,
     ) -> (NodeKind, TypeId) {
         let types = bounds.map(|id| self.ty(id));
-        let Some((converted, point)) = self.unify(bounds.to_vec()) else {
+        let Some((converted, point)) = self.unify(bounds.to_vec(), false) else {
             self.diagnostics.push(
                 Diagnostic::error(
                     Code::TypeMismatch,
@@ -2457,7 +2817,7 @@ impl Checker<'_> {
         let (Some(from), Some(point)) = (from, self.types.point(to)) else {
             return operand;
         };
-        let Some(conversion) = resolve::implicit(&SYSTEM, self.types, from, point) else {
+        let Some(conversion) = resolve::implicit(self.env(), from, point) else {
             return operand;
         };
         let range = self.nodes[operand.index()].range;
@@ -2580,8 +2940,11 @@ impl Checker<'_> {
         let offset = u32::try_from(self.nodes.len() - start).unwrap_or(u32::MAX);
         let shift = |id: NodeId| NodeId(id.0 + offset);
         for index in start..end {
-            let Node { kind, ty, range } = self.nodes[index].clone();
-            self.push(kind.remap(shift), ty, range);
+            let node = self.nodes[index].clone();
+            self.nodes.push(Node {
+                kind: node.kind.remap(shift),
+                ..node
+            });
         }
         shift(root)
     }
@@ -2609,12 +2972,17 @@ impl Checker<'_> {
             );
             return None;
         }
-        let mut copies: std::collections::HashMap<usize, NodeId> =
-            std::collections::HashMap::with_capacity(members.len());
+        let mut copies: HashMap<usize, NodeId> = HashMap::with_capacity(members.len());
         for index in members {
-            let Node { kind, ty, range } = self.nodes[index].clone();
+            let Node {
+                kind,
+                ty,
+                range,
+                implicit,
+            } = self.nodes[index].clone();
             let kind = kind.remap(|id| copies.get(&id.index()).copied().unwrap_or(id));
             let copy = self.push(kind, ty, range);
+            self.nodes[copy.index()].implicit = implicit;
             copies.insert(index, copy);
         }
         copies.get(&root.index()).copied()
@@ -3125,28 +3493,6 @@ impl Checker<'_> {
             })
     }
 
-    /// Reports a mismatch that involves a choice or a type of a Model as not compiled yet, because a
-    /// choice's alternatives, a Model's conversions, or System's overloads for any class, might
-    /// resolve it. Returns whether it
-    /// did.
-    #[cold]
-    #[inline(never)]
-    fn unsupported_model(&mut self, types: &[TypeId], range: TextRange) -> bool {
-        let involved = types
-            .iter()
-            .any(|&ty| self.types.mentions_model_or_choice(ty));
-        if involved {
-            self.unsupported(
-                range,
-                &format!(
-                    "this conversion or operator on Model Info or choice types ({})",
-                    self.shown(types)
-                ),
-            );
-        }
-        involved
-    }
-
     fn unsupported(&mut self, range: TextRange, what: &str) -> (NodeKind, TypeId) {
         self.diagnostics.push(Diagnostic::error(
             Code::Unsupported,
@@ -3289,15 +3635,22 @@ impl Checker<'_> {
                 continue;
             };
             let alias = self.library.includes[include].local_name().value.clone();
+            let allow_fluent = interface.allow_fluent;
             let public: Vec<FunctionSig> = interface
                 .functions(&name.value)
                 .iter()
-                .filter(|sig| sig.access == Access::Public && (!implicit || sig.fluent))
+                .filter(|sig| {
+                    sig.access == Access::Public && (!implicit || sig.fluent || allow_fluent)
+                })
                 .cloned()
                 .collect();
-            if let Some(resolved) =
-                self.library_call(&alias, &public, operands.to_vec(), name, true)
-            {
+            if let Some(resolved) = self.library_call(
+                &alias,
+                &public,
+                operands.to_vec(),
+                name,
+                (true, allow_fluent),
+            ) {
                 return Some(resolved);
             }
         }
@@ -3321,10 +3674,13 @@ impl Checker<'_> {
             return error;
         }
         let Some(args) = &member.args else {
-            let Some(Member::Declared { kind, .. }) = interface.member(&name.value) else {
+            let Some(Member::Declared { kind, context, .. }) = interface.member(&name.value) else {
                 self.qualified_member(&alias, &interface, name, None);
                 return error;
             };
+            if self.crosses_contexts(context.as_deref(), member.range) {
+                return error;
+            }
             return match self.qualified_member(&alias, &interface, name, None) {
                 Some(ty) if ty != TypeId::ERROR => (
                     NodeKind::Ref {
@@ -3341,15 +3697,13 @@ impl Checker<'_> {
             return error;
         };
         let overloads = interface.functions(&name.value);
-        if let Some(resolved) = self.library_call(&alias, overloads, operands.clone(), name, false)
+        if let Some(resolved) =
+            self.library_call(&alias, overloads, operands.clone(), name, (false, false))
         {
             return resolved;
         }
         if !interface.has_failed_function(&name.value) {
             let args: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
-            if !overloads.is_empty() && self.unsupported_model(&args, name.range) {
-                return error;
-            }
             let mut diagnostic = if overloads.is_empty() {
                 Diagnostic::error(
                     Code::UnresolvedName,
@@ -3414,7 +3768,9 @@ impl Checker<'_> {
         let span = name.range.in_source(self.source);
         match interface.member(&name.value) {
             Some(Member::Failed) => Some(TypeId::ERROR),
-            Some(Member::Declared { kind, ty, access }) => {
+            Some(Member::Declared {
+                kind, ty, access, ..
+            }) => {
                 if let Some((expected, what)) = expected
                     && kind != expected
                 {
@@ -3476,12 +3832,12 @@ impl Checker<'_> {
         overloads: &[FunctionSig],
         mut operands: Vec<NodeId>,
         name: &ast::Text,
-        fluent: bool,
+        (fluent, allow_fluent): (bool, bool),
     ) -> Option<(NodeKind, TypeId)> {
         let error = Some((NodeKind::Error, TypeId::ERROR));
         let args: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
         let signatures: Vec<&[TypeId]> = overloads.iter().map(|o| o.params.as_slice()).collect();
-        let chosen = match resolve::resolve_signatures(&SYSTEM, self.types, &signatures, &args) {
+        let chosen = match resolve::resolve_signatures(self.env(), &signatures, &args) {
             Choice::Resolved(chosen) => chosen,
             Choice::NoMatch => return None,
             Choice::Ambiguous(positions) => {
@@ -3521,7 +3877,7 @@ impl Checker<'_> {
             self.report_private(alias, name);
             return error;
         }
-        if fluent && !overload.fluent {
+        if fluent && !overload.fluent && !allow_fluent {
             self.diagnostics.push(Diagnostic::error(
                 Code::NotFluent,
                 name.range.in_source(self.source),
@@ -3620,7 +3976,7 @@ impl Checker<'_> {
             .filter_map(|&index| Some((index, self.headers[index].clone()?)))
             .collect();
         let signatures: Vec<&[TypeId]> = headers.iter().map(|(_, h)| h.params.as_slice()).collect();
-        let chosen = match resolve::resolve_signatures(&SYSTEM, self.types, &signatures, &args) {
+        let chosen = match resolve::resolve_signatures(self.env(), &signatures, &args) {
             Choice::Resolved(chosen) => chosen,
             // An overload whose signature failed might have matched.
             Choice::NoMatch if headers.len() < candidates.len() => return Some(Err(())),
@@ -3662,7 +4018,7 @@ impl Checker<'_> {
             ));
             return Some(Err(()));
         }
-        if fluent && !header.fluent {
+        if fluent && !header.fluent && !self.library.allows_fluent() {
             self.diagnostics.push(
                 Diagnostic::error(
                     Code::NotFluent,
@@ -3696,7 +4052,7 @@ impl Checker<'_> {
         score: u32,
         name: &ast::Text,
     ) {
-        if let Outcome::Resolved(system) = resolve::resolve(&SYSTEM, self.types, operator, args)
+        if let Outcome::Resolved(system) = resolve::resolve(self.env(), operator, args)
             && system.score < score
         {
             self.diagnostics.push(
@@ -3719,9 +4075,6 @@ impl Checker<'_> {
     #[inline(never)]
     fn report_no_overload(&mut self, candidates: &[usize], operands: &[NodeId], name: &ast::Text) {
         let args: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
-        if self.unsupported_model(&args, name.range) {
-            return;
-        }
         let mut diagnostic = Diagnostic::error(
             Code::NoMatchingOverload,
             name.range.in_source(self.source),
@@ -3779,12 +4132,7 @@ impl Checker<'_> {
             }
             return (NodeKind::List(elements), self.types.list(element_type));
         }
-        let Some((elements, element_type)) = self.unify(elements) else {
-            return self.unsupported(
-                list.range,
-                "list selectors whose elements have no common type",
-            );
-        };
+        let (elements, element_type) = self.unify_or_choice(elements);
         if element_type == TypeId::ERROR {
             return (NodeKind::Error, TypeId::ERROR);
         }
@@ -3797,9 +4145,7 @@ impl Checker<'_> {
         let condition = self.condition(condition);
         let then = self.expression(&node.then);
         let otherwise = self.expression(&node.otherwise);
-        let Some((branches, ty)) = self.unify(vec![then, otherwise]) else {
-            return self.unsupported(node.range, "`if` branches with no common type");
-        };
+        let (branches, ty) = self.branches(vec![then, otherwise], node.range);
         match (condition, branches.as_slice()) {
             (Some(condition), &[then, otherwise]) if ty != TypeId::ERROR => (
                 NodeKind::If {
@@ -3825,8 +4171,9 @@ impl Checker<'_> {
             // A selected case compares the comparand with each `when`: they share one type.
             let mut compared = vec![selected];
             compared.extend(&whens);
-            let Some((compared, ty)) = self.unify(compared) else {
-                return self.unsupported(node.range, "`case` comparisons with no common type");
+            let types: Vec<TypeId> = compared.iter().map(|&id| self.ty(id)).collect();
+            let Some((compared, ty)) = self.unify(compared, true) else {
+                return self.report_incomparable(&types, node.range);
             };
             failed |= ty == TypeId::ERROR;
             comparand = compared.first().copied();
@@ -3845,9 +4192,7 @@ impl Checker<'_> {
             .map(|i| self.expression(&i.then))
             .collect();
         results.push(self.expression(&node.otherwise));
-        let Some((mut results, ty)) = self.unify(results) else {
-            return self.unsupported(node.range, "`case` branches with no common type");
-        };
+        let (mut results, ty) = self.branches(results, node.range);
         let otherwise = results.pop();
         match otherwise {
             Some(otherwise) if !failed && ty != TypeId::ERROR => {
@@ -3934,10 +4279,7 @@ impl Checker<'_> {
                 .types
                 .alternatives(from)
                 .is_some_and(|alternatives| alternatives.iter().any(|&ty| related(ty, target)))
-            || matches!(
-                resolve::implicit(&SYSTEM, self.types, from, target),
-                Some(Conversion::As)
-            )
+            || resolve::cast(self.env(), from, target)
     }
 
     /// `operand is <type>`, which any operand may be tested against.
@@ -3953,8 +4295,8 @@ impl Checker<'_> {
     }
 
     /// `convert operand to <type>`: the operand unchanged when it already has the type, an `As`
-    /// for an untyped `null`, or the System conversion, explicit or implicit, from its type to
-    /// exactly the target (03-developersguide#explicit-conversion).
+    /// for an untyped `null`, the System conversion, explicit or implicit, from its type to exactly
+    /// the target, or any other implicit conversion (03-developersguide#explicit-conversion).
     fn convert_to(&mut self, node: &ast::Convert, range: TextRange) -> NodeId {
         let operand = self.expression(&node.operand);
         let error = |checker: &mut Self| checker.push(NodeKind::Error, TypeId::ERROR, range);
@@ -3972,36 +4314,40 @@ impl Checker<'_> {
         if from == target {
             return operand;
         }
-        let conversion = if from == TypeId::ANY {
-            ConvertKind::As
-        } else if let Some(conversion) = SYSTEM.explicit_conversion(from, target) {
-            ConvertKind::Operator(conversion.operator)
-        } else if self.types.element(from).is_some() && self.types.element(target).is_some() {
-            self.unsupported(range, "converting the elements of a list");
-            return error(self);
-        } else if self.unsupported_model(&[from, target], range) {
-            return error(self);
-        } else {
-            self.diagnostics.push(Diagnostic::error(
-                Code::TypeMismatch,
-                range.in_source(self.source),
-                format!(
-                    "there is no conversion from {} to {}",
-                    self.display(from),
-                    self.display(target)
-                ),
-            ));
-            return error(self);
-        };
-        self.push(
-            NodeKind::Convert {
-                conversion,
+        if from != TypeId::ANY
+            && let Some(conversion) = SYSTEM.explicit_conversion(from, target)
+        {
+            let kind = NodeKind::Convert {
+                conversion: ConvertKind::Operator(conversion.operator),
                 operand,
                 implicit: false,
-            },
-            target,
-            range,
-        )
+            };
+            return self.push(kind, target, range);
+        }
+        match resolve::implicit(self.env(), from, target) {
+            Some(conversion) if conversion != Conversion::None => {
+                let converted = self.convert(operand, conversion, target);
+                let node = &mut self.nodes[converted.index()];
+                node.range = range;
+                node.implicit = false;
+                if let NodeKind::Convert { implicit, .. } = &mut node.kind {
+                    *implicit = false;
+                }
+                converted
+            }
+            _ => {
+                self.diagnostics.push(Diagnostic::error(
+                    Code::TypeMismatch,
+                    range.in_source(self.source),
+                    format!(
+                        "there is no conversion from {} to {}",
+                        self.display(from),
+                        self.display(target)
+                    ),
+                ));
+                error(self)
+            }
+        }
     }
 
     /// `convert operand to <unit>`: `ConvertQuantity` to the unit, which must be valid UCUM or a
@@ -4032,13 +4378,10 @@ impl Checker<'_> {
         if ty == TypeId::ERROR {
             return None;
         }
-        if let Some(conversion) = resolve::implicit(&SYSTEM, self.types, ty, TypeId::BOOLEAN) {
+        if let Some(conversion) = resolve::implicit(self.env(), ty, TypeId::BOOLEAN) {
             return Some(self.convert(operand, conversion, TypeId::BOOLEAN));
         }
         let range = self.nodes[operand.index()].range;
-        if self.unsupported_model(&[ty], range) {
-            return None;
-        }
         self.diagnostics.push(Diagnostic::error(
             Code::TypeMismatch,
             range.in_source(self.source),
@@ -4047,17 +4390,80 @@ impl Checker<'_> {
         None
     }
 
+    #[cold]
+    #[inline(never)]
+    fn report_incomparable(&mut self, types: &[TypeId], range: TextRange) -> (NodeKind, TypeId) {
+        self.diagnostics.push(Diagnostic::error(
+            Code::TypeMismatch,
+            range.in_source(self.source),
+            format!(
+                "the `case` compares values with no common type: {}",
+                self.shown(types)
+            ),
+        ));
+        (NodeKind::Error, TypeId::ERROR)
+    }
+
+    /// The branches of a conditional at `range`, converted to their common type, or to a Choice of
+    /// their types, with a warning when none of them is one already (the 2.0 publication's message
+    /// 003-10000; ADR 0008).
+    #[inline(never)]
+    fn branches(&mut self, operands: Vec<NodeId>, range: TextRange) -> (Vec<NodeId>, TypeId) {
+        let is_choice =
+            |checker: &Self, &id: &NodeId| checker.types.alternatives(checker.ty(id)).is_some();
+        let choices = operands.iter().any(|id| is_choice(self, id));
+        let (operands, ty) = self.unify_or_choice(operands);
+        if !choices && self.types.alternatives(ty).is_some() {
+            self.diagnostics.push(
+                Diagnostic::warning(
+                    Code::ConditionalChoice,
+                    range.in_source(self.source),
+                    format!(
+                        "the branches have no common type, so the result is {}",
+                        self.display(ty)
+                    ),
+                )
+                .with_note("cast the branches if this is not intended"),
+            );
+        }
+        (operands, ty)
+    }
+
+    /// Converts `operands` to their common type, else casts them to a Choice of their types (ADR
+    /// 0008). The type is the error type when an operand failed.
+    fn unify_or_choice(&mut self, operands: Vec<NodeId>) -> (Vec<NodeId>, TypeId) {
+        let types: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
+        if let Some(unified) = self.unify(operands.clone(), false) {
+            return unified;
+        }
+        let Some(choice) = resolve::choice_of(self.env(), &types) else {
+            return (operands, TypeId::ERROR);
+        };
+        let converted = operands
+            .into_iter()
+            .zip(types)
+            .map(
+                |(operand, ty)| match resolve::implicit(self.env(), ty, choice) {
+                    Some(conversion) => self.convert(operand, conversion, choice),
+                    None => operand,
+                },
+            )
+            .collect();
+        (converted, choice)
+    }
+
     /// Converts `operands` to their common type (ADR 0008). The type is the error type when an
-    /// operand failed; `None` when they have no common type.
-    fn unify(&mut self, operands: Vec<NodeId>) -> Option<(Vec<NodeId>, TypeId)> {
+    /// operand failed; `None` when they have no common type. Only with `narrowing` may a choice
+    /// lose alternatives.
+    fn unify(&mut self, operands: Vec<NodeId>, narrowing: bool) -> Option<(Vec<NodeId>, TypeId)> {
         let types: Vec<TypeId> = operands.iter().map(|&id| self.ty(id)).collect();
         if types.contains(&TypeId::ERROR) {
             return Some((operands, TypeId::ERROR));
         }
-        let common = resolve::common_type(&SYSTEM, self.types, &types)?;
+        let common = resolve::common_type(self.env(), &types, narrowing)?;
         let mut converted = Vec::with_capacity(operands.len());
         for (operand, ty) in operands.into_iter().zip(types) {
-            let conversion = resolve::implicit(&SYSTEM, self.types, ty, common)?;
+            let conversion = resolve::implicit(self.env(), ty, common)?;
             converted.push(self.convert(operand, conversion, common));
         }
         Some((converted, common))
@@ -4071,6 +4477,9 @@ impl Checker<'_> {
             Conversion::Operator(operator) => ConvertKind::Operator(operator),
             Conversion::List => return self.convert_list(operand, to),
             Conversion::Interval => return self.convert_interval(operand, to),
+            Conversion::Model => return self.convert_by_function(operand, to),
+            Conversion::Narrow => return self.narrow(operand, to),
+            Conversion::Widen => return self.widen(operand, to),
         };
         let range = self.nodes[operand.index()].range;
         let kind = NodeKind::Convert {
@@ -4081,6 +4490,210 @@ impl Checker<'_> {
         self.push(kind, to, range)
     }
 
+    /// `operand` converted to `to` by the function its Model Info names.
+    #[inline(never)]
+    fn convert_by_function(&mut self, operand: NodeId, to: TypeId) -> NodeId {
+        let range = self.nodes[operand.index()].range;
+        match self.conversion_call(operand, to, range) {
+            Some((kind, ty)) => self.push_implicit(kind, ty, range),
+            None => self.push(NodeKind::Error, TypeId::ERROR, range),
+        }
+    }
+
+    /// The call of the function that converts `operand` to `to`; `None` once reported, or when its
+    /// Library failed. A Library is found by its local name, as the translator does, or else by its
+    /// own (a Deviation).
+    fn conversion_call(
+        &mut self,
+        operand: NodeId,
+        to: TypeId,
+        range: TextRange,
+    ) -> Option<(NodeKind, TypeId)> {
+        let from = self.ty(operand);
+        let conversion = self.env().model_conversion(from, to)?.clone();
+        let includes = &self.library.includes;
+        let include = match self.bound.lookup(&conversion.library) {
+            Some(Binding::Library(index)) => Some(index),
+            _ => includes
+                .iter()
+                .position(|include| include.library.name.value == conversion.library),
+        };
+        let Some(include) = include else {
+            self.report_missing_conversion_library(&conversion, range);
+            return None;
+        };
+        let alias = includes[include].local_name().value.clone();
+        let interface = self.includes.get(include)?.clone()?;
+        if self.constant {
+            self.diagnostics.push(Diagnostic::error(
+                Code::NonConstantDefault,
+                range.in_source(self.source),
+                format!(
+                    "a parameter default cannot call the function `{}`",
+                    conversion.function
+                ),
+            ));
+            return None;
+        }
+        let functions = interface.functions(&conversion.function);
+        // Every conversion function takes exactly its source type, so this is nearly always enough.
+        let exact = functions.iter().find(|f| f.params == [from]);
+        let chosen = exact.or_else(|| {
+            let signatures: Vec<&[TypeId]> =
+                functions.iter().map(|f| f.params.as_slice()).collect();
+            match resolve::resolve_signatures(self.env(), &signatures, &[from]) {
+                Choice::Resolved(chosen) if chosen.conversions == [Conversion::None] => {
+                    functions.get(chosen.index)
+                }
+                _ => None,
+            }
+        });
+        let Some(function) = chosen
+            .filter(|f| f.result == TypeId::ERROR || self.types.is_subtype(&SYSTEM, f.result, to))
+        else {
+            if !interface.has_failed_function(&conversion.function) {
+                self.report_missing_conversion(&conversion, &alias, [from, to], range);
+            }
+            return None;
+        };
+        if function.result == TypeId::ERROR {
+            return None;
+        }
+        if function.access == Access::Private {
+            self.report_missing_conversion(&conversion, &alias, [from, to], range);
+            return None;
+        }
+        let call = NodeKind::FunctionRef {
+            name: conversion.function,
+            library: Some(alias),
+            operands: vec![operand],
+            signature: function.params.clone(),
+        };
+        Some((call, function.result))
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn report_missing_conversion_library(&mut self, missing: &ModelConversion, range: TextRange) {
+        self.diagnostics.push(
+            Diagnostic::error(
+                Code::ConversionUnavailable,
+                range.in_source(self.source),
+                format!(
+                    "this needs an implicit conversion from {} to {}, by `{}.{}`",
+                    self.display(missing.from),
+                    self.display(missing.to),
+                    missing.library,
+                    missing.function
+                ),
+            )
+            .with_note(format!("add `include {}`", missing.library)),
+        );
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn report_missing_conversion(
+        &mut self,
+        missing: &ModelConversion,
+        alias: &str,
+        [from, to]: [TypeId; 2],
+        range: TextRange,
+    ) {
+        self.diagnostics.push(Diagnostic::error(
+            Code::ConversionUnavailable,
+            range.in_source(self.source),
+            format!(
+                "this needs an implicit conversion, but `{alias}` has no public function `{}` from \
+                 {} to {}",
+                missing.function,
+                self.display(from),
+                self.display(to)
+            ),
+        ));
+    }
+
+    /// `operand`, a choice, converted to `to`: each alternative that converts is cast and
+    /// converted, in a `case` over them when there are several, as the translator spells it.
+    #[inline(never)]
+    fn narrow(&mut self, operand: NodeId, to: TypeId) -> NodeId {
+        let range = self.nodes[operand.index()].range;
+        let error = |checker: &mut Self| checker.push(NodeKind::Error, TypeId::ERROR, range);
+        let Some(alternatives) = self.types.alternatives(self.ty(operand)) else {
+            return operand;
+        };
+        let mut matches: Vec<(TypeId, Conversion)> = Vec::new();
+        for &ty in alternatives.iter() {
+            if let Some(conversion) = resolve::implicit(self.env(), ty, to) {
+                matches.push((self.conversion_source(ty, to), conversion));
+            }
+        }
+        if let &[(from, conversion)] = matches.as_slice() {
+            let cast = self.cast_to(operand, from);
+            return self.convert(cast, conversion, to);
+        }
+        let mut items = Vec::with_capacity(matches.len());
+        let mut ty = to;
+        for (position, (from, conversion)) in matches.into_iter().enumerate() {
+            let tested = if position == 0 {
+                Some(operand)
+            } else {
+                self.duplicate(operand)
+            };
+            let (Some(tested), Some(value)) = (tested, self.duplicate(operand)) else {
+                return error(self);
+            };
+            let kind = NodeKind::IsType {
+                operand: tested,
+                ty: from,
+            };
+            let when = self.push_implicit(kind, TypeId::BOOLEAN, range);
+            let cast = self.cast_to(value, from);
+            let then = self.convert(cast, conversion, to);
+            if position == 0 {
+                ty = self.ty(then);
+            }
+            items.push(CaseItem { when, then, range });
+        }
+        if ty == TypeId::ERROR {
+            return error(self);
+        }
+        let otherwise = self.push_implicit(NodeKind::Null, ty, range);
+        let kind = NodeKind::Case {
+            comparand: None,
+            items,
+            otherwise,
+        };
+        self.push_implicit(kind, to, range)
+    }
+
+    /// `operand` converted to an alternative of the choice `to`, after a cast to the type that the
+    /// conversion is from, as the translator spells it.
+    #[inline(never)]
+    fn widen(&mut self, operand: NodeId, to: TypeId) -> NodeId {
+        let from = self.ty(operand);
+        let alternatives = self.types.alternatives(to);
+        let found = alternatives
+            .iter()
+            .flat_map(|to| to.iter())
+            .find_map(|&ty| {
+                let conversion = resolve::implicit(self.env(), from, ty)?;
+                Some((ty, conversion))
+            });
+        let Some((target, conversion)) = found else {
+            return operand;
+        };
+        let cast = self.cast_to(operand, self.conversion_source(from, target));
+        self.convert(cast, conversion, target)
+    }
+
+    /// The type that the conversion of `from` to `to` takes: a Model Info's may be for a base type.
+    fn conversion_source(&self, from: TypeId, to: TypeId) -> TypeId {
+        self.env()
+            .model_conversion(from, to)
+            .map_or(from, |conversion| conversion.from)
+    }
+
     /// `operand`, a list, converted element by element to the list type `to`: each element, as the
     /// alias `X`, takes the implicit conversion to `to`'s element type.
     fn convert_list(&mut self, operand: NodeId, to: TypeId) -> NodeId {
@@ -4088,7 +4701,7 @@ impl Checker<'_> {
         let (Some(from), Some(element_type)) = (from, self.types.element(to)) else {
             return operand;
         };
-        let Some(conversion) = resolve::implicit(&SYSTEM, self.types, from, element_type) else {
+        let Some(conversion) = resolve::implicit(self.env(), from, element_type) else {
             return operand;
         };
         let range = self.nodes[operand.index()].range;
@@ -4116,8 +4729,8 @@ impl Checker<'_> {
         if args.contains(&TypeId::ERROR) {
             return (NodeKind::Error, TypeId::ERROR);
         }
-        let outcomes = [collection, point]
-            .map(|name| (name, resolve::resolve(&SYSTEM, self.types, name, &args)));
+        let outcomes =
+            [collection, point].map(|name| (name, resolve::resolve(self.env(), name, &args)));
         let rank = |resolution: &resolve::Resolution| {
             let precedence: u32 = resolution
                 .params
@@ -4194,9 +4807,8 @@ impl Checker<'_> {
                 .collect::<Vec<_>>()
                 .join(", ")
         };
-        let resolution = match resolve::resolve(&SYSTEM, self.types, name, &args) {
+        let resolution = match resolve::resolve(self.env(), name, &args) {
             Outcome::Resolved(resolution) => resolution,
-            Outcome::NoMatch if self.unsupported_model(&args, range) => return error,
             Outcome::NoMatch => {
                 let mut diagnostic = Diagnostic::error(
                     Code::NoMatchingOverload,
@@ -4391,6 +5003,10 @@ impl Checker<'_> {
         if ty == TypeId::ERROR {
             return error;
         }
+        let library = self.library;
+        if !library.contexts.is_empty() && self.local_crosses(target, name.range) {
+            return error;
+        }
         (
             NodeKind::Ref {
                 kind,
@@ -4399,6 +5015,12 @@ impl Checker<'_> {
             },
             ty,
         )
+    }
+
+    #[inline(never)]
+    fn local_crosses(&mut self, target: usize, range: TextRange) -> bool {
+        let to = self.specific_context(target).map(str::to_owned);
+        self.crosses_contexts(to.as_deref(), range)
     }
 
     #[cold]
