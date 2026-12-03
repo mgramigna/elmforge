@@ -63,7 +63,7 @@ struct UnresolvedElement {
 }
 
 impl Checker<'_> {
-    /// A tuple or instance selector, a query, or `$this`, `$index`, or `$total`. Out of line,
+    /// A tuple or instance selector, a query, a retrieve, or `$this`, `$index`, or `$total`. Out of line,
     /// so these add nothing to the frame of every level of expression nesting (ADR 0009).
     #[inline(never)]
     pub(super) fn structured(&mut self, expr: &Expr, range: TextRange) -> NodeId {
@@ -71,6 +71,7 @@ impl Checker<'_> {
             Expr::Tuple(node) => self.tuple(node),
             Expr::Instance(node) => self.instance(node),
             Expr::Query(node) => self.query(node),
+            Expr::Retrieve(node) => self.retrieve(node),
             Expr::Special(special, at) => self.special(*special, *at),
             _ => (NodeKind::Error, TypeId::ERROR),
         };
@@ -516,7 +517,7 @@ impl Checker<'_> {
     /// it: `source $this where $this.name is not null return all $this.name`. A list of lists is
     /// flattened first, so that the items are not lists.
     #[inline(never)]
-    fn list_traversal(
+    pub(super) fn list_traversal(
         &mut self,
         mut source: NodeId,
         name: &ast::Text,

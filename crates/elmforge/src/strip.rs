@@ -404,8 +404,14 @@ fn strip_node<'a>(
             }
         }
         Expression::Retrieve(node) => {
-            node!(node);
+            let node = node!(node);
+            if let Some(codes) = &mut node.codes {
+                pending.push(codes);
+            }
         }
+        Expression::ToList(node) => invocation!(node, unary),
+        Expression::CalculateAge(node) => invocation!(node, unary),
+        Expression::CalculateAgeAt(node) => invocation!(node, many),
         Expression::Combine(node) => named!(node, source; separator),
         Expression::Split(node) => named!(node, string_to_split; separator),
         Expression::SplitOnMatches(node) => named!(node, string_to_split, separator_pattern),

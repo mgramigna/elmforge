@@ -226,6 +226,8 @@ pub(crate) enum OperatorName {
     AnyInValueSet,
     InCodeSystem,
     AnyInCodeSystem,
+    CalculateAge,
+    CalculateAgeAt,
     Subsumes,
     SubsumedBy,
     AllTrue,
@@ -382,6 +384,8 @@ impl OperatorName {
             Self::AnyInValueSet => "AnyInValueSet",
             Self::InCodeSystem => "InCodeSystem",
             Self::AnyInCodeSystem => "AnyInCodeSystem",
+            Self::CalculateAge => "CalculateAge",
+            Self::CalculateAgeAt => "CalculateAgeAt",
             Self::Subsumes => "Subsumes",
             Self::SubsumedBy => "SubsumedBy",
             Self::AllTrue => "AllTrue",
@@ -419,7 +423,7 @@ impl OperatorName {
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 377] = [
+pub(super) static OPERATORS: [Operator; 381] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -2453,6 +2457,33 @@ pub(super) static OPERATORS: [Operator; 377] = [
             Param::Type(TypeId::CODE_SYSTEM),
         ],
         result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::CalculateAge,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE)],
+        result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::CalculateAge,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE_TIME)],
+        result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::CalculateAgeAt,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::DATE), Param::Type(TypeId::DATE)],
+        result: Param::Type(TypeId::INTEGER),
+    },
+    Operator {
+        name: OperatorName::CalculateAgeAt,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::DATE_TIME),
+            Param::Type(TypeId::DATE_TIME),
+        ],
+        result: Param::Type(TypeId::INTEGER),
     },
     Operator {
         name: OperatorName::Subsumes,

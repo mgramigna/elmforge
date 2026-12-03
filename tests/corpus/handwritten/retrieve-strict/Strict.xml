@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<modelInfo xmlns="urn:hl7-org:elm-modelinfo:r1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    name="Strict" version="1" url="urn:strict" strictRetrieveTyping="true"
+    patientClassName="Strict.Subject" patientBirthDatePropertyName="born">
+  <requiredModelInfo name="System" version="1.0.0"/>
+  <typeInfo xsi:type="ClassInfo" name="Subject" retrievable="true" identifier="urn:subject">
+    <element name="id" elementType="System.String"/>
+    <element name="born" elementType="System.Date"/>
+  </typeInfo>
+  <typeInfo xsi:type="ClassInfo" name="Thing" retrievable="true" primaryCodePath="code">
+    <element name="code" elementType="System.Concept"/>
+    <element name="kind" elementType="System.Code"/>
+    <element name="kinds" elementType="List&lt;System.Code&gt;"/>
+    <element name="text" elementType="System.String"/>
+    <element name="number" elementType="System.Integer"/>
+    <element name="valueSet" elementType="System.ValueSet"/>
+  </typeInfo>
+  <contextInfo name="Patient" keyElement="id" birthDateElement="born">
+    <contextType namespace="Strict" name="Subject"/>
+  </contextInfo>
+</modelInfo>

@@ -85,9 +85,9 @@ fn lexical_errors_are_diagnostics() {
 
 #[test]
 fn syntax_not_yet_compiled_is_unsupported_not_a_syntax_error() {
-    let compilation = compile_with(Options::default(), "library Foo\ndefine X: [Condition] C");
+    let compilation = compile_with(Options::default(), "library Foo\ndefine X: [A -> B] C");
     assert!(compilation.elm.is_none());
-    assert_eq!(found(&compilation), [(Code::Unsupported, 22, 23)]);
+    assert_eq!(found(&compilation), [(Code::Unsupported, 22, 24)]);
 }
 
 #[test]
@@ -275,6 +275,18 @@ fn nested(levels: usize) -> String {
 fn nesting_256_deep_compiles_on_a_small_stack() {
     let compilation = on_small_stack(|| compile_with(Options::default(), &nested(256)));
     assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
+}
+
+#[test]
+fn nested_retrieves_check_on_a_small_stack() {
+    let text = format!(
+        "library Deep\ndefine X: {}null{}",
+        "[A: ".repeat(255),
+        "]".repeat(255)
+    );
+    let compilation = on_small_stack(move || compile_with(Options::default(), &text));
+    assert!(compilation.elm.is_none());
+    assert_eq!(compilation.diagnostics.len(), 255);
 }
 
 #[test]

@@ -638,7 +638,7 @@ fn contexts_come_from_the_models_used() {
     for (context, code, at) in [
         ("Nope", Code::UnresolvedName, "Nope"),
         ("N.T", Code::UnresolvedName, "T"),
-        ("U", Code::Unsupported, "context U"),
+        ("U", Code::UnresolvedName, "U"),
     ] {
         let text = format!("using M\ncontext {context}\ndefine A: 1");
         rejects(&with_context(), &text, code, at, &[]);
@@ -646,22 +646,141 @@ fn contexts_come_from_the_models_used() {
 }
 
 #[test]
-fn references_out_of_an_expressions_context_are_not_compiled_yet() {
+fn a_context_that_fails_is_reported_once_and_silences_its_references() {
+    let text =
+        "using M\ncontext Nope\ndefine A: 1\ncontext T\ndefine B: A\ncontext Nope\ndefine C: B";
+    rejects(&with_context(), text, Code::UnresolvedName, "Nope", &[]);
+    // A qualified name that is not the first of its name is still checked.
+    let text = "using M\ncontext T\ndefine A: 1\ncontext N.T\ndefine B: 2";
+    let compilation = run(&with_context(), &Cache::default(), text);
+    assert_eq!(codes(&compilation), [Code::UnresolvedName]);
+}
+
+#[test]
+fn specific_contexts_refer_only_to_themselves_and_unfiltered() {
+    let text = "using M\ninclude L\ndefine A: 1\ncontext T\ndefine B: A + L.Any + L.InT\n\
+                define C: T\ncontext M.T\ndefine D: B\ncontext Unfiltered\n\
+                define E: First(B) + First(L.InT)\ncontext M.Unfiltered\ndefine F: First(T).id";
+    let compilation = run(&with_context(), &Cache::default(), text);
+    assert!(
+        !codes(&compilation).contains(&Code::ContextMismatch),
+        "{:?}",
+        compilation.diagnostics
+    );
+    let sources = Sources::default()
+        .model(
+            "M",
+            info("M", "1", &format!(
+                "{}{}{}{}",
+                class("T"),
+                class("U"),
+                "<contextInfo name=\"T\"><contextType namespace=\"M\" name=\"T\"/></contextInfo>",
+                "<contextInfo name=\"U\"><contextType namespace=\"M\" name=\"U\"/></contextInfo>"
+            )),
+        )
+        .library("L", "library L\nusing M\ncontext T\ndefine InT: 2");
     for (body, at) in [
+        ("context T\ndefine A: 1\ncontext U\ndefine B: A", "A"),
+        ("context T\ncontext U\ndefine B: T", "T"),
+        ("context U\ndefine B: L.InT", "L.InT"),
         (
-            "context T\ndefine A: 1\ncontext Unfiltered\ndefine B: A",
+            "context T\ndefine A: 1\ncontext U\ndefine function F(): A",
             "A",
         ),
-        ("context T\ncontext Unfiltered\ndefine B: T", "T"),
-        ("define B: L.InT", "L.InT"),
     ] {
         let text = format!("using M\ninclude L\n{body}");
-        rejects(&with_context(), &text, Code::Unsupported, at, &[]);
+        rejects(&sources, &text, Code::ContextMismatch, at, &[]);
     }
-    let text = "using M\ninclude L\ndefine A: 1\ncontext T\ndefine B: A + L.Any + L.InT\n\
-                define C: T";
-    let compilation = run(&with_context(), &Cache::default(), text);
+}
+
+/// A Model Info with strict retrieve typing, or without, whose context `T` has a birth date.
+fn retrievable(strict: bool) -> Sources {
+    let model = format!(
+        "<modelInfo xmlns=\"urn:hl7-org:elm-modelinfo:r1\" \
+         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" name=\"M\" version=\"1\" \
+         url=\"urn:M\" strictRetrieveTyping=\"{strict}\">\
+         <typeInfo xsi:type=\"ClassInfo\" name=\"T\" retrievable=\"true\" primaryCodePath=\"c\">\
+         <element name=\"c\" elementType=\"System.Code\"/>\
+         <element name=\"n\" elementType=\"System.Integer\"/>\
+         <element name=\"v\" elementType=\"System.ValueSet\"/>\
+         <element name=\"b\" elementType=\"System.Date\"/></typeInfo>\
+         <typeInfo xsi:type=\"ClassInfo\" name=\"U\" retrievable=\"1\"/>\
+         <typeInfo xsi:type=\"ClassInfo\" name=\"W\"/>\
+         <contextInfo name=\"T\" birthDateElement=\"b\"><contextType namespace=\"M\" name=\"T\"/></contextInfo>\
+         <contextInfo name=\"U\"><contextType namespace=\"M\" name=\"U\"/></contextInfo>\
+         </modelInfo>"
+    );
+    Sources::default().model("M", model)
+}
+
+#[test]
+fn retrieves_are_checked_against_the_model() {
+    for (body, code, at) in [
+        ("define A: [W]", Code::NotRetrievable, "W"),
+        (
+            "define A: [System.Code]",
+            Code::NotRetrievable,
+            "System.Code",
+        ),
+        ("define A: [U: \"VS\"]", Code::CodePathMissing, "U"),
+        ("define A: [T: x in \"VS\"]", Code::UnknownElement, "x"),
+        ("define A: [T: c.x in \"VS\"]", Code::UnknownElement, "x"),
+        ("define A: [T: c[0] in \"VS\"]", Code::TypeMismatch, "0"),
+        ("define A: [T: \"Nope\"]", Code::UnresolvedName, "\"Nope\""),
+        ("define A: [T: n in \"VS\"]", Code::TerminologyMismatch, "n"),
+        ("parameter P default [T]", Code::NonConstantDefault, "[T]"),
+        ("define A: [T].c", Code::UnexpectedToken, "."),
+        ("define A: start of [T]", Code::UnexpectedToken, "["),
+        ("define A: [U -> T]", Code::Unsupported, "[U"),
+    ] {
+        let text = format!("using M\nvalueset \"VS\": 'urn:vs'\n{body}");
+        rejects(&retrievable(true), &text, code, at, &[]);
+    }
+}
+
+#[test]
+fn a_mismatched_terminology_is_a_warning_without_strict_retrieve_typing() {
+    let text = "using M\nvalueset \"VS\": 'urn:vs'\ndefine A: [T: n in \"VS\"]";
+    let compilation = run(&retrievable(false), &Cache::default(), text);
     assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
+    assert_eq!(codes(&compilation), [Code::TerminologyMismatch]);
+    assert_eq!(compilation.diagnostics[0].severity, Severity::Warning);
+}
+
+#[test]
+fn age_functions_need_a_context_with_a_birth_date() {
+    for (body, expected) in [
+        ("context T\ndefine A: AgeInYears()", None),
+        ("define A: AgeInYears()", Some(Code::BirthDateUnavailable)),
+        (
+            "context U\ndefine A: AgeInYearsAt(Today())",
+            Some(Code::BirthDateUnavailable),
+        ),
+        (
+            "context T\ncontext Unfiltered\ndefine A: AgeInYears()",
+            Some(Code::BirthDateUnavailable),
+        ),
+        (
+            "context T\ndefine A: AgeInYears(1)",
+            Some(Code::NoMatchingOverload),
+        ),
+        (
+            "context T\ndefine A: AgeInYearsAt(null)",
+            Some(Code::AmbiguousCall),
+        ),
+        (
+            "context T\ndefine A: CalculateAge(Today())",
+            Some(Code::UnresolvedName),
+        ),
+    ] {
+        let text = format!("using M\n{body}");
+        let compilation = run(&retrievable(true), &Cache::default(), &text);
+        assert_eq!(codes(&compilation), Vec::from_iter(expected), "{body}");
+    }
+}
+
+fn codes(compilation: &Compilation) -> Vec<Code> {
+    compilation.diagnostics.iter().map(|d| d.code).collect()
 }
 
 #[test]

@@ -1,0 +1,1781 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "402",
+          "s": [
+            {
+              "value": [
+                "",
+                "library RetrieveStrict"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "codeSystems": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "codesystem ",
+                      "\"CS\"",
+                      ": ",
+                      "'urn:cs'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "id": "urn:cs",
+          "localId": "208",
+          "locator": "5:1-5:25",
+          "name": "CS",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+        }
+      ]
+    },
+    "codes": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "212",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "code ",
+                      "\"C\"",
+                      ": ",
+                      "'c'",
+                      " from "
+                    ]
+                  },
+                  {
+                    "r": "213",
+                    "s": [
+                      {
+                        "value": [
+                          "\"CS\""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": {
+            "annotation": [],
+            "localId": "213",
+            "locator": "7:20-7:23",
+            "name": "CS",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+          },
+          "id": "c",
+          "localId": "212",
+          "locator": "7:1-7:23",
+          "name": "C",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Code"
+        }
+      ]
+    },
+    "concepts": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "215",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "concept ",
+                      "\"Co\"",
+                      ": {"
+                    ]
+                  },
+                  {
+                    "r": "216",
+                    "s": [
+                      {
+                        "value": [
+                          "\"C\""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      "} display ",
+                      "'co'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "code": [
+            {
+              "annotation": [],
+              "localId": "216",
+              "locator": "8:16-8:18",
+              "name": "C",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Code"
+            }
+          ],
+          "display": "co",
+          "localId": "215",
+          "locator": "8:1-8:32",
+          "name": "Co",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept"
+        }
+      ]
+    },
+    "contexts": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "220",
+          "locator": "10:1-10:15",
+          "name": "Patient"
+        }
+      ]
+    },
+    "identifier": {
+      "id": "RetrieveStrict"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "annotation": [],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "219",
+            "operand": {
+              "annotation": [],
+              "codeFilter": [],
+              "dataType": "{urn:strict}Subject",
+              "dateFilter": [],
+              "include": [],
+              "localId": "217",
+              "locator": "10:1-10:15",
+              "otherFilter": [],
+              "templateId": "urn:subject",
+              "type": "Retrieve"
+            },
+            "signature": [],
+            "type": "SingletonFrom"
+          },
+          "localId": "218",
+          "locator": "10:1-10:15",
+          "name": "Patient",
+          "resultTypeName": "{urn:strict}Subject"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "223",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Age",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "228",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInYears",
+                          "()"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "228",
+            "locator": "12:13-12:24",
+            "operand": {
+              "annotation": [],
+              "localId": "227",
+              "path": "born",
+              "source": {
+                "annotation": [],
+                "localId": "226",
+                "name": "Patient",
+                "type": "ExpressionRef"
+              },
+              "type": "Property"
+            },
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "229",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "223",
+          "locator": "12:1-12:24",
+          "name": "Age",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "232",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "AgeInTime",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "240",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInWeeks",
+                          "()"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "240",
+            "locator": "13:19-13:30",
+            "operand": {
+              "annotation": [],
+              "localId": "238",
+              "operand": {
+                "annotation": [],
+                "localId": "236",
+                "path": "born",
+                "source": {
+                  "annotation": [],
+                  "localId": "235",
+                  "name": "Patient",
+                  "type": "ExpressionRef"
+                },
+                "type": "Property"
+              },
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "239",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ToDateTime"
+            },
+            "precision": "Week",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "241",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "232",
+          "locator": "13:1-13:30",
+          "name": "AgeInTime",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "244",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Primary",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "247",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Thing",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "\"VS\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "in",
+            "codeFilter": [],
+            "codeProperty": "code",
+            "codes": {
+              "annotation": [],
+              "localId": "246",
+              "locator": "15:25-15:28",
+              "name": "VS",
+              "preserve": true,
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+              "type": "ValueSetRef"
+            },
+            "dataType": "{urn:strict}Thing",
+            "dateFilter": [],
+            "include": [],
+            "localId": "247",
+            "locator": "15:17-15:29",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "251",
+                "name": "{urn:strict}Thing",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "250",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "Retrieve"
+          },
+          "localId": "244",
+          "locator": "15:1-15:29",
+          "name": "Primary",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "253",
+              "name": "{urn:strict}Thing",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "252",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "256",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "PrimaryCode",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "259",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Thing",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "\"C\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "~",
+            "codeFilter": [],
+            "codeProperty": "code",
+            "codes": {
+              "annotation": [],
+              "localId": "266",
+              "operand": {
+                "annotation": [],
+                "localId": "258",
+                "locator": "16:29-16:31",
+                "name": "C",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              },
+              "signature": [],
+              "type": "ToList"
+            },
+            "dataType": "{urn:strict}Thing",
+            "dateFilter": [],
+            "include": [],
+            "localId": "259",
+            "locator": "16:21-16:32",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "268",
+                "name": "{urn:strict}Thing",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "267",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "Retrieve"
+          },
+          "localId": "256",
+          "locator": "16:1-16:32",
+          "name": "PrimaryCode",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "270",
+              "name": "{urn:strict}Thing",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "269",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "273",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "PrimaryConcept",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "276",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Thing",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "\"Co\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "~",
+            "codeFilter": [],
+            "codeProperty": "code",
+            "codes": {
+              "annotation": [],
+              "localId": "281",
+              "path": "codes",
+              "source": {
+                "annotation": [],
+                "localId": "275",
+                "locator": "17:32-17:35",
+                "name": "Co",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                "type": "ConceptRef"
+              },
+              "type": "Property"
+            },
+            "dataType": "{urn:strict}Thing",
+            "dateFilter": [],
+            "include": [],
+            "localId": "276",
+            "locator": "17:24-17:36",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "283",
+                "name": "{urn:strict}Thing",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "282",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "Retrieve"
+          },
+          "localId": "273",
+          "locator": "17:1-17:36",
+          "name": "PrimaryConcept",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "285",
+              "name": "{urn:strict}Thing",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "284",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "288",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "OfCode",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "291",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Thing",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "kind"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "~",
+                          " "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "\"C\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "~",
+            "codeFilter": [],
+            "codeProperty": "kind",
+            "codes": {
+              "annotation": [],
+              "localId": "295",
+              "operand": {
+                "annotation": [],
+                "localId": "290",
+                "locator": "18:31-18:33",
+                "name": "C",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              },
+              "signature": [],
+              "type": "ToList"
+            },
+            "dataType": "{urn:strict}Thing",
+            "dateFilter": [],
+            "include": [],
+            "localId": "291",
+            "locator": "18:16-18:34",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "297",
+                "name": "{urn:strict}Thing",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "296",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "Retrieve"
+          },
+          "localId": "288",
+          "locator": "18:1-18:34",
+          "name": "OfCode",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "299",
+              "name": "{urn:strict}Thing",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "298",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "302",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "OfCodeEqual",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "305",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Thing",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "kind"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "=",
+                          " "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "\"C\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "=",
+            "codeFilter": [],
+            "codeProperty": "kind",
+            "codes": {
+              "annotation": [],
+              "localId": "309",
+              "operand": {
+                "annotation": [],
+                "localId": "304",
+                "locator": "19:36-19:38",
+                "name": "C",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              },
+              "signature": [],
+              "type": "ToList"
+            },
+            "dataType": "{urn:strict}Thing",
+            "dateFilter": [],
+            "include": [],
+            "localId": "305",
+            "locator": "19:21-19:39",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "311",
+                "name": "{urn:strict}Thing",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "310",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "Retrieve"
+          },
+          "localId": "302",
+          "locator": "19:1-19:39",
+          "name": "OfCodeEqual",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "313",
+              "name": "{urn:strict}Thing",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "312",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "316",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "OfCodeConcept",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "319",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Thing",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "kind"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "~",
+                          " "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "\"Co\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "~",
+            "codeFilter": [],
+            "codeProperty": "kind",
+            "codes": {
+              "annotation": [],
+              "localId": "327",
+              "path": "codes",
+              "source": {
+                "annotation": [],
+                "localId": "318",
+                "locator": "20:38-20:41",
+                "name": "Co",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                "type": "ConceptRef"
+              },
+              "type": "Property"
+            },
+            "dataType": "{urn:strict}Thing",
+            "dateFilter": [],
+            "include": [],
+            "localId": "319",
+            "locator": "20:23-20:42",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "329",
+                "name": "{urn:strict}Thing",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "328",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "Retrieve"
+          },
+          "localId": "316",
+          "locator": "20:1-20:42",
+          "name": "OfCodeConcept",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "331",
+              "name": "{urn:strict}Thing",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "330",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "334",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "OfCodeSystem",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "337",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Thing",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "kind"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "in",
+                          " "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "\"CS\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "in",
+            "codeFilter": [],
+            "codeProperty": "kind",
+            "codes": {
+              "annotation": [],
+              "localId": "336",
+              "locator": "21:38-21:41",
+              "name": "CS",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem",
+              "type": "CodeSystemRef"
+            },
+            "dataType": "{urn:strict}Thing",
+            "dateFilter": [],
+            "include": [],
+            "localId": "337",
+            "locator": "21:22-21:42",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "341",
+                "name": "{urn:strict}Thing",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "340",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "Retrieve"
+          },
+          "localId": "334",
+          "locator": "21:1-21:42",
+          "name": "OfCodeSystem",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "343",
+              "name": "{urn:strict}Thing",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "342",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "346",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "OfCodeList",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "352",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Thing",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "kind"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "in",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "348",
+                        "s": [
+                          {
+                            "value": [
+                              "{"
+                            ]
+                          },
+                          {
+                            "r": "349",
+                            "s": [
+                              {
+                                "value": [
+                                  "\"C\""
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "}"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "in",
+            "codeFilter": [],
+            "codeProperty": "kind",
+            "codes": {
+              "annotation": [],
+              "element": [
+                {
+                  "annotation": [],
+                  "localId": "349",
+                  "locator": "22:37-22:39",
+                  "name": "C",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                  "type": "CodeRef"
+                }
+              ],
+              "localId": "348",
+              "locator": "22:36-22:40",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "351",
+                  "name": "{urn:hl7-org:elm-types:r1}Code",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "350",
+                "type": "ListTypeSpecifier"
+              },
+              "type": "List"
+            },
+            "dataType": "{urn:strict}Thing",
+            "dateFilter": [],
+            "include": [],
+            "localId": "352",
+            "locator": "22:20-22:41",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "358",
+                "name": "{urn:strict}Thing",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "357",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "Retrieve"
+          },
+          "localId": "346",
+          "locator": "22:1-22:41",
+          "name": "OfCodeList",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "360",
+              "name": "{urn:strict}Thing",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "359",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "363",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "OfCodes",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "366",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Thing",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "kinds"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "in",
+                          " "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "\"VS\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "in",
+            "codeFilter": [],
+            "codeProperty": "kinds",
+            "codes": {
+              "annotation": [],
+              "localId": "365",
+              "locator": "23:34-23:37",
+              "name": "VS",
+              "preserve": true,
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+              "type": "ValueSetRef"
+            },
+            "dataType": "{urn:strict}Thing",
+            "dateFilter": [],
+            "include": [],
+            "localId": "366",
+            "locator": "23:17-23:38",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "371",
+                "name": "{urn:strict}Thing",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "370",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "Retrieve"
+          },
+          "localId": "363",
+          "locator": "23:1-23:38",
+          "name": "OfCodes",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "373",
+              "name": "{urn:strict}Thing",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "372",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "376",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "OfString",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "379",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Thing",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "text"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "in",
+                          " "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "\"VS\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "in",
+            "codeFilter": [],
+            "codeProperty": "text",
+            "codes": {
+              "annotation": [],
+              "localId": "378",
+              "locator": "24:34-24:37",
+              "name": "VS",
+              "preserve": true,
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+              "type": "ValueSetRef"
+            },
+            "dataType": "{urn:strict}Thing",
+            "dateFilter": [],
+            "include": [],
+            "localId": "379",
+            "locator": "24:18-24:38",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "383",
+                "name": "{urn:strict}Thing",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "382",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "Retrieve"
+          },
+          "localId": "376",
+          "locator": "24:1-24:38",
+          "name": "OfString",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "385",
+              "name": "{urn:strict}Thing",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "384",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "388",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "OfInteger",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "391",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Thing",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "number"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "r": "390",
+                        "value": [
+                          " ",
+                          "~",
+                          " ",
+                          "1",
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "~",
+            "codeFilter": [],
+            "codeProperty": "number",
+            "codes": {
+              "annotation": [],
+              "localId": "395",
+              "operand": {
+                "annotation": [],
+                "localId": "390",
+                "locator": "25:36",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "signature": [],
+              "type": "ToList"
+            },
+            "dataType": "{urn:strict}Thing",
+            "dateFilter": [],
+            "include": [],
+            "localId": "391",
+            "locator": "25:19-25:37",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "397",
+                "name": "{urn:strict}Thing",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "396",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "Retrieve"
+          },
+          "localId": "388",
+          "locator": "25:1-25:37",
+          "name": "OfInteger",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "399",
+              "name": "{urn:strict}Thing",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "398",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "402",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "OfValueSet",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "405",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Thing",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "valueSet"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "~",
+                          " "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "\"VS\""
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "~",
+            "codeFilter": [],
+            "codeProperty": "valueSet",
+            "codes": {
+              "annotation": [],
+              "localId": "404",
+              "locator": "26:39-26:42",
+              "name": "VS",
+              "preserve": true,
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+              "type": "ValueSetRef"
+            },
+            "dataType": "{urn:strict}Thing",
+            "dateFilter": [],
+            "include": [],
+            "localId": "405",
+            "locator": "26:20-26:43",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "410",
+                "name": "{urn:strict}Thing",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "409",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "Retrieve"
+          },
+          "localId": "402",
+          "locator": "26:1-26:43",
+          "name": "OfValueSet",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "412",
+              "name": "{urn:strict}Thing",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "411",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "Strict"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "Strict",
+          "locator": "3:1-3:12",
+          "uri": "urn:strict"
+        }
+      ]
+    },
+    "valueSets": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "\"VS\"",
+                      ": ",
+                      "'urn:vs'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "urn:vs",
+          "localId": "210",
+          "locator": "6:1-6:23",
+          "name": "VS",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        }
+      ]
+    }
+  }
+}

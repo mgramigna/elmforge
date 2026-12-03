@@ -202,6 +202,17 @@ pub enum Code {
     ProhibitedElement,
     /// A sort clause on a query that returns a single value.
     SortNotAllowed,
+    /// A reference from an expression in one specific context to an expression in another.
+    ContextMismatch,
+    /// An age function where the context's subject has no birth date.
+    BirthDateUnavailable,
+    /// A retrieve of a type that its Model Info does not make retrievable.
+    NotRetrievable,
+    /// A retrieve filtered by terminology that names no code path, of a type with no primary one.
+    CodePathMissing,
+    /// A retrieve whose terminology has no comparison with its code path: an error when the Model
+    /// Info asks for strict retrieve typing, else a warning.
+    TerminologyMismatch,
     /// Valid CQL that Elmforge does not compile yet.
     Unsupported,
     /// A broken invariant inside Elmforge. Please report it.
@@ -257,6 +268,11 @@ impl Code {
             Self::UnknownElement => "type/unknown-element",
             Self::ProhibitedElement => "type/prohibited-element",
             Self::SortNotAllowed => "query/sort-not-allowed",
+            Self::ContextMismatch => "context/mismatch",
+            Self::BirthDateUnavailable => "context/birth-date-unavailable",
+            Self::NotRetrievable => "retrieve/not-retrievable",
+            Self::CodePathMissing => "retrieve/code-path-missing",
+            Self::TerminologyMismatch => "retrieve/terminology-mismatch",
             Self::Unsupported => "unsupported",
             Self::Internal => "internal",
         }

@@ -1,0 +1,176 @@
+{
+  "library": {
+    "annotation": [],
+    "contexts": {
+      "def": [
+        {
+          "annotation": [],
+          "locator": "5:1-5:15",
+          "name": "Subject"
+        }
+      ]
+    },
+    "identifier": {
+      "id": "AgeInDeclaredContext"
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "annotation": [],
+          "context": "Subject",
+          "expression": {
+            "annotation": [],
+            "operand": {
+              "annotation": [],
+              "codeFilter": [],
+              "dataType": "{urn:subjects}Subject",
+              "dateFilter": [],
+              "include": [],
+              "locator": "5:1-5:15",
+              "otherFilter": [],
+              "templateId": "urn:subject",
+              "type": "Retrieve"
+            },
+            "signature": [],
+            "type": "SingletonFrom"
+          },
+          "locator": "5:1-5:15",
+          "name": "Subject",
+          "resultTypeName": "{urn:subjects}Subject"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Subject",
+          "expression": {
+            "annotation": [],
+            "locator": "7:13-7:24",
+            "operand": {
+              "annotation": [],
+              "path": "born",
+              "source": {
+                "annotation": [],
+                "name": "Subject",
+                "type": "ExpressionRef"
+              },
+              "type": "Property"
+            },
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "locator": "7:1-7:24",
+          "name": "Age",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Subject",
+          "expression": {
+            "annotation": [],
+            "locator": "8:15-8:42",
+            "operand": [
+              {
+                "annotation": [],
+                "operand": {
+                  "annotation": [],
+                  "path": "born",
+                  "source": {
+                    "annotation": [],
+                    "name": "Subject",
+                    "type": "ExpressionRef"
+                  },
+                  "type": "Property"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDateTime"
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "hour": {
+                  "annotation": [],
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "locator": "8:28-8:41",
+                "month": {
+                  "annotation": [],
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "type": "Literal",
+                  "value": "2020",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Week",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "locator": "8:1-8:42",
+          "name": "AgeAt",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [],
+          "localIdentifier": "Subjects",
+          "locator": "3:1-3:14",
+          "uri": "urn:subjects"
+        }
+      ]
+    }
+  }
+}

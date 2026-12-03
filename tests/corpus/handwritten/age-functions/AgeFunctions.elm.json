@@ -1,0 +1,3056 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "591",
+          "s": [
+            {
+              "value": [
+                "",
+                "library AgeFunctions"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "contexts": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "213",
+          "locator": "7:1-7:15",
+          "name": "Patient"
+        },
+        {
+          "annotation": [],
+          "localId": "588",
+          "locator": "39:1-39:18",
+          "name": "Unfiltered"
+        }
+      ]
+    },
+    "identifier": {
+      "id": "AgeFunctions"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIRHelpers"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "208",
+          "localIdentifier": "FHIRHelpers",
+          "locator": "5:1-5:35",
+          "path": "FHIRHelpers",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "annotation": [],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "212",
+            "operand": {
+              "annotation": [],
+              "codeFilter": [],
+              "dataType": "{http://hl7.org/fhir}Patient",
+              "dateFilter": [],
+              "include": [],
+              "localId": "210",
+              "locator": "7:1-7:15",
+              "otherFilter": [],
+              "templateId": "http://hl7.org/fhir/StructureDefinition/Patient",
+              "type": "Retrieve"
+            },
+            "signature": [],
+            "type": "SingletonFrom"
+          },
+          "localId": "211",
+          "locator": "7:1-7:15",
+          "name": "Patient",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "216",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Years",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "221",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInYears",
+                          "()"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "221",
+            "locator": "9:15-9:26",
+            "operand": {
+              "annotation": [],
+              "localId": "220",
+              "path": "birthDate.value",
+              "source": {
+                "annotation": [],
+                "localId": "219",
+                "name": "Patient",
+                "type": "ExpressionRef"
+              },
+              "type": "Property"
+            },
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "222",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "216",
+          "locator": "9:1-9:26",
+          "name": "Years",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "225",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Months",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "230",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInMonths",
+                          "()"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "230",
+            "locator": "10:16-10:28",
+            "operand": {
+              "annotation": [],
+              "localId": "229",
+              "path": "birthDate.value",
+              "source": {
+                "annotation": [],
+                "localId": "228",
+                "name": "Patient",
+                "type": "ExpressionRef"
+              },
+              "type": "Property"
+            },
+            "precision": "Month",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "231",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "225",
+          "locator": "10:1-10:28",
+          "name": "Months",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "234",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Weeks",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "242",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInWeeks",
+                          "()"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "242",
+            "locator": "11:15-11:26",
+            "operand": {
+              "annotation": [],
+              "localId": "240",
+              "operand": {
+                "annotation": [],
+                "localId": "238",
+                "path": "birthDate.value",
+                "source": {
+                  "annotation": [],
+                  "localId": "237",
+                  "name": "Patient",
+                  "type": "ExpressionRef"
+                },
+                "type": "Property"
+              },
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "241",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ToDateTime"
+            },
+            "precision": "Week",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "243",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "234",
+          "locator": "11:1-11:26",
+          "name": "Weeks",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "246",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Days",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "254",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInDays",
+                          "()"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "254",
+            "locator": "12:14-12:24",
+            "operand": {
+              "annotation": [],
+              "localId": "252",
+              "operand": {
+                "annotation": [],
+                "localId": "250",
+                "path": "birthDate.value",
+                "source": {
+                  "annotation": [],
+                  "localId": "249",
+                  "name": "Patient",
+                  "type": "ExpressionRef"
+                },
+                "type": "Property"
+              },
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "253",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ToDateTime"
+            },
+            "precision": "Day",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "255",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "246",
+          "locator": "12:1-12:24",
+          "name": "Days",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "258",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Hours",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "266",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInHours",
+                          "()"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "266",
+            "locator": "13:15-13:26",
+            "operand": {
+              "annotation": [],
+              "localId": "264",
+              "operand": {
+                "annotation": [],
+                "localId": "262",
+                "path": "birthDate.value",
+                "source": {
+                  "annotation": [],
+                  "localId": "261",
+                  "name": "Patient",
+                  "type": "ExpressionRef"
+                },
+                "type": "Property"
+              },
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "265",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ToDateTime"
+            },
+            "precision": "Hour",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "267",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "258",
+          "locator": "13:1-13:26",
+          "name": "Hours",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "270",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Minutes",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "278",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInMinutes",
+                          "()"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "278",
+            "locator": "14:17-14:30",
+            "operand": {
+              "annotation": [],
+              "localId": "276",
+              "operand": {
+                "annotation": [],
+                "localId": "274",
+                "path": "birthDate.value",
+                "source": {
+                  "annotation": [],
+                  "localId": "273",
+                  "name": "Patient",
+                  "type": "ExpressionRef"
+                },
+                "type": "Property"
+              },
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "277",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ToDateTime"
+            },
+            "precision": "Minute",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "279",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "270",
+          "locator": "14:1-14:30",
+          "name": "Minutes",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "282",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Seconds",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "290",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInSeconds",
+                          "()"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "290",
+            "locator": "15:17-15:30",
+            "operand": {
+              "annotation": [],
+              "localId": "288",
+              "operand": {
+                "annotation": [],
+                "localId": "286",
+                "path": "birthDate.value",
+                "source": {
+                  "annotation": [],
+                  "localId": "285",
+                  "name": "Patient",
+                  "type": "ExpressionRef"
+                },
+                "type": "Property"
+              },
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "289",
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ToDateTime"
+            },
+            "precision": "Second",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "291",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "282",
+          "locator": "15:1-15:30",
+          "name": "Seconds",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "294",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "YearsAtDate",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "304",
+                    "s": [
+                      {
+                        "r": "299",
+                        "value": [
+                          "AgeInYearsAt",
+                          "(",
+                          "@2020-01-01",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "304",
+            "locator": "17:21-17:45",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "303",
+                "path": "birthDate.value",
+                "source": {
+                  "annotation": [],
+                  "localId": "302",
+                  "name": "Patient",
+                  "type": "ExpressionRef"
+                },
+                "type": "Property"
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "298",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "299",
+                "locator": "17:34-17:44",
+                "month": {
+                  "annotation": [],
+                  "localId": "297",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "296",
+                  "type": "Literal",
+                  "value": "2020",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "305",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "306",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "294",
+          "locator": "17:1-17:45",
+          "name": "YearsAtDate",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "309",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "YearsAtDateTime",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "323",
+                    "s": [
+                      {
+                        "r": "310",
+                        "value": [
+                          "AgeInYearsAt",
+                          "(",
+                          "@2020-01-01T00:00",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "323",
+            "locator": "18:25-18:55",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "321",
+                "operand": {
+                  "annotation": [],
+                  "localId": "319",
+                  "path": "birthDate.value",
+                  "source": {
+                    "annotation": [],
+                    "localId": "318",
+                    "name": "Patient",
+                    "type": "ExpressionRef"
+                  },
+                  "type": "Property"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "322",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDateTime"
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "313",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "hour": {
+                  "annotation": [],
+                  "localId": "314",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "310",
+                "locator": "18:38-18:54",
+                "minute": {
+                  "annotation": [],
+                  "localId": "315",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "month": {
+                  "annotation": [],
+                  "localId": "312",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "311",
+                  "type": "Literal",
+                  "value": "2020",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "324",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "325",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "309",
+          "locator": "18:1-18:55",
+          "name": "YearsAtDateTime",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "328",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "MonthsAt",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "338",
+                    "s": [
+                      {
+                        "r": "333",
+                        "value": [
+                          "AgeInMonthsAt",
+                          "(",
+                          "@2020-01-01",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "338",
+            "locator": "19:18-19:43",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "337",
+                "path": "birthDate.value",
+                "source": {
+                  "annotation": [],
+                  "localId": "336",
+                  "name": "Patient",
+                  "type": "ExpressionRef"
+                },
+                "type": "Property"
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "332",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "333",
+                "locator": "19:32-19:42",
+                "month": {
+                  "annotation": [],
+                  "localId": "331",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "330",
+                  "type": "Literal",
+                  "value": "2020",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Month",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "339",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "340",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "328",
+          "locator": "19:1-19:43",
+          "name": "MonthsAt",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "343",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "WeeksAt",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "355",
+                    "s": [
+                      {
+                        "r": "344",
+                        "value": [
+                          "AgeInWeeksAt",
+                          "(",
+                          "@2020-01-01T",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "355",
+            "locator": "20:17-20:42",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "353",
+                "operand": {
+                  "annotation": [],
+                  "localId": "351",
+                  "path": "birthDate.value",
+                  "source": {
+                    "annotation": [],
+                    "localId": "350",
+                    "name": "Patient",
+                    "type": "ExpressionRef"
+                  },
+                  "type": "Property"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "354",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDateTime"
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "347",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "344",
+                "locator": "20:30-20:41",
+                "month": {
+                  "annotation": [],
+                  "localId": "346",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "345",
+                  "type": "Literal",
+                  "value": "2020",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Week",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "356",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "357",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "343",
+          "locator": "20:1-20:42",
+          "name": "WeeksAt",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "360",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "DaysAt",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "368",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInDaysAt",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "363",
+                        "s": [
+                          {
+                            "value": [
+                              "Today",
+                              "()"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "368",
+            "locator": "21:16-21:35",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "367",
+                "path": "birthDate.value",
+                "source": {
+                  "annotation": [],
+                  "localId": "366",
+                  "name": "Patient",
+                  "type": "ExpressionRef"
+                },
+                "type": "Property"
+              },
+              {
+                "annotation": [],
+                "localId": "363",
+                "locator": "21:28-21:34",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Today"
+              }
+            ],
+            "precision": "Day",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "369",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "370",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "360",
+          "locator": "21:1-21:35",
+          "name": "DaysAt",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "373",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "HoursAt",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "381",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInHoursAt",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "376",
+                        "s": [
+                          {
+                            "value": [
+                              "Now",
+                              "()"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "381",
+            "locator": "22:17-22:35",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "383",
+                "operand": {
+                  "annotation": [],
+                  "localId": "380",
+                  "path": "birthDate.value",
+                  "source": {
+                    "annotation": [],
+                    "localId": "379",
+                    "name": "Patient",
+                    "type": "ExpressionRef"
+                  },
+                  "type": "Property"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "384",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDateTime"
+              },
+              {
+                "annotation": [],
+                "localId": "376",
+                "locator": "22:30-22:34",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "Now"
+              }
+            ],
+            "precision": "Hour",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "385",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "386",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "373",
+          "locator": "22:1-22:35",
+          "name": "HoursAt",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "389",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "MinutesAt",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "397",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInMinutesAt",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "392",
+                        "s": [
+                          {
+                            "value": [
+                              "Now",
+                              "()"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "397",
+            "locator": "23:19-23:39",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "399",
+                "operand": {
+                  "annotation": [],
+                  "localId": "396",
+                  "path": "birthDate.value",
+                  "source": {
+                    "annotation": [],
+                    "localId": "395",
+                    "name": "Patient",
+                    "type": "ExpressionRef"
+                  },
+                  "type": "Property"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "400",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDateTime"
+              },
+              {
+                "annotation": [],
+                "localId": "392",
+                "locator": "23:34-23:38",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "Now"
+              }
+            ],
+            "precision": "Minute",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "401",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "402",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "389",
+          "locator": "23:1-23:39",
+          "name": "MinutesAt",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "405",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "SecondsAt",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "413",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInSecondsAt",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "408",
+                        "s": [
+                          {
+                            "value": [
+                              "Now",
+                              "()"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "413",
+            "locator": "24:19-24:39",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "415",
+                "operand": {
+                  "annotation": [],
+                  "localId": "412",
+                  "path": "birthDate.value",
+                  "source": {
+                    "annotation": [],
+                    "localId": "411",
+                    "name": "Patient",
+                    "type": "ExpressionRef"
+                  },
+                  "type": "Property"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "416",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDateTime"
+              },
+              {
+                "annotation": [],
+                "localId": "408",
+                "locator": "24:34-24:38",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "Now"
+              }
+            ],
+            "precision": "Second",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "417",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "418",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "405",
+          "locator": "24:1-24:39",
+          "name": "SecondsAt",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "421",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "YearsAtConverted",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "430",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInYearsAt",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "423",
+                        "s": [
+                          {
+                            "r": "422",
+                            "s": [
+                              {
+                                "value": [
+                                  "Patient"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "423",
+                            "s": [
+                              {
+                                "value": [
+                                  "birthDate"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "430",
+            "locator": "25:26-25:56",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "429",
+                "path": "birthDate.value",
+                "source": {
+                  "annotation": [],
+                  "localId": "428",
+                  "name": "Patient",
+                  "type": "ExpressionRef"
+                },
+                "type": "Property"
+              },
+              {
+                "annotation": [],
+                "libraryName": "FHIRHelpers",
+                "localId": "426",
+                "name": "ToDate",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "423",
+                    "locator": "25:39-25:55",
+                    "path": "birthDate",
+                    "resultTypeName": "{http://hl7.org/fhir}date",
+                    "source": {
+                      "annotation": [],
+                      "localId": "422",
+                      "locator": "25:39-25:45",
+                      "name": "Patient",
+                      "resultTypeName": "{http://hl7.org/fhir}Patient",
+                      "type": "ExpressionRef"
+                    },
+                    "type": "Property"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "427",
+                    "name": "{http://hl7.org/fhir}date",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "FunctionRef"
+              }
+            ],
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "431",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "432",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "421",
+          "locator": "25:1-25:56",
+          "name": "YearsAtConverted",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "435",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "YearsAtConvertedTime",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "455",
+                    "s": [
+                      {
+                        "value": [
+                          "AgeInYearsAt",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "436",
+                        "s": [
+                          {
+                            "r": "438",
+                            "s": [
+                              {
+                                "r": "437",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "Patient"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "value": [
+                                  "."
+                                ]
+                              },
+                              {
+                                "r": "438",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "deceased"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " as "
+                            ]
+                          },
+                          {
+                            "r": "445",
+                            "s": [
+                              {
+                                "value": [
+                                  "FHIR",
+                                  ".",
+                                  "dateTime"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "455",
+            "locator": "26:30-26:76",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "453",
+                "operand": {
+                  "annotation": [],
+                  "localId": "451",
+                  "path": "birthDate.value",
+                  "source": {
+                    "annotation": [],
+                    "localId": "450",
+                    "name": "Patient",
+                    "type": "ExpressionRef"
+                  },
+                  "type": "Property"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "454",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDateTime"
+              },
+              {
+                "annotation": [],
+                "libraryName": "FHIRHelpers",
+                "localId": "448",
+                "name": "ToDateTime",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "asTypeSpecifier": {
+                      "annotation": [],
+                      "localId": "445",
+                      "locator": "26:63-26:75",
+                      "name": "{http://hl7.org/fhir}dateTime",
+                      "resultTypeName": "{http://hl7.org/fhir}dateTime",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "localId": "436",
+                    "locator": "26:43-26:75",
+                    "operand": {
+                      "annotation": [],
+                      "localId": "438",
+                      "locator": "26:43-26:58",
+                      "path": "deceased",
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "choice": [
+                          {
+                            "annotation": [],
+                            "localId": "443",
+                            "name": "{http://hl7.org/fhir}boolean",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "localId": "444",
+                            "name": "{http://hl7.org/fhir}dateTime",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "localId": "442",
+                        "type": "ChoiceTypeSpecifier"
+                      },
+                      "source": {
+                        "annotation": [],
+                        "localId": "437",
+                        "locator": "26:43-26:49",
+                        "name": "Patient",
+                        "resultTypeName": "{http://hl7.org/fhir}Patient",
+                        "type": "ExpressionRef"
+                      },
+                      "type": "Property"
+                    },
+                    "resultTypeName": "{http://hl7.org/fhir}dateTime",
+                    "signature": [],
+                    "strict": false,
+                    "type": "As"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "449",
+                    "name": "{http://hl7.org/fhir}dateTime",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "FunctionRef"
+              }
+            ],
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "456",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "457",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "435",
+          "locator": "26:1-26:76",
+          "name": "YearsAtConvertedTime",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "460",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "CalculatedYears",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "468",
+                    "s": [
+                      {
+                        "r": "465",
+                        "value": [
+                          "CalculateAgeInYears",
+                          "(",
+                          "@2020-01-01",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "468",
+            "locator": "28:25-28:56",
+            "operand": {
+              "annotation": [],
+              "day": {
+                "annotation": [],
+                "localId": "464",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "localId": "465",
+              "locator": "28:45-28:55",
+              "month": {
+                "annotation": [],
+                "localId": "463",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+              "signature": [],
+              "type": "Date",
+              "year": {
+                "annotation": [],
+                "localId": "462",
+                "type": "Literal",
+                "value": "2020",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              }
+            },
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "469",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "460",
+          "locator": "28:1-28:56",
+          "name": "CalculatedYears",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "472",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "CalculatedYearsTime",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "479",
+                    "s": [
+                      {
+                        "r": "473",
+                        "value": [
+                          "CalculateAgeInYears",
+                          "(",
+                          "@2020-01-01T",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "479",
+            "locator": "29:29-29:61",
+            "operand": {
+              "annotation": [],
+              "day": {
+                "annotation": [],
+                "localId": "476",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "localId": "473",
+              "locator": "29:49-29:60",
+              "month": {
+                "annotation": [],
+                "localId": "475",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+              "signature": [],
+              "type": "DateTime",
+              "year": {
+                "annotation": [],
+                "localId": "474",
+                "type": "Literal",
+                "value": "2020",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              }
+            },
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "480",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "472",
+          "locator": "29:1-29:61",
+          "name": "CalculatedYearsTime",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "483",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "CalculatedConverted",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "488",
+                    "s": [
+                      {
+                        "value": [
+                          "CalculateAgeInDays",
+                          "("
+                        ]
+                      },
+                      {
+                        "r": "485",
+                        "s": [
+                          {
+                            "r": "484",
+                            "s": [
+                              {
+                                "value": [
+                                  "Patient"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "485",
+                            "s": [
+                              {
+                                "value": [
+                                  "birthDate"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "488",
+            "locator": "30:29-30:65",
+            "operand": {
+              "annotation": [],
+              "libraryName": "FHIRHelpers",
+              "localId": "489",
+              "name": "ToDate",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "485",
+                  "locator": "30:48-30:64",
+                  "path": "birthDate",
+                  "resultTypeName": "{http://hl7.org/fhir}date",
+                  "source": {
+                    "annotation": [],
+                    "localId": "484",
+                    "locator": "30:48-30:54",
+                    "name": "Patient",
+                    "resultTypeName": "{http://hl7.org/fhir}Patient",
+                    "type": "ExpressionRef"
+                  },
+                  "type": "Property"
+                }
+              ],
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "490",
+                  "name": "{http://hl7.org/fhir}date",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "FunctionRef"
+            },
+            "precision": "Day",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "491",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "483",
+          "locator": "30:1-30:65",
+          "name": "CalculatedConverted",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "494",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "CalculatedHours",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "502",
+                    "s": [
+                      {
+                        "r": "495",
+                        "value": [
+                          "CalculateAgeInHours",
+                          "(",
+                          "@2020-01-01T00",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "502",
+            "locator": "31:25-31:59",
+            "operand": {
+              "annotation": [],
+              "day": {
+                "annotation": [],
+                "localId": "498",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "hour": {
+                "annotation": [],
+                "localId": "499",
+                "type": "Literal",
+                "value": "0",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "localId": "495",
+              "locator": "31:45-31:58",
+              "month": {
+                "annotation": [],
+                "localId": "497",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+              "signature": [],
+              "type": "DateTime",
+              "year": {
+                "annotation": [],
+                "localId": "496",
+                "type": "Literal",
+                "value": "2020",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              }
+            },
+            "precision": "Hour",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "503",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "494",
+          "locator": "31:1-31:59",
+          "name": "CalculatedHours",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "506",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "CalculatedYearsAt",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "519",
+                    "s": [
+                      {
+                        "r": "511",
+                        "value": [
+                          "CalculateAgeInYearsAt",
+                          "(",
+                          "@2020-01-01",
+                          ", ",
+                          "@2021-01-01",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "519",
+            "locator": "32:27-32:73",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "510",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "511",
+                "locator": "32:49-32:59",
+                "month": {
+                  "annotation": [],
+                  "localId": "509",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "508",
+                  "type": "Literal",
+                  "value": "2020",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "515",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "516",
+                "locator": "32:62-32:72",
+                "month": {
+                  "annotation": [],
+                  "localId": "514",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "513",
+                  "type": "Literal",
+                  "value": "2021",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "520",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "521",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "506",
+          "locator": "32:1-32:73",
+          "name": "CalculatedYearsAt",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "524",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "CalculatedYearsAtMixed",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "536",
+                    "s": [
+                      {
+                        "r": "529",
+                        "value": [
+                          "CalculateAgeInYearsAt",
+                          "(",
+                          "@2020-01-01",
+                          ", ",
+                          "@2021-01-01T",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "536",
+            "locator": "33:32-33:79",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "538",
+                "operand": {
+                  "annotation": [],
+                  "day": {
+                    "annotation": [],
+                    "localId": "528",
+                    "type": "Literal",
+                    "value": "1",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  "localId": "529",
+                  "locator": "33:54-33:64",
+                  "month": {
+                    "annotation": [],
+                    "localId": "527",
+                    "type": "Literal",
+                    "value": "1",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                  "signature": [],
+                  "type": "Date",
+                  "year": {
+                    "annotation": [],
+                    "localId": "526",
+                    "type": "Literal",
+                    "value": "2020",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                  }
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "539",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToDateTime"
+              },
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "533",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "530",
+                "locator": "33:67-33:78",
+                "month": {
+                  "annotation": [],
+                  "localId": "532",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "531",
+                  "type": "Literal",
+                  "value": "2021",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              }
+            ],
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "540",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "541",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "524",
+          "locator": "33:1-33:79",
+          "name": "CalculatedYearsAtMixed",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "544",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "CalculatedMonthsAtNull",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "553",
+                    "s": [
+                      {
+                        "r": "549",
+                        "value": [
+                          "CalculateAgeInMonthsAt",
+                          "(",
+                          "@2020-01-01",
+                          ", ",
+                          "null",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "553",
+            "locator": "34:32-34:72",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "548",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "549",
+                "locator": "34:55-34:65",
+                "month": {
+                  "annotation": [],
+                  "localId": "547",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [],
+                "type": "Date",
+                "year": {
+                  "annotation": [],
+                  "localId": "546",
+                  "type": "Literal",
+                  "value": "2020",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "asType": "{urn:hl7-org:elm-types:r1}Date",
+                "localId": "554",
+                "operand": {
+                  "annotation": [],
+                  "localId": "550",
+                  "locator": "34:68-34:71",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Any",
+                  "type": "Null"
+                },
+                "signature": [],
+                "type": "As"
+              }
+            ],
+            "precision": "Month",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "555",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "556",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "544",
+          "locator": "34:1-34:72",
+          "name": "CalculatedMonthsAtNull",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "559",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "CalculatedSecondsAt",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "570",
+                    "s": [
+                      {
+                        "r": "560",
+                        "value": [
+                          "CalculateAgeInSecondsAt",
+                          "(",
+                          "@2020-01-01T00",
+                          ", "
+                        ]
+                      },
+                      {
+                        "r": "567",
+                        "s": [
+                          {
+                            "value": [
+                              "Now",
+                              "()"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "570",
+            "locator": "35:29-35:74",
+            "operand": [
+              {
+                "annotation": [],
+                "day": {
+                  "annotation": [],
+                  "localId": "563",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "hour": {
+                  "annotation": [],
+                  "localId": "564",
+                  "type": "Literal",
+                  "value": "0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "localId": "560",
+                "locator": "35:53-35:66",
+                "month": {
+                  "annotation": [],
+                  "localId": "562",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "DateTime",
+                "year": {
+                  "annotation": [],
+                  "localId": "561",
+                  "type": "Literal",
+                  "value": "2020",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                }
+              },
+              {
+                "annotation": [],
+                "localId": "567",
+                "locator": "35:69-35:73",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                "signature": [],
+                "type": "Now"
+              }
+            ],
+            "precision": "Second",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "571",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "572",
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAgeAt"
+          },
+          "localId": "559",
+          "locator": "35:1-35:74",
+          "name": "CalculatedSecondsAt",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "573",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function InFunction(limit Integer): "
+                    ]
+                  },
+                  {
+                    "r": "578",
+                    "s": [
+                      {
+                        "r": "578",
+                        "s": [
+                          {
+                            "r": "583",
+                            "s": [
+                              {
+                                "value": [
+                                  "AgeInYears",
+                                  "()"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " ",
+                              ">=",
+                              " "
+                            ]
+                          },
+                          {
+                            "r": "585",
+                            "s": [
+                              {
+                                "value": [
+                                  "limit"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "578",
+            "locator": "37:44-37:64",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "583",
+                "locator": "37:44-37:55",
+                "operand": {
+                  "annotation": [],
+                  "localId": "582",
+                  "path": "birthDate.value",
+                  "source": {
+                    "annotation": [],
+                    "localId": "581",
+                    "name": "Patient",
+                    "type": "ExpressionRef"
+                  },
+                  "type": "Property"
+                },
+                "precision": "Year",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "584",
+                    "name": "{urn:hl7-org:elm-types:r1}Date",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "CalculateAge"
+              },
+              {
+                "annotation": [],
+                "localId": "585",
+                "locator": "37:60-37:64",
+                "name": "limit",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "OperandRef"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "586",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "587",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "GreaterOrEqual"
+          },
+          "localId": "573",
+          "locator": "37:1-37:64",
+          "name": "InFunction",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "575",
+              "name": "limit",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "574",
+                "locator": "37:34-37:40",
+                "name": "{urn:hl7-org:elm-types:r1}Integer",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "591",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Calculated",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "599",
+                    "s": [
+                      {
+                        "r": "596",
+                        "value": [
+                          "CalculateAgeInYears",
+                          "(",
+                          "@2020-01-01",
+                          ")"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "599",
+            "locator": "41:20-41:51",
+            "operand": {
+              "annotation": [],
+              "day": {
+                "annotation": [],
+                "localId": "595",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "localId": "596",
+              "locator": "41:40-41:50",
+              "month": {
+                "annotation": [],
+                "localId": "594",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+              "signature": [],
+              "type": "Date",
+              "year": {
+                "annotation": [],
+                "localId": "593",
+                "type": "Literal",
+                "value": "2020",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              }
+            },
+            "precision": "Year",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "600",
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "CalculateAge"
+          },
+          "localId": "591",
+          "locator": "41:1-41:51",
+          "name": "Calculated",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}

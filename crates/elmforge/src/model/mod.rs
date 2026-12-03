@@ -35,8 +35,9 @@ pub(crate) struct Model {
     labels: HashMap<String, Vec<TypeId>>,
     /// Its implicit conversions, by the type each converts from.
     conversions: HashMap<TypeId, Vec<ModelConversion>>,
-    /// The type of each context's subject.
-    contexts: HashMap<String, TypeId>,
+    contexts: HashMap<String, ModelContext>,
+    /// Whether a retrieve's terminology must be comparable with its code path.
+    pub(crate) strict_retrieves: bool,
     /// The Models it requires, other than System, which every Model is linked to.
     pub(crate) required: Vec<Arc<Model>>,
 }
@@ -50,8 +51,21 @@ pub(crate) struct ModelType {
     pub(crate) base: TypeId,
     /// The identifier of a class, a profile's URL.
     pub(crate) identifier: Option<String>,
+    /// Whether a retrieve may name it.
+    pub(crate) retrievable: bool,
+    /// The path that a retrieve's terminology filters by when it names none.
+    pub(crate) code_path: Option<String>,
     infos: Vec<ElementInfo>,
     elements: OnceLock<Vec<Element>>,
+}
+
+/// A context a Model declares.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ModelContext {
+    /// The type of its subject.
+    pub(crate) subject: TypeId,
+    /// The path of the subject's birth date.
+    pub(crate) birth_date: Option<String>,
 }
 
 /// An implicit conversion by a function of a Library.
@@ -113,6 +127,7 @@ impl Model {
             labels: HashMap::new(),
             conversions: HashMap::new(),
             contexts: HashMap::new(),
+            strict_retrieves: info.strict_retrieves,
             required,
         };
         for (index, ty) in info.types.iter().enumerate() {
@@ -146,6 +161,8 @@ impl Model {
                 kind: ty.kind,
                 base,
                 identifier: ty.identifier,
+                retrievable: ty.retrievable,
+                code_path: ty.code_path,
                 infos: ty.elements,
                 elements: OnceLock::new(),
             });
@@ -155,8 +172,11 @@ impl Model {
             model.add_conversion(types, conversion)?;
         }
         for context in info.contexts {
-            let ty = model.declared(types, &context.ty, context.range)?;
-            model.contexts.entry(context.name).or_insert(ty);
+            let subject = model.declared(types, &context.ty, context.range)?;
+            model.contexts.entry(context.name).or_insert(ModelContext {
+                subject,
+                birth_date: context.birth_date,
+            });
         }
         Ok(model)
     }
@@ -213,9 +233,9 @@ impl Model {
         self.conversions.values().flatten()
     }
 
-    /// The type of the subject of context `name`.
-    pub(crate) fn context(&self, name: &str) -> Option<TypeId> {
-        self.contexts.get(name).copied()
+    /// The context it declares as `name`.
+    pub(crate) fn context(&self, name: &str) -> Option<&ModelContext> {
+        self.contexts.get(name)
     }
 
     /// Reports a type whose base types lead back to it.

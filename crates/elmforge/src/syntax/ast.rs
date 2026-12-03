@@ -38,7 +38,7 @@ impl Context {
     pub(crate) const UNFILTERED: &str = "Unfiltered";
 
     pub(crate) fn is_unfiltered(&self) -> bool {
-        self.model.is_none() && self.name.value == Self::UNFILTERED
+        self.name.value == Self::UNFILTERED
     }
 
     /// The context as the source names it.
@@ -64,8 +64,13 @@ impl Library {
 
     /// The `context` declaration that the definition at `index` is in; `None` before the first.
     pub(crate) fn context_of(&self, index: usize) -> Option<&Context> {
+        self.contexts.get(self.context_index_of(index)?)
+    }
+
+    /// The index of [`Self::context_of`].
+    pub(crate) fn context_index_of(&self, index: usize) -> Option<usize> {
         let after = self.contexts.partition_point(|c| c.before <= index);
-        self.contexts.get(after.checked_sub(1)?)
+        after.checked_sub(1)
     }
 }
 
@@ -311,6 +316,8 @@ pub(crate) enum Expr {
     Instance(Box<InstanceSelector>),
     /// A query over one or more aliased sources.
     Query(Box<Query>),
+    /// `[<type>]` or `[<type>: <terminology>]`.
+    Retrieve(Box<Retrieve>),
     /// `$this`, `$index`, or `$total`.
     Special(Special, TextRange),
 }
@@ -344,6 +351,7 @@ impl Expr {
             Self::Tuple(node) => node.range,
             Self::Instance(node) => node.range,
             Self::Query(node) => node.range,
+            Self::Retrieve(node) => node.range,
             Self::Special(_, range) => *range,
         }
     }
@@ -355,6 +363,7 @@ impl Expr {
             Self::Tuple(node) => node.elements.iter().map(|e| &e.value).collect(),
             Self::Instance(node) => node.elements.iter().map(|e| &e.value).collect(),
             Self::Query(node) => node.children(),
+            Self::Retrieve(node) => node.filter.iter().map(|f| &f.terminology).collect(),
             Self::Paren(paren) => vec![&paren.inner],
             Self::Unary(unary) => vec![&unary.operand],
             Self::Binary(binary) => vec![&binary.left, &binary.right],
@@ -945,6 +954,78 @@ impl Query {
             children.extend(items.iter().map(|item| &item.key));
         }
         children
+    }
+}
+
+/// `[<type>]` or `[<type>: <terminology>]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Retrieve {
+    pub(crate) type_name: QualifiedName,
+    pub(crate) filter: Option<TerminologyFilter>,
+    pub(crate) range: TextRange,
+}
+
+/// `<path> <comparator> <terminology>`, or the terminology alone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct TerminologyFilter {
+    pub(crate) path: Option<(CodePath, CodeComparator)>,
+    pub(crate) terminology: Expr,
+}
+
+/// The path of a code, such as `code.coding[0]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CodePath {
+    pub(crate) steps: Vec<PathStep>,
+    pub(crate) range: TextRange,
+}
+
+impl CodePath {
+    /// The path as ELM writes it.
+    pub(crate) fn text(&self) -> String {
+        let mut text = String::new();
+        for step in &self.steps {
+            match step {
+                PathStep::Element(name) => {
+                    if !text.is_empty() {
+                        text.push('.');
+                    }
+                    text.push_str(&name.value);
+                }
+                PathStep::Index(index) => {
+                    text.push('[');
+                    text.push_str(&index.value);
+                    text.push(']');
+                }
+            }
+        }
+        text
+    }
+}
+
+/// One step of a [`CodePath`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum PathStep {
+    Element(Text),
+    /// `[<index>]`, with the index, a number or a string literal, as written.
+    Index(Text),
+}
+
+/// How a retrieve compares codes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CodeComparator {
+    In,
+    Equal,
+    Equivalent,
+}
+
+impl CodeComparator {
+    /// The comparator as ELM names it.
+    pub(crate) fn text(self) -> &'static str {
+        match self {
+            Self::In => "in",
+            Self::Equal => "=",
+            Self::Equivalent => "~",
+        }
     }
 }
 
