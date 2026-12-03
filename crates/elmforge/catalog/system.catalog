@@ -11,13 +11,14 @@
 #       A System named type. `Any` is the root and has no base. The kind is the translator's
 #       type-precedence category, used to break ties between equally scored overloads.
 #
-#   operator <Name>[<T>|<T first>](<Param>, ...) <Result>
+#   operator <Name>[<T>|<T first>|…](<Param>, ...) <Result>
 #       One overload. `<Name>` is the ELM node it lowers to. A parameter or the result may be a
 #       named type, or `List<…>` or `Interval<…>` of one, nested to any depth. A `<T>` after the name makes the
 #       overload generic in `T`, which may then appear as a parameter or the result, alone or in
 #       `List<…>` or `Interval<…>`. `T` binds
 #       symmetrically over every operand (ADR 0008); `<T first>` binds it from the first operand
-#       alone, where the spec says so; `<T tuple>` binds it symmetrically and only to a tuple type.
+#       alone, where the spec says so; `<T tuple>` and `<T class>` bind it symmetrically and only to a
+#       tuple or class type; `<T choice>` binds it to the union of its operands, which must be choices.
 #
 #   conversion <Operator>(<From>) <To>
 #       An implicit conversion, applied by invoking the named System operator.
@@ -84,6 +85,11 @@ operator Equivalent(Time, Time) Boolean
 # The translator's `Equal<R : tuple>(R, R)` and `Equivalent<R : tuple>(R, R)`.
 operator Equal<T tuple>(T, T) Boolean
 operator Equivalent<T tuple>(T, T) Boolean
+# Its `Equal<C : class>(C, C)` and `Equal<H : choice>(H, H)`, and likewise for `Equivalent`.
+operator Equal<T class>(T, T) Boolean
+operator Equivalent<T class>(T, T) Boolean
+operator Equal<T choice>(T, T) Boolean
+operator Equivalent<T choice>(T, T) Boolean
 operator Less(Integer, Integer) Boolean
 operator Less(Long, Long) Boolean
 operator Less(Decimal, Decimal) Boolean
@@ -390,6 +396,15 @@ operator Union<T>(List<T>, List<T>) List<T>
 operator InValueSet(String, ValueSet) Boolean
 operator InValueSet(Code, ValueSet) Boolean
 operator InValueSet(Concept, ValueSet) Boolean
+operator AnyInValueSet(List<String>, ValueSet) Boolean
+operator AnyInValueSet(List<Code>, ValueSet) Boolean
+operator AnyInValueSet(List<Concept>, ValueSet) Boolean
+operator InCodeSystem(String, CodeSystem) Boolean
+operator InCodeSystem(Code, CodeSystem) Boolean
+operator InCodeSystem(Concept, CodeSystem) Boolean
+operator AnyInCodeSystem(List<String>, CodeSystem) Boolean
+operator AnyInCodeSystem(List<Code>, CodeSystem) Boolean
+operator AnyInCodeSystem(List<Concept>, CodeSystem) Boolean
 operator Subsumes(Code, Code) Boolean
 operator Subsumes(Concept, Concept) Boolean
 operator SubsumedBy(Code, Code) Boolean

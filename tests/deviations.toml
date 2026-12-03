@@ -813,3 +813,196 @@ contains itself without end and overflows its stack; in FHIR, every element's ex
 visits each type once.\
 """
 expected = "accept"
+
+[[deviation]]
+id = "choice-equality"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+09-b-cqlreference#equal (https://cql.hl7.org/09-b-cqlreference.html#equal); \
+03-developersguide#choice-types (https://cql.hl7.org/03-developersguide.html#choice-types)\
+"""
+reason = """
+Both operands of `=` and `~` have the same type, a choice, which the translator's own catalog has an \
+overload for. The translator resolves the call for each alternative in turn instead, so every \
+alternative matches equally well and the call is ambiguous. Elmforge binds the choice overload to the \
+flattened union of both operands' types, with no casts (ADR 0008).\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "choice-equality-union"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = """\
+09-b-cqlreference#equal (https://cql.hl7.org/09-b-cqlreference.html#equal); \
+03-developersguide#choice-types (https://cql.hl7.org/03-developersguide.html#choice-types)\
+"""
+reason = """
+When two choices share one alternative, the translator casts both operands to it, so a String compared \
+with a DateTime is null rather than false. Elmforge compares them as the union of both choices, as \
+`choice-equality` does.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "choice-overload-ambiguous"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#conversion-precedence (https://cql.hl7.org/03-developersguide.html#conversion-precedence); \
+03-developersguide#choice-types (https://cql.hl7.org/03-developersguide.html#choice-types)\
+"""
+upstream = "https://github.com/cqframework/clinical_quality_language/issues/1872"
+reason = """
+A choice may be used as any of its alternatives, and an alternative as its base type, so casting the \
+choice to either overload's operand is equally converting and the call is ambiguous. The translator \
+considers only operands that equal an alternative, binds the one left with an unconditional `As`, and \
+so makes a null of the other alternative.\
+"""
+expected = "reject"
+diagnostic = "type/ambiguous-call"
+
+[[deviation]]
+id = "choice-of-subtypes"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#choice-types (https://cql.hl7.org/03-developersguide.html#choice-types); \
+03-developersguide#subtypes (https://cql.hl7.org/03-developersguide.html#subtypes)\
+"""
+upstream = "https://github.com/cqframework/clinical_quality_language/issues/1831"
+reason = """
+A choice may be used as any of its alternatives, and an alternative as its base type. The translator \
+accepts an operand only where it equals an alternative. Elmforge passes a choice whose alternatives \
+are all subtypes of the operand unchanged, and casts one with some of them.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "choice-type-parameter"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#function-resolution (https://cql.hl7.org/03-developersguide.html#function-resolution); \
+09-b-cqlreference#in-1 (https://cql.hl7.org/09-b-cqlreference.html#in-1)\
+"""
+reason = """
+A type parameter may stand for a choice: `in` takes an element and a list of the same type, and \
+`Message` a source of any type. The translator binds the parameter to each alternative of a choice \
+operand in turn, so every alternative matches equally well and the call is ambiguous. Elmforge also \
+binds it to the choice itself, which needs no conversion.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "coalesce-choice"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = "09-b-cqlreference#coalesce (https://cql.hl7.org/09-b-cqlreference.html#coalesce)"
+reason = """
+"The static type of the first argument determines the type of the result." The translator types the \
+call by one alternative of the choice and casts the argument to it, so a value of any other \
+alternative is lost. Elmforge types it by the choice.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "list-selector-choice"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#choice-types (https://cql.hl7.org/03-developersguide.html#choice-types); \
+03-developersguide#type-inference (https://cql.hl7.org/03-developersguide.html#type-inference)\
+"""
+reason = """
+"Choice types can be used to indicate the type of a list of mixed elements." The translator types such \
+a list selector `List<Any>`, or, when one element's type is an alternative of another's, by that \
+alternative alone, which loses the others. Elmforge types it as a list of a choice (ADR 0008).\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "conditional-choice"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = "03-developersguide#choice-types (https://cql.hl7.org/03-developersguide.html#choice-types)"
+reason = """
+A value of a choice's alternative can be cast to the choice and nothing is lost, but the reverse makes \
+a null of every other alternative. The translator takes whichever type comes first as the type of the \
+conditional. Elmforge takes the choice wherever it comes (ADR 0008).\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "condition-conversion"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = "03-developersguide#implicit-conversions (https://cql.hl7.org/03-developersguide.html#implicit-conversions)"
+reason = """
+A value with an implicit conversion to Boolean, such as a FHIR.boolean, may be used as a condition. The \
+translator converts the condition of an `if`, but not of a `where` or a `case`. Elmforge converts them \
+all.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "case-comparand-conversion"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#conditional-expressions (https://cql.hl7.org/03-developersguide.html#conditional-expressions); \
+03-developersguide#implicit-conversions (https://cql.hl7.org/03-developersguide.html#implicit-conversions)\
+"""
+reason = """
+A selected case compares its comparand with each `when` for equality, and `1 = 2.0` is valid by an \
+implicit conversion. The translator converts a `when` to the comparand's type, but never the \
+comparand. Elmforge converts all of them to their common type.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "fhirpath-mixed-lists"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+16-i-fhirpathtranslation#combine (https://cql.hl7.org/16-i-fhirpathtranslation.html#combine); \
+03-developersguide#choice-types (https://cql.hl7.org/03-developersguide.html#choice-types)\
+"""
+reason = """
+`X.combine(Y)` and `X.union(Y)` are set operators, which choice types generalize to lists of different \
+types. The translator casts the lists to a list of the choice for `union` but not for the methods. \
+Elmforge does for both.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "conversion-library-alias"
+kind = "spec-silent"
+departs_from = ["translator"]
+spec = """\
+03-developersguide#implicit-conversions (https://cql.hl7.org/03-developersguide.html#implicit-conversions); \
+03-developersguide#libraries (https://cql.hl7.org/03-developersguide.html#libraries)\
+"""
+reason = """
+A Model Info names the Library of a conversion, and the spec does not say how an alias affects that. \
+The translator looks for an include with that local name, so FHIRHelpers `called` anything else \
+converts nothing. Elmforge looks for that local name too, and then for an include of that Library.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "timing-period"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+09-b-cqlreference#before-1 (https://cql.hl7.org/09-b-cqlreference.html#before-1); \
+03-developersguide#implicit-conversions (https://cql.hl7.org/03-developersguide.html#implicit-conversions)\
+"""
+reason = """
+A FHIR.Period converts implicitly to an interval, so it may be an operand of any timing phrase. The \
+translator decides whether an operand is an interval before it converts it, and takes a Period for a \
+point in a phrase with an offset, or when a point is promoted to compare with it. Elmforge treats it \
+as the interval it converts to.\
+"""
+expected = "accept"

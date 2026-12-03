@@ -162,6 +162,13 @@ pub enum Code {
     ModelNameMismatch,
     /// A Model Info whose version differs from the one asked for, or that declares none.
     ModelVersionMismatch,
+    /// Two models used that convert between the same types by different functions.
+    AmbiguousConversion,
+    /// An implicit conversion whose function is not available: its Library is not included, or has
+    /// no such function.
+    ConversionUnavailable,
+    /// A warning: a conditional whose branches have no common type, so its result is a Choice.
+    ConditionalChoice,
     /// A second version of a model the compilation already uses.
     ModelVersionConflict,
     /// A Model Info that is not well-formed XML, or not a valid Model Info.
@@ -232,6 +239,9 @@ impl Code {
             Self::ModelNotFound => "model/not-found",
             Self::ModelNameMismatch => "model/name-mismatch",
             Self::ModelVersionMismatch => "model/version-mismatch",
+            Self::AmbiguousConversion => "model/ambiguous-conversion",
+            Self::ConversionUnavailable => "type/conversion-unavailable",
+            Self::ConditionalChoice => "type/conditional-choice",
             Self::ModelVersionConflict => "model/version-conflict",
             Self::ModelInfoMalformed => "model/malformed",
             Self::ModelInfoCycle => "model/cycle",

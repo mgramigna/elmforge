@@ -1,0 +1,35 @@
+{
+  "exceptions": [
+    {
+      "endChar": 30,
+      "endLine": 6,
+      "errorSeverity": "error",
+      "errorType": "semantic",
+      "libraryId": "ChoiceTypeParameter",
+      "message": "Call to operator In(choice<System.Integer,System.String>, list<choice<System.Integer,System.String>>) is ambiguous with: \n  - In(System.Integer, list<System.Integer>)\n  - In(System.String, list<System.String>)",
+      "startChar": 12,
+      "startLine": 6
+    },
+    {
+      "endChar": 57,
+      "endLine": 8,
+      "errorSeverity": "warning",
+      "errorType": "semantic",
+      "libraryId": "ChoiceTypeParameter",
+      "message": "String literal 'Message' matches the identifier Message. Consider whether the identifier was intended instead.",
+      "startChar": 49,
+      "startLine": 8
+    },
+    {
+      "endChar": 66,
+      "endLine": 8,
+      "errorSeverity": "error",
+      "errorType": "semantic",
+      "libraryId": "ChoiceTypeParameter",
+      "message": "Call to operator Message(choice<System.Integer,System.String>, System.Boolean, System.String, System.String, System.String) is ambiguous with: \n  - Message(System.Integer, System.Boolean, System.String, System.String, System.String)\n  - Message(System.String, System.Boolean, System.String, System.String, System.String)",
+      "startChar": 17,
+      "startLine": 8
+    }
+  ],
+  "status": "rejected"
+}

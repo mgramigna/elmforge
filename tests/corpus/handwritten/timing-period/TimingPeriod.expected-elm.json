@@ -1,0 +1,374 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "TimingPeriod"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "FHIRHelpers",
+          "path": "FHIRHelpers",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "name": "Visit",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "name": "{http://hl7.org/fhir}Encounter",
+            "resultTypeName": "{http://hl7.org/fhir}Encounter",
+            "type": "NamedTypeSpecifier"
+          },
+          "resultTypeName": "{http://hl7.org/fhir}Encounter"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "name": "Result",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "name": "{http://hl7.org/fhir}Observation",
+            "resultTypeName": "{http://hl7.org/fhir}Observation",
+            "type": "NamedTypeSpecifier"
+          },
+          "resultTypeName": "{http://hl7.org/fhir}Observation"
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "operand": [
+              {
+                "annotation": [],
+                "operand": {
+                  "annotation": [],
+                  "libraryName": "FHIRHelpers",
+                  "name": "ToInterval",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "path": "period",
+                      "resultTypeName": "{http://hl7.org/fhir}Period",
+                      "source": {
+                        "annotation": [],
+                        "name": "Visit",
+                        "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                        "type": "ParameterRef"
+                      },
+                      "type": "Property"
+                    }
+                  ],
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}Period",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "FunctionRef"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "pointType": {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  }
+                ],
+                "type": "End"
+              },
+              {
+                "annotation": [],
+                "operand": [
+                  {
+                    "annotation": [],
+                    "day": {
+                      "annotation": [],
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "hour": {
+                      "annotation": [],
+                      "type": "Literal",
+                      "value": "0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "minute": {
+                      "annotation": [],
+                      "type": "Literal",
+                      "value": "0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "month": {
+                      "annotation": [],
+                      "type": "Literal",
+                      "value": "1",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                    "second": {
+                      "annotation": [],
+                      "type": "Literal",
+                      "value": "0",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    },
+                    "signature": [],
+                    "type": "DateTime",
+                    "year": {
+                      "annotation": [],
+                      "type": "Literal",
+                      "value": "2020",
+                      "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                    }
+                  },
+                  {
+                    "annotation": [],
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "Quantity",
+                    "unit": "day",
+                    "value": 1
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "Subtract"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "SameAs"
+          },
+          "name": "Offset",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "operand": [
+              {
+                "annotation": [],
+                "condition": {
+                  "annotation": [],
+                  "operand": {
+                    "annotation": [],
+                    "libraryName": "FHIRHelpers",
+                    "name": "ToDateTime",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "path": "issued",
+                        "resultTypeName": "{http://hl7.org/fhir}instant",
+                        "source": {
+                          "annotation": [],
+                          "name": "Result",
+                          "resultTypeName": "{http://hl7.org/fhir}Observation",
+                          "type": "ParameterRef"
+                        },
+                        "type": "Property"
+                      }
+                    ],
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}instant",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "FunctionRef"
+                  },
+                  "signature": [],
+                  "type": "IsNull"
+                },
+                "else": {
+                  "annotation": [],
+                  "high": {
+                    "annotation": [],
+                    "libraryName": "FHIRHelpers",
+                    "name": "ToDateTime",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "path": "issued",
+                        "resultTypeName": "{http://hl7.org/fhir}instant",
+                        "source": {
+                          "annotation": [],
+                          "name": "Result",
+                          "resultTypeName": "{http://hl7.org/fhir}Observation",
+                          "type": "ParameterRef"
+                        },
+                        "type": "Property"
+                      }
+                    ],
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}instant",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "FunctionRef"
+                  },
+                  "highClosed": true,
+                  "low": {
+                    "annotation": [],
+                    "libraryName": "FHIRHelpers",
+                    "name": "ToDateTime",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "path": "issued",
+                        "resultTypeName": "{http://hl7.org/fhir}instant",
+                        "source": {
+                          "annotation": [],
+                          "name": "Result",
+                          "resultTypeName": "{http://hl7.org/fhir}Observation",
+                          "type": "ParameterRef"
+                        },
+                        "type": "Property"
+                      }
+                    ],
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}instant",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "FunctionRef"
+                  },
+                  "lowClosed": true,
+                  "type": "Interval"
+                },
+                "then": {
+                  "annotation": [],
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "pointType": {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "IntervalTypeSpecifier"
+                  },
+                  "type": "Null"
+                },
+                "type": "If"
+              },
+              {
+                "annotation": [],
+                "libraryName": "FHIRHelpers",
+                "name": "ToInterval",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "path": "period",
+                    "resultTypeName": "{http://hl7.org/fhir}Period",
+                    "source": {
+                      "annotation": [],
+                      "name": "Visit",
+                      "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                      "type": "ParameterRef"
+                    },
+                    "type": "Property"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}Period",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "FunctionRef"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "pointType": {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "pointType": {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              }
+            ],
+            "type": "SameOrBefore"
+          },
+          "name": "Promoted",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [],
+          "localIdentifier": "FHIR",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}

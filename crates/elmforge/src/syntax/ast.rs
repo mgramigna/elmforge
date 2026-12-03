@@ -7,6 +7,9 @@
 //! `cast`, and `convert`, tuple and instance selectors, queries, and `$this`, `$index`, and
 //! `$total`.
 
+use std::collections::HashMap;
+
+use super::Tag;
 use crate::source::TextRange;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -14,7 +17,56 @@ pub(crate) struct Library {
     pub(crate) header: Option<LibraryHeader>,
     pub(crate) usings: Vec<Using>,
     pub(crate) includes: Vec<Include>,
+    pub(crate) contexts: Vec<Context>,
     pub(crate) definitions: Vec<Definition>,
+    /// Each declaration's comment tags, by where it starts.
+    pub(crate) tags: HashMap<u32, Vec<Tag>>,
+}
+
+/// `context [<model>.]<name>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Context {
+    pub(crate) model: Option<Text>,
+    pub(crate) name: Text,
+    pub(crate) range: TextRange,
+    /// How many definitions come before it.
+    pub(crate) before: usize,
+}
+
+impl Context {
+    /// The name of the context in which expressions are not restricted to one subject.
+    pub(crate) const UNFILTERED: &str = "Unfiltered";
+
+    pub(crate) fn is_unfiltered(&self) -> bool {
+        self.model.is_none() && self.name.value == Self::UNFILTERED
+    }
+
+    /// The context as the source names it.
+    pub(crate) fn text(&self) -> String {
+        match &self.model {
+            Some(model) => format!("{}.{}", model.value, self.name.value),
+            None => self.name.value.clone(),
+        }
+    }
+}
+
+impl Library {
+    /// Whether its functions may all be called with fluent syntax, by the tag that the translator
+    /// takes for that.
+    pub(crate) fn allows_fluent(&self) -> bool {
+        self.header
+            .as_ref()
+            .and_then(|header| self.tags.get(&header.range.start))
+            .and_then(|tags| tags.iter().find(|tag| tag.name == "allowFluent"))
+            .and_then(|tag| tag.value.as_ref())
+            .is_some_and(|value| value.eq_ignore_ascii_case("true"))
+    }
+
+    /// The `context` declaration that the definition at `index` is in; `None` before the first.
+    pub(crate) fn context_of(&self, index: usize) -> Option<&Context> {
+        let after = self.contexts.partition_point(|c| c.before <= index);
+        self.contexts.get(after.checked_sub(1)?)
+    }
 }
 
 /// `library <name> [version '<version>']`.
@@ -73,6 +125,9 @@ pub(crate) enum DefinitionKind {
     /// `define [access] [fluent] function <name>(<operands>) [returns <type>]: <body>`. Its
     /// name joins its overload set, not the Library's namespace.
     Function(FunctionDef),
+    /// The definition a `context` declaration, at this index of [`Library::contexts`], generates:
+    /// the context's subject, by the context's name.
+    Context(usize, TextRange),
     /// A function definition whose header or body failed, already reported. Calls to its name
     /// fail silently.
     FailedFunction,
@@ -92,7 +147,7 @@ impl DefinitionKind {
             Self::Code(def) => def.access,
             Self::Concept(def) => def.access,
             Self::Function(def) => def.access,
-            Self::Failed | Self::FailedFunction => Access::Public,
+            Self::Context(..) | Self::Failed | Self::FailedFunction => Access::Public,
         }
     }
 
@@ -106,6 +161,7 @@ impl DefinitionKind {
             Self::Code(def) => def.range,
             Self::Concept(def) => def.range,
             Self::Function(def) => def.range,
+            Self::Context(_, range) => *range,
             Self::Failed | Self::FailedFunction => TextRange::default(),
         }
     }
@@ -184,19 +240,25 @@ pub(crate) struct OperandDef {
     pub(crate) type_spec: TypeSpec,
 }
 
-/// A type specifier: a named type, `List<…>`, or `Interval<…>`.
+/// A type specifier: a named type, `List<…>`, `Interval<…>`, `Tuple { … }`, or `Choice<…>`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TypeSpec {
     Named(QualifiedName),
     List(Box<TypeSpec>, TextRange),
     Interval(Box<TypeSpec>, TextRange),
+    /// Each element's name and type.
+    Tuple(Vec<(Text, TypeSpec)>, TextRange),
+    Choice(Vec<TypeSpec>, TextRange),
 }
 
 impl TypeSpec {
     pub(crate) fn range(&self) -> TextRange {
         match self {
             Self::Named(name) => name.range,
-            Self::List(_, range) | Self::Interval(_, range) => *range,
+            Self::List(_, range)
+            | Self::Interval(_, range)
+            | Self::Tuple(_, range)
+            | Self::Choice(_, range) => *range,
         }
     }
 }

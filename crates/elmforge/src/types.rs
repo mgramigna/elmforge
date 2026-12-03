@@ -118,21 +118,6 @@ impl Types {
         models.get(after).cloned()
     }
 
-    /// Whether `ty` is, or is built from, a choice or a type of a Model other than System.
-    pub(crate) fn mentions_model_or_choice(&self, ty: TypeId) -> bool {
-        match self.shape(ty) {
-            Some(Shape::Named(named)) => named.is_model(),
-            Some(Shape::List(inner) | Shape::Interval(inner)) => {
-                self.mentions_model_or_choice(inner)
-            }
-            Some(Shape::Tuple(elements)) => elements
-                .iter()
-                .any(|&(_, ty)| self.mentions_model_or_choice(ty)),
-            Some(Shape::Choice(_)) => true,
-            None => false,
-        }
-    }
-
     /// The type-precedence category of a named type.
     pub(crate) fn kind(&self, catalog: &Catalog, ty: TypeId) -> Option<Kind> {
         if ty.is_model() {

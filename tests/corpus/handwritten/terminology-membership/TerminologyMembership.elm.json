@@ -1,0 +1,2135 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "390",
+          "s": [
+            {
+              "value": [
+                "",
+                "library TerminologyMembership"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "codeSystems": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "codesystem ",
+                      "CS",
+                      ": ",
+                      "'urn:cs'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "id": "urn:cs",
+          "localId": "210",
+          "locator": "7:1-7:23",
+          "name": "CS",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+        }
+      ]
+    },
+    "codes": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "214",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "code ",
+                      "C",
+                      ": ",
+                      "'c'",
+                      " from "
+                    ]
+                  },
+                  {
+                    "r": "215",
+                    "s": [
+                      {
+                        "value": [
+                          "CS"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": {
+            "annotation": [],
+            "localId": "215",
+            "locator": "11:18-11:19",
+            "name": "CS",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+          },
+          "id": "c",
+          "localId": "214",
+          "locator": "11:1-11:19",
+          "name": "C",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Code"
+        }
+      ]
+    },
+    "identifier": {
+      "id": "TerminologyMembership"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIRHelpers"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "208",
+          "localIdentifier": "FHIRHelpers",
+          "locator": "5:1-5:35",
+          "path": "FHIRHelpers",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "localId": "0",
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "217",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "O",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "218",
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR",
+                          ".",
+                          "Observation"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "217",
+          "locator": "13:1-13:28",
+          "name": "O",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "localId": "218",
+            "locator": "13:13-13:28",
+            "name": "{http://hl7.org/fhir}Observation",
+            "resultTypeName": "{http://hl7.org/fhir}Observation",
+            "type": "NamedTypeSpecifier"
+          },
+          "resultTypeName": "{http://hl7.org/fhir}Observation"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "220",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "Visit",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "221",
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR",
+                          ".",
+                          "Encounter"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "220",
+          "locator": "15:1-15:30",
+          "name": "Visit",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "localId": "221",
+            "locator": "15:17-15:30",
+            "name": "{http://hl7.org/fhir}Encounter",
+            "resultTypeName": "{http://hl7.org/fhir}Encounter",
+            "type": "NamedTypeSpecifier"
+          },
+          "resultTypeName": "{http://hl7.org/fhir}Encounter"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "223",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "VSP",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "224",
+                    "s": [
+                      {
+                        "value": [
+                          "System",
+                          ".",
+                          "ValueSet"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "223",
+          "locator": "17:1-17:29",
+          "name": "VSP",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "localId": "224",
+            "locator": "17:15-17:29",
+            "name": "{urn:hl7-org:elm-types:r1}ValueSet",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+            "type": "NamedTypeSpecifier"
+          },
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "228",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "String",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "232",
+                    "s": [
+                      {
+                        "r": "229",
+                        "s": [
+                          {
+                            "value": [
+                              "'c'"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " in "
+                        ]
+                      },
+                      {
+                        "r": "231",
+                        "s": [
+                          {
+                            "value": [
+                              "VS"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "code": {
+              "annotation": [],
+              "localId": "229",
+              "locator": "19:16-19:18",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+              "type": "Literal",
+              "value": "c",
+              "valueType": "{urn:hl7-org:elm-types:r1}String"
+            },
+            "localId": "232",
+            "locator": "19:16-19:24",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "233",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "InValueSet",
+            "valueset": {
+              "annotation": [],
+              "localId": "231",
+              "locator": "19:23-19:24",
+              "name": "VS",
+              "preserve": true,
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+            }
+          },
+          "localId": "228",
+          "locator": "19:1-19:24",
+          "name": "String",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "236",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Code\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "239",
+                    "s": [
+                      {
+                        "r": "237",
+                        "s": [
+                          {
+                            "value": [
+                              "C"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " in "
+                        ]
+                      },
+                      {
+                        "r": "238",
+                        "s": [
+                          {
+                            "value": [
+                              "VS"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "code": {
+              "annotation": [],
+              "localId": "237",
+              "locator": "21:16",
+              "name": "C",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+              "type": "CodeRef"
+            },
+            "localId": "239",
+            "locator": "21:16-21:22",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "240",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "InValueSet",
+            "valueset": {
+              "annotation": [],
+              "localId": "238",
+              "locator": "21:21-21:22",
+              "name": "VS",
+              "preserve": true,
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+            }
+          },
+          "localId": "236",
+          "locator": "21:1-21:22",
+          "name": "Code",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "243",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Coding",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "247",
+                    "s": [
+                      {
+                        "r": "245",
+                        "s": [
+                          {
+                            "r": "244",
+                            "s": [
+                              {
+                                "value": [
+                                  "Visit"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "245",
+                            "s": [
+                              {
+                                "value": [
+                                  "class"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " in "
+                        ]
+                      },
+                      {
+                        "r": "246",
+                        "s": [
+                          {
+                            "value": [
+                              "VS"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "code": {
+              "annotation": [],
+              "libraryName": "FHIRHelpers",
+              "localId": "248",
+              "name": "ToCode",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "245",
+                  "locator": "23:16-23:26",
+                  "path": "class",
+                  "resultTypeName": "{http://hl7.org/fhir}Coding",
+                  "source": {
+                    "annotation": [],
+                    "localId": "244",
+                    "locator": "23:16-23:20",
+                    "name": "Visit",
+                    "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                    "type": "ParameterRef"
+                  },
+                  "type": "Property"
+                }
+              ],
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "249",
+                  "name": "{http://hl7.org/fhir}Coding",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "FunctionRef"
+            },
+            "localId": "247",
+            "locator": "23:16-23:32",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "250",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "InValueSet",
+            "valueset": {
+              "annotation": [],
+              "localId": "246",
+              "locator": "23:31-23:32",
+              "name": "VS",
+              "preserve": true,
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+            }
+          },
+          "localId": "243",
+          "locator": "23:1-23:32",
+          "name": "Coding",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "253",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Concept\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "257",
+                    "s": [
+                      {
+                        "r": "255",
+                        "s": [
+                          {
+                            "r": "254",
+                            "s": [
+                              {
+                                "value": [
+                                  "O"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "255",
+                            "s": [
+                              {
+                                "value": [
+                                  "code"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " in "
+                        ]
+                      },
+                      {
+                        "r": "256",
+                        "s": [
+                          {
+                            "value": [
+                              "VS"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "code": {
+              "annotation": [],
+              "libraryName": "FHIRHelpers",
+              "localId": "258",
+              "name": "ToConcept",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "255",
+                  "locator": "25:19-25:24",
+                  "path": "code",
+                  "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                  "source": {
+                    "annotation": [],
+                    "localId": "254",
+                    "locator": "25:19",
+                    "name": "O",
+                    "resultTypeName": "{http://hl7.org/fhir}Observation",
+                    "type": "ParameterRef"
+                  },
+                  "type": "Property"
+                }
+              ],
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "259",
+                  "name": "{http://hl7.org/fhir}CodeableConcept",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "FunctionRef"
+            },
+            "localId": "257",
+            "locator": "25:19-25:30",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "260",
+                "name": "{urn:hl7-org:elm-types:r1}Concept",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "InValueSet",
+            "valueset": {
+              "annotation": [],
+              "localId": "256",
+              "locator": "25:29-25:30",
+              "name": "VS",
+              "preserve": true,
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+            }
+          },
+          "localId": "253",
+          "locator": "25:1-25:30",
+          "name": "Concept",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "263",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Concepts",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "271",
+                    "s": [
+                      {
+                        "r": "265",
+                        "s": [
+                          {
+                            "r": "264",
+                            "s": [
+                              {
+                                "value": [
+                                  "Visit"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "265",
+                            "s": [
+                              {
+                                "value": [
+                                  "type"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " in "
+                        ]
+                      },
+                      {
+                        "r": "270",
+                        "s": [
+                          {
+                            "value": [
+                              "VS"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "codes": {
+              "annotation": [],
+              "let": [],
+              "localId": "272",
+              "relationship": [],
+              "return": {
+                "annotation": [],
+                "distinct": false,
+                "expression": {
+                  "annotation": [],
+                  "libraryName": "FHIRHelpers",
+                  "localId": "276",
+                  "name": "ToConcept",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "localId": "275",
+                      "name": "X",
+                      "type": "AliasRef"
+                    }
+                  ],
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "277",
+                      "name": "{http://hl7.org/fhir}CodeableConcept",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "FunctionRef"
+                },
+                "localId": "274"
+              },
+              "source": [
+                {
+                  "alias": "X",
+                  "annotation": [],
+                  "expression": {
+                    "annotation": [],
+                    "localId": "265",
+                    "locator": "27:18-27:27",
+                    "path": "type",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "269",
+                        "name": "{http://hl7.org/fhir}CodeableConcept",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "268",
+                      "type": "ListTypeSpecifier"
+                    },
+                    "source": {
+                      "annotation": [],
+                      "localId": "264",
+                      "locator": "27:18-27:22",
+                      "name": "Visit",
+                      "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                      "type": "ParameterRef"
+                    },
+                    "type": "Property"
+                  },
+                  "localId": "273"
+                }
+              ],
+              "type": "Query"
+            },
+            "localId": "271",
+            "locator": "27:18-27:33",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "279",
+                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "278",
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "type": "AnyInValueSet",
+            "valueset": {
+              "annotation": [],
+              "localId": "270",
+              "locator": "27:32-27:33",
+              "name": "VS",
+              "preserve": true,
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+            }
+          },
+          "localId": "263",
+          "locator": "27:1-27:33",
+          "name": "Concepts",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "282",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "\"Choice\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "310",
+                    "s": [
+                      {
+                        "r": "284",
+                        "s": [
+                          {
+                            "r": "283",
+                            "s": [
+                              {
+                                "value": [
+                                  "O"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "284",
+                            "s": [
+                              {
+                                "value": [
+                                  "value"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " in "
+                        ]
+                      },
+                      {
+                        "r": "309",
+                        "s": [
+                          {
+                            "value": [
+                              "VS"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "code": {
+              "annotation": [],
+              "libraryName": "FHIRHelpers",
+              "localId": "312",
+              "name": "ToString",
+              "operand": [
+                {
+                  "annotation": [],
+                  "asType": "{http://hl7.org/fhir}string",
+                  "localId": "311",
+                  "operand": {
+                    "annotation": [],
+                    "localId": "284",
+                    "locator": "29:18-29:24",
+                    "path": "value",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "localId": "298",
+                          "name": "{http://hl7.org/fhir}CodeableConcept",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "299",
+                          "name": "{http://hl7.org/fhir}Period",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "300",
+                          "name": "{http://hl7.org/fhir}Quantity",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "301",
+                          "name": "{http://hl7.org/fhir}Range",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "302",
+                          "name": "{http://hl7.org/fhir}Ratio",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "303",
+                          "name": "{http://hl7.org/fhir}SampledData",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "304",
+                          "name": "{http://hl7.org/fhir}boolean",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "305",
+                          "name": "{http://hl7.org/fhir}dateTime",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "306",
+                          "name": "{http://hl7.org/fhir}integer",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "307",
+                          "name": "{http://hl7.org/fhir}string",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "localId": "308",
+                          "name": "{http://hl7.org/fhir}time",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "localId": "297",
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "source": {
+                      "annotation": [],
+                      "localId": "283",
+                      "locator": "29:18",
+                      "name": "O",
+                      "resultTypeName": "{http://hl7.org/fhir}Observation",
+                      "type": "ParameterRef"
+                    },
+                    "type": "Property"
+                  },
+                  "signature": [],
+                  "type": "As"
+                }
+              ],
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "313",
+                  "name": "{http://hl7.org/fhir}string",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "FunctionRef"
+            },
+            "localId": "310",
+            "locator": "29:18-29:30",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "314",
+                "name": "{urn:hl7-org:elm-types:r1}String",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "InValueSet",
+            "valueset": {
+              "annotation": [],
+              "localId": "309",
+              "locator": "29:29-29:30",
+              "name": "VS",
+              "preserve": true,
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+            }
+          },
+          "localId": "282",
+          "locator": "29:1-29:30",
+          "name": "Choice",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "317",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "InParameter",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "320",
+                    "s": [
+                      {
+                        "r": "318",
+                        "s": [
+                          {
+                            "value": [
+                              "C"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " in "
+                        ]
+                      },
+                      {
+                        "r": "319",
+                        "s": [
+                          {
+                            "value": [
+                              "VSP"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "code": {
+              "annotation": [],
+              "localId": "318",
+              "locator": "31:21",
+              "name": "C",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+              "type": "CodeRef"
+            },
+            "localId": "320",
+            "locator": "31:21-31:28",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "321",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "322",
+                "name": "{urn:hl7-org:elm-types:r1}ValueSet",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "InValueSet",
+            "valuesetExpression": {
+              "annotation": [],
+              "localId": "319",
+              "locator": "31:26-31:28",
+              "name": "VSP",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+              "type": "ParameterRef"
+            }
+          },
+          "localId": "317",
+          "locator": "31:1-31:28",
+          "name": "InParameter",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "325",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "InSystem",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "329",
+                    "s": [
+                      {
+                        "r": "327",
+                        "s": [
+                          {
+                            "r": "326",
+                            "s": [
+                              {
+                                "value": [
+                                  "O"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "327",
+                            "s": [
+                              {
+                                "value": [
+                                  "code"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " in "
+                        ]
+                      },
+                      {
+                        "r": "328",
+                        "s": [
+                          {
+                            "value": [
+                              "CS"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "code": {
+              "annotation": [],
+              "libraryName": "FHIRHelpers",
+              "localId": "330",
+              "name": "ToConcept",
+              "operand": [
+                {
+                  "annotation": [],
+                  "localId": "327",
+                  "locator": "33:18-33:23",
+                  "path": "code",
+                  "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                  "source": {
+                    "annotation": [],
+                    "localId": "326",
+                    "locator": "33:18",
+                    "name": "O",
+                    "resultTypeName": "{http://hl7.org/fhir}Observation",
+                    "type": "ParameterRef"
+                  },
+                  "type": "Property"
+                }
+              ],
+              "signature": [
+                {
+                  "annotation": [],
+                  "localId": "331",
+                  "name": "{http://hl7.org/fhir}CodeableConcept",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "FunctionRef"
+            },
+            "codesystem": {
+              "annotation": [],
+              "localId": "328",
+              "locator": "33:28-33:29",
+              "name": "CS",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+            },
+            "localId": "329",
+            "locator": "33:18-33:29",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "332",
+                "name": "{urn:hl7-org:elm-types:r1}Concept",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "InCodeSystem"
+          },
+          "localId": "325",
+          "locator": "33:1-33:29",
+          "name": "InSystem",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "335",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "AnyInSystem",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "343",
+                    "s": [
+                      {
+                        "r": "337",
+                        "s": [
+                          {
+                            "r": "336",
+                            "s": [
+                              {
+                                "value": [
+                                  "Visit"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "337",
+                            "s": [
+                              {
+                                "value": [
+                                  "type"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " in "
+                        ]
+                      },
+                      {
+                        "r": "342",
+                        "s": [
+                          {
+                            "value": [
+                              "CS"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "codes": {
+              "annotation": [],
+              "let": [],
+              "localId": "344",
+              "relationship": [],
+              "return": {
+                "annotation": [],
+                "distinct": false,
+                "expression": {
+                  "annotation": [],
+                  "libraryName": "FHIRHelpers",
+                  "localId": "348",
+                  "name": "ToConcept",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "localId": "347",
+                      "name": "X",
+                      "type": "AliasRef"
+                    }
+                  ],
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "localId": "349",
+                      "name": "{http://hl7.org/fhir}CodeableConcept",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "FunctionRef"
+                },
+                "localId": "346"
+              },
+              "source": [
+                {
+                  "alias": "X",
+                  "annotation": [],
+                  "expression": {
+                    "annotation": [],
+                    "localId": "337",
+                    "locator": "35:21-35:30",
+                    "path": "type",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "localId": "341",
+                        "name": "{http://hl7.org/fhir}CodeableConcept",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "localId": "340",
+                      "type": "ListTypeSpecifier"
+                    },
+                    "source": {
+                      "annotation": [],
+                      "localId": "336",
+                      "locator": "35:21-35:25",
+                      "name": "Visit",
+                      "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                      "type": "ParameterRef"
+                    },
+                    "type": "Property"
+                  },
+                  "localId": "345"
+                }
+              ],
+              "type": "Query"
+            },
+            "codesystem": {
+              "annotation": [],
+              "localId": "342",
+              "locator": "35:35-35:36",
+              "name": "CS",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+            },
+            "localId": "343",
+            "locator": "35:21-35:36",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "351",
+                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "350",
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "type": "AnyInCodeSystem"
+          },
+          "localId": "335",
+          "locator": "35:1-35:36",
+          "name": "AnyInSystem",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "354",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Codes",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "360",
+                    "s": [
+                      {
+                        "r": "355",
+                        "s": [
+                          {
+                            "value": [
+                              "{ "
+                            ]
+                          },
+                          {
+                            "r": "356",
+                            "s": [
+                              {
+                                "value": [
+                                  "C"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " in "
+                        ]
+                      },
+                      {
+                        "r": "359",
+                        "s": [
+                          {
+                            "value": [
+                              "CS"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "codes": {
+              "annotation": [],
+              "element": [
+                {
+                  "annotation": [],
+                  "localId": "356",
+                  "locator": "37:17",
+                  "name": "C",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                  "type": "CodeRef"
+                }
+              ],
+              "localId": "355",
+              "locator": "37:15-37:19",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "358",
+                  "name": "{urn:hl7-org:elm-types:r1}Code",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "357",
+                "type": "ListTypeSpecifier"
+              },
+              "type": "List"
+            },
+            "codesystem": {
+              "annotation": [],
+              "localId": "359",
+              "locator": "37:24-37:25",
+              "name": "CS",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+            },
+            "localId": "360",
+            "locator": "37:15-37:25",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "localId": "362",
+                  "name": "{urn:hl7-org:elm-types:r1}Code",
+                  "type": "NamedTypeSpecifier"
+                },
+                "localId": "361",
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "type": "AnyInCodeSystem"
+          },
+          "localId": "354",
+          "locator": "37:1-37:25",
+          "name": "Codes",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "365",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "EquivalentCode",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "366",
+                    "s": [
+                      {
+                        "r": "368",
+                        "s": [
+                          {
+                            "r": "367",
+                            "s": [
+                              {
+                                "value": [
+                                  "Visit"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "368",
+                            "s": [
+                              {
+                                "value": [
+                                  "class"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "~",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "369",
+                        "s": [
+                          {
+                            "value": [
+                              "C"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "366",
+            "locator": "39:24-39:38",
+            "operand": [
+              {
+                "annotation": [],
+                "libraryName": "FHIRHelpers",
+                "localId": "370",
+                "name": "ToCode",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "368",
+                    "locator": "39:24-39:34",
+                    "path": "class",
+                    "resultTypeName": "{http://hl7.org/fhir}Coding",
+                    "source": {
+                      "annotation": [],
+                      "localId": "367",
+                      "locator": "39:24-39:28",
+                      "name": "Visit",
+                      "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                      "type": "ParameterRef"
+                    },
+                    "type": "Property"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "371",
+                    "name": "{http://hl7.org/fhir}Coding",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "FunctionRef"
+              },
+              {
+                "annotation": [],
+                "localId": "369",
+                "locator": "39:38",
+                "name": "C",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "372",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "373",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Equivalent"
+          },
+          "localId": "365",
+          "locator": "39:1-39:38",
+          "name": "EquivalentCode",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "376",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "EquivalentConcept",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "377",
+                    "s": [
+                      {
+                        "r": "379",
+                        "s": [
+                          {
+                            "r": "378",
+                            "s": [
+                              {
+                                "value": [
+                                  "O"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "379",
+                            "s": [
+                              {
+                                "value": [
+                                  "code"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "~",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "380",
+                        "s": [
+                          {
+                            "value": [
+                              "C"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "377",
+            "locator": "41:27-41:36",
+            "operand": [
+              {
+                "annotation": [],
+                "libraryName": "FHIRHelpers",
+                "localId": "381",
+                "name": "ToConcept",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "localId": "379",
+                    "locator": "41:27-41:32",
+                    "path": "code",
+                    "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                    "source": {
+                      "annotation": [],
+                      "localId": "378",
+                      "locator": "41:27",
+                      "name": "O",
+                      "resultTypeName": "{http://hl7.org/fhir}Observation",
+                      "type": "ParameterRef"
+                    },
+                    "type": "Property"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "382",
+                    "name": "{http://hl7.org/fhir}CodeableConcept",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "FunctionRef"
+              },
+              {
+                "annotation": [],
+                "localId": "384",
+                "operand": {
+                  "annotation": [],
+                  "localId": "380",
+                  "locator": "41:36",
+                  "name": "C",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                  "type": "CodeRef"
+                },
+                "signature": [
+                  {
+                    "annotation": [],
+                    "localId": "385",
+                    "name": "{urn:hl7-org:elm-types:r1}Code",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ToConcept"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "386",
+                "name": "{urn:hl7-org:elm-types:r1}Concept",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "387",
+                "name": "{urn:hl7-org:elm-types:r1}Concept",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Equivalent"
+          },
+          "localId": "376",
+          "locator": "41:1-41:36",
+          "name": "EquivalentConcept",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "390",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Equal",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "391",
+                    "s": [
+                      {
+                        "r": "392",
+                        "s": [
+                          {
+                            "value": [
+                              "C"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "=",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "393",
+                        "s": [
+                          {
+                            "value": [
+                              "C"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "391",
+            "locator": "43:15-43:19",
+            "operand": [
+              {
+                "annotation": [],
+                "localId": "392",
+                "locator": "43:15",
+                "name": "C",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              },
+              {
+                "annotation": [],
+                "localId": "393",
+                "locator": "43:19",
+                "name": "C",
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "CodeRef"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "localId": "394",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "localId": "395",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "Equal"
+          },
+          "localId": "390",
+          "locator": "43:1-43:19",
+          "name": "Equal",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "valueSets": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "212",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "valueset ",
+                      "VS",
+                      ": ",
+                      "'urn:vs'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": [],
+          "id": "urn:vs",
+          "localId": "212",
+          "locator": "9:1-9:21",
+          "name": "VS",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+        }
+      ]
+    }
+  }
+}

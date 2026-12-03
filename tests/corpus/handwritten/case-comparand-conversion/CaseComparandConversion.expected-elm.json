@@ -1,0 +1,178 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "CaseComparandConversion"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "FHIRHelpers",
+          "path": "FHIRHelpers",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "name": "Subject",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "name": "{http://hl7.org/fhir}Observation",
+            "resultTypeName": "{http://hl7.org/fhir}Observation",
+            "type": "NamedTypeSpecifier"
+          },
+          "resultTypeName": "{http://hl7.org/fhir}Observation"
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "caseItem": [
+              {
+                "annotation": [],
+                "then": {
+                  "annotation": [],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "two",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                },
+                "when": {
+                  "annotation": [],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                  "type": "Literal",
+                  "value": "2.0",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                }
+              }
+            ],
+            "comparand": {
+              "annotation": [],
+              "operand": {
+                "annotation": [],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                "type": "Literal",
+                "value": "1",
+                "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+              },
+              "signature": [
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ToDecimal"
+            },
+            "else": {
+              "annotation": [],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+              "type": "Literal",
+              "value": "other",
+              "valueType": "{urn:hl7-org:elm-types:r1}String"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "type": "Case"
+          },
+          "name": "Number",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "caseItem": [
+              {
+                "annotation": [],
+                "then": {
+                  "annotation": [],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "when": {
+                  "annotation": [],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "final",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              }
+            ],
+            "comparand": {
+              "annotation": [],
+              "libraryName": "FHIRHelpers",
+              "name": "ToString",
+              "operand": [
+                {
+                  "annotation": [],
+                  "path": "status",
+                  "resultTypeName": "{http://hl7.org/fhir}ObservationStatus",
+                  "source": {
+                    "annotation": [],
+                    "name": "Subject",
+                    "resultTypeName": "{http://hl7.org/fhir}Observation",
+                    "type": "ParameterRef"
+                  },
+                  "type": "Property"
+                }
+              ],
+              "signature": [
+                {
+                  "annotation": [],
+                  "name": "{http://hl7.org/fhir}ObservationStatus",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "FunctionRef"
+            },
+            "else": {
+              "annotation": [],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "Literal",
+              "value": "2",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "type": "Case"
+          },
+          "name": "Status",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [],
+          "localIdentifier": "FHIR",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}

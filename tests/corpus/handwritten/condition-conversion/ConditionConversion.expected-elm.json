@@ -1,0 +1,247 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "ConditionConversion"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "FHIRHelpers",
+          "path": "FHIRHelpers",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "name": "Patients",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "name": "{http://hl7.org/fhir}Patient",
+              "resultTypeName": "{http://hl7.org/fhir}Patient",
+              "type": "NamedTypeSpecifier"
+            },
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "name": "{http://hl7.org/fhir}Patient",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          },
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "name": "{http://hl7.org/fhir}Patient",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "name": "Subject",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "name": "{http://hl7.org/fhir}Patient",
+            "resultTypeName": "{http://hl7.org/fhir}Patient",
+            "type": "NamedTypeSpecifier"
+          },
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "name": "{http://hl7.org/fhir}Patient",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "return": {
+              "annotation": [],
+              "expression": {
+                "annotation": [],
+                "name": "P",
+                "resultTypeName": "{http://hl7.org/fhir}Patient",
+                "type": "AliasRef"
+              },
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "name": "{http://hl7.org/fhir}Patient",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "ListTypeSpecifier"
+              }
+            },
+            "source": [
+              {
+                "alias": "P",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "name": "Patients",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}Patient",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "ParameterRef"
+                },
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}Patient",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query",
+            "where": {
+              "annotation": [],
+              "libraryName": "FHIRHelpers",
+              "name": "ToBoolean",
+              "operand": [
+                {
+                  "annotation": [],
+                  "path": "active",
+                  "resultTypeName": "{http://hl7.org/fhir}boolean",
+                  "scope": "P",
+                  "type": "Property"
+                }
+              ],
+              "signature": [
+                {
+                  "annotation": [],
+                  "name": "{http://hl7.org/fhir}boolean",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "FunctionRef"
+            }
+          },
+          "name": "Active",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "name": "{http://hl7.org/fhir}Patient",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "caseItem": [
+              {
+                "annotation": [],
+                "then": {
+                  "annotation": [],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+                  "type": "Literal",
+                  "value": "1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+                },
+                "when": {
+                  "annotation": [],
+                  "libraryName": "FHIRHelpers",
+                  "name": "ToBoolean",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "path": "active",
+                      "resultTypeName": "{http://hl7.org/fhir}boolean",
+                      "source": {
+                        "annotation": [],
+                        "name": "Subject",
+                        "resultTypeName": "{http://hl7.org/fhir}Patient",
+                        "type": "ParameterRef"
+                      },
+                      "type": "Property"
+                    }
+                  ],
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}boolean",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "FunctionRef"
+                }
+              }
+            ],
+            "else": {
+              "annotation": [],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+              "type": "Literal",
+              "value": "2",
+              "valueType": "{urn:hl7-org:elm-types:r1}Integer"
+            },
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer",
+            "type": "Case"
+          },
+          "name": "Case",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Integer"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [],
+          "localIdentifier": "FHIR",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}

@@ -250,14 +250,6 @@ fn a_syntax_error_leaves_the_other_definitions_checked() {
     );
 }
 
-#[test]
-fn unsupported_declarations_still_register_their_names() {
-    let text = "library Foo\nparameter P Tuple { a Integer }\ndefine A: P";
-    let compilation = compile_with(Options::default(), text);
-    let codes: Vec<_> = compilation.diagnostics.iter().map(|d| d.code).collect();
-    assert_eq!(codes, [Code::Unsupported]);
-}
-
 #[cfg(test)]
 /// Runs `f` on a thread with a 1 MiB stack, Rust's `wasm32` default (ADR 0009).
 fn on_small_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
@@ -1508,21 +1500,22 @@ fn a_declared_element_type_converts_or_rejects_each_element() {
 }
 
 #[test]
-fn set_operators_over_unrelated_lists_are_unsupported() {
-    // Their result is a list of a Choice (ADR 0008), which Elmforge cannot compile yet.
+fn set_operators_over_unrelated_lists_take_a_list_of_a_choice() {
     for expression in [
         "{ 1 } union { 'a' }",
         "{ 1 } | { 2.0 }",
         "{ 1 } except { { 1 } }",
     ] {
         let text = format!("library Foo\ndefine A: {expression}");
-        let compilation = compile_with(Options::default(), &text);
-        let (start, end) = at(&text, expression, 0);
-        assert_eq!(
-            found(&compilation),
-            [(Code::Unsupported, start, end)],
-            "{expression}"
-        );
+        let library = &json(&compile_with(Options::default(), &text))["library"];
+        let operands = &library["statements"]["def"][0]["expression"]["operand"];
+        for operand in [&operands[0], &operands[1]] {
+            assert_eq!(operand["type"], "As", "{expression}");
+            assert_eq!(
+                operand["asTypeSpecifier"]["elementType"]["type"],
+                "ChoiceTypeSpecifier"
+            );
+        }
     }
     // A list of a subtype, or `null`, needs no Choice.
     for expression in ["{ 1 } union { }", "{ 1 } intersect null"] {
@@ -1822,4 +1815,34 @@ fn an_alias_hides_a_newer_let_of_the_same_name() {
         query["return"]["expression"]["resultTypeName"],
         "{urn:hl7-org:elm-types:r1}Integer"
     );
+}
+
+#[test]
+fn a_conditional_without_a_common_type_is_a_choice_with_a_warning() {
+    for (expression, warns) in [
+        ("if true then 1 else 'a'", true),
+        ("case when true then 1 else 'a' end", true),
+        ("if true then P else true", false),
+        ("if true then 1 else 2.0", false),
+    ] {
+        let text =
+            format!("library Foo\nparameter P Choice<Integer, String>\ndefine A: {expression}");
+        let compilation = compile_with(Options::default(), &text);
+        assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
+        let (start, end) = at(&text, expression, 0);
+        let expected = if warns {
+            vec![(Code::ConditionalChoice, start, end)]
+        } else {
+            vec![]
+        };
+        assert_eq!(found(&compilation), expected, "{expression}");
+    }
+}
+
+#[test]
+fn a_selected_case_compares_values_of_one_type() {
+    let text = "library Foo\ndefine A: case 1 when 'a' then 1 else 2 end";
+    let compilation = compile_with(Options::default(), text);
+    let (start, end) = at(text, "case 1 when 'a' then 1 else 2 end", 0);
+    assert_eq!(found(&compilation), [(Code::TypeMismatch, start, end)]);
 }

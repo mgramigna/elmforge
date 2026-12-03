@@ -874,20 +874,20 @@ impl Checker<'_> {
         })
     }
 
-    /// A `where` or `such that` condition, which must already be Boolean: unlike `if`, the
-    /// translator casts nothing to Boolean here, not even `null`. `None` once reported.
+    /// A `where` or `such that` condition, converted implicitly to Boolean if it needs to be (the
+    /// translator converts nothing here, a Deviation). An untyped `null` is not a condition. `None`
+    /// once reported.
     pub(super) fn clause_condition(&mut self, condition: NodeId, what: &str) -> Option<NodeId> {
         let ty = self.ty(condition);
         if ty == TypeId::ERROR {
             return None;
         }
-        if self.types.is_subtype(&SYSTEM, ty, TypeId::BOOLEAN) {
-            return Some(condition);
+        if ty != TypeId::ANY
+            && let Some(conversion) = resolve::implicit(self.env(), ty, TypeId::BOOLEAN)
+        {
+            return Some(self.convert(condition, conversion, TypeId::BOOLEAN));
         }
         let range = self.nodes[condition.index()].range;
-        if self.unsupported_model(&[ty], range) {
-            return None;
-        }
         self.diagnostics.push(Diagnostic::error(
             Code::TypeMismatch,
             range.in_source(self.source),
@@ -900,13 +900,10 @@ impl Checker<'_> {
     /// they cannot.
     fn comparable(&mut self, ty: TypeId, range: TextRange) -> bool {
         if !matches!(
-            resolve::resolve(&SYSTEM, self.types, OperatorName::Less, &[ty, ty]),
+            resolve::resolve(self.env(), OperatorName::Less, &[ty, ty]),
             Outcome::NoMatch
         ) {
             return true;
-        }
-        if self.unsupported_model(&[ty], range) {
-            return false;
         }
         self.diagnostics.push(Diagnostic::error(
             Code::TypeMismatch,

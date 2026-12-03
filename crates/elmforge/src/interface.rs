@@ -6,6 +6,7 @@
 //! silently in the includer (ADR 0007).
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use crate::check::RefKind;
 use crate::syntax::ast::Access;
@@ -16,16 +17,20 @@ pub(crate) struct Interface {
     members: HashMap<String, Member>,
     functions: HashMap<String, Vec<FunctionSig>>,
     failed_functions: HashSet<String>,
+    /// Whether every function may be called with fluent syntax, even one not declared `fluent`.
+    pub(crate) allow_fluent: bool,
 }
 
 /// One named declaration other than a function.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Member {
     Declared {
         kind: RefKind,
         /// The error type when the declaration failed.
         ty: TypeId,
         access: Access,
+        /// The context an expression is in, unless that is Unfiltered.
+        context: Option<Arc<str>>,
     },
     /// A declaration that failed to parse or that Elmforge cannot compile yet.
     Failed,
@@ -42,6 +47,13 @@ pub(crate) struct FunctionSig {
 }
 
 impl Interface {
+    pub(crate) fn new(allow_fluent: bool) -> Self {
+        Self {
+            allow_fluent,
+            ..Self::default()
+        }
+    }
+
     /// Records a declaration; the first of several with one name keeps it.
     pub(crate) fn declare(&mut self, name: &str, member: Member) {
         self.members.entry(name.to_owned()).or_insert(member);
@@ -56,7 +68,7 @@ impl Interface {
     }
 
     pub(crate) fn member(&self, name: &str) -> Option<Member> {
-        self.members.get(name).copied()
+        self.members.get(name).cloned()
     }
 
     /// The overloads named `name`, in source order.

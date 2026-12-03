@@ -3,7 +3,11 @@
 //!
 //! Each candidate is scored by summing, over its operands, the cost of the cheapest implicit
 //! conversion from the argument to the parameter: Exact 0, Subtype 1, Compatible 2 (an `Any`
-//! argument, or a value of one of a choice's alternatives, cast with `As`), simple conversion 4, class conversion 5. A list converts to another
+//! argument, or a value of one of a choice's alternatives, cast with `As`), Cast 3 (a choice cast to
+//! what some of its alternatives are), simple conversion 4, class conversion 5. A choice none of
+//! whose alternatives has the parameter type converts each that can, at 3 plus the cheapest of them;
+//! a value that converts to an alternative of a choice costs 3 plus that conversion. A Model Info's
+//! conversion applies to its source type's subtypes too. A list converts to another
 //! list element by element, as the translator's list conversion does: 4 for a simple element
 //! type, else 5, plus the element conversion's cost. An interval converts to another interval
 //! point by point, scored the same way. List promotion and demotion, and interval promotion and
@@ -13,34 +17,96 @@
 //! A generic candidate binds `T` symmetrically: `Any` arguments never bind it while a concrete
 //! argument exists, and `T` is the one type that every concrete argument reaches most cheaply.
 //! An overload the spec types by its first operand (`Coalesce`) binds `T` from that operand
-//! alone. A tuple overload (`Equal`, `Equivalent`) binds it only to a tuple type, as the
+//! alone, unless a later operand cannot reach that type. A choice argument may bind `T` to itself or
+//! to any of its alternatives, and an argument that converts to an interval binds `T` through it; the
+//! binding with the lowest total wins. A class overload binds `T` only to a class type, and a choice
+//! overload binds it to the flattened union of its arguments, all choices. A tuple overload (`Equal`, `Equivalent`) binds it only to a tuple type, as the
 //! translator does: to the first operand's, widened to a later operand's when that is a supertype. Nothing is cached, so definition order never changes a resolution.
 
+use std::sync::Arc;
+
 use crate::catalog::{Catalog, Generic, Kind, Operator, OperatorName, Param};
+use crate::model::{Model, ModelConversion};
 use crate::types::{TypeId, Types};
 
 const EXACT: u32 = 0;
 const SUBTYPE: u32 = 1;
 const COMPATIBLE: u32 = 2;
+const CAST: u32 = 3;
 const SIMPLE_CONVERSION: u32 = 4;
 const CLASS_CONVERSION: u32 = 5;
+
+/// What a call resolves against: the System Catalog, and the conversions of the Models in scope.
+#[derive(Clone, Copy)]
+pub(crate) struct Env<'a> {
+    pub(crate) catalog: &'static Catalog,
+    pub(crate) types: &'a Types,
+    /// The Models the Library uses, whose conversions apply.
+    pub(crate) models: &'a [Arc<Model>],
+}
+
+impl<'a> Env<'a> {
+    /// `ty` and its base types, nearest first, if it is a type of a Model.
+    fn model_bases(self, ty: TypeId) -> impl Iterator<Item = TypeId> + use<'a> {
+        let first = (ty.is_model() && !self.models.is_empty()).then_some(ty);
+        std::iter::successors(first, move |&ty| self.types.base(self.catalog, ty))
+    }
+
+    /// The Model Info conversion from `from`, or the nearest of its base types, to exactly `to`.
+    pub(crate) fn model_conversion(self, from: TypeId, to: TypeId) -> Option<&'a ModelConversion> {
+        self.model_conversions(from)
+            .find(|conversion| conversion.to == to)
+    }
+
+    fn model_conversions(self, from: TypeId) -> impl Iterator<Item = &'a ModelConversion> {
+        self.model_bases(from).flat_map(move |ty| {
+            self.models
+                .iter()
+                .flat_map(move |model| model.conversions(ty))
+        })
+    }
+
+    /// Every type `from` converts to implicitly.
+    fn conversion_targets(self, from: TypeId) -> impl Iterator<Item = TypeId> {
+        let model = self.model_conversions(from);
+        self.catalog
+            .conversion_targets(from)
+            .chain(model.map(|conversion| conversion.to))
+    }
+
+    /// The point type of the interval that a value of type `ty`, which is not one, converts to.
+    pub(crate) fn interval_target(self, ty: TypeId) -> Option<TypeId> {
+        self.conversion_targets(ty)
+            .find_map(|target| self.types.point(target))
+    }
+
+    fn is_subtype(self, sub: TypeId, sup: TypeId) -> bool {
+        self.types.is_subtype(self.catalog, sub, sup)
+    }
+}
 
 /// How an argument reaches its parameter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Conversion {
     /// The argument already has the parameter type, or a subtype of it.
     None,
-    /// A cast to the parameter type: of an `Any` argument, or of a value to a choice that has its
-    /// type among the alternatives.
+    /// A cast to the parameter type: of an `Any` argument, of a value to a choice that has its
+    /// type among the alternatives, or of a choice to what some of its alternatives are.
     As,
     /// An implicit conversion operator.
     Operator(OperatorName),
+    /// A Model Info's conversion, [`Env::model_conversion`].
+    Model,
     /// A list converted element by element; each element converts implicitly to the target's
     /// element type.
     List,
     /// An interval converted point by point; each bound converts implicitly to the target's
     /// point type.
     Interval,
+    /// A choice, each of whose alternatives that converts implicitly is converted.
+    Narrow,
+    /// A value converted implicitly to the first alternative of a choice it converts to.
+    Widen,
 }
 
 /// The chosen overload.
@@ -64,34 +130,43 @@ pub(crate) enum Outcome {
     Ambiguous(Vec<Vec<TypeId>>),
 }
 
-/// Resolves a call to `name` with arguments of type `args`. No argument may be the error type.
-pub(crate) fn resolve(
-    catalog: &'static Catalog,
-    types: &Types,
-    name: OperatorName,
-    args: &[TypeId],
-) -> Outcome {
-    let mut best: Vec<(u32, u32, Resolution)> = Vec::new();
-    for operator in catalog.overloads(name) {
-        let Some((score, resolution)) = candidate(catalog, types, operator, args) else {
-            continue;
-        };
+/// The candidates that tie for the lowest score and precedence so far.
+#[derive(Default)]
+struct Best(Vec<(u32, u32, Resolution)>);
+
+impl Best {
+    fn add(&mut self, env: Env<'_>, resolution: Resolution) {
+        let score = resolution.score;
         let precedence = resolution
             .params
             .iter()
-            .map(|&param| types.precedence(catalog, param))
+            .map(|&param| env.types.precedence(env.catalog, param))
             .sum();
-        match best.first() {
+        match self.0.first() {
             Some(&(lowest, lowest_precedence, _))
                 if (score, precedence) > (lowest, lowest_precedence) => {}
             Some(&(lowest, lowest_precedence, _))
                 if (score, precedence) == (lowest, lowest_precedence) =>
             {
-                best.push((score, precedence, resolution));
+                // A generic overload may bind to the types of one that is not generic.
+                if self.0.iter().all(|(_, _, r)| r.params != resolution.params) {
+                    self.0.push((score, precedence, resolution));
+                }
             }
-            _ => best = vec![(score, precedence, resolution)],
+            _ => self.0 = vec![(score, precedence, resolution)],
         }
     }
+}
+
+/// Resolves a call to `name` with arguments of type `args`. No argument may be the error type.
+pub(crate) fn resolve(env: Env<'_>, name: OperatorName, args: &[TypeId]) -> Outcome {
+    let mut best = Best::default();
+    for operator in env.catalog.overloads(name) {
+        if operator.params.len() == args.len() {
+            candidate(env, operator, args, &mut best);
+        }
+    }
+    let Best(mut best) = best;
     match best.len() {
         0 => Outcome::NoMatch,
         1 => best.pop().map_or(Outcome::NoMatch, |(_, _, resolution)| {
@@ -101,72 +176,154 @@ pub(crate) fn resolve(
     }
 }
 
-/// Scores `operator` against `args`, or `None` when some argument cannot reach its parameter.
-fn candidate(
-    catalog: &Catalog,
-    types: &Types,
-    operator: &'static Operator,
-    args: &[TypeId],
-) -> Option<(u32, Resolution)> {
-    if operator.params.len() != args.len() {
-        return None;
-    }
-    let bound = match operator.generic {
-        Generic::No => None,
-        Generic::Symmetric | Generic::Tuple => {
-            let mut concrete = Vec::new();
-            for (&param, &arg) in operator.params.iter().zip(args) {
-                if let Binds::To(ty) = binds(types, param, arg)? {
-                    concrete.push(ty);
-                }
-            }
-            if operator.generic == Generic::Tuple {
-                Some(tuple_bound(catalog, types, &concrete)?)
-            } else {
-                Some(common_type(catalog, types, &concrete)?)
-            }
+/// Adds `operator` to `best`, once for each type its `T` may bind to, if every argument reaches
+/// its parameter.
+fn candidate(env: Env<'_>, operator: &Operator, args: &[TypeId], best: &mut Best) {
+    match operator.generic {
+        Generic::No => {
+            instantiate_with(env, operator, args, None, best);
         }
         Generic::FirstOperand => {
-            let (&param, &arg) = operator
+            let Some((_, &first)) = operator
                 .params
                 .iter()
                 .zip(args)
-                .find(|(param, _)| param.mentions_t())?;
-            Some(match binds(types, param, arg)? {
-                Binds::To(ty) => ty,
+                .find(|(param, _)| param.mentions_t())
+            else {
+                return;
+            };
+            let Some(binds) = binds(env, operator.params[0], first) else {
+                return;
+            };
+            let first = match binds {
                 Binds::Nothing => TypeId::ANY,
-            })
+                Binds::To(ty) => ty,
+                // The argument's own type, or the first type it converts to.
+                Binds::OneOf(types) => types.first().copied().unwrap_or(TypeId::ANY),
+            };
+            // A later operand may have a type that the first converts to, but not the reverse.
+            if !instantiate_with(env, operator, args, Some(first), best) {
+                symmetric(env, operator, args, best);
+            }
         }
+        _ => symmetric(env, operator, args, best),
+    }
+}
+
+/// Adds `operator` to `best` with `T` bound from every argument at once.
+fn symmetric(env: Env<'_>, operator: &Operator, args: &[TypeId], best: &mut Best) {
+    let mut concrete = Vec::new();
+    let mut one_of: Vec<Vec<TypeId>> = Vec::new();
+    for (&param, &arg) in operator.params.iter().zip(args) {
+        match binds(env, param, arg) {
+            None => return,
+            Some(Binds::Nothing) => {}
+            Some(Binds::To(ty)) => concrete.push(ty),
+            Some(Binds::OneOf(types)) => one_of.push(types),
+        }
+    }
+    if operator.generic == Generic::Choice {
+        // Only a choice argument binds `T` to one of several types.
+        if concrete.is_empty()
+            && !one_of.is_empty()
+            && let Some(union) = env.types.choice(env.catalog, one_of.into_iter().flatten())
+        {
+            instantiate_with(env, operator, args, Some(union), best);
+        }
+        return;
+    }
+    let allowed = |ty: TypeId| match operator.generic {
+        Generic::Class => env.types.kind(env.catalog, ty) == Some(Kind::Class),
+        Generic::Tuple => env.types.elements(ty).is_some(),
+        _ => true,
     };
-    let params = operator
+    // Two operands of other types could both convert to a class, such as Quantity, but its own
+    // overload would win then.
+    let has_class = |ty: &TypeId| env.types.kind(env.catalog, *ty) == Some(Kind::Class);
+    if operator.generic == Generic::Class
+        && !concrete.iter().any(has_class)
+        && !one_of.iter().flatten().any(has_class)
+    {
+        return;
+    }
+    if one_of.is_empty() {
+        let bound = if operator.generic == Generic::Tuple {
+            tuple_bound(env, &concrete)
+        } else {
+            common_type(env, &concrete, true)
+        };
+        if let Some(bound) = bound.filter(|&ty| allowed(ty)) {
+            instantiate_with(env, operator, args, Some(bound), best);
+        }
+        return;
+    }
+    let mut candidates: Vec<TypeId> = concrete
+        .into_iter()
+        .chain(one_of.into_iter().flatten())
+        .flat_map(|ty| std::iter::once(ty).chain(env.conversion_targets(ty)))
+        .filter(|&ty| allowed(ty))
+        .collect();
+    candidates.sort_unstable();
+    candidates.dedup();
+    for bound in candidates {
+        instantiate_with(env, operator, args, Some(bound), best);
+    }
+}
+
+/// Adds `operator` with `T` as `bound` to `best`, unless some argument cannot reach its
+/// parameter. Returns whether it did.
+fn instantiate_with(
+    env: Env<'_>,
+    operator: &Operator,
+    args: &[TypeId],
+    bound: Option<TypeId>,
+    best: &mut Best,
+) -> bool {
+    let Some(params) = operator
         .params
         .iter()
-        .map(|&param| instantiate(types, param, bound))
-        .collect::<Option<Vec<_>>>()?;
-    let mut score = 0;
-    let mut conversions = Vec::with_capacity(args.len());
-    for (&arg, &param) in args.iter().zip(&params) {
-        let (cost, conversion) = convert(catalog, types, arg, param)?;
-        score += cost;
-        conversions.push(conversion);
+        .map(|&param| instantiate(env.types, param, bound))
+        .collect::<Option<Vec<_>>>()
+    else {
+        return false;
+    };
+    let Some((score, conversions)) = score(env, args, &params) else {
+        return false;
+    };
+    // Most candidates lose, and are not kept.
+    if best.0.first().is_some_and(|&(lowest, ..)| score > lowest) {
+        return true;
     }
-    Some((
-        score,
+    let Some(result) = instantiate(env.types, operator.result, bound) else {
+        return false;
+    };
+    best.add(
+        env,
         Resolution {
             params,
-            result: instantiate(types, operator.result, bound)?,
+            result,
             conversions,
             score,
         },
-    ))
+    );
+    true
 }
 
-/// What an argument says about `T`.
-enum Binds {
-    /// `T` must be this type.
-    To(TypeId),
-    /// Nothing: the parameter has no `T`, or the argument is `Any`, which converts to anything.
-    Nothing,
+/// The summed cost and the conversion of each argument to its parameter; `None` when one cannot
+/// reach it.
+fn score(env: Env<'_>, args: &[TypeId], params: &[TypeId]) -> Option<(u32, Vec<Conversion>)> {
+    let mut score = 0;
+    let mut conversions = Vec::new();
+    for (&arg, &param) in args.iter().zip(params) {
+        // Nothing is allocated for a candidate whose first argument does not match.
+        let (cost, conversion) = convert(env, arg, param)?;
+        if conversions.is_empty() {
+            conversions.reserve_exact(args.len());
+        }
+        score += cost;
+        conversions.push(conversion);
+    }
+    Some((score, conversions))
 }
 
 /// The user-defined overload a call chose, by its position among the candidates.
@@ -189,8 +346,7 @@ pub(crate) enum Choice {
 /// Resolves a call with arguments of type `args` among user-defined overloads with the given
 /// parameter types, scored exactly as System operators are. No argument may be the error type.
 pub(crate) fn resolve_signatures(
-    catalog: &Catalog,
-    types: &Types,
+    env: Env<'_>,
     candidates: &[&[TypeId]],
     args: &[TypeId],
 ) -> Choice {
@@ -199,21 +355,13 @@ pub(crate) fn resolve_signatures(
         if params.len() != args.len() {
             continue;
         }
-        let mut score = 0;
-        let mut conversions = Vec::with_capacity(args.len());
-        let mut matches = true;
-        for (&arg, &param) in args.iter().zip(params.iter()) {
-            let Some((cost, conversion)) = convert(catalog, types, arg, param) else {
-                matches = false;
-                break;
-            };
-            score += cost;
-            conversions.push(conversion);
-        }
-        if !matches {
+        let Some((score, conversions)) = score(env, args, params) else {
             continue;
-        }
-        let precedence = params.iter().map(|&p| types.precedence(catalog, p)).sum();
+        };
+        let precedence = params
+            .iter()
+            .map(|&p| env.types.precedence(env.catalog, p))
+            .sum();
         let chosen = Chosen {
             index,
             conversions,
@@ -239,16 +387,68 @@ pub(crate) fn resolve_signatures(
     }
 }
 
+/// What an argument says about `T`.
+enum Binds {
+    /// `T` must be this type.
+    To(TypeId),
+    /// `T` may be one of several types: a choice or one of its alternatives, or what the argument
+    /// converts to.
+    OneOf(Vec<TypeId>),
+    /// Nothing: the parameter has no `T`, or the argument is `Any`, which converts to anything.
+    Nothing,
+}
+
 /// What `arg` binds `T` to through `param`, or `None` when its shape can never match.
-fn binds(types: &Types, param: Param, arg: TypeId) -> Option<Binds> {
+fn binds(env: Env<'_>, param: Param, arg: TypeId) -> Option<Binds> {
     match param {
         Param::Type(_) => Some(Binds::Nothing),
         Param::T | Param::List(_) | Param::Interval(_) if arg == TypeId::ANY => {
             Some(Binds::Nothing)
         }
-        Param::T => Some(Binds::To(arg)),
-        Param::List(inner) => binds(types, *inner, types.element(arg)?),
-        Param::Interval(inner) => binds(types, *inner, types.point(arg)?),
+        Param::T => Some(match env.types.alternatives(arg) {
+            Some(alternatives) => Binds::OneOf(
+                std::iter::once(arg)
+                    .chain(alternatives.iter().copied())
+                    .collect(),
+            ),
+            None => Binds::To(arg),
+        }),
+        Param::List(_) | Param::Interval(_) => {
+            if let Some(binds) = inner_binds(env, param, arg) {
+                return Some(binds);
+            }
+            // Through an alternative of a choice, or a conversion to a list or interval.
+            let alternatives = env.types.alternatives(arg);
+            let mut found = Vec::new();
+            for &from in alternatives.as_deref().unwrap_or(&[arg]) {
+                for ty in std::iter::once(from).chain(env.conversion_targets(from)) {
+                    if let Some(Binds::To(bound)) = inner_binds(env, param, ty)
+                        && !found.contains(&bound)
+                    {
+                        found.push(bound);
+                    }
+                }
+            }
+            match found.as_slice() {
+                [] => None,
+                &[only] => Some(Binds::To(only)),
+                _ => Some(Binds::OneOf(found)),
+            }
+        }
+    }
+}
+
+/// What the element or point type of `arg`, a list or interval like `param`, binds `T` to. A
+/// choice there binds `T` only to itself.
+fn inner_binds(env: Env<'_>, param: Param, arg: TypeId) -> Option<Binds> {
+    let (inner, ty) = match param {
+        Param::List(inner) => (*inner, env.types.element(arg)?),
+        Param::Interval(inner) => (*inner, env.types.point(arg)?),
+        Param::T | Param::Type(_) => return None,
+    };
+    match inner {
+        Param::T if ty != TypeId::ANY => Some(Binds::To(ty)),
+        _ => binds(env, inner, ty),
     }
 }
 
@@ -269,56 +469,99 @@ fn instantiate(types: &Types, param: Param, bound: Option<TypeId>) -> Option<Typ
 }
 
 /// How `from` converts implicitly to `to`, if it does.
-pub(crate) fn implicit(
-    catalog: &Catalog,
-    types: &Types,
-    from: TypeId,
-    to: TypeId,
-) -> Option<Conversion> {
-    convert(catalog, types, from, to).map(|(_, conversion)| conversion)
+pub(crate) fn implicit(env: Env<'_>, from: TypeId, to: TypeId) -> Option<Conversion> {
+    convert(env, from, to).map(|(_, conversion)| conversion)
+}
+
+/// How `from` becomes `to` with no conversion of its value and no choice narrowed, so that no
+/// value is lost.
+pub(crate) fn cast(env: Env<'_>, from: TypeId, to: TypeId) -> bool {
+    matches!(
+        convert_value(env, from, to, false),
+        Some((_, Conversion::None | Conversion::As))
+    )
 }
 
 /// The cheapest implicit conversion from `arg` to `param`.
-fn convert(
-    catalog: &Catalog,
-    types: &Types,
+fn convert(env: Env<'_>, arg: TypeId, param: TypeId) -> Option<(u32, Conversion)> {
+    convert_value(env, arg, param, true)
+}
+
+/// The cheapest implicit conversion from `arg` to `param`; without `choices`, none that takes
+/// only some of a choice's alternatives, or that converts a value to one.
+fn convert_value(
+    env: Env<'_>,
     arg: TypeId,
     param: TypeId,
+    choices: bool,
 ) -> Option<(u32, Conversion)> {
     if arg == param {
-        Some((EXACT, Conversion::None))
-    } else if arg == TypeId::ANY {
-        Some((COMPATIBLE, Conversion::As))
-    } else if types.is_subtype(catalog, arg, param) {
-        Some((SUBTYPE, Conversion::None))
-    } else if types.alternatives(arg).is_none()
-        && let Some(alternatives) = types.alternatives(param)
-        && alternatives
-            .iter()
-            .any(|&ty| types.is_subtype(catalog, arg, ty))
-    {
-        Some((COMPATIBLE, Conversion::As))
-    } else if let (Some(from), Some(to)) = (types.element(arg), types.element(param)) {
-        let (cost, _) = convert(catalog, types, from, to)?;
-        let base = match types.kind(catalog, to) {
-            Some(Kind::Simple) => SIMPLE_CONVERSION,
-            _ => CLASS_CONVERSION,
-        };
-        Some((base + cost, Conversion::List))
-    } else if let (Some(from), Some(to)) = (types.point(arg), types.point(param)) {
-        let (cost, _) = convert(catalog, types, from, to)?;
-        let base = match types.kind(catalog, to) {
-            Some(Kind::Simple) => SIMPLE_CONVERSION,
-            _ => CLASS_CONVERSION,
-        };
-        Some((base + cost, Conversion::Interval))
-    } else {
-        let conversion = catalog.conversion(arg, param)?;
-        let cost = match types.kind(catalog, param) {
+        return Some((EXACT, Conversion::None));
+    }
+    if arg == TypeId::ANY {
+        return Some((COMPATIBLE, Conversion::As));
+    }
+    if env.is_subtype(arg, param) {
+        return Some((SUBTYPE, Conversion::None));
+    }
+    let types = env.types;
+    // Two System named types, the common case, convert only by an operator.
+    if arg.named_index().is_some() && param.named_index().is_some() {
+        let conversion = env.catalog.conversion(arg, param)?;
+        let cost = match types.kind(env.catalog, param) {
             Some(Kind::Class) => CLASS_CONVERSION,
             _ => SIMPLE_CONVERSION,
         };
-        Some((cost, Conversion::Operator(conversion.operator)))
+        return Some((cost, Conversion::Operator(conversion.operator)));
+    }
+    let base = |to| match types.kind(env.catalog, to) {
+        Some(Kind::Simple) => SIMPLE_CONVERSION,
+        _ => CLASS_CONVERSION,
+    };
+    if env.model_conversion(arg, param).is_some() {
+        let cost = match types.kind(env.catalog, param) {
+            Some(Kind::Class) => CLASS_CONVERSION,
+            _ => SIMPLE_CONVERSION,
+        };
+        return Some((cost, Conversion::Model));
+    }
+    if let (Some(from), Some(to)) = (types.element(arg), types.element(param)) {
+        let (cost, _) = convert_value(env, from, to, choices)?;
+        return Some((base(to) + cost, Conversion::List));
+    }
+    if let (Some(from), Some(to)) = (types.point(arg), types.point(param)) {
+        let (cost, _) = convert_value(env, from, to, choices)?;
+        return Some((base(to) + cost, Conversion::Interval));
+    }
+    match (types.alternatives(arg), types.alternatives(param)) {
+        (None, Some(to)) => {
+            if to.iter().any(|&ty| env.is_subtype(arg, ty)) {
+                return Some((COMPATIBLE, Conversion::As));
+            }
+            if !choices {
+                return None;
+            }
+            to.iter()
+                .find_map(|&ty| convert(env, arg, ty))
+                .map(|(cost, _)| (CAST + cost, Conversion::Widen))
+        }
+        (Some(from), to) if choices => {
+            let narrows = match to {
+                Some(to) => to
+                    .iter()
+                    .all(|&ty| from.iter().any(|&from| env.is_subtype(ty, from))),
+                None => from.iter().any(|&from| env.is_subtype(from, param)),
+            };
+            if narrows {
+                return Some((CAST, Conversion::As));
+            }
+            from.iter()
+                .filter_map(|&from| convert(env, from, param))
+                .map(|(cost, _)| cost)
+                .min()
+                .map(|cost| (CAST + cost, Conversion::Narrow))
+        }
+        _ => None,
     }
 }
 
@@ -326,13 +569,13 @@ fn convert(
 /// tuple, widened to each later one that is its supertype. Tuples that both subtype each other,
 /// with their elements in another order, keep the first. `None` unless every type is a tuple
 /// type that the bound reaches.
-fn tuple_bound(catalog: &Catalog, types: &Types, of: &[TypeId]) -> Option<TypeId> {
+fn tuple_bound(env: Env<'_>, of: &[TypeId]) -> Option<TypeId> {
     let (&first, rest) = of.split_first()?;
-    types.elements(first)?;
+    env.types.elements(first)?;
     rest.iter().try_fold(first, |bound, &ty| {
-        if types.is_subtype(catalog, ty, bound) {
+        if env.is_subtype(ty, bound) {
             Some(bound)
-        } else if types.is_subtype(catalog, bound, ty) {
+        } else if env.is_subtype(bound, ty) {
             Some(ty)
         } else {
             None
@@ -343,18 +586,21 @@ fn tuple_bound(catalog: &Catalog, types: &Types, of: &[TypeId]) -> Option<TypeId
 /// The one type every type in `of` reaches with the lowest total conversion cost, among those
 /// types and their implicit conversion targets; `Any` when `of` is empty or all `Any`, which
 /// never constrain it. A supertype absorbs its subtypes. `None` when nothing works or two
-/// candidates tie.
+/// candidates tie. Only with `narrowing` may a choice lose alternatives on the way.
 ///
 /// It binds a symmetric `T` from the concrete arguments in `T` positions, and gives list
 /// selectors and conditionals their common type.
-pub(crate) fn common_type(catalog: &Catalog, types: &Types, of: &[TypeId]) -> Option<TypeId> {
+pub(crate) fn common_type(env: Env<'_>, of: &[TypeId], narrowing: bool) -> Option<TypeId> {
     let concrete: Vec<TypeId> = of.iter().copied().filter(|&ty| ty != TypeId::ANY).collect();
-    if concrete.is_empty() {
+    let Some((&first, rest)) = concrete.split_first() else {
         return Some(TypeId::ANY);
+    };
+    if rest.iter().all(|&ty| ty == first) {
+        return Some(first);
     }
     let mut candidates: Vec<TypeId> = concrete
         .iter()
-        .flat_map(|&arg| std::iter::once(arg).chain(catalog.conversion_targets(arg)))
+        .flat_map(|&arg| std::iter::once(arg).chain(env.conversion_targets(arg)))
         .collect();
     candidates.sort_unstable();
     candidates.dedup();
@@ -362,7 +608,7 @@ pub(crate) fn common_type(catalog: &Catalog, types: &Types, of: &[TypeId]) -> Op
     let mut tied = false;
     for candidate in candidates {
         let Some(cost) = concrete.iter().try_fold(0, |total, &arg| {
-            convert(catalog, types, arg, candidate).map(|(cost, _)| total + cost)
+            convert_value(env, arg, candidate, narrowing).map(|(cost, _)| total + cost)
         }) else {
             continue;
         };
@@ -376,6 +622,23 @@ pub(crate) fn common_type(catalog: &Catalog, types: &Types, of: &[TypeId]) -> Op
         }
     }
     best.filter(|_| !tied).map(|(_, ty)| ty)
+}
+
+/// The choice of the types in `of`, when they have no common type: `Any` never adds one, and a
+/// supertype absorbs its subtypes.
+pub(crate) fn choice_of(env: Env<'_>, of: &[TypeId]) -> Option<TypeId> {
+    let all = of.iter().copied().filter(|&ty| ty != TypeId::ANY);
+    let choice = env.types.choice(env.catalog, all)?;
+    let Some(alternatives) = env.types.alternatives(choice) else {
+        return Some(choice);
+    };
+    let absorbed = |ty: TypeId| {
+        alternatives
+            .iter()
+            .any(|&sup| sup != ty && env.is_subtype(ty, sup) && !env.is_subtype(sup, ty))
+    };
+    let kept = alternatives.iter().copied().filter(|&ty| !absorbed(ty));
+    env.types.choice(env.catalog, kept)
 }
 
 #[cfg(test)]
@@ -393,8 +656,16 @@ mod tests {
     const DECIMAL: TypeId = TypeId::DECIMAL;
     const STRING: TypeId = TypeId::STRING;
 
+    fn env<'a>(catalog: &'static Catalog, types: &'a Types) -> super::Env<'a> {
+        super::Env {
+            catalog,
+            types,
+            models: &[],
+        }
+    }
+
     fn resolve(catalog: &'static Catalog, name: OperatorName, args: &[TypeId]) -> Outcome {
-        super::resolve(catalog, &Types::default(), name, args)
+        super::resolve(env(catalog, &Types::default()), name, args)
     }
 
     fn resolved(
@@ -589,26 +860,35 @@ mod tests {
         let anys = types.list(ANY);
         // A simple element type costs 4, plus the element's own conversion.
         assert_eq!(
-            super::convert(&SYSTEM, &types, integers, decimals),
+            super::convert(env(&SYSTEM, &types), integers, decimals),
             Some((8, Conversion::List))
         );
         assert_eq!(
-            super::convert(&SYSTEM, &types, anys, types.list(STRING)),
+            super::convert(env(&SYSTEM, &types), anys, types.list(STRING)),
             Some((6, Conversion::List))
         );
         // A list of a class type, or of lists, costs 5.
         assert_eq!(
-            super::convert(&SYSTEM, &types, types.list(anys), types.list(integers)),
+            super::convert(env(&SYSTEM, &types), types.list(anys), types.list(integers)),
             Some((11, Conversion::List))
         );
         // Lists are covariant, so a list of a subtype needs nothing.
         assert_eq!(
-            super::convert(&SYSTEM, &types, integers, anys),
+            super::convert(env(&SYSTEM, &types), integers, anys),
             Some((1, Conversion::None))
         );
-        assert_eq!(super::convert(&SYSTEM, &types, INTEGER, integers), None);
-        assert_eq!(super::convert(&SYSTEM, &types, integers, INTEGER), None);
-        assert_eq!(super::convert(&SYSTEM, &types, decimals, integers), None);
+        assert_eq!(
+            super::convert(env(&SYSTEM, &types), INTEGER, integers),
+            None
+        );
+        assert_eq!(
+            super::convert(env(&SYSTEM, &types), integers, INTEGER),
+            None
+        );
+        assert_eq!(
+            super::convert(env(&SYSTEM, &types), decimals, integers),
+            None
+        );
     }
 
     #[test]
@@ -617,17 +897,23 @@ mod tests {
         let integers = types.interval(INTEGER);
         let decimals = types.interval(DECIMAL);
         assert_eq!(
-            super::convert(&SYSTEM, &types, integers, decimals),
+            super::convert(env(&SYSTEM, &types), integers, decimals),
             Some((8, Conversion::Interval))
         );
         assert_eq!(
-            super::convert(&SYSTEM, &types, integers, types.interval(ANY)),
+            super::convert(env(&SYSTEM, &types), integers, types.interval(ANY)),
             Some((1, Conversion::None))
         );
-        assert_eq!(super::convert(&SYSTEM, &types, INTEGER, integers), None);
-        assert_eq!(super::convert(&SYSTEM, &types, integers, INTEGER), None);
         assert_eq!(
-            super::convert(&SYSTEM, &types, integers, types.list(INTEGER)),
+            super::convert(env(&SYSTEM, &types), INTEGER, integers),
+            None
+        );
+        assert_eq!(
+            super::convert(env(&SYSTEM, &types), integers, INTEGER),
+            None
+        );
+        assert_eq!(
+            super::convert(env(&SYSTEM, &types), integers, types.list(INTEGER)),
             None
         );
     }
@@ -636,14 +922,16 @@ mod tests {
     fn a_point_operand_picks_the_mixed_overload() {
         let types = Types::default();
         let integers = types.interval(INTEGER);
-        let Outcome::Resolved(resolution) =
-            super::resolve(&SYSTEM, &types, OperatorName::Before, &[integers, INTEGER])
-        else {
+        let Outcome::Resolved(resolution) = super::resolve(
+            env(&SYSTEM, &types),
+            OperatorName::Before,
+            &[integers, INTEGER],
+        ) else {
             unreachable!("Before(Interval<Integer>, Integer) resolves")
         };
         assert_eq!(resolution.params, [integers, INTEGER]);
         let Outcome::Resolved(resolution) =
-            super::resolve(&SYSTEM, &types, OperatorName::In, &[INTEGER, integers])
+            super::resolve(env(&SYSTEM, &types), OperatorName::In, &[INTEGER, integers])
         else {
             unreachable!("In(Integer, Interval<Integer>) resolves")
         };
@@ -655,7 +943,7 @@ mod tests {
         let types = Types::default();
         let strings = types.list(STRING);
         let Outcome::Resolved(resolution) =
-            super::resolve(&SYSTEM, &types, OperatorName::Coalesce, &[strings])
+            super::resolve(env(&SYSTEM, &types), OperatorName::Coalesce, &[strings])
         else {
             unreachable!("Coalesce(List<String>) resolves")
         };
@@ -663,8 +951,7 @@ mod tests {
         assert_eq!(resolution.result, STRING);
         // A list of lists as the first of three operands binds `T` to the list type.
         let Outcome::Resolved(resolution) = super::resolve(
-            &SYSTEM,
-            &types,
+            env(&SYSTEM, &types),
             OperatorName::Coalesce,
             &[strings, ANY, ANY],
         ) else {

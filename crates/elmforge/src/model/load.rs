@@ -160,10 +160,7 @@ impl<'a> Loader<'a> {
         if let Some(model) = self.cache.model(key) {
             return Ok(Some(model));
         }
-        let wanted = key
-            .version
-            .as_ref()
-            .map_or_else(String::new, |v| format!(" version '{v}'"));
+        let wanted = wanted(key);
         let request = ModelInfoRequest {
             name: &key.name,
             url: key.url.as_deref(),
@@ -224,9 +221,11 @@ impl<'a> Loader<'a> {
         path.push(key.name.clone());
         let required = self.requirements(&info.required, &source.id, path);
         path.pop();
-        let model = self.cache.types().add_model(|first| {
-            Model::build(info, source.id.clone(), required?, first).map_err(malformed)
-        })?;
+        let types = self.cache.types();
+        let build = |first| {
+            Model::build(types, info, source.id.clone(), required?, first).map_err(malformed)
+        };
+        let model = types.add_model(build)?;
         let model = self.cache.insert_model(identity, model);
         Ok(Some(self.cache.insert_model(key.clone(), model)))
     }
@@ -251,6 +250,12 @@ impl<'a> Loader<'a> {
         }
         Ok(models)
     }
+}
+
+/// The version that `key` asks for, if any, for Diagnostics.
+fn wanted(key: &ModelKey) -> String {
+    let version = key.version.as_ref();
+    version.map_or_else(String::new, |v| format!(" version '{v}'"))
 }
 
 /// A Model's version, for Diagnostics.

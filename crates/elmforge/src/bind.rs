@@ -172,6 +172,7 @@ fn referenced_names(kind: &DefinitionKind) -> impl Iterator<Item = Reference<'_>
                 def.operands.iter().map(|o| o.name.value.as_str()).collect(),
             ),
             DefinitionKind::CodeSystem(_)
+            | DefinitionKind::Context(..)
             | DefinitionKind::Failed
             | DefinitionKind::FailedFunction => (None, Vec::new(), Vec::new()),
         };

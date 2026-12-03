@@ -223,6 +223,9 @@ pub(crate) enum OperatorName {
     Take,
     Union,
     InValueSet,
+    AnyInValueSet,
+    InCodeSystem,
+    AnyInCodeSystem,
     Subsumes,
     SubsumedBy,
     AllTrue,
@@ -376,6 +379,9 @@ impl OperatorName {
             Self::Take => "Take",
             Self::Union => "Union",
             Self::InValueSet => "InValueSet",
+            Self::AnyInValueSet => "AnyInValueSet",
+            Self::InCodeSystem => "InCodeSystem",
+            Self::AnyInCodeSystem => "AnyInCodeSystem",
             Self::Subsumes => "Subsumes",
             Self::SubsumedBy => "SubsumedBy",
             Self::AllTrue => "AllTrue",
@@ -413,7 +419,7 @@ impl OperatorName {
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 364] = [
+pub(super) static OPERATORS: [Operator; 377] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -563,6 +569,18 @@ pub(super) static OPERATORS: [Operator; 364] = [
     },
     Operator {
         name: OperatorName::Equal,
+        generic: Generic::Class,
+        params: &[Param::T, Param::T],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Equal,
+        generic: Generic::Choice,
+        params: &[Param::T, Param::T],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Equal,
         generic: Generic::Symmetric,
         params: &[Param::List(&Param::T), Param::List(&Param::T)],
         result: Param::Type(TypeId::BOOLEAN),
@@ -639,6 +657,18 @@ pub(super) static OPERATORS: [Operator; 364] = [
     Operator {
         name: OperatorName::Equivalent,
         generic: Generic::Tuple,
+        params: &[Param::T, Param::T],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Equivalent,
+        generic: Generic::Class,
+        params: &[Param::T, Param::T],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::Equivalent,
+        generic: Generic::Choice,
         params: &[Param::T, Param::T],
         result: Param::Type(TypeId::BOOLEAN),
     },
@@ -2344,6 +2374,84 @@ pub(super) static OPERATORS: [Operator; 364] = [
         name: OperatorName::InValueSet,
         generic: Generic::No,
         params: &[Param::Type(TypeId::CONCEPT), Param::Type(TypeId::VALUE_SET)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::AnyInValueSet,
+        generic: Generic::No,
+        params: &[
+            Param::List(&Param::Type(TypeId::STRING)),
+            Param::Type(TypeId::VALUE_SET),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::AnyInValueSet,
+        generic: Generic::No,
+        params: &[
+            Param::List(&Param::Type(TypeId::CODE)),
+            Param::Type(TypeId::VALUE_SET),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::AnyInValueSet,
+        generic: Generic::No,
+        params: &[
+            Param::List(&Param::Type(TypeId::CONCEPT)),
+            Param::Type(TypeId::VALUE_SET),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::InCodeSystem,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::STRING),
+            Param::Type(TypeId::CODE_SYSTEM),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::InCodeSystem,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::CODE), Param::Type(TypeId::CODE_SYSTEM)],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::InCodeSystem,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::CONCEPT),
+            Param::Type(TypeId::CODE_SYSTEM),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::AnyInCodeSystem,
+        generic: Generic::No,
+        params: &[
+            Param::List(&Param::Type(TypeId::STRING)),
+            Param::Type(TypeId::CODE_SYSTEM),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::AnyInCodeSystem,
+        generic: Generic::No,
+        params: &[
+            Param::List(&Param::Type(TypeId::CODE)),
+            Param::Type(TypeId::CODE_SYSTEM),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+    },
+    Operator {
+        name: OperatorName::AnyInCodeSystem,
+        generic: Generic::No,
+        params: &[
+            Param::List(&Param::Type(TypeId::CONCEPT)),
+            Param::Type(TypeId::CODE_SYSTEM),
+        ],
         result: Param::Type(TypeId::BOOLEAN),
     },
     Operator {

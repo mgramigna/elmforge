@@ -81,6 +81,10 @@ pub(crate) enum Generic {
     /// Symmetrically, as [`Generic::Symmetric`], but only to a tuple type (`Equal` and
     /// `Equivalent` of tuples).
     Tuple,
+    /// Symmetrically, but only to a class type.
+    Class,
+    /// To the flattened union of the operands' types, which must all be choices.
+    Choice,
 }
 
 /// One overload.
@@ -105,6 +109,7 @@ pub(crate) struct Conversion {
 #[derive(Debug)]
 pub(crate) struct Catalog {
     pub(crate) types: &'static [NamedType],
+    /// Grouped by name.
     pub(crate) operators: &'static [Operator],
     pub(crate) conversions: &'static [Conversion],
 }
@@ -121,9 +126,12 @@ impl Catalog {
         self.types.get(ty.named_index()?)
     }
 
-    /// Every overload of `name`.
+    /// Every overload of `name`. A catalog's operators are grouped by name.
     pub(crate) fn overloads(&self, name: OperatorName) -> impl Iterator<Item = &Operator> {
-        self.operators.iter().filter(move |op| op.name == name)
+        self.operators
+            .iter()
+            .skip_while(move |op| op.name != name)
+            .take_while(move |op| op.name == name)
     }
 
     /// The implicit conversion from exactly `from` to exactly `to`.

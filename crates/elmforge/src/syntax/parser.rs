@@ -32,15 +32,15 @@
 
 use super::ast::{
     Access, AggregateClause, AliasedSource, AsType, Between, Binary, BinaryOp, Call, Case,
-    CaseItem, CodeDef, CodeSystemDef, Component, ComponentFrom, ConceptDef, Convert, ConvertTarget,
-    Definition, DefinitionKind, Digits, DurationBetween, DurationOf, ElementSelector, Expr,
-    ExpressionDef, FunctionDef, If, Include, Indexed, InstanceSelector, IntervalSelector, IsType,
-    LetItem, Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member, Offset,
-    OffsetQualifier, OperandDef, ParameterDef, Paren, Per, PhraseBound, Precision, QualifiedName,
-    QuantityLiteral, QuantityOffset, Query, QueryResult, Relation, Relationship, ReturnClause,
-    SameRelation, SetAggregate, Side, Sort, SortBy, SortDirection, SortItem, Special, TemporalKind,
-    TemporalLiteral, Test, TestKind, Text, Timing, TimingPhrase, TupleSelector, TypeExtent,
-    TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef, dotted_names,
+    CaseItem, CodeDef, CodeSystemDef, Component, ComponentFrom, ConceptDef, Context, Convert,
+    ConvertTarget, Definition, DefinitionKind, Digits, DurationBetween, DurationOf,
+    ElementSelector, Expr, ExpressionDef, FunctionDef, If, Include, Indexed, InstanceSelector,
+    IntervalSelector, IsType, LetItem, Library, LibraryHeader, ListSelector, Literal, LiteralKind,
+    Member, Offset, OffsetQualifier, OperandDef, ParameterDef, Paren, Per, PhraseBound, Precision,
+    QualifiedName, QuantityLiteral, QuantityOffset, Query, QueryResult, Relation, Relationship,
+    ReturnClause, SameRelation, SetAggregate, Side, Sort, SortBy, SortDirection, SortItem, Special,
+    TemporalKind, TemporalLiteral, Test, TestKind, Text, Timing, TimingPhrase, TupleSelector,
+    TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef, dotted_names,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -79,7 +79,8 @@ pub(crate) fn parse(text: &str, source: &SourceId, version: LanguageVersion) -> 
         queries_allowed: false,
         diagnostics,
     };
-    let library = parser.library();
+    let mut library = parser.library();
+    library.tags = super::tags::read(&library, text);
     let mut diagnostics = parser.diagnostics;
     diagnostics.sort_by_key(|d| (d.span.start, d.span.end));
     Parse {
@@ -413,7 +414,9 @@ impl Parser<'_> {
                 }
                 Keyword::Context => {
                     first_statement.get_or_insert(token.range);
-                    self.unsupported_declaration(&mut library, "`context` declarations");
+                    if self.context(&mut library).is_err() {
+                        self.resync();
+                    }
                 }
                 Keyword::Codesystem
                 | Keyword::Valueset
@@ -429,6 +432,38 @@ impl Parser<'_> {
             }
         }
         library
+    }
+
+    /// `context [<model>.]<name>`. The first one of each name but `Unfiltered` also generates the
+    /// definition of its subject.
+    fn context(&mut self, library: &mut Library) -> Result<(), Reported> {
+        let start = self.bump_range();
+        let first = self.identifier("a context name")?;
+        let (model, name) = if self.at_punct(Punct::Dot) {
+            self.pos += 1;
+            (Some(first), self.identifier("a context name")?)
+        } else {
+            (None, first)
+        };
+        let context = Context {
+            model,
+            range: start.cover(name.range),
+            before: library.definitions.len(),
+            name,
+        };
+        let index = library.contexts.len();
+        let repeated = library
+            .contexts
+            .iter()
+            .any(|other| other.name.value == context.name.value);
+        if !context.is_unfiltered() && !repeated {
+            library.definitions.push(Definition {
+                name: context.name.clone(),
+                kind: DefinitionKind::Context(index, context.range),
+            });
+        }
+        library.contexts.push(context);
+        Ok(())
     }
 
     fn out_of_order(&mut self, token: Token, keyword: Keyword) {
@@ -719,8 +754,7 @@ impl Parser<'_> {
         }
     }
 
-    /// A type specifier: a named type, `List<…>`, or `Interval<…>`. Tuple and Choice types are not
-    /// compiled yet.
+    /// A type specifier: a named type, `List<…>`, `Interval<…>`, `Tuple { … }`, or `Choice<…>`.
     fn type_spec(&mut self) -> Result<TypeSpec, Reported> {
         if self.depth >= NESTING_LIMIT {
             let range = self.current().map_or(self.eof, |t| t.range);
@@ -748,10 +782,59 @@ impl Parser<'_> {
                 })
             }
             Some(Token {
-                kind: TokenKind::Keyword(Keyword::Tuple | Keyword::Choice),
+                kind: TokenKind::Keyword(Keyword::Choice),
                 range,
-            }) => Err(self.unsupported(range, "this type specifier")),
+            }) => {
+                self.pos += 1;
+                self.expect(Punct::Less, "`<`")?;
+                self.depth += 1;
+                let choices = self.choice_types();
+                self.depth -= 1;
+                Ok(TypeSpec::Choice(choices?, range.cover(self.bump_range())))
+            }
+            Some(Token {
+                kind: TokenKind::Keyword(Keyword::Tuple),
+                range,
+            }) => {
+                self.pos += 1;
+                self.expect(Punct::LBrace, "`{`")?;
+                self.depth += 1;
+                let elements = self.tuple_types();
+                self.depth -= 1;
+                Ok(TypeSpec::Tuple(elements?, range.cover(self.bump_range())))
+            }
             _ => self.type_name().map(TypeSpec::Named),
+        }
+    }
+
+    /// Type specifiers separated by `,` up to a `>`, which is left.
+    fn choice_types(&mut self) -> Result<Vec<TypeSpec>, Reported> {
+        let mut choices = vec![self.type_spec()?];
+        loop {
+            if self.at_punct(Punct::Comma) {
+                self.pos += 1;
+                choices.push(self.type_spec()?);
+            } else if self.at_punct(Punct::Greater) {
+                return Ok(choices);
+            } else {
+                return Err(self.unexpected("`,` or `>`"));
+            }
+        }
+    }
+
+    /// `<name> <type>` elements separated by `,` up to a `}`, which is left.
+    fn tuple_types(&mut self) -> Result<Vec<(Text, TypeSpec)>, Reported> {
+        let mut elements = Vec::new();
+        loop {
+            let name = self.referential_name("an element name")?;
+            elements.push((name, self.type_spec()?));
+            if self.at_punct(Punct::Comma) {
+                self.pos += 1;
+            } else if self.at_punct(Punct::RBrace) {
+                return Ok(elements);
+            } else {
+                return Err(self.unexpected("`,` or `}`"));
+            }
         }
     }
 
@@ -790,31 +873,6 @@ impl Parser<'_> {
             name,
             range,
         })
-    }
-
-    /// `[access] <keyword> <name> …` for a declaration that is not compiled yet. Its name, when
-    /// it has one, is registered so that references to it fail silently.
-    fn unsupported_declaration(&mut self, library: &mut Library, what: &str) {
-        let start = self.current().map_or(self.eof, |t| t.range);
-        if self.at(Keyword::Private) || self.at(Keyword::Public) {
-            self.pos += 1;
-        }
-        let named = !self.at(Keyword::Context);
-        if matches!(self.peek_kind(0), Some(TokenKind::Keyword(_))) {
-            self.pos += 1;
-        }
-        if named && let Some(name) = self.plain_name() {
-            library.definitions.push(Definition {
-                name,
-                kind: DefinitionKind::Failed,
-            });
-        }
-        self.diagnostics.push(Diagnostic::error(
-            Code::Unsupported,
-            start.in_source(self.source),
-            format!("Elmforge cannot compile {what} yet"),
-        ));
-        self.resync();
     }
 
     /// `define [private|public] <name>: <expression>`.
@@ -2032,7 +2090,10 @@ impl Parser<'_> {
         } else if self.peek_kind(1) == Some(TokenKind::Punct(Punct::Less)) {
             match self.type_spec()? {
                 TypeSpec::List(element, _) => Some(*element),
-                TypeSpec::Named(_) | TypeSpec::Interval(..) => return Err(self.internal()),
+                TypeSpec::Named(_)
+                | TypeSpec::Interval(..)
+                | TypeSpec::Tuple(..)
+                | TypeSpec::Choice(..) => return Err(self.internal()),
             }
         } else {
             self.pos += 1;
@@ -2863,20 +2924,58 @@ mod tests {
             codes("library A define B: F([Condition])"),
             [(Code::Unsupported, 22)]
         );
-        assert_eq!(
-            codes("library A define B: X is Tuple { a Integer }"),
-            [(Code::Unsupported, 25)]
+    }
+
+    #[test]
+    fn reads_tuple_and_choice_type_specifiers() {
+        let parsed = parsed(
+            "library A parameter P Choice<List<Integer>, String> \
+             parameter Q Tuple { a Integer, code Choice<Code, String> }",
         );
+        assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+        let specs: Vec<_> = parsed
+            .library
+            .definitions
+            .iter()
+            .map(|d| match &d.kind {
+                DefinitionKind::Parameter(p) => spec(p.type_spec.as_ref().unwrap()),
+                other => format!("{other:?}"),
+            })
+            .collect();
         assert_eq!(
-            codes("library A parameter P Choice<Integer, String> define Q: P"),
-            [(Code::Unsupported, 22)]
+            specs,
+            [
+                "Choice<List<Integer>, String>",
+                "Tuple { a Integer, code Choice<Code, String> }"
+            ]
         );
-        let parsed = parsed("library A parameter P Choice<Integer, String> define Q: P");
-        assert_eq!(parsed.library.definitions[0].name.value, "P");
-        assert!(matches!(
-            parsed.library.definitions[0].kind,
-            DefinitionKind::Failed
-        ));
+    }
+
+    #[test]
+    fn the_first_context_of_each_name_generates_a_definition() {
+        let parsed = parsed(
+            "library A define B: 1 context Patient define C: 2 context Unfiltered define D: 3 \
+             context FHIR.Patient define E: 4",
+        );
+        assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+        let library = &parsed.library;
+        let contexts: Vec<_> = (0..library.definitions.len())
+            .map(|index| {
+                let context = library.context_of(index).map(super::Context::text);
+                (library.definitions[index].name.value.as_str(), context)
+            })
+            .collect();
+        let named = |name: &str| Some(name.to_owned());
+        assert_eq!(
+            contexts,
+            [
+                ("B", None),
+                ("Patient", named("Patient")),
+                ("C", named("Patient")),
+                ("D", named("Unfiltered")),
+                ("E", named("FHIR.Patient")),
+            ]
+        );
     }
 
     #[test]
@@ -2914,6 +3013,7 @@ mod tests {
                 DefinitionKind::Concept(c) => format!("concept {}", c.codes.len()),
                 DefinitionKind::Expression(_) => "define".to_owned(),
                 DefinitionKind::Function(_) => "function".to_owned(),
+                DefinitionKind::Context(..) => "context".to_owned(),
                 DefinitionKind::Failed | DefinitionKind::FailedFunction => "failed".to_owned(),
             })
             .collect();
@@ -3024,6 +3124,17 @@ mod tests {
             TypeSpec::Named(name) => name.name.value.clone(),
             TypeSpec::List(element, _) => format!("List<{}>", spec(element)),
             TypeSpec::Interval(point, _) => format!("Interval<{}>", spec(point)),
+            TypeSpec::Choice(choices, _) => {
+                let choices: Vec<String> = choices.iter().map(spec).collect();
+                format!("Choice<{}>", choices.join(", "))
+            }
+            TypeSpec::Tuple(elements, _) => {
+                let elements: Vec<String> = elements
+                    .iter()
+                    .map(|(name, ty)| format!("{} {}", name.value, spec(ty)))
+                    .collect();
+                format!("Tuple {{ {} }}", elements.join(", "))
+            }
         }
     }
 

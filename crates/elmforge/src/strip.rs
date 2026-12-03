@@ -47,16 +47,7 @@ macro_rules! metadata {
 /// Strips `library` in place. `Err` names an ELM node kind this pass does not know.
 pub(crate) fn strip(library: &mut Library, options: &Options) -> Result<(), &'static str> {
     metadata!(library).strip(options);
-    for using in library.usings.iter_mut().flat_map(|usings| &mut usings.def) {
-        metadata!(using).strip(options);
-    }
-    for include in library
-        .includes
-        .iter_mut()
-        .flat_map(|includes| &mut includes.def)
-    {
-        metadata!(include).strip(options);
-    }
+    strip_headers(library, options);
     for parameter in library
         .parameters
         .iter_mut()
@@ -379,6 +370,42 @@ fn strip_node<'a>(
                 pending.push(value_set);
             }
         }
+        Expression::AnyInValueSet(node) => {
+            let node = node!(node);
+            strip_signature(&mut node.signature, options);
+            pending.push(&mut node.codes);
+            if let Some(set) = &mut node.valueset {
+                clause!(set);
+            }
+            if let Some(set) = &mut node.valueset_expression {
+                pending.push(set);
+            }
+        }
+        Expression::InCodeSystem(node) => {
+            let node = node!(node);
+            strip_signature(&mut node.signature, options);
+            pending.push(&mut node.code);
+            if let Some(set) = &mut node.codesystem {
+                clause!(set);
+            }
+            if let Some(set) = &mut node.codesystem_expression {
+                pending.push(set);
+            }
+        }
+        Expression::AnyInCodeSystem(node) => {
+            let node = node!(node);
+            strip_signature(&mut node.signature, options);
+            pending.push(&mut node.codes);
+            if let Some(set) = &mut node.codesystem {
+                clause!(set);
+            }
+            if let Some(set) = &mut node.codesystem_expression {
+                pending.push(set);
+            }
+        }
+        Expression::Retrieve(node) => {
+            node!(node);
+        }
         Expression::Combine(node) => named!(node, source; separator),
         Expression::Split(node) => named!(node, string_to_split; separator),
         Expression::SplitOnMatches(node) => named!(node, string_to_split, separator_pattern),
@@ -572,6 +599,27 @@ fn strip_node<'a>(
     Ok(())
 }
 
+/// Strips the `using`, `include`, and `context` declarations.
+fn strip_headers(library: &mut Library, options: &Options) {
+    for using in library.usings.iter_mut().flat_map(|usings| &mut usings.def) {
+        metadata!(using).strip(options);
+    }
+    for include in library
+        .includes
+        .iter_mut()
+        .flat_map(|includes| &mut includes.def)
+    {
+        metadata!(include).strip(options);
+    }
+    for context in library
+        .contexts
+        .iter_mut()
+        .flat_map(|contexts| &mut contexts.def)
+    {
+        metadata!(context).strip(options);
+    }
+}
+
 /// Drops an invocation's signature, or strips the metadata of its type specifiers.
 fn strip_signature(signature: &mut Vec<TypeSpecifier>, options: &Options) {
     if !options.signatures {
@@ -669,6 +717,9 @@ fn strip_specifier(specifier: &mut TypeSpecifier, options: &Options) {
             if !options.result_types {
                 choice.result_type_name = None;
                 choice.result_type_specifier = None;
+            }
+            if let Some(result_type) = &mut choice.result_type_specifier {
+                strip_specifier(result_type, options);
             }
             for alternative in &mut choice.choice {
                 strip_specifier(alternative, options);

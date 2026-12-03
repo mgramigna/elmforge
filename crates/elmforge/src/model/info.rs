@@ -46,6 +46,26 @@ pub(super) struct ModelInfo {
     pub(super) required: Vec<Required>,
     /// The named types, in document order.
     pub(super) types: Vec<TypeInfo>,
+    pub(super) conversions: Vec<ConversionInfo>,
+    pub(super) contexts: Vec<ContextInfo>,
+}
+
+/// One `conversionInfo`: an implicit conversion by a function of a Library.
+#[derive(Debug)]
+pub(super) struct ConversionInfo {
+    pub(super) library: String,
+    pub(super) function: String,
+    pub(super) from: Specifier,
+    pub(super) to: Specifier,
+    pub(super) range: TextRange,
+}
+
+/// One `contextInfo`: the name of a context and of the type of its subject.
+#[derive(Debug)]
+pub(super) struct ContextInfo {
+    pub(super) name: String,
+    pub(super) ty: Specifier,
+    pub(super) range: TextRange,
 }
 
 /// One `requiredModelInfo`.
@@ -66,6 +86,8 @@ pub(super) struct TypeInfo {
     /// `None` when the type names no base, so its base is `System.Any`.
     pub(super) base: Option<Specifier>,
     pub(super) label: Option<String>,
+    /// The identifier of the class, a profile's URL.
+    pub(super) identifier: Option<String>,
     pub(super) elements: Vec<ElementInfo>,
     /// The `typeInfo` start tag.
     pub(super) range: TextRange,
@@ -96,6 +118,18 @@ pub(super) enum Specifier {
     Missing,
     /// A type parameter of a generic class, or a reference to a generic class.
     Generic,
+}
+
+impl Specifier {
+    /// Whether it is, or is built from, a choice.
+    pub(super) fn has_choice(&self) -> bool {
+        match self {
+            Self::Choice(_) => true,
+            Self::List(inner) | Self::Interval(inner) => inner.has_choice(),
+            Self::Tuple(elements) => elements.iter().any(|(_, ty)| ty.has_choice()),
+            Self::Named(_) | Self::Missing | Self::Generic => false,
+        }
+    }
 }
 
 /// Why a Model Info cannot be loaded, and where in its source.
@@ -166,6 +200,8 @@ pub(super) fn parse(text: &str) -> Result<ModelInfo, Problem> {
         range,
         required: Vec::new(),
         types: Vec::new(),
+        conversions: Vec::new(),
+        contexts: Vec::new(),
         name,
     };
     for child in elements(root) {
@@ -181,10 +217,59 @@ pub(super) fn parse(text: &str) -> Result<ModelInfo, Problem> {
                     info.types.push(ty);
                 }
             }
+            "conversionInfo" => {
+                let conversion = conversion_info(child, &info.name)?;
+                info.conversions.push(conversion);
+            }
+            "contextInfo" => {
+                let context = context_info(child, &info.name)?;
+                info.contexts.push(context);
+            }
             _ => {}
         }
     }
     Ok(info)
+}
+
+/// A `conversionInfo`, whose function must be qualified by its Library's name.
+fn conversion_info(node: Node<'_, '_>, model: &str) -> Result<ConversionInfo, Problem> {
+    let range = start_tag(node);
+    let name = required(node, "functionName")?;
+    let (library, function) = name.split_once('.').ok_or_else(|| {
+        Problem::malformed(
+            format!("the conversion function `{name}` names no Library"),
+            range,
+        )
+    })?;
+    let side = |attribute: &str, child: &str| {
+        specified(node, attribute, child, model, 0)?.ok_or_else(|| {
+            Problem::malformed(
+                format!("a `conversionInfo` must have a `{attribute}`"),
+                range,
+            )
+        })
+    };
+    Ok(ConversionInfo {
+        library: library.to_owned(),
+        function: function.to_owned(),
+        from: side("fromType", "fromTypeSpecifier")?,
+        to: side("toType", "toTypeSpecifier")?,
+        range,
+    })
+}
+
+fn context_info(node: Node<'_, '_>, model: &str) -> Result<ContextInfo, Problem> {
+    let range = start_tag(node);
+    let child = elements(node)
+        .find(|child| child.tag_name().name() == "contextType")
+        .ok_or_else(|| Problem::malformed("a `contextInfo` must have a `contextType`", range))?;
+    let name = required(child, "name")?;
+    let qualifier = attribute(child, "namespace").or_else(|| attribute(child, "modelName"));
+    Ok(ContextInfo {
+        name: required(node, "name")?.to_owned(),
+        ty: Specifier::Named(format!("{}.{name}", qualifier.unwrap_or(model))),
+        range,
+    })
 }
 
 /// A `typeInfo`; `None` for an anonymous list, interval, tuple, or choice type, which nothing
@@ -236,6 +321,7 @@ fn type_info(node: Node<'_, '_>, model: &str) -> Result<Option<TypeInfo>, Proble
         kind,
         base,
         label: attribute(node, "label").map(str::to_owned),
+        identifier: attribute(node, "identifier").map(str::to_owned),
         elements: class_elements,
         range,
     }))

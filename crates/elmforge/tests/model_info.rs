@@ -466,22 +466,202 @@ fn an_unresolved_element_of_a_choice_warns_once() {
 }
 
 #[test]
-fn a_mismatch_on_model_types_is_not_compiled_yet() {
+fn a_mismatch_on_model_types_is_reported() {
     let body = format!("{}{}", class("T"), class("U"));
     let sources = Sources::default().model("M", info("M", "1", &body));
-    for (body, at) in [
-        ("t = 1", "t = 1"),
-        ("t & 'a'", "t"),
-        ("if t then 1 else 2", "t"),
-        ("convert t to Integer", "convert t to Integer"),
-        ("F(t, t)", "F"),
-        ("{ t }.where($this = 1)", "$this = 1"),
+    for (body, code, at) in [
+        ("t = 1", Code::NoMatchingOverload, "t = 1"),
+        ("t & 'a'", Code::TypeMismatch, "t"),
+        ("if t then 1 else 2", Code::TypeMismatch, "t"),
+        (
+            "convert t to Integer",
+            Code::TypeMismatch,
+            "convert t to Integer",
+        ),
+        (
+            "{ t }.where($this = 1)",
+            Code::NoMatchingOverload,
+            "$this = 1",
+        ),
+        ("({ t }) T sort asc", Code::TypeMismatch, "asc"),
     ] {
-        let text = format!(
-            "using M\ndefine function F(u M.U, v M.U): 1\ndefine function X(t M.T): {body}"
-        );
-        rejects(&sources, &text, Code::Unsupported, at, &[]);
+        let text = format!("using M\ndefine function X(t M.T): {body}");
+        rejects(&sources, &text, code, at, &[]);
     }
+    let text = "using M\ndefine function F(u M.U, v M.U): 1\ndefine function X(t M.T): F(t, t)";
+    rejects(&sources, text, Code::NoMatchingOverload, "F", &["Test.cql"]);
+}
+
+/// A Model Info whose `T` converts to Boolean, and `S`, its subtype, with it.
+fn converting(function: &str) -> Sources {
+    let body = format!(
+        "{}<typeInfo xsi:type=\"ClassInfo\" name=\"S\" baseType=\"M.T\"/>\
+         <conversionInfo functionName=\"{function}\" fromType=\"M.T\" \
+         toType=\"System.Boolean\"/>",
+        class("T")
+    );
+    Sources::default()
+        .model("M", info("M", "1", &body))
+        .library(
+            "Helpers",
+            "library Helpers\nusing M\ndefine function ToBoolean(t M.T): true\n\
+             define private function Hidden(t M.T): true\ndefine function Wrong(t M.T): 1\n\
+             define function Failed(t M.T): Nope",
+        )
+}
+
+#[test]
+fn a_conversion_calls_the_function_that_the_model_names() {
+    let text = "using M\ninclude Helpers called H\n\
+                define function F(s M.S): not s\n\
+                define function G(s M.S): ({ s }) X where X return X";
+    let sources = converting("Helpers.ToBoolean").library(
+        "Helpers",
+        "library Helpers\nusing M\ndefine function ToBoolean(t M.T): true",
+    );
+    let compilation = run(&sources, &Cache::default(), text);
+    let json = to_json(&compilation.elm.unwrap());
+    assert_eq!(json.matches("\"libraryName\":\"H\"").count(), 2, "{json}");
+}
+
+#[test]
+fn a_conversion_without_its_function_is_an_error() {
+    let include = "include Helpers";
+    for (function, include) in [
+        ("Helpers.ToBoolean", ""),
+        ("Helpers.Missing", include),
+        ("Helpers.Hidden", include),
+        ("Helpers.Wrong", include),
+    ] {
+        // `Failed` would report its own error.
+        let sources = converting(function).library(
+            "Helpers",
+            "library Helpers\nusing M\ndefine function ToBoolean(t M.T): true\n\
+             define private function Hidden(t M.T): true\ndefine function Wrong(t M.T): 1",
+        );
+        let text = format!("using M\n{include}\ndefine function F(t M.T): not t");
+        rejects(&sources, &text, Code::ConversionUnavailable, "t", &[]);
+    }
+    // A function that failed is reported in its own Library alone.
+    let text = "using M\ninclude Helpers\ndefine function F(t M.T): not t";
+    let compilation = run(&converting("Helpers.Failed"), &Cache::default(), text);
+    let codes: Vec<Code> = compilation.diagnostics.iter().map(|d| d.code).collect();
+    assert_eq!(codes, [Code::UnresolvedName]);
+    assert!(compilation.elm.is_none());
+}
+
+#[test]
+fn a_parameter_default_cannot_convert_by_a_function() {
+    let text = "using M\ninclude Helpers\nparameter P Boolean default M.T { }";
+    let sources = converting("Helpers.ToBoolean").library(
+        "Helpers",
+        "library Helpers\nusing M\ndefine function ToBoolean(t M.T): true",
+    );
+    let compilation = run(&sources, &Cache::default(), text);
+    assert!(compilation.elm.is_none());
+}
+
+#[test]
+fn conversions_must_be_unambiguous() {
+    let conversion = |function: &str| {
+        format!(
+            "<conversionInfo functionName=\"{function}\" fromType=\"M.T\" \
+             toType=\"System.Boolean\"/>"
+        )
+    };
+    // Within one Model Info.
+    let body = format!("{}{}{}", class("T"), conversion("H.A"), conversion("H.B"));
+    let sources = Sources::default().model("M", info("M", "1", &body));
+    rejects(
+        &sources,
+        "using M",
+        Code::ModelInfoMalformed,
+        "using M",
+        &["M.xml"],
+    );
+    // Between two, unless they agree.
+    for (function, conflicts) in [("H.A", false), ("H.B", true)] {
+        let body = format!("{}{}", class("T"), conversion("H.A"));
+        let other = format!("{}{}", requires("M", "1"), conversion(function));
+        let sources = Sources::default()
+            .model("M", info("M", "1", &body))
+            .model("N", info("N", "1", &other));
+        let text = "using M version '1'\nusing N";
+        if conflicts {
+            rejects(&sources, text, Code::AmbiguousConversion, "using N", &[]);
+        } else {
+            let compilation = run(&sources, &Cache::default(), text);
+            assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
+        }
+    }
+}
+
+#[test]
+fn a_conversion_must_be_well_formed() {
+    for conversion in [
+        "<conversionInfo functionName=\"F\" fromType=\"M.T\" toType=\"System.Boolean\"/>",
+        "<conversionInfo functionName=\"H.F\" fromType=\"M.T\"/>",
+        "<conversionInfo functionName=\"H.F\" fromType=\"M.Nope\" toType=\"System.Boolean\"/>",
+        "<contextInfo name=\"C\"/>",
+        "<contextInfo name=\"C\"><contextType namespace=\"M\" name=\"Nope\"/></contextInfo>",
+    ] {
+        let body = format!("{}{conversion}", class("T"));
+        let sources = Sources::default().model("M", info("M", "1", &body));
+        rejects(
+            &sources,
+            "using M",
+            Code::ModelInfoMalformed,
+            "using M",
+            &["M.xml"],
+        );
+    }
+}
+
+/// A Model Info with a context `T`.
+fn with_context() -> Sources {
+    let body = format!(
+        "{}{}<contextInfo name=\"T\" keyElement=\"id\">\
+         <contextType namespace=\"M\" name=\"T\"/></contextInfo>",
+        class("T"),
+        class("U")
+    );
+    Sources::default()
+        .model("M", info("M", "1", &body))
+        .library(
+            "L",
+            "library L\nusing M\ndefine Any: 1\ncontext T\ndefine InT: 2",
+        )
+}
+
+#[test]
+fn contexts_come_from_the_models_used() {
+    for (context, code, at) in [
+        ("Nope", Code::UnresolvedName, "Nope"),
+        ("N.T", Code::UnresolvedName, "T"),
+        ("U", Code::Unsupported, "context U"),
+    ] {
+        let text = format!("using M\ncontext {context}\ndefine A: 1");
+        rejects(&with_context(), &text, code, at, &[]);
+    }
+}
+
+#[test]
+fn references_out_of_an_expressions_context_are_not_compiled_yet() {
+    for (body, at) in [
+        (
+            "context T\ndefine A: 1\ncontext Unfiltered\ndefine B: A",
+            "A",
+        ),
+        ("context T\ncontext Unfiltered\ndefine B: T", "T"),
+        ("define B: L.InT", "L.InT"),
+    ] {
+        let text = format!("using M\ninclude L\n{body}");
+        rejects(&with_context(), &text, Code::Unsupported, at, &[]);
+    }
+    let text = "using M\ninclude L\ndefine A: 1\ncontext T\ndefine B: A + L.Any + L.InT\n\
+                define C: T";
+    let compilation = run(&with_context(), &Cache::default(), text);
+    assert!(compilation.elm.is_some(), "{:?}", compilation.diagnostics);
 }
 
 #[test]

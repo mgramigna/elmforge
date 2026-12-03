@@ -1,0 +1,117 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "ConversionLibraryAlias"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "Helpers",
+          "path": "FHIRHelpers",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "name": "Subject",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "name": "{http://hl7.org/fhir}Patient",
+            "resultTypeName": "{http://hl7.org/fhir}Patient",
+            "type": "NamedTypeSpecifier"
+          },
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "operand": [
+              {
+                "annotation": [],
+                "libraryName": "Helpers",
+                "name": "ToBoolean",
+                "operand": [
+                  {
+                    "annotation": [],
+                    "path": "active",
+                    "resultTypeName": "{http://hl7.org/fhir}boolean",
+                    "source": {
+                      "annotation": [],
+                      "name": "Subject",
+                      "resultTypeName": "{http://hl7.org/fhir}Patient",
+                      "type": "ParameterRef"
+                    },
+                    "type": "Property"
+                  }
+                ],
+                "signature": [
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}boolean",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "FunctionRef"
+              },
+              {
+                "annotation": [],
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "Literal",
+                "value": "true",
+                "valueType": "{urn:hl7-org:elm-types:r1}Boolean"
+              }
+            ],
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+            "signature": [
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                "type": "NamedTypeSpecifier"
+              }
+            ],
+            "type": "And"
+          },
+          "name": "Active",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [],
+          "localIdentifier": "FHIR",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}
