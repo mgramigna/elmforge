@@ -6,9 +6,8 @@
 //! silently in the includer (ADR 0007).
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
 
-use crate::check::RefKind;
+use crate::check::{RefKind, SpecificContext};
 use crate::syntax::ast::Access;
 use crate::types::TypeId;
 
@@ -30,7 +29,7 @@ pub(crate) enum Member {
         ty: TypeId,
         access: Access,
         /// The context an expression is in, unless that is Unfiltered.
-        context: Option<Arc<str>>,
+        context: Option<SpecificContext>,
     },
     /// A declaration that failed to parse or that Elmforge cannot compile yet.
     Failed,

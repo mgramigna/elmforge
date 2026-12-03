@@ -1006,3 +1006,194 @@ point in a phrase with an offset, or when a point is promoted to compare with it
 as the interval it converts to.\
 """
 expected = "accept"
+
+[[deviation]]
+id = "context-mismatch"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = "02-authorsguide#retrieve-context (https://cql.hl7.org/02-authorsguide.html#retrieve-context)"
+reason = """
+"It is not legal for an expression in one specified context to reference an expression in another \
+specified context." The translator accepts the reference and gives it the expression's type. The \
+1.5.3 text is the same as the 2.0 text.\
+"""
+expected = "reject"
+diagnostic = "context/mismatch"
+
+[[deviation]]
+id = "context-undeclared"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = "02-authorsguide#context (https://cql.hl7.org/02-authorsguide.html#context)"
+reason = """
+"Models define the available contexts." The translator takes any class type as a context, even a data \
+type such as FHIR.Period. The 1.5.3 text is the same as the 2.0 text.\
+"""
+expected = "reject"
+diagnostic = "name/unresolved"
+
+[[deviation]]
+id = "context-name-taken"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+02-authorsguide#context (https://cql.hl7.org/02-authorsguide.html#context); \
+04-logicalspecification#expressiondef (https://cql.hl7.org/04-logicalspecification.html#expressiondef)\
+"""
+reason = """
+"The statement context Patient defines an expression named Patient", and the name of an expression \
+"must be unique within the artifact". The translator lets an expression defined after the context \
+replace it, and takes a parameter of that name for the subject. The 1.5.3 text of both is the same as \
+the 2.0 text.\
+"""
+expected = "reject"
+diagnostic = "name/duplicate"
+
+[[deviation]]
+id = "age-hours-of-date"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = """\
+09-b-cqlreference#ageat (https://cql.hl7.org/09-b-cqlreference.html#ageat); \
+09-b-cqlreference#calculateage (https://cql.hl7.org/09-b-cqlreference.html#calculateage); \
+09-b-cqlreference#calculateageat (https://cql.hl7.org/09-b-cqlreference.html#calculateageat); \
+04-logicalspecification#calculateage (https://cql.hl7.org/04-logicalspecification.html#calculateage)\
+"""
+reason = """
+The age functions in hours, minutes, and seconds take only DateTimes, and ELM's Date overloads allow no \
+precision finer than a day. The translator resolves them as it does the others, so a Date gets the Date \
+overload with a finer precision. Elmforge converts it to a DateTime. The 1.5.3 text is the same as the \
+2.0 text.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "age-in-another-context"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+09-b-cqlreference#ageat (https://cql.hl7.org/09-b-cqlreference.html#ageat); \
+02-authorsguide#retrieve-context (https://cql.hl7.org/02-authorsguide.html#retrieve-context)\
+"""
+reason = """
+The age functions pass "the birth date from the Patient context", and an expression in another specific \
+context may not refer to one there. The translator refers to the definition named Patient from any \
+context. Elmforge reads the birth date of the current context's subject, when its Model Info names one. \
+The 1.5.3 text of both is the same as the 2.0 text.\
+"""
+expected = "reject"
+diagnostic = "context/birth-date-unavailable"
+
+[[deviation]]
+id = "age-in-declared-context"
+kind = "spec-silent"
+departs_from = ["translator"]
+spec = "09-b-cqlreference#ageat (https://cql.hl7.org/09-b-cqlreference.html#ageat)"
+reason = """
+The age functions pass "the birth date from the Patient context", and the spec does not say what that \
+is in a model whose patients have a context of another name. A Model Info names the birth date of each \
+context's subject. The translator looks for a definition named Patient all the same, and finds none. \
+Elmforge reads the birth date of the current context's subject.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "age-in-milliseconds"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+09-b-cqlreference#age (https://cql.hl7.org/09-b-cqlreference.html#age); \
+09-b-cqlreference#calculateage (https://cql.hl7.org/09-b-cqlreference.html#calculateage)\
+"""
+reason = """
+The spec declares the age functions in years to seconds. The translator also has AgeInMilliseconds and \
+its three relatives. Neither the 1.5.3 nor the 2.0 text has them.\
+"""
+expected = "reject"
+diagnostic = "name/unresolved"
+
+[[deviation]]
+id = "retrieve-list-of-codes"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = "04-logicalspecification#retrieve (https://cql.hl7.org/04-logicalspecification.html#retrieve)"
+reason = """
+The codes of a retrieve are "an expression that results in a List<Code>". The translator wraps a list of \
+codes in another list when its comparison with the code path does not resolve, and converts each code \
+to a Concept when it does, depending on earlier definitions. Elmforge keeps the list (ADR 0012). The \
+1.5.3 text is the same as the 2.0 text.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "retrieve-list-of-concepts"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = "04-logicalspecification#retrieve (https://cql.hl7.org/04-logicalspecification.html#retrieve)"
+reason = """
+The codes of a retrieve are "an expression that results in a List<Code>". The translator keeps a list of \
+Concepts, with a warning. Elmforge flattens it to their codes (ADR 0012). The 1.5.3 text is the same as \
+the 2.0 text.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "retrieve-value-set-expression"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = """\
+02-authorsguide#filtering-with-terminology \
+(https://cql.hl7.org/02-authorsguide.html#filtering-with-terminology)\
+"""
+reason = """
+A retrieve filters by its terminology, "including valuesets". For a value set or a code system that is \
+not named directly, such as a parameter, the translator emits a comparator but no codes, so the filter \
+is lost. Elmforge emits the expression as the codes, as it does a named one. The 1.5.3 text is the same \
+as the 2.0 text.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "retrieve-code-path-index"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = "04-logicalspecification#codeproperty (https://cql.hl7.org/04-logicalspecification.html#codeproperty)"
+reason = """
+A code path may have "qualifiers and constant indexers", as the grammar's simplePath does. The translator \
+writes an indexer as `[[object Object]]`. Elmforge writes it as the source does. The 1.5.3 grammar and \
+text are the same as the 2.0 ones.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "retrieve-code-path-unknown"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+02-authorsguide#filtering-with-terminology \
+(https://cql.hl7.org/02-authorsguide.html#filtering-with-terminology)\
+"""
+reason = """
+A retrieve filters by an attribute of the type it retrieves. Without strict retrieve typing, the \
+translator accepts a path the type does not have, with a warning, and emits a filter on nothing. \
+Elmforge rejects it (ADR 0012). The 1.5.3 text is the same as the 2.0 text.\
+"""
+expected = "reject"
+diagnostic = "type/unknown-element"
+
+[[deviation]]
+id = "retrieve-code-path-missing"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = """\
+02-authorsguide#filtering-with-terminology \
+(https://cql.hl7.org/02-authorsguide.html#filtering-with-terminology)\
+"""
+reason = """
+A terminology without a path filters by "the primary code attribute", which the Model Info names. \
+Without strict retrieve typing, the translator accepts one on a type that has none, with a warning, and \
+emits codes with no path to compare them with. Elmforge rejects it (ADR 0012). The 1.5.3 text is the \
+same as the 2.0 text.\
+"""
+expected = "reject"
+diagnostic = "retrieve/code-path-missing"

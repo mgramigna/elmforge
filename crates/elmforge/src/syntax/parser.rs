@@ -32,15 +32,16 @@
 
 use super::ast::{
     Access, AggregateClause, AliasedSource, AsType, Between, Binary, BinaryOp, Call, Case,
-    CaseItem, CodeDef, CodeSystemDef, Component, ComponentFrom, ConceptDef, Context, Convert,
-    ConvertTarget, Definition, DefinitionKind, Digits, DurationBetween, DurationOf,
-    ElementSelector, Expr, ExpressionDef, FunctionDef, If, Include, Indexed, InstanceSelector,
-    IntervalSelector, IsType, LetItem, Library, LibraryHeader, ListSelector, Literal, LiteralKind,
-    Member, Offset, OffsetQualifier, OperandDef, ParameterDef, Paren, Per, PhraseBound, Precision,
-    QualifiedName, QuantityLiteral, QuantityOffset, Query, QueryResult, Relation, Relationship,
-    ReturnClause, SameRelation, SetAggregate, Side, Sort, SortBy, SortDirection, SortItem, Special,
-    TemporalKind, TemporalLiteral, Test, TestKind, Text, Timing, TimingPhrase, TupleSelector,
-    TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef, dotted_names,
+    CaseItem, CodeComparator, CodeDef, CodePath, CodeSystemDef, Component, ComponentFrom,
+    ConceptDef, Context, Convert, ConvertTarget, Definition, DefinitionKind, Digits,
+    DurationBetween, DurationOf, ElementSelector, Expr, ExpressionDef, FunctionDef, If, Include,
+    Indexed, InstanceSelector, IntervalSelector, IsType, LetItem, Library, LibraryHeader,
+    ListSelector, Literal, LiteralKind, Member, Offset, OffsetQualifier, OperandDef, ParameterDef,
+    Paren, PathStep, Per, PhraseBound, Precision, QualifiedName, QuantityLiteral, QuantityOffset,
+    Query, QueryResult, Relation, Relationship, Retrieve, ReturnClause, SameRelation, SetAggregate,
+    Side, Sort, SortBy, SortDirection, SortItem, Special, TemporalKind, TemporalLiteral,
+    TerminologyFilter, Test, TestKind, Text, Timing, TimingPhrase, TupleSelector, TypeExtent,
+    TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef, dotted_names,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -199,15 +200,16 @@ fn is_term(expr: &Expr) -> bool {
         | Expr::Between(_)
         | Expr::DurationBetween(_)
         | Expr::Timing(_)
+        | Expr::Retrieve(_)
         | Expr::Query(_) => false,
     }
 }
 
-/// Whether `expr` can be a query source: the grammar's `qualifiedIdentifierExpression` or a
-/// parenthesized expression. Retrieves are reported before this is asked.
+/// Whether `expr` can be a query source: a retrieve, the grammar's `qualifiedIdentifierExpression`,
+/// or a parenthesized expression.
 fn is_query_source(expr: &Expr) -> bool {
     match expr {
-        Expr::Paren(_) | Expr::Name(_) => true,
+        Expr::Retrieve(_) | Expr::Paren(_) | Expr::Name(_) => true,
         Expr::Member(member) => member.args.is_none() && is_query_source(&member.receiver),
         _ => false,
     }
@@ -376,6 +378,17 @@ struct Parser<'a> {
     /// term-tier operator. Set just before each term.
     queries_allowed: bool,
     diagnostics: Vec<Diagnostic>,
+}
+
+/// What a retrieve has before its `]`.
+struct RetrieveHead {
+    start: TextRange,
+    type_name: QualifiedName,
+    path: Option<(CodePath, CodeComparator)>,
+    /// Whether a terminology comes next.
+    filtered: bool,
+    /// The terminology and its height.
+    terminology: Option<(Expr, u32)>,
 }
 
 impl Parser<'_> {
@@ -1025,6 +1038,12 @@ impl Parser<'_> {
         (mut receiver, mut height): (Expr, u32),
         min_power: u8,
     ) -> Result<(Expr, u32), Reported> {
+        // A retrieve is not a term, so it takes no suffix.
+        if matches!(receiver, Expr::Retrieve(_))
+            && (self.at_punct(Punct::Dot) || self.at_punct(Punct::LBracket))
+        {
+            return Err(self.unexpected("an operator, since a retrieve here needs parentheses"));
+        }
         loop {
             if self.at_punct(Punct::LBracket) {
                 (receiver, height) = self.index_suffix(receiver, height)?;
@@ -1822,9 +1841,10 @@ impl Parser<'_> {
             TokenKind::Keyword(keyword) if Self::starts_expression(keyword) => {
                 self.keyword_term(keyword, token)
             }
-            TokenKind::Punct(
-                Punct::LBracket | Punct::Percent | Punct::This | Punct::Index | Punct::Total,
-            ) => self.punct_term(token),
+            TokenKind::Punct(Punct::LBracket) => self.retrieve(),
+            TokenKind::Punct(Punct::Percent | Punct::This | Punct::Index | Punct::Total) => {
+                self.punct_term(token)
+            }
             _ => Err(self.unexpected("an expression")),
         }
     }
@@ -2218,7 +2238,7 @@ impl Parser<'_> {
         }
     }
 
-    /// `$this`, `$index`, or `$total` at `token`; any other punctuation that starts a term is
+    /// `$this`, `$index`, or `$total`, at `token`; any other punctuation that starts a term is
     /// valid CQL Elmforge does not compile yet.
     #[inline(never)]
     fn punct_term(&mut self, token: Token) -> Result<(Expr, u32), Reported> {
@@ -2229,6 +2249,158 @@ impl Parser<'_> {
             _ => return Err(self.unsupported(token.range, "this expression")),
         };
         self.bump_then(Ok((Expr::Special(special, token.range), 1)))
+    }
+
+    /// `[<type>]`, `[<type>: <terminology>]`, or `[<type>: <path> <comparator> <terminology>]`. This
+    /// frame is on the path of every nested retrieve, so all but the recursion is out of line.
+    #[inline(never)]
+    fn retrieve(&mut self) -> Result<(Expr, u32), Reported> {
+        let mut head = self.retrieve_head()?;
+        if head.filtered && !self.terminology_keyword(&mut head) {
+            let terminology = self.nested(0);
+            return self.finish_retrieve(head, Some(terminology));
+        }
+        self.finish_retrieve(head, None)
+    }
+
+    /// A retrieve up to its terminology.
+    #[inline(never)]
+    fn retrieve_head(&mut self) -> Result<Box<RetrieveHead>, Reported> {
+        if !self.queries_allowed {
+            return Err(self.unexpected("a term, where a retrieve needs parentheses"));
+        }
+        let start = self.bump_range();
+        let type_name = self.type_name()?;
+        if self.at_punct(Punct::Arrow) {
+            return Err(self.unsupported(start.cover(type_name.range), "related-context retrieves"));
+        }
+        let filtered = self.at_punct(Punct::Colon);
+        let path = if filtered {
+            self.pos += 1;
+            self.code_path()
+        } else {
+            None
+        };
+        Ok(Box::new(RetrieveHead {
+            start,
+            type_name,
+            path,
+            filtered,
+            terminology: None,
+        }))
+    }
+
+    /// A retrieve from its `]`, with the `terminology` that `head` does not have yet.
+    #[inline(never)]
+    #[expect(
+        clippy::boxed_local,
+        reason = "the box keeps the recursive frame that passes it small"
+    )]
+    fn finish_retrieve(
+        &mut self,
+        mut head: Box<RetrieveHead>,
+        terminology: Option<Result<(Expr, u32), Reported>>,
+    ) -> Result<(Expr, u32), Reported> {
+        if let Some(terminology) = terminology {
+            head.terminology = Some(terminology?);
+        }
+        if !self.at_punct(Punct::RBracket) {
+            return Err(if head.filtered {
+                self.after_expression("`]`")
+            } else {
+                self.unexpected("`:` or `]`")
+            });
+        }
+        let range = head.start.cover(self.bump_range());
+        let path = head.path;
+        let mut height = 1;
+        let filter = head.terminology.map(|(terminology, below)| {
+            height += below;
+            TerminologyFilter { path, terminology }
+        });
+        let retrieve = Retrieve {
+            type_name: head.type_name,
+            filter,
+            range,
+        };
+        Ok((Expr::Retrieve(Box::new(retrieve)), height))
+    }
+
+    /// Takes a terminology that is a name alone, and returns whether it is. It may be any keyword
+    /// identifier, even one that starts a declaration.
+    #[inline(never)]
+    fn terminology_keyword(&mut self, head: &mut RetrieveHead) -> bool {
+        let Some(token) = self.current() else {
+            return false;
+        };
+        let named = matches!(token.kind, TokenKind::Keyword(keyword) if keyword.is_referential())
+            && self.peek_kind(1) == Some(TokenKind::Punct(Punct::RBracket));
+        if named {
+            self.pos += 1;
+            head.terminology = Some((Expr::Name(self.text_of(token)), 1));
+        }
+        named
+    }
+
+    /// The code path and comparator here, consumed, if there are both: `code in`, `a.b ~`, or
+    /// `a[0] =`. Without them, the terminology starts here. `a in day of b` is an expression.
+    fn code_path(&mut self) -> Option<(CodePath, CodeComparator)> {
+        let start = self.pos;
+        let path = self.code_path_steps().and_then(|path| {
+            let comparator = match self.peek_kind(0)? {
+                TokenKind::Keyword(Keyword::In) => CodeComparator::In,
+                TokenKind::Punct(Punct::Equal) => CodeComparator::Equal,
+                TokenKind::Punct(Punct::Tilde) => CodeComparator::Equivalent,
+                _ => return None,
+            };
+            self.pos += 1;
+            let timing = self.peek_kind(0).and_then(precision).is_some()
+                && self.peek_kind(1) == Some(TokenKind::Keyword(Keyword::Of));
+            (!timing).then_some((path, comparator))
+        });
+        if path.is_none() {
+            self.pos = start;
+        }
+        path
+    }
+
+    fn code_path_steps(&mut self) -> Option<CodePath> {
+        let mut steps = Vec::new();
+        let first = self.current()?.range;
+        loop {
+            let token = self.current()?;
+            match token.kind {
+                TokenKind::Identifier
+                | TokenKind::QuotedIdentifier
+                | TokenKind::DelimitedIdentifier => {}
+                TokenKind::Keyword(keyword) if keyword.is_referential() => {}
+                _ => return None,
+            }
+            steps.push(PathStep::Element(self.text_of(token)));
+            self.pos += 1;
+            let mut end = token.range;
+            while self.at_punct(Punct::LBracket) {
+                let index = *self.tokens.get(self.pos + 1)?;
+                if !matches!(index.kind, TokenKind::Number | TokenKind::String)
+                    || self.peek_kind(2) != Some(TokenKind::Punct(Punct::RBracket))
+                {
+                    return None;
+                }
+                steps.push(PathStep::Index(Text {
+                    value: index.range.slice(self.text).to_owned(),
+                    range: index.range,
+                }));
+                self.pos += 2;
+                end = self.bump_range();
+            }
+            if !self.at_punct(Punct::Dot) {
+                return Some(CodePath {
+                    steps,
+                    range: first.cover(end),
+                });
+            }
+            self.pos += 1;
+        }
     }
 
     /// `[Tuple] { <name>: <value>, … }` or `[Tuple] { : }`.
@@ -2454,12 +2626,18 @@ impl Parser<'_> {
     /// `<source> <alias>`, whose source is a qualified identifier or a parenthesized expression.
     fn aliased_source(&mut self) -> Result<(AliasedSource, u32), Reported> {
         let start = self.pos;
-        self.queries_allowed = false;
-        let term = self.term()?;
-        let (source, height) = self.members(term, TERM_POWER)?;
+        let (source, height) = if self.at_punct(Punct::LBracket) {
+            self.queries_allowed = true;
+            self.retrieve()?
+        } else {
+            self.queries_allowed = false;
+            let term = self.term()?;
+            self.members(term, TERM_POWER)?
+        };
         if !is_query_source(&source) {
             self.pos = start;
-            return Err(self.unexpected("a query source: a name or a parenthesized expression"));
+            return Err(self
+                .unexpected("a query source: a retrieve, a name, or a parenthesized expression"));
         }
         let alias = self.identifier("an alias")?;
         Ok((AliasedSource { source, alias }, height))
@@ -2917,11 +3095,11 @@ mod tests {
     #[test]
     fn valid_cql_beyond_the_slice_is_unsupported() {
         assert_eq!(
-            codes("library A define B: [Condition] C"),
+            codes("library A define B: [Mother -> Condition]"),
             [(Code::Unsupported, 20)]
         );
         assert_eq!(
-            codes("library A define B: F([Condition])"),
+            codes("library A define B: F([Mother -> Condition])"),
             [(Code::Unsupported, 22)]
         );
     }
@@ -2949,6 +3127,24 @@ mod tests {
                 "Tuple { a Integer, code Choice<Code, String> }"
             ]
         );
+    }
+
+    #[test]
+    fn retrieve_code_paths() {
+        for (text, expected) in [
+            ("[A]", "[A]"),
+            ("[M.A: X]", "[A: X]"),
+            ("[A: code]", "[A: code]"),
+            ("[A: p in X]", "[A: p in X]"),
+            ("[A: code.b[0].\"c\" ~ X]", "[A: code.b[0].c ~ X]"),
+            ("[A: p = X or Y]", "[A: p = (X or Y)]"),
+            ("[A: p in day of X]", "[A: (p in X)]"),
+            ("exists [A: X]", "(exists [A: X])"),
+            ("[A] union [B]", "([A] union [B])"),
+        ] {
+            let shape = shape(&format!("library L define D: {text}"));
+            assert_eq!(shape.to_lowercase(), expected.to_lowercase());
+        }
     }
 
     #[test]
@@ -3381,6 +3577,15 @@ mod tests {
                 }
                 Expr::Special(special, _) => format!("{special:?}"),
                 Expr::Query(query) => query_shape(query, write),
+                Expr::Retrieve(node) => {
+                    let filter = node.filter.as_ref().map_or_else(String::new, |filter| {
+                        let path = filter.path.as_ref().map_or_else(String::new, |(path, by)| {
+                            format!(" {} {}", path.text(), by.text())
+                        });
+                        format!(":{path} {}", write(&filter.terminology))
+                    });
+                    format!("[{}{filter}]", node.type_name.name.value)
+                }
             }
         }
         fn elements(elements: &[super::ElementSelector]) -> String {

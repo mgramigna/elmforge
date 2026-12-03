@@ -1,0 +1,1100 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "endChar": 34,
+        "endLine": 14,
+        "errorSeverity": "warning",
+        "errorType": "semantic",
+        "libraryId": "RetrieveListOfCodes",
+        "message": "Could not resolve membership operator for terminology target of the retrieve.",
+        "startChar": 17,
+        "startLine": 14,
+        "type": "CqlToElmError"
+      },
+      {
+        "endChar": 36,
+        "endLine": 15,
+        "errorSeverity": "warning",
+        "errorType": "semantic",
+        "libraryId": "RetrieveListOfCodes",
+        "message": "Could not resolve membership operator for terminology target of the retrieve.",
+        "startChar": 19,
+        "startLine": 15,
+        "type": "CqlToElmError"
+      },
+      {
+        "endChar": 39,
+        "endLine": 16,
+        "errorSeverity": "warning",
+        "errorType": "semantic",
+        "libraryId": "RetrieveListOfCodes",
+        "message": "Could not resolve membership operator for terminology target of the retrieve.",
+        "startChar": 15,
+        "startLine": 16,
+        "type": "CqlToElmError"
+      },
+      {
+        "endChar": 44,
+        "endLine": 17,
+        "errorSeverity": "warning",
+        "errorType": "semantic",
+        "libraryId": "RetrieveListOfCodes",
+        "message": "Could not resolve membership operator for terminology target of the retrieve.",
+        "startChar": 20,
+        "startLine": 17,
+        "type": "CqlToElmError"
+      },
+      {
+        "endChar": 49,
+        "endLine": 18,
+        "errorSeverity": "warning",
+        "errorType": "semantic",
+        "libraryId": "RetrieveListOfCodes",
+        "message": "Could not resolve membership operator for terminology target of the retrieve.",
+        "startChar": 20,
+        "startLine": 18,
+        "type": "CqlToElmError"
+      },
+      {
+        "s": {
+          "r": "288",
+          "s": [
+            {
+              "value": [
+                "",
+                "library RetrieveListOfCodes"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "codeSystems": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "210",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "codesystem ",
+                      "\"CS\"",
+                      ": ",
+                      "'urn:cs'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "id": "urn:cs",
+          "localId": "210",
+          "locator": "7:1-7:25",
+          "name": "CS",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+        }
+      ]
+    },
+    "codes": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "212",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "code ",
+                      "\"C\"",
+                      ": ",
+                      "'c'",
+                      " from "
+                    ]
+                  },
+                  {
+                    "r": "213",
+                    "s": [
+                      {
+                        "value": [
+                          "\"CS\""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "codeSystem": {
+            "annotation": [],
+            "localId": "213",
+            "locator": "8:20-8:23",
+            "name": "CS",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}CodeSystem"
+          },
+          "id": "c",
+          "localId": "212",
+          "locator": "8:1-8:23",
+          "name": "C",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Code"
+        }
+      ]
+    },
+    "contexts": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "226",
+          "locator": "12:1-12:15",
+          "name": "Patient"
+        }
+      ]
+    },
+    "identifier": {
+      "id": "RetrieveListOfCodes"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "include "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIRHelpers"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version ",
+                      "'4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "208",
+          "localIdentifier": "FHIRHelpers",
+          "locator": "5:1-5:35",
+          "path": "FHIRHelpers",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "localId": "0",
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "215",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "parameter ",
+                      "Codes",
+                      " "
+                    ]
+                  },
+                  {
+                    "r": "216",
+                    "s": [
+                      {
+                        "value": [
+                          "List<"
+                        ]
+                      },
+                      {
+                        "r": "217",
+                        "s": [
+                          {
+                            "value": [
+                              "Code"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          ">"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "215",
+          "locator": "10:1-10:26",
+          "name": "Codes",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "217",
+              "locator": "10:22-10:25",
+              "name": "{urn:hl7-org:elm-types:r1}Code",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "216",
+            "locator": "10:17-10:26",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "219",
+                "name": "{urn:hl7-org:elm-types:r1}Code",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "218",
+              "type": "ListTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          },
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "222",
+              "name": "{urn:hl7-org:elm-types:r1}Code",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "221",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "annotation": [],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "localId": "225",
+            "operand": {
+              "annotation": [],
+              "codeFilter": [],
+              "dataType": "{http://hl7.org/fhir}Patient",
+              "dateFilter": [],
+              "include": [],
+              "localId": "223",
+              "locator": "12:1-12:15",
+              "otherFilter": [],
+              "templateId": "http://hl7.org/fhir/StructureDefinition/Patient",
+              "type": "Retrieve"
+            },
+            "signature": [],
+            "type": "SingletonFrom"
+          },
+          "localId": "224",
+          "locator": "12:1-12:15",
+          "name": "Patient",
+          "resultTypeName": "{http://hl7.org/fhir}Patient"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "229",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Primary",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "235",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Condition",
+                          ": "
+                        ]
+                      },
+                      {
+                        "r": "231",
+                        "s": [
+                          {
+                            "value": [
+                              "{"
+                            ]
+                          },
+                          {
+                            "r": "232",
+                            "s": [
+                              {
+                                "value": [
+                                  "\"C\""
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "}"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "in",
+            "codeFilter": [],
+            "codeProperty": "code",
+            "codes": {
+              "annotation": [],
+              "localId": "237",
+              "operand": {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "localId": "232",
+                    "locator": "14:30-14:32",
+                    "name": "C",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                    "type": "CodeRef"
+                  }
+                ],
+                "localId": "231",
+                "locator": "14:29-14:33",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "234",
+                    "name": "{urn:hl7-org:elm-types:r1}Code",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "233",
+                  "type": "ListTypeSpecifier"
+                },
+                "type": "List"
+              },
+              "signature": [],
+              "type": "ToList"
+            },
+            "dataType": "{http://hl7.org/fhir}Condition",
+            "dateFilter": [],
+            "include": [],
+            "localId": "235",
+            "locator": "14:17-14:34",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "239",
+                "name": "{http://hl7.org/fhir}Condition",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "238",
+              "type": "ListTypeSpecifier"
+            },
+            "templateId": "http://hl7.org/fhir/StructureDefinition/Condition",
+            "type": "Retrieve"
+          },
+          "localId": "229",
+          "locator": "14:1-14:34",
+          "name": "Primary",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "241",
+              "name": "{http://hl7.org/fhir}Condition",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "240",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "244",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Parameter",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "249",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Condition",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "Codes"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "in",
+            "codeFilter": [],
+            "codeProperty": "code",
+            "codes": {
+              "annotation": [],
+              "localId": "251",
+              "operand": {
+                "annotation": [],
+                "localId": "246",
+                "locator": "15:31-15:35",
+                "name": "Codes",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "248",
+                    "name": "{urn:hl7-org:elm-types:r1}Code",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "247",
+                  "type": "ListTypeSpecifier"
+                },
+                "type": "ParameterRef"
+              },
+              "signature": [],
+              "type": "ToList"
+            },
+            "dataType": "{http://hl7.org/fhir}Condition",
+            "dateFilter": [],
+            "include": [],
+            "localId": "249",
+            "locator": "15:19-15:36",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "253",
+                "name": "{http://hl7.org/fhir}Condition",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "252",
+              "type": "ListTypeSpecifier"
+            },
+            "templateId": "http://hl7.org/fhir/StructureDefinition/Condition",
+            "type": "Retrieve"
+          },
+          "localId": "244",
+          "locator": "15:1-15:36",
+          "name": "Parameter",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "255",
+              "name": "{http://hl7.org/fhir}Condition",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "254",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "258",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Equal",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "264",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Condition",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "code"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "=",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "260",
+                        "s": [
+                          {
+                            "value": [
+                              "{"
+                            ]
+                          },
+                          {
+                            "r": "261",
+                            "s": [
+                              {
+                                "value": [
+                                  "\"C\""
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "}"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "=",
+            "codeFilter": [],
+            "codeProperty": "code",
+            "codes": {
+              "annotation": [],
+              "localId": "266",
+              "operand": {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "localId": "261",
+                    "locator": "16:35-16:37",
+                    "name": "C",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                    "type": "CodeRef"
+                  }
+                ],
+                "localId": "260",
+                "locator": "16:34-16:38",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "263",
+                    "name": "{urn:hl7-org:elm-types:r1}Code",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "262",
+                  "type": "ListTypeSpecifier"
+                },
+                "type": "List"
+              },
+              "signature": [],
+              "type": "ToList"
+            },
+            "dataType": "{http://hl7.org/fhir}Condition",
+            "dateFilter": [],
+            "include": [],
+            "localId": "264",
+            "locator": "16:15-16:39",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "268",
+                "name": "{http://hl7.org/fhir}Condition",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "267",
+              "type": "ListTypeSpecifier"
+            },
+            "templateId": "http://hl7.org/fhir/StructureDefinition/Condition",
+            "type": "Retrieve"
+          },
+          "localId": "258",
+          "locator": "16:1-16:39",
+          "name": "Equal",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "270",
+              "name": "{http://hl7.org/fhir}Condition",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "269",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "273",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Equivalent",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "279",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Condition",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "code"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "~",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "275",
+                        "s": [
+                          {
+                            "value": [
+                              "{"
+                            ]
+                          },
+                          {
+                            "r": "276",
+                            "s": [
+                              {
+                                "value": [
+                                  "\"C\""
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "}"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "~",
+            "codeFilter": [],
+            "codeProperty": "code",
+            "codes": {
+              "annotation": [],
+              "localId": "281",
+              "operand": {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "localId": "276",
+                    "locator": "17:40-17:42",
+                    "name": "C",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                    "type": "CodeRef"
+                  }
+                ],
+                "localId": "275",
+                "locator": "17:39-17:43",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "278",
+                    "name": "{urn:hl7-org:elm-types:r1}Code",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "277",
+                  "type": "ListTypeSpecifier"
+                },
+                "type": "List"
+              },
+              "signature": [],
+              "type": "ToList"
+            },
+            "dataType": "{http://hl7.org/fhir}Condition",
+            "dateFilter": [],
+            "include": [],
+            "localId": "279",
+            "locator": "17:20-17:44",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "283",
+                "name": "{http://hl7.org/fhir}Condition",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "282",
+              "type": "ListTypeSpecifier"
+            },
+            "templateId": "http://hl7.org/fhir/StructureDefinition/Condition",
+            "type": "Retrieve"
+          },
+          "localId": "273",
+          "locator": "17:1-17:44",
+          "name": "Equivalent",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "285",
+              "name": "{http://hl7.org/fhir}Condition",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "284",
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "288",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "PathOfList",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "294",
+                    "s": [
+                      {
+                        "value": [
+                          "[",
+                          "Condition",
+                          ": "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "category"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " ",
+                          "in",
+                          " "
+                        ]
+                      },
+                      {
+                        "r": "290",
+                        "s": [
+                          {
+                            "value": [
+                              "{"
+                            ]
+                          },
+                          {
+                            "r": "291",
+                            "s": [
+                              {
+                                "value": [
+                                  "\"C\""
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "}"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "]"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Patient",
+          "expression": {
+            "annotation": [],
+            "codeComparator": "in",
+            "codeFilter": [],
+            "codeProperty": "category",
+            "codes": {
+              "annotation": [],
+              "localId": "296",
+              "operand": {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "localId": "291",
+                    "locator": "18:45-18:47",
+                    "name": "C",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                    "type": "CodeRef"
+                  }
+                ],
+                "localId": "290",
+                "locator": "18:44-18:48",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "localId": "293",
+                    "name": "{urn:hl7-org:elm-types:r1}Code",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "localId": "292",
+                  "type": "ListTypeSpecifier"
+                },
+                "type": "List"
+              },
+              "signature": [],
+              "type": "ToList"
+            },
+            "dataType": "{http://hl7.org/fhir}Condition",
+            "dateFilter": [],
+            "include": [],
+            "localId": "294",
+            "locator": "18:20-18:49",
+            "otherFilter": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "localId": "298",
+                "name": "{http://hl7.org/fhir}Condition",
+                "type": "NamedTypeSpecifier"
+              },
+              "localId": "297",
+              "type": "ListTypeSpecifier"
+            },
+            "templateId": "http://hl7.org/fhir/StructureDefinition/Condition",
+            "type": "Retrieve"
+          },
+          "localId": "288",
+          "locator": "18:1-18:49",
+          "name": "PathOfList",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "localId": "300",
+              "name": "{http://hl7.org/fhir}Condition",
+              "type": "NamedTypeSpecifier"
+            },
+            "localId": "299",
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "FHIR"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '4.0.1'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}

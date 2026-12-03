@@ -14,20 +14,20 @@ use std::collections::HashMap;
 use elmforge_elm::{
     Abs, AccessModifier, Add, After, Aggregate, AggregateClause, AliasRef, AliasedQuerySource,
     AllTrue, And, Annotation, AnyAliasedQuerySource, AnyExpressionDef, AnyInCodeSystem,
-    AnyInValueSet, AnyTrue, As, Avg, Before, ByColumn, ByDirection, ByExpression,
-    CanConvertQuantity, Case, CaseItem, Ceiling, Children, ChoiceTypeSpecifier, Coalesce, CodeDef,
-    CodeRef, CodeSystemDef, CodeSystemRef, Collapse, Combine, Concatenate, ConceptDef, ConceptRef,
-    Contains, ContextDef, ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime,
-    ConvertsToDecimal, ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio,
-    ConvertsToString, ConvertsToTime, Count, CqlToElmBase, Date, DateFrom, DateTime,
-    DateTimeComponentFrom, DateTimePrecision, Decimal, Descendants, Descendents, DifferenceBetween,
-    Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal, Equivalent, Except, Exists, Exp,
-    Expand, Expression, ExpressionDef, ExpressionRef, First, Flatten, Floor, FunctionDef,
-    FunctionRef, GeometricMean, Greater, GreaterOrEqual, HighBoundary, IdentifierRef, If, Implies,
-    In, InCodeSystem, InValueSet, IncludeDef, IncludedIn, Includes, IndexOf, Indexer, Instance,
-    InstanceElement, Intersect, Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull, IsTrue,
-    Iteration, Last, LastPositionOf, Length, Less, LessOrEqual, LetClause, Library,
-    LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryContexts, LibraryIncludes,
+    AnyInValueSet, AnyTrue, As, Avg, Before, ByColumn, ByDirection, ByExpression, CalculateAge,
+    CalculateAgeAt, CanConvertQuantity, Case, CaseItem, Ceiling, Children, ChoiceTypeSpecifier,
+    Coalesce, CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, Collapse, Combine, Concatenate,
+    ConceptDef, ConceptRef, Contains, ContextDef, ConvertQuantity, ConvertsToBoolean,
+    ConvertsToDate, ConvertsToDateTime, ConvertsToDecimal, ConvertsToInteger, ConvertsToLong,
+    ConvertsToQuantity, ConvertsToRatio, ConvertsToString, ConvertsToTime, Count, CqlToElmBase,
+    Date, DateFrom, DateTime, DateTimeComponentFrom, DateTimePrecision, Decimal, Descendants,
+    Descendents, DifferenceBetween, Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal,
+    Equivalent, Except, Exists, Exp, Expand, Expression, ExpressionDef, ExpressionRef, First,
+    Flatten, Floor, FunctionDef, FunctionRef, GeometricMean, Greater, GreaterOrEqual, HighBoundary,
+    IdentifierRef, If, Implies, In, InCodeSystem, InValueSet, IncludeDef, IncludedIn, Includes,
+    IndexOf, Indexer, Instance, InstanceElement, Intersect, Interval, IntervalTypeSpecifier, Is,
+    IsFalse, IsNull, IsTrue, Iteration, Last, LastPositionOf, Length, Less, LessOrEqual, LetClause,
+    Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryContexts, LibraryIncludes,
     LibraryParameters, LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier,
     Literal, Ln, Log, LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter,
     MeetsBefore, Message, Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not,
@@ -39,8 +39,8 @@ use elmforge_elm::{
     SortByItem, SortClause, SortDirection, Split, SplitOnMatches, Start, Starts, StartsWith,
     StdDev, Substring, SubsumedBy, Subsumes, Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay,
     TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger,
-    ToLong, ToQuantity, ToRatio, ToString, ToTime, Today, Total, Truncate, TruncatedDivide, Tuple,
-    TupleElement, TupleElementDefinition, TupleTypeSpecifier, TypeSpecifier, Union, Upper,
+    ToList, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today, Total, Truncate, TruncatedDivide,
+    Tuple, TupleElement, TupleElementDefinition, TupleTypeSpecifier, TypeSpecifier, Union, Upper,
     UsingDef, ValueSetDef, ValueSetRef, Variance, VersionedIdentifier, Width, With, Without, Xor,
 };
 
@@ -526,36 +526,16 @@ impl Lowerer<'_> {
         let locator = Some(self.locator.locate(def.range));
         let name = self.type_name(def.ty, def.range)?;
         let list = self.types.list(def.ty);
-        let retrieve = Retrieve {
-            local_id: Some(self.ids.next()),
-            locator: locator.clone(),
-            result_type_name: None,
-            data_type: name.clone(),
+        let retrieve = bare_retrieve(
+            name.clone(),
             template_id,
-            id_property: None,
-            id_search: None,
-            context_property: None,
-            context_search: None,
-            code_property: None,
-            code_search: None,
-            code_comparator: None,
-            value_set_property: None,
-            date_property: None,
-            date_low_property: None,
-            date_high_property: None,
-            date_search: None,
-            included_in: None,
-            annotation: Vec::new(),
-            result_type_specifier: Some(self.type_specifier(list, def.range)?),
-            id: None,
-            codes: None,
-            date_range: None,
-            context: None,
-            include: Vec::new(),
-            code_filter: Vec::new(),
-            date_filter: Vec::new(),
-            other_filter: Vec::new(),
-        };
+            Meta {
+                local_id: Some(self.ids.next()),
+                locator: locator.clone(),
+                result_type_name: None,
+                result_type_specifier: Some(self.type_specifier(list, def.range)?),
+            },
+        );
         let singleton = SingletonFrom {
             local_id: Some(self.ids.next()),
             locator: None,
@@ -1218,6 +1198,30 @@ impl Lowerer<'_> {
                 result_type_name: meta.result_type_name,
                 annotation: Vec::new(),
                 result_type_specifier: meta.result_type_specifier,
+            }),
+            NodeKind::Retrieve(retrieve) => {
+                let class = self.types.element(node.ty).unwrap_or(TypeId::ERROR);
+                let data_type = self.type_name(class, range)?;
+                let (code_property, code_comparator) = retrieve
+                    .code
+                    .as_ref()
+                    .map(|(path, comparator)| (path.clone(), comparator.text().to_owned()))
+                    .unzip();
+                Expression::Retrieve(Retrieve {
+                    code_property,
+                    code_comparator,
+                    codes: retrieve.codes.map(&mut operand).transpose()?.map(Box::new),
+                    ..bare_retrieve(data_type, retrieve.template.clone(), meta)
+                })
+            }
+            NodeKind::ToList(item) => Expression::ToList(ToList {
+                operand: Box::new(operand(*item)?),
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+                signature: Vec::new(),
             }),
             NodeKind::Structure { operator, source } => {
                 let source = Box::new(operand(*source)?);
@@ -1904,6 +1908,7 @@ impl Lowerer<'_> {
                 millisecond
             }),
             OperatorName::DurationBetween => precise_binary!(DurationBetween),
+            OperatorName::CalculateAgeAt => precise_binary!(CalculateAgeAt),
             OperatorName::SameAs => precise_binary!(SameAs),
             OperatorName::SameOrBefore => precise_binary!(SameOrBefore),
             OperatorName::SameOrAfter => precise_binary!(SameOrAfter),
@@ -1916,6 +1921,7 @@ impl Lowerer<'_> {
             OperatorName::DateFrom => unary!(DateFrom),
             OperatorName::TimeFrom => unary!(TimeFrom),
             OperatorName::TimezoneOffsetFrom => unary!(TimezoneOffsetFrom),
+            OperatorName::CalculateAge => precise_unary!(CalculateAge),
             OperatorName::DateTimeComponentFrom => precise_unary!(DateTimeComponentFrom),
             OperatorName::Message => named!(Message {
                 source;
@@ -2353,6 +2359,40 @@ fn elm_precision(precision: ast::Precision) -> DateTimePrecision {
         ast::Precision::Minute => DateTimePrecision::Minute,
         ast::Precision::Second => DateTimePrecision::Second,
         ast::Precision::Millisecond => DateTimePrecision::Millisecond,
+    }
+}
+
+/// A retrieve of `data_type`, with no filters.
+fn bare_retrieve(data_type: QName, template_id: Option<String>, meta: Meta) -> Retrieve {
+    Retrieve {
+        local_id: meta.local_id,
+        locator: meta.locator,
+        result_type_name: meta.result_type_name,
+        data_type,
+        template_id,
+        id_property: None,
+        id_search: None,
+        context_property: None,
+        context_search: None,
+        code_property: None,
+        code_search: None,
+        code_comparator: None,
+        value_set_property: None,
+        date_property: None,
+        date_low_property: None,
+        date_high_property: None,
+        date_search: None,
+        included_in: None,
+        annotation: Vec::new(),
+        result_type_specifier: meta.result_type_specifier,
+        id: None,
+        codes: None,
+        date_range: None,
+        context: None,
+        include: Vec::new(),
+        code_filter: Vec::new(),
+        date_filter: Vec::new(),
+        other_filter: Vec::new(),
     }
 }
 

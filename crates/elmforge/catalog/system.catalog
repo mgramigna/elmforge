@@ -405,6 +405,10 @@ operator InCodeSystem(Concept, CodeSystem) Boolean
 operator AnyInCodeSystem(List<String>, CodeSystem) Boolean
 operator AnyInCodeSystem(List<Code>, CodeSystem) Boolean
 operator AnyInCodeSystem(List<Concept>, CodeSystem) Boolean
+operator CalculateAge(Date) Integer
+operator CalculateAge(DateTime) Integer
+operator CalculateAgeAt(Date, Date) Integer
+operator CalculateAgeAt(DateTime, DateTime) Integer
 operator Subsumes(Code, Code) Boolean
 operator Subsumes(Concept, Concept) Boolean
 operator SubsumedBy(Code, Code) Boolean

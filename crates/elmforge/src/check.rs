@@ -69,14 +69,16 @@
 //! of their types, and conditionals and list selectors whose parts have no common type are a Choice.
 //! `in` a value set or a code system is a terminology operator.
 //!
-//! A `context` declaration defines its subject. A reference from one context to an expression in
-//! another is not compiled yet.
+//! Contexts, references between them, and the age functions are in [`context`], and retrieves in
+//! [`retrieve`].
 //!
 //! Everything this slice cannot compile yet is reported as [`Code::Unsupported`], so a Library is
 //! never silently half-compiled.
 
+mod context;
 mod method;
 mod query;
+mod retrieve;
 
 use crate::bind::{Binding, Bound};
 use crate::catalog::{OperatorName, Param, SYSTEM};
@@ -105,6 +107,8 @@ impl RefKind {
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+pub(crate) use self::context::SpecificContext;
+pub(crate) use self::retrieve::RetrieveNode;
 use crate::interface::{FunctionSig, Interface, Member};
 use crate::model::{Loaded, Model, ModelConversion};
 use crate::types::{TypeId, Types};
@@ -437,6 +441,10 @@ pub(crate) enum NodeKind {
         path: String,
     },
     Query(Box<QueryNode>),
+    /// A retrieve; this node's type is a list of the type retrieved.
+    Retrieve(Box<RetrieveNode>),
+    /// A list of one item, the operand, as a retrieve's terminology needs.
+    ToList(NodeId),
     /// `.children()`, `.descendents()`, or `.descendants()`: the element values of `source`.
     Structure {
         operator: StructureOperator,
@@ -653,6 +661,7 @@ impl NodeKind {
             Self::Cast { operand, .. }
             | Self::Is { operand, .. }
             | Self::IsType { operand, .. }
+            | Self::ToList(operand)
             | Self::Convert { operand, .. } => vec![*operand],
             Self::Operator { operands, .. } | Self::FunctionRef { operands, .. } => {
                 operands.clone()
@@ -690,6 +699,7 @@ impl NodeKind {
                 elements.iter().map(|(_, id)| *id).collect()
             }
             Self::Query(query) => query.children(),
+            Self::Retrieve(retrieve) => retrieve.codes.into_iter().collect(),
             Self::Element {
                 source: ElementOf::Alias(_),
                 ..
@@ -856,6 +866,11 @@ impl NodeKind {
                 path,
             },
             Self::Query(query) => Self::Query(Box::new(query.remap(&map))),
+            Self::Retrieve(retrieve) => Self::Retrieve(Box::new(RetrieveNode {
+                codes: retrieve.codes.map(map),
+                ..*retrieve
+            })),
+            Self::ToList(operand) => Self::ToList(map(operand)),
             leaf @ (Self::Element {
                 source: ElementOf::Alias(_),
                 ..
@@ -949,6 +964,7 @@ pub(crate) fn check(
     report_conflicts(library, &models, source, diagnostics);
     let mut checker = Checker {
         library,
+        contexts: Vec::new(),
         bound,
         source,
         diagnostics,
@@ -968,6 +984,7 @@ pub(crate) fn check(
         scopes: Vec::new(),
         repeating: false,
     };
+    checker.resolve_contexts();
     checker.headers();
     for index in post_order(&bound.references) {
         if checker.states[index] == State::NotStarted {
@@ -1235,6 +1252,8 @@ enum State {
 
 struct Checker<'a> {
     library: &'a ast::Library,
+    /// What each `context` declaration names; `None` for Unfiltered.
+    contexts: Vec<Option<SpecificContext>>,
     bound: &'a Bound<'a>,
     source: &'a SourceId,
     diagnostics: &'a mut Vec<Diagnostic>,
@@ -1383,94 +1402,11 @@ impl Checker<'_> {
                 });
                 (TypeId::CONCEPT, checked)
             }
-            DefinitionKind::Context(index, range) => self.context(*index, *range),
+            DefinitionKind::Context(index, _) => self.context(*index),
             DefinitionKind::Function(_)
             | DefinitionKind::FailedFunction
             | DefinitionKind::Failed => (TypeId::ERROR, None),
         }
-    }
-
-    /// The definition of a context's subject: the type that a Model used declares for the
-    /// context.
-    fn context(&mut self, index: usize, range: TextRange) -> (TypeId, Option<CheckedKind>) {
-        let Some(context) = self.library.contexts.get(index) else {
-            return (TypeId::ERROR, None);
-        };
-        let name = &context.name.value;
-        let models: Vec<&Arc<Model>> = self
-            .models
-            .iter()
-            .filter(|model| {
-                context
-                    .model
-                    .as_ref()
-                    .is_none_or(|wanted| wanted.value == model.name)
-            })
-            .collect();
-        let found: Vec<TypeId> = models
-            .iter()
-            .filter_map(|model| model.context(name))
-            .collect();
-        match found.as_slice() {
-            &[ty] => {
-                let template = self
-                    .types
-                    .model(ty)
-                    .and_then(|model| model.type_at(ty)?.identifier.clone());
-                (ty, Some(CheckedKind::Context { template }))
-            }
-            // The context may be one of a model that failed to load.
-            [] if self.failed_using(context.model.as_ref()) => (TypeId::ERROR, None),
-            [] => {
-                // A type that is not declared as a context, which the translator also accepts.
-                if models.iter().any(|model| !model.lookup(name).is_empty()) {
-                    self.unsupported(range, "a context that its Model Info does not declare");
-                } else {
-                    self.diagnostics.push(Diagnostic::error(
-                        Code::UnresolvedName,
-                        context.name.range.in_source(self.source),
-                        format!("no model used declares a context named `{name}`"),
-                    ));
-                }
-                (TypeId::ERROR, None)
-            }
-            _ => {
-                self.diagnostics.push(Diagnostic::error(
-                    Code::AmbiguousTypeName,
-                    context.name.range.in_source(self.source),
-                    format!("the context name `{name}` is ambiguous"),
-                ));
-                (TypeId::ERROR, None)
-            }
-        }
-    }
-
-    /// Reports a reference, at `range`, to an expression in context `to` from a definition that is
-    /// not in it, and returns whether it did. An expression in the Unfiltered context may be
-    /// referred to from any.
-    #[inline(never)]
-    fn crosses_contexts(&mut self, to: Option<&str>, range: TextRange) -> bool {
-        let from = self
-            .in_progress
-            .last()
-            .and_then(|&(index, _)| self.library.context_of(index))
-            .filter(|context| !context.is_unfiltered())
-            .map(|context| context.name.value.as_str());
-        if to.is_none() || to == from {
-            return false;
-        }
-        self.unsupported(range, "references to expressions in another context");
-        true
-    }
-
-    /// The specific context that the expression defined at `index` is in.
-    fn specific_context(&self, index: usize) -> Option<&str> {
-        let context = match self.library.definitions.get(index)?.kind {
-            DefinitionKind::Expression(_) => self.library.context_of(index)?,
-            DefinitionKind::Context(at, _) => self.library.contexts.get(at)?,
-            _ => return None,
-        };
-        (!context.is_unfiltered()).then_some(context.name.value.as_str())
     }
 
     /// The Library's interface, once every declaration is checked.
@@ -1503,7 +1439,7 @@ impl Checker<'_> {
                             kind: ref_kind,
                             ty,
                             access: kind.access(),
-                            context: self.specific_context(index).map(Arc::from),
+                            context: self.context_of_member(index).cloned(),
                         },
                     ),
                     None => interface.declare(name, Member::Failed),
@@ -1971,7 +1907,11 @@ impl Checker<'_> {
         }
         if matches!(
             inner,
-            Expr::Tuple(_) | Expr::Instance(_) | Expr::Query(_) | Expr::Special(..)
+            Expr::Tuple(_)
+                | Expr::Instance(_)
+                | Expr::Query(_)
+                | Expr::Retrieve(_)
+                | Expr::Special(..)
         ) {
             return self.structured(inner, range);
         }
@@ -2012,6 +1952,7 @@ impl Checker<'_> {
             | Expr::Tuple(_)
             | Expr::Instance(_)
             | Expr::Query(_)
+            | Expr::Retrieve(_)
             | Expr::Special(..) => (NodeKind::Error, TypeId::ERROR),
         };
         self.push(kind, ty, range)
@@ -3539,7 +3480,17 @@ impl Checker<'_> {
     fn system_call(&mut self, args: Vec<NodeId>, call: &ast::Call) -> (NodeKind, TypeId) {
         let name = &call.name;
         let local = self.bound.functions(&name.value);
-        match SYSTEM.operator_named(&name.value) {
+        if let Some(age) = context::AgeFunction::named(&name.value) {
+            return self.age(age, args, call);
+        }
+        // CQL names these two operators only by the age functions.
+        let operator = SYSTEM.operator_named(&name.value).filter(|operator| {
+            !matches!(
+                operator,
+                OperatorName::CalculateAge | OperatorName::CalculateAgeAt
+            )
+        });
+        match operator {
             Some(operator) => self.operator(operator, args, call.range),
             None if self.bound.has_failed_function(&name.value) => (NodeKind::Error, TypeId::ERROR),
             None if !local.is_empty() => {
@@ -3678,10 +3629,9 @@ impl Checker<'_> {
                 self.qualified_member(&alias, &interface, name, None);
                 return error;
             };
-            if self.crosses_contexts(context.as_deref(), member.range) {
-                return error;
-            }
-            return match self.qualified_member(&alias, &interface, name, None) {
+            let ty = self.qualified_member(&alias, &interface, name, None);
+            let ty = ty.map(|ty| self.in_context(context.as_ref(), ty, member.range));
+            return match ty {
                 Some(ty) if ty != TypeId::ERROR => (
                     NodeKind::Ref {
                         kind,
@@ -4999,12 +4949,11 @@ impl Checker<'_> {
             self.report_non_constant(name, kind);
             return error;
         }
-        let ty = self.definition_type(target, name.range);
-        if ty == TypeId::ERROR {
-            return error;
+        let mut ty = self.definition_type(target, name.range);
+        if !self.contexts.is_empty() {
+            ty = self.local_in_context(target, ty, name.range);
         }
-        let library = self.library;
-        if !library.contexts.is_empty() && self.local_crosses(target, name.range) {
+        if ty == TypeId::ERROR {
             return error;
         }
         (
@@ -5015,12 +4964,6 @@ impl Checker<'_> {
             },
             ty,
         )
-    }
-
-    #[inline(never)]
-    fn local_crosses(&mut self, target: usize, range: TextRange) -> bool {
-        let to = self.specific_context(target).map(str::to_owned);
-        self.crosses_contexts(to.as_deref(), range)
     }
 
     #[cold]

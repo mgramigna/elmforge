@@ -41,6 +41,8 @@ pub(super) struct ModelInfo {
     pub(super) name: String,
     pub(super) version: Option<String>,
     pub(super) url: String,
+    /// Whether a retrieve's terminology must be comparable with its code path.
+    pub(super) strict_retrieves: bool,
     /// The `modelInfo` start tag, for Diagnostics.
     pub(super) range: TextRange,
     pub(super) required: Vec<Required>,
@@ -60,11 +62,13 @@ pub(super) struct ConversionInfo {
     pub(super) range: TextRange,
 }
 
-/// One `contextInfo`: the name of a context and of the type of its subject.
+/// One `contextInfo`: the name of a context, and the type of its subject.
 #[derive(Debug)]
 pub(super) struct ContextInfo {
     pub(super) name: String,
     pub(super) ty: Specifier,
+    /// The path of the subject's birth date, if the context declares one.
+    pub(super) birth_date: Option<String>,
     pub(super) range: TextRange,
 }
 
@@ -88,6 +92,10 @@ pub(super) struct TypeInfo {
     pub(super) label: Option<String>,
     /// The identifier of the class, a profile's URL.
     pub(super) identifier: Option<String>,
+    /// Whether a retrieve may name it.
+    pub(super) retrievable: bool,
+    /// The path that a retrieve's terminology filters by when it names none.
+    pub(super) code_path: Option<String>,
     pub(super) elements: Vec<ElementInfo>,
     /// The `typeInfo` start tag.
     pub(super) range: TextRange,
@@ -197,6 +205,7 @@ pub(super) fn parse(text: &str) -> Result<ModelInfo, Problem> {
     let mut info = ModelInfo {
         version: attribute(root, "version").map(str::to_owned),
         url: required(root, "url")?.to_owned(),
+        strict_retrieves: boolean(root, "strictRetrieveTyping"),
         range,
         required: Vec::new(),
         types: Vec::new(),
@@ -268,6 +277,7 @@ fn context_info(node: Node<'_, '_>, model: &str) -> Result<ContextInfo, Problem>
     Ok(ContextInfo {
         name: required(node, "name")?.to_owned(),
         ty: Specifier::Named(format!("{}.{name}", qualifier.unwrap_or(model))),
+        birth_date: attribute(node, "birthDateElement").map(str::to_owned),
         range,
     })
 }
@@ -302,16 +312,19 @@ fn type_info(node: Node<'_, '_>, model: &str) -> Result<Option<TypeInfo>, Proble
     if name.contains('<') || matches!(base, Some(Specifier::Generic)) {
         return Err(Problem::unsupported("a generic Model Info type", range));
     }
+    if node.attribute("target").is_some() {
+        return Err(Problem::unsupported(
+            "a Model Info type with a `target`",
+            range,
+        ));
+    }
     let mut class_elements = Vec::new();
     if kind == Kind::Class {
         for element in elements(node).filter(|node| node.tag_name().name() == "element") {
             class_elements.push(ElementInfo {
                 name: required(element, "name")?.to_owned(),
                 specifier: element_type(element, model, 0)?,
-                prohibited: matches!(
-                    attribute(element, "prohibited").map(str::trim),
-                    Some("true" | "1")
-                ),
+                prohibited: boolean(element, "prohibited"),
                 range: start_tag(element),
             });
         }
@@ -322,6 +335,8 @@ fn type_info(node: Node<'_, '_>, model: &str) -> Result<Option<TypeInfo>, Proble
         base,
         label: attribute(node, "label").map(str::to_owned),
         identifier: attribute(node, "identifier").map(str::to_owned),
+        retrievable: boolean(node, "retrievable"),
+        code_path: attribute(node, "primaryCodePath").map(str::to_owned),
         elements: class_elements,
         range,
     }))
@@ -465,6 +480,11 @@ fn elements<'a, 'input>(node: Node<'a, 'input>) -> impl Iterator<Item = Node<'a,
 /// A non-empty attribute.
 fn attribute<'a>(node: Node<'a, '_>, name: &str) -> Option<&'a str> {
     node.attribute(name).filter(|value| !value.is_empty())
+}
+
+/// An `xs:boolean` attribute, false without one.
+fn boolean(node: Node<'_, '_>, name: &str) -> bool {
+    matches!(attribute(node, name).map(str::trim), Some("true" | "1"))
 }
 
 fn required<'a>(node: Node<'a, '_>, name: &str) -> Result<&'a str, Problem> {
