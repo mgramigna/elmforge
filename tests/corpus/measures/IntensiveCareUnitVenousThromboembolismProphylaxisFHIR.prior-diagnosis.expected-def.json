@@ -1,0 +1,1477 @@
+{
+  "accessLevel": "Public",
+  "annotation": [],
+  "context": "Patient",
+  "expression": {
+    "annotation": [],
+    "locator": "396:3-417:5",
+    "operand": [
+      {
+        "annotation": [],
+        "locator": "396:3-408:5",
+        "operand": [
+          {
+            "annotation": [],
+            "let": [],
+            "locator": "396:3-405:3",
+            "relationship": [
+              {
+                "alias": "AtrialFibrillation",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "codeComparator": "in",
+                  "codeFilter": [],
+                  "codeProperty": "code",
+                  "codes": {
+                    "annotation": [],
+                    "locator": "397:26-397:54",
+                    "name": "Atrial Fibrillation/Flutter",
+                    "preserve": true,
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+                    "type": "ValueSetRef"
+                  },
+                  "dataType": "{http://hl7.org/fhir}Condition",
+                  "dateFilter": [],
+                  "include": [],
+                  "locator": "397:12-397:55",
+                  "otherFilter": [],
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}Condition",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "ListTypeSpecifier"
+                  },
+                  "templateId": "http://hl7.org/fhir/StructureDefinition/Condition",
+                  "type": "Retrieve"
+                },
+                "locator": "397:7-404:46",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}Condition",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "ListTypeSpecifier"
+                },
+                "suchThat": {
+                  "annotation": [],
+                  "locator": "398:19-404:46",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "locator": "398:19-402:98",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "locator": "398:19-401:9",
+                          "operand": [
+                            {
+                              "annotation": [],
+                              "locator": "398:21-399:96",
+                              "operand": [
+                                {
+                                  "annotation": [],
+                                  "locator": "398:21-398:97",
+                                  "operand": [
+                                    {
+                                      "annotation": [],
+                                      "libraryName": "FHIRHelpers",
+                                      "locator": "398:21-398:79",
+                                      "name": "ToConcept",
+                                      "operand": [
+                                        {
+                                          "annotation": [],
+                                          "locator": "398:45-398:77",
+                                          "path": "clinicalStatus",
+                                          "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                                          "scope": "AtrialFibrillation",
+                                          "type": "Property"
+                                        }
+                                      ],
+                                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                                      "signature": [
+                                        {
+                                          "annotation": [],
+                                          "name": "{http://hl7.org/fhir}CodeableConcept",
+                                          "type": "NamedTypeSpecifier"
+                                        }
+                                      ],
+                                      "type": "FunctionRef"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "operand": {
+                                        "annotation": [],
+                                        "libraryName": "Global",
+                                        "locator": "398:83-398:97",
+                                        "name": "active",
+                                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                                        "type": "CodeRef"
+                                      },
+                                      "signature": [
+                                        {
+                                          "annotation": [],
+                                          "name": "{urn:hl7-org:elm-types:r1}Code",
+                                          "type": "NamedTypeSpecifier"
+                                        }
+                                      ],
+                                      "type": "ToConcept"
+                                    }
+                                  ],
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "name": "{urn:hl7-org:elm-types:r1}Concept",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "name": "{urn:hl7-org:elm-types:r1}Concept",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "Equivalent"
+                                },
+                                {
+                                  "annotation": [],
+                                  "locator": "399:16-399:96",
+                                  "operand": [
+                                    {
+                                      "annotation": [],
+                                      "libraryName": "FHIRHelpers",
+                                      "locator": "399:16-399:74",
+                                      "name": "ToConcept",
+                                      "operand": [
+                                        {
+                                          "annotation": [],
+                                          "locator": "399:40-399:72",
+                                          "path": "clinicalStatus",
+                                          "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                                          "scope": "AtrialFibrillation",
+                                          "type": "Property"
+                                        }
+                                      ],
+                                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                                      "signature": [
+                                        {
+                                          "annotation": [],
+                                          "name": "{http://hl7.org/fhir}CodeableConcept",
+                                          "type": "NamedTypeSpecifier"
+                                        }
+                                      ],
+                                      "type": "FunctionRef"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "operand": {
+                                        "annotation": [],
+                                        "libraryName": "Global",
+                                        "locator": "399:78-399:96",
+                                        "name": "recurrence",
+                                        "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                                        "type": "CodeRef"
+                                      },
+                                      "signature": [
+                                        {
+                                          "annotation": [],
+                                          "name": "{urn:hl7-org:elm-types:r1}Code",
+                                          "type": "NamedTypeSpecifier"
+                                        }
+                                      ],
+                                      "type": "ToConcept"
+                                    }
+                                  ],
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "name": "{urn:hl7-org:elm-types:r1}Concept",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "name": "{urn:hl7-org:elm-types:r1}Concept",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "Equivalent"
+                                }
+                              ],
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "Or"
+                            },
+                            {
+                              "annotation": [],
+                              "locator": "400:16-400:93",
+                              "operand": [
+                                {
+                                  "annotation": [],
+                                  "libraryName": "FHIRHelpers",
+                                  "locator": "400:16-400:74",
+                                  "name": "ToConcept",
+                                  "operand": [
+                                    {
+                                      "annotation": [],
+                                      "locator": "400:40-400:72",
+                                      "path": "clinicalStatus",
+                                      "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                                      "scope": "AtrialFibrillation",
+                                      "type": "Property"
+                                    }
+                                  ],
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "name": "{http://hl7.org/fhir}CodeableConcept",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "FunctionRef"
+                                },
+                                {
+                                  "annotation": [],
+                                  "operand": {
+                                    "annotation": [],
+                                    "libraryName": "Global",
+                                    "locator": "400:78-400:93",
+                                    "name": "relapse",
+                                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                                    "type": "CodeRef"
+                                  },
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "name": "{urn:hl7-org:elm-types:r1}Code",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "ToConcept"
+                                }
+                              ],
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "Equivalent"
+                            }
+                          ],
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "Or"
+                        },
+                        {
+                          "annotation": [],
+                          "locator": "402:15-402:98",
+                          "operand": [
+                            {
+                              "annotation": [],
+                              "libraryName": "FHIRHelpers",
+                              "locator": "402:15-402:77",
+                              "name": "ToConcept",
+                              "operand": [
+                                {
+                                  "annotation": [],
+                                  "locator": "402:39-402:75",
+                                  "path": "verificationStatus",
+                                  "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                                  "scope": "AtrialFibrillation",
+                                  "type": "Property"
+                                }
+                              ],
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}CodeableConcept",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "FunctionRef"
+                            },
+                            {
+                              "annotation": [],
+                              "operand": {
+                                "annotation": [],
+                                "libraryName": "Global",
+                                "locator": "402:81-402:98",
+                                "name": "confirmed",
+                                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                                "type": "CodeRef"
+                              },
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "name": "{urn:hl7-org:elm-types:r1}Code",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "ToConcept"
+                            }
+                          ],
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "name": "{urn:hl7-org:elm-types:r1}Concept",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{urn:hl7-org:elm-types:r1}Concept",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "Equivalent"
+                        }
+                      ],
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "And"
+                    },
+                    {
+                      "annotation": [],
+                      "locator": "403:15-404:46",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "locator": "403:72-403:77",
+                          "operand": {
+                            "annotation": [],
+                            "libraryName": "Global",
+                            "locator": "403:15-403:70",
+                            "name": "Normalize Interval",
+                            "operand": [
+                              {
+                                "annotation": [],
+                                "locator": "403:45-403:68",
+                                "path": "onset",
+                                "resultTypeSpecifier": {
+                                  "annotation": [],
+                                  "choice": [
+                                    {
+                                      "annotation": [],
+                                      "name": "{http://hl7.org/fhir}Age",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "name": "{http://hl7.org/fhir}Period",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "name": "{http://hl7.org/fhir}Range",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "name": "{http://hl7.org/fhir}dateTime",
+                                      "type": "NamedTypeSpecifier"
+                                    },
+                                    {
+                                      "annotation": [],
+                                      "name": "{http://hl7.org/fhir}string",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "ChoiceTypeSpecifier"
+                                },
+                                "scope": "AtrialFibrillation",
+                                "type": "Property"
+                              }
+                            ],
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "pointType": {
+                                "annotation": [],
+                                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "type": "IntervalTypeSpecifier"
+                            },
+                            "signature": [
+                              {
+                                "annotation": [],
+                                "choice": [
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}Age",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}Period",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}Range",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}Timing",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}dateTime",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}instant",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}string",
+                                    "type": "NamedTypeSpecifier"
+                                  }
+                                ],
+                                "type": "ChoiceTypeSpecifier"
+                              }
+                            ],
+                            "type": "FunctionRef"
+                          },
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "pointType": {
+                                "annotation": [],
+                                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "type": "IntervalTypeSpecifier"
+                            }
+                          ],
+                          "type": "Start"
+                        },
+                        {
+                          "annotation": [],
+                          "locator": "404:11-404:46",
+                          "operand": {
+                            "annotation": [],
+                            "libraryName": "FHIRHelpers",
+                            "name": "ToInterval",
+                            "operand": [
+                              {
+                                "annotation": [],
+                                "locator": "404:18-404:46",
+                                "path": "period",
+                                "resultTypeName": "{http://hl7.org/fhir}Period",
+                                "scope": "QualifyingEncounterICU",
+                                "type": "Property"
+                              }
+                            ],
+                            "signature": [
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}Period",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "FunctionRef"
+                          },
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "pointType": {
+                                "annotation": [],
+                                "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "type": "IntervalTypeSpecifier"
+                            }
+                          ],
+                          "type": "End"
+                        }
+                      ],
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "SameOrBefore"
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "And"
+                },
+                "type": "With"
+              }
+            ],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "name": "{http://hl7.org/fhir}Encounter",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "source": [
+              {
+                "alias": "QualifyingEncounterICU",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "locator": "396:5-396:33",
+                  "name": "Encounter With ICU Location",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}Encounter",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "ExpressionRef"
+                },
+                "locator": "396:5-396:56",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}Encounter",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query"
+          },
+          {
+            "annotation": [],
+            "let": [],
+            "locator": "406:11-408:5",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "name": "{http://hl7.org/fhir}Encounter",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "source": [
+              {
+                "alias": "QualifyingEncounterICU",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "locator": "406:13-406:41",
+                  "name": "Encounter With ICU Location",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}Encounter",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "ExpressionRef"
+                },
+                "locator": "406:13-406:64",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}Encounter",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query",
+            "where": {
+              "annotation": [],
+              "codes": {
+                "annotation": [],
+                "let": [],
+                "relationship": [],
+                "return": {
+                  "annotation": [],
+                  "distinct": false,
+                  "expression": {
+                    "annotation": [],
+                    "libraryName": "FHIRHelpers",
+                    "name": "ToConcept",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "name": "X",
+                        "type": "AliasRef"
+                      }
+                    ],
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}CodeableConcept",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "FunctionRef"
+                  }
+                },
+                "source": [
+                  {
+                    "alias": "X",
+                    "annotation": [],
+                    "expression": {
+                      "annotation": [],
+                      "let": [],
+                      "locator": "407:15-407:71",
+                      "relationship": [],
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}CodeableConcept",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "type": "ListTypeSpecifier"
+                      },
+                      "return": {
+                        "annotation": [],
+                        "distinct": false,
+                        "expression": {
+                          "annotation": [],
+                          "path": "code",
+                          "source": {
+                            "annotation": [],
+                            "name": "$this",
+                            "type": "AliasRef"
+                          },
+                          "type": "Property"
+                        }
+                      },
+                      "source": [
+                        {
+                          "alias": "$this",
+                          "annotation": [],
+                          "expression": {
+                            "annotation": [],
+                            "libraryName": "Global",
+                            "locator": "407:15-407:66",
+                            "name": "EncounterDiagnosis",
+                            "operand": [
+                              {
+                                "annotation": [],
+                                "locator": "407:43-407:64",
+                                "name": "QualifyingEncounterICU",
+                                "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                                "type": "AliasRef"
+                              }
+                            ],
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}Condition",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "type": "ListTypeSpecifier"
+                            },
+                            "signature": [
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}Encounter",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "FunctionRef"
+                          }
+                        }
+                      ],
+                      "type": "Query",
+                      "where": {
+                        "annotation": [],
+                        "operand": {
+                          "annotation": [],
+                          "operand": {
+                            "annotation": [],
+                            "path": "code",
+                            "source": {
+                              "annotation": [],
+                              "name": "$this",
+                              "type": "AliasRef"
+                            },
+                            "type": "Property"
+                          },
+                          "signature": [],
+                          "type": "IsNull"
+                        },
+                        "signature": [],
+                        "type": "Not"
+                      }
+                    }
+                  }
+                ],
+                "type": "Query"
+              },
+              "locator": "407:9-407:104",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [
+                {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}Concept",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "type": "ListTypeSpecifier"
+                }
+              ],
+              "type": "AnyInValueSet",
+              "valueset": {
+                "annotation": [],
+                "locator": "407:76-407:104",
+                "name": "Atrial Fibrillation/Flutter",
+                "preserve": true,
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+              }
+            }
+          }
+        ],
+        "resultTypeSpecifier": {
+          "annotation": [],
+          "elementType": {
+            "annotation": [],
+            "name": "{http://hl7.org/fhir}Encounter",
+            "type": "NamedTypeSpecifier"
+          },
+          "type": "ListTypeSpecifier"
+        },
+        "signature": [
+          {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "name": "{http://hl7.org/fhir}Encounter",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          },
+          {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "name": "{http://hl7.org/fhir}Encounter",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          }
+        ],
+        "type": "Union"
+      },
+      {
+        "annotation": [],
+        "let": [],
+        "locator": "409:11-417:5",
+        "relationship": [
+          {
+            "alias": "VTEDiagnosis",
+            "annotation": [],
+            "expression": {
+              "annotation": [],
+              "codeComparator": "in",
+              "codeFilter": [],
+              "codeProperty": "code",
+              "codes": {
+                "annotation": [],
+                "locator": "410:28-410:51",
+                "name": "Venous Thromboembolism",
+                "preserve": true,
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+                "type": "ValueSetRef"
+              },
+              "dataType": "{http://hl7.org/fhir}Condition",
+              "dateFilter": [],
+              "include": [],
+              "locator": "410:14-410:52",
+              "otherFilter": [],
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "name": "{http://hl7.org/fhir}Condition",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "ListTypeSpecifier"
+              },
+              "templateId": "http://hl7.org/fhir/StructureDefinition/Condition",
+              "type": "Retrieve"
+            },
+            "locator": "410:9-416:112",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "name": "{http://hl7.org/fhir}Condition",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "suchThat": {
+              "annotation": [],
+              "locator": "411:21-416:112",
+              "operand": [
+                {
+                  "annotation": [],
+                  "locator": "411:21-415:68",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "locator": "411:21-414:11",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "locator": "411:23-412:91",
+                          "operand": [
+                            {
+                              "annotation": [],
+                              "locator": "411:23-411:95",
+                              "operand": [
+                                {
+                                  "annotation": [],
+                                  "libraryName": "FHIRHelpers",
+                                  "locator": "411:23-411:75",
+                                  "name": "ToConcept",
+                                  "operand": [
+                                    {
+                                      "annotation": [],
+                                      "locator": "411:47-411:73",
+                                      "path": "clinicalStatus",
+                                      "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                                      "scope": "VTEDiagnosis",
+                                      "type": "Property"
+                                    }
+                                  ],
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "name": "{http://hl7.org/fhir}CodeableConcept",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "FunctionRef"
+                                },
+                                {
+                                  "annotation": [],
+                                  "operand": {
+                                    "annotation": [],
+                                    "libraryName": "Global",
+                                    "locator": "411:79-411:95",
+                                    "name": "inactive",
+                                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                                    "type": "CodeRef"
+                                  },
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "name": "{urn:hl7-org:elm-types:r1}Code",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "ToConcept"
+                                }
+                              ],
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "Equivalent"
+                            },
+                            {
+                              "annotation": [],
+                              "locator": "412:18-412:91",
+                              "operand": [
+                                {
+                                  "annotation": [],
+                                  "libraryName": "FHIRHelpers",
+                                  "locator": "412:18-412:70",
+                                  "name": "ToConcept",
+                                  "operand": [
+                                    {
+                                      "annotation": [],
+                                      "locator": "412:42-412:68",
+                                      "path": "clinicalStatus",
+                                      "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                                      "scope": "VTEDiagnosis",
+                                      "type": "Property"
+                                    }
+                                  ],
+                                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "name": "{http://hl7.org/fhir}CodeableConcept",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "FunctionRef"
+                                },
+                                {
+                                  "annotation": [],
+                                  "operand": {
+                                    "annotation": [],
+                                    "libraryName": "Global",
+                                    "locator": "412:74-412:91",
+                                    "name": "remission",
+                                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                                    "type": "CodeRef"
+                                  },
+                                  "signature": [
+                                    {
+                                      "annotation": [],
+                                      "name": "{urn:hl7-org:elm-types:r1}Code",
+                                      "type": "NamedTypeSpecifier"
+                                    }
+                                  ],
+                                  "type": "ToConcept"
+                                }
+                              ],
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{urn:hl7-org:elm-types:r1}Concept",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "Equivalent"
+                            }
+                          ],
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "Or"
+                        },
+                        {
+                          "annotation": [],
+                          "locator": "413:18-413:90",
+                          "operand": [
+                            {
+                              "annotation": [],
+                              "libraryName": "FHIRHelpers",
+                              "locator": "413:18-413:70",
+                              "name": "ToConcept",
+                              "operand": [
+                                {
+                                  "annotation": [],
+                                  "locator": "413:42-413:68",
+                                  "path": "clinicalStatus",
+                                  "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                                  "scope": "VTEDiagnosis",
+                                  "type": "Property"
+                                }
+                              ],
+                              "resultTypeName": "{urn:hl7-org:elm-types:r1}Concept",
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}CodeableConcept",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "FunctionRef"
+                            },
+                            {
+                              "annotation": [],
+                              "operand": {
+                                "annotation": [],
+                                "libraryName": "Global",
+                                "locator": "413:74-413:90",
+                                "name": "resolved",
+                                "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                                "type": "CodeRef"
+                              },
+                              "signature": [
+                                {
+                                  "annotation": [],
+                                  "name": "{urn:hl7-org:elm-types:r1}Code",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "ToConcept"
+                            }
+                          ],
+                          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "name": "{urn:hl7-org:elm-types:r1}Concept",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{urn:hl7-org:elm-types:r1}Concept",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "Equivalent"
+                        }
+                      ],
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "Or"
+                    },
+                    {
+                      "annotation": [],
+                      "locator": "415:17-415:68",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "libraryName": "FHIRHelpers",
+                          "name": "ToConcept",
+                          "operand": [
+                            {
+                              "annotation": [],
+                              "locator": "415:17-415:47",
+                              "path": "verificationStatus",
+                              "resultTypeName": "{http://hl7.org/fhir}CodeableConcept",
+                              "scope": "VTEDiagnosis",
+                              "type": "Property"
+                            }
+                          ],
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}CodeableConcept",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "FunctionRef"
+                        },
+                        {
+                          "annotation": [],
+                          "operand": {
+                            "annotation": [],
+                            "libraryName": "Global",
+                            "locator": "415:51-415:68",
+                            "name": "confirmed",
+                            "resultTypeName": "{urn:hl7-org:elm-types:r1}Code",
+                            "type": "CodeRef"
+                          },
+                          "signature": [
+                            {
+                              "annotation": [],
+                              "name": "{urn:hl7-org:elm-types:r1}Code",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "ToConcept"
+                        }
+                      ],
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}Concept",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}Concept",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "Equivalent"
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "And"
+                },
+                {
+                  "annotation": [],
+                  "locator": "416:17-416:112",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "libraryName": "Global",
+                      "locator": "416:17-416:66",
+                      "name": "Normalize Interval",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "locator": "416:47-416:64",
+                          "path": "onset",
+                          "resultTypeSpecifier": {
+                            "annotation": [],
+                            "choice": [
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}Age",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}Period",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}Range",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}dateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}string",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "ChoiceTypeSpecifier"
+                          },
+                          "scope": "VTEDiagnosis",
+                          "type": "Property"
+                        }
+                      ],
+                      "resultTypeSpecifier": {
+                        "annotation": [],
+                        "pointType": {
+                          "annotation": [],
+                          "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "type": "IntervalTypeSpecifier"
+                      },
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "choice": [
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Age",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Period",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Range",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Timing",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}dateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}instant",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}string",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "ChoiceTypeSpecifier"
+                        }
+                      ],
+                      "type": "FunctionRef"
+                    },
+                    {
+                      "annotation": [],
+                      "locator": "416:75-416:112",
+                      "operand": {
+                        "annotation": [],
+                        "libraryName": "FHIRHelpers",
+                        "name": "ToInterval",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "locator": "416:84-416:112",
+                            "path": "period",
+                            "resultTypeName": "{http://hl7.org/fhir}Period",
+                            "scope": "QualifyingEncounterICU",
+                            "type": "Property"
+                          }
+                        ],
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Period",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "FunctionRef"
+                      },
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "pointType": {
+                            "annotation": [],
+                            "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          "type": "IntervalTypeSpecifier"
+                        }
+                      ],
+                      "type": "Start"
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "pointType": {
+                        "annotation": [],
+                        "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Before"
+                }
+              ],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "And"
+            },
+            "type": "With"
+          }
+        ],
+        "resultTypeSpecifier": {
+          "annotation": [],
+          "elementType": {
+            "annotation": [],
+            "name": "{http://hl7.org/fhir}Encounter",
+            "type": "NamedTypeSpecifier"
+          },
+          "type": "ListTypeSpecifier"
+        },
+        "source": [
+          {
+            "alias": "QualifyingEncounterICU",
+            "annotation": [],
+            "expression": {
+              "annotation": [],
+              "locator": "409:13-409:41",
+              "name": "Encounter With ICU Location",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "name": "{http://hl7.org/fhir}Encounter",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "ListTypeSpecifier"
+              },
+              "type": "ExpressionRef"
+            },
+            "locator": "409:13-409:64",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "name": "{http://hl7.org/fhir}Encounter",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            }
+          }
+        ],
+        "type": "Query"
+      }
+    ],
+    "resultTypeSpecifier": {
+      "annotation": [],
+      "elementType": {
+        "annotation": [],
+        "name": "{http://hl7.org/fhir}Encounter",
+        "type": "NamedTypeSpecifier"
+      },
+      "type": "ListTypeSpecifier"
+    },
+    "signature": [
+      {
+        "annotation": [],
+        "elementType": {
+          "annotation": [],
+          "name": "{http://hl7.org/fhir}Encounter",
+          "type": "NamedTypeSpecifier"
+        },
+        "type": "ListTypeSpecifier"
+      },
+      {
+        "annotation": [],
+        "elementType": {
+          "annotation": [],
+          "name": "{http://hl7.org/fhir}Encounter",
+          "type": "NamedTypeSpecifier"
+        },
+        "type": "ListTypeSpecifier"
+      }
+    ],
+    "type": "Union"
+  },
+  "locator": "395:1-417:5",
+  "name": "Encounter With Prior or Present Diagnosis of Atrial Fibrillation or VTE",
+  "resultTypeSpecifier": {
+    "annotation": [],
+    "elementType": {
+      "annotation": [],
+      "name": "{http://hl7.org/fhir}Encounter",
+      "type": "NamedTypeSpecifier"
+    },
+    "type": "ListTypeSpecifier"
+  }
+}

@@ -1,0 +1,2455 @@
+{
+  "accessLevel": "Public",
+  "annotation": [],
+  "context": "Patient",
+  "expression": {
+    "annotation": [],
+    "let": [],
+    "locator": "243:3-252:39",
+    "relationship": [],
+    "resultTypeSpecifier": {
+      "annotation": [],
+      "elementType": {
+        "annotation": [],
+        "name": "{http://hl7.org/fhir}Encounter",
+        "type": "NamedTypeSpecifier"
+      },
+      "type": "ListTypeSpecifier"
+    },
+    "return": {
+      "annotation": [],
+      "expression": {
+        "annotation": [],
+        "locator": "252:18-252:39",
+        "name": "QualifyingEncounterICU",
+        "resultTypeName": "{http://hl7.org/fhir}Encounter",
+        "type": "AliasRef"
+      },
+      "locator": "252:11-252:39",
+      "resultTypeSpecifier": {
+        "annotation": [],
+        "elementType": {
+          "annotation": [],
+          "name": "{http://hl7.org/fhir}Encounter",
+          "type": "NamedTypeSpecifier"
+        },
+        "type": "ListTypeSpecifier"
+      }
+    },
+    "source": [
+      {
+        "alias": "QualifyingEncounterICU",
+        "annotation": [],
+        "expression": {
+          "annotation": [],
+          "locator": "244:11-244:39",
+          "name": "Encounter With ICU Location",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "name": "{http://hl7.org/fhir}Encounter",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          },
+          "type": "ExpressionRef"
+        },
+        "locator": "244:11-244:62",
+        "resultTypeSpecifier": {
+          "annotation": [],
+          "elementType": {
+            "annotation": [],
+            "name": "{http://hl7.org/fhir}Encounter",
+            "type": "NamedTypeSpecifier"
+          },
+          "type": "ListTypeSpecifier"
+        }
+      },
+      {
+        "alias": "AnesthesiaProcedure",
+        "annotation": [],
+        "expression": {
+          "annotation": [],
+          "codeComparator": "in",
+          "codeFilter": [],
+          "codeProperty": "code",
+          "codes": {
+            "annotation": [],
+            "locator": "245:25-245:57",
+            "name": "General or Neuraxial Anesthesia",
+            "preserve": true,
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet",
+            "type": "ValueSetRef"
+          },
+          "dataType": "{http://hl7.org/fhir}Procedure",
+          "dateFilter": [],
+          "include": [],
+          "locator": "245:11-245:58",
+          "otherFilter": [],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "name": "{http://hl7.org/fhir}Procedure",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          },
+          "templateId": "http://hl7.org/fhir/StructureDefinition/Procedure",
+          "type": "Retrieve"
+        },
+        "locator": "245:11-245:78",
+        "resultTypeSpecifier": {
+          "annotation": [],
+          "elementType": {
+            "annotation": [],
+            "name": "{http://hl7.org/fhir}Procedure",
+            "type": "NamedTypeSpecifier"
+          },
+          "type": "ListTypeSpecifier"
+        }
+      },
+      {
+        "alias": "NoVTEDevice",
+        "annotation": [],
+        "expression": {
+          "annotation": [],
+          "locator": "246:11-246:56",
+          "name": "No VTE Prophylaxis Device Applied or Ordered",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}id",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "name": "id"
+                    },
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}CodeableConcept",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "name": "requestStatusReason"
+                    },
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "choice": [
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Address",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Age",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Annotation",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Attachment",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}CodeableConcept",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Coding",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}ContactDetail",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}ContactPoint",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Contributor",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Count",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}DataRequirement",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Distance",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Dosage",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Duration",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Expression",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}HumanName",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Identifier",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Meta",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Money",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}ParameterDefinition",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Period",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Quantity",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Range",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Ratio",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Reference",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}RelatedArtifact",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}SampledData",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Signature",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Timing",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}TriggerDefinition",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}UsageContext",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}base64Binary",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}boolean",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}canonical",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}code",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}date",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}dateTime",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}decimal",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}id",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}instant",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}integer",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}markdown",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}oid",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}positiveInt",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}string",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}time",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}unsignedInt",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}uri",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}url",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}uuid",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "ChoiceTypeSpecifier"
+                      },
+                      "name": "authoredOn"
+                    }
+                  ],
+                  "type": "TupleTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}id",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "name": "id"
+                    },
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}Extension",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "name": "requestStatusReason"
+                    },
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}dateTime",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "name": "authoredOn"
+                    }
+                  ],
+                  "type": "TupleTypeSpecifier"
+                }
+              ],
+              "type": "ChoiceTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          },
+          "type": "ExpressionRef"
+        },
+        "locator": "246:11-246:68",
+        "resultTypeSpecifier": {
+          "annotation": [],
+          "elementType": {
+            "annotation": [],
+            "choice": [
+              {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}id",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "name": "id"
+                  },
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}CodeableConcept",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "name": "requestStatusReason"
+                  },
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Address",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Age",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Annotation",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Attachment",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}CodeableConcept",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Coding",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}ContactDetail",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}ContactPoint",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Contributor",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Count",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}DataRequirement",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Distance",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Dosage",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Duration",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Expression",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}HumanName",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Identifier",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Meta",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Money",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}ParameterDefinition",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Period",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Quantity",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Range",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Ratio",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Reference",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}RelatedArtifact",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}SampledData",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Signature",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Timing",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}TriggerDefinition",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}UsageContext",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}base64Binary",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}boolean",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}canonical",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}code",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}date",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}dateTime",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}decimal",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}id",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}instant",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}integer",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}markdown",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}oid",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}positiveInt",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}string",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}time",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}unsignedInt",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}uri",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}url",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}uuid",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "name": "authoredOn"
+                  }
+                ],
+                "type": "TupleTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}id",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "name": "id"
+                  },
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}Extension",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "name": "requestStatusReason"
+                  },
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}dateTime",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "name": "authoredOn"
+                  }
+                ],
+                "type": "TupleTypeSpecifier"
+              }
+            ],
+            "type": "ChoiceTypeSpecifier"
+          },
+          "type": "ListTypeSpecifier"
+        }
+      }
+    ],
+    "type": "Query",
+    "where": {
+      "annotation": [],
+      "locator": "247:11-251:86",
+      "operand": [
+        {
+          "annotation": [],
+          "locator": "247:18-249:149",
+          "operand": [
+            {
+              "annotation": [],
+              "locator": "247:18-248:60",
+              "operand": [
+                {
+                  "annotation": [],
+                  "code": {
+                    "annotation": [],
+                    "libraryName": "FHIRHelpers",
+                    "name": "ToConcept",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "asType": "{http://hl7.org/fhir}CodeableConcept",
+                        "operand": {
+                          "annotation": [],
+                          "locator": "247:18-247:48",
+                          "path": "requestStatusReason",
+                          "resultTypeSpecifier": {
+                            "annotation": [],
+                            "choice": [
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}CodeableConcept",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}Extension",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "ChoiceTypeSpecifier"
+                          },
+                          "scope": "NoVTEDevice",
+                          "type": "Property"
+                        },
+                        "signature": [],
+                        "type": "As"
+                      }
+                    ],
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}CodeableConcept",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "FunctionRef"
+                  },
+                  "locator": "247:18-247:68",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}Concept",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "InValueSet",
+                  "valueset": {
+                    "annotation": [],
+                    "locator": "247:53-247:68",
+                    "name": "Medical Reason",
+                    "preserve": true,
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}ValueSet"
+                  }
+                },
+                {
+                  "annotation": [],
+                  "locator": "248:21-248:60",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "libraryName": "FHIRHelpers",
+                      "name": "ToString",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "locator": "248:21-248:46",
+                          "path": "status",
+                          "resultTypeName": "{http://hl7.org/fhir}ProcedureStatus",
+                          "scope": "AnesthesiaProcedure",
+                          "type": "Property"
+                        }
+                      ],
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}ProcedureStatus",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "FunctionRef"
+                    },
+                    {
+                      "annotation": [],
+                      "locator": "248:50-248:60",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "Literal",
+                      "value": "completed",
+                      "valueType": "{urn:hl7-org:elm-types:r1}String"
+                    }
+                  ],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}String",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Equal"
+                }
+              ],
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Boolean",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "And"
+            },
+            {
+              "annotation": [],
+              "locator": "249:21-249:149",
+              "operand": [
+                {
+                  "annotation": [],
+                  "locator": "249:81-249:84",
+                  "operand": {
+                    "annotation": [],
+                    "libraryName": "Global",
+                    "locator": "249:21-249:79",
+                    "name": "Normalize Interval",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "locator": "249:49-249:77",
+                        "path": "performed",
+                        "resultTypeSpecifier": {
+                          "annotation": [],
+                          "choice": [
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Age",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Period",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Range",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}dateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}string",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "ChoiceTypeSpecifier"
+                        },
+                        "scope": "AnesthesiaProcedure",
+                        "type": "Property"
+                      }
+                    ],
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "pointType": {
+                        "annotation": [],
+                        "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "choice": [
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Age",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Period",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Range",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Timing",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}dateTime",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}instant",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}string",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "ChoiceTypeSpecifier"
+                      }
+                    ],
+                    "type": "FunctionRef"
+                  },
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "pointType": {
+                        "annotation": [],
+                        "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    }
+                  ],
+                  "type": "End"
+                },
+                {
+                  "annotation": [],
+                  "locator": "249:109-249:149",
+                  "operand": [
+                    {
+                      "annotation": [],
+                      "libraryName": "VTE",
+                      "locator": "249:105-249:149",
+                      "name": "StartOfFirstICU",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "locator": "249:127-249:148",
+                          "name": "QualifyingEncounterICU",
+                          "resultTypeName": "{http://hl7.org/fhir}Encounter",
+                          "type": "AliasRef"
+                        }
+                      ],
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}Encounter",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "FunctionRef"
+                    },
+                    {
+                      "annotation": [],
+                      "locator": "249:86-249:90",
+                      "resultTypeName": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "Quantity",
+                      "unit": "day",
+                      "value": 1
+                    }
+                  ],
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "name": "{urn:hl7-org:elm-types:r1}Quantity",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "Add"
+                }
+              ],
+              "precision": "Day",
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+              "signature": [
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "SameAs"
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+          "signature": [
+            {
+              "annotation": [],
+              "name": "{urn:hl7-org:elm-types:r1}Boolean",
+              "type": "NamedTypeSpecifier"
+            },
+            {
+              "annotation": [],
+              "name": "{urn:hl7-org:elm-types:r1}Boolean",
+              "type": "NamedTypeSpecifier"
+            }
+          ],
+          "type": "And"
+        },
+        {
+          "annotation": [],
+          "locator": "250:21-251:86",
+          "operand": [
+            {
+              "annotation": [],
+              "locator": "250:21-250:54",
+              "operand": {
+                "annotation": [],
+                "caseItem": [
+                  {
+                    "annotation": [],
+                    "then": {
+                      "annotation": [],
+                      "libraryName": "FHIRHelpers",
+                      "name": "ToDateTime",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "asType": "{http://hl7.org/fhir}dateTime",
+                          "operand": {
+                            "annotation": [],
+                            "locator": "250:31-250:54",
+                            "path": "authoredOn",
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "choice": [
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Address",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Age",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Annotation",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Attachment",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}CodeableConcept",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Coding",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}ContactDetail",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}ContactPoint",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Contributor",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Count",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}DataRequirement",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Distance",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Dosage",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Duration",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Expression",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}HumanName",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Identifier",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Meta",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Money",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}ParameterDefinition",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Period",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Quantity",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Range",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Ratio",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Reference",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}RelatedArtifact",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}SampledData",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Signature",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Timing",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}TriggerDefinition",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}UsageContext",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}base64Binary",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}boolean",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}canonical",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}code",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}date",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}dateTime",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}decimal",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}id",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}instant",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}integer",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}markdown",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}oid",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}positiveInt",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}string",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}time",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}unsignedInt",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}uri",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}url",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}uuid",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "ChoiceTypeSpecifier"
+                            },
+                            "scope": "NoVTEDevice",
+                            "type": "Property"
+                          },
+                          "signature": [],
+                          "type": "As"
+                        }
+                      ],
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}dateTime",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "FunctionRef"
+                    },
+                    "when": {
+                      "annotation": [],
+                      "isType": "{http://hl7.org/fhir}dateTime",
+                      "operand": {
+                        "annotation": [],
+                        "locator": "250:31-250:54",
+                        "path": "authoredOn",
+                        "resultTypeSpecifier": {
+                          "annotation": [],
+                          "choice": [
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Address",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Age",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Annotation",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Attachment",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}CodeableConcept",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Coding",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}ContactDetail",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}ContactPoint",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Contributor",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Count",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}DataRequirement",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Distance",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Dosage",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Duration",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Expression",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}HumanName",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Identifier",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Meta",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Money",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}ParameterDefinition",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Period",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Quantity",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Range",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Ratio",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Reference",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}RelatedArtifact",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}SampledData",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Signature",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Timing",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}TriggerDefinition",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}UsageContext",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}base64Binary",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}boolean",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}canonical",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}code",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}date",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}dateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}decimal",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}id",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}instant",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}integer",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}markdown",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}oid",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}positiveInt",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}string",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}time",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}unsignedInt",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}uri",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}url",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}uuid",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "ChoiceTypeSpecifier"
+                        },
+                        "scope": "NoVTEDevice",
+                        "type": "Property"
+                      },
+                      "signature": [],
+                      "type": "Is"
+                    }
+                  },
+                  {
+                    "annotation": [],
+                    "then": {
+                      "annotation": [],
+                      "libraryName": "FHIRHelpers",
+                      "name": "ToDateTime",
+                      "operand": [
+                        {
+                          "annotation": [],
+                          "asType": "{http://hl7.org/fhir}instant",
+                          "operand": {
+                            "annotation": [],
+                            "locator": "250:31-250:54",
+                            "path": "authoredOn",
+                            "resultTypeSpecifier": {
+                              "annotation": [],
+                              "choice": [
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Address",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Age",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Annotation",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Attachment",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}CodeableConcept",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Coding",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}ContactDetail",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}ContactPoint",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Contributor",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Count",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}DataRequirement",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Distance",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Dosage",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Duration",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Expression",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}HumanName",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Identifier",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Meta",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Money",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}ParameterDefinition",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Period",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Quantity",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Range",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Ratio",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Reference",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}RelatedArtifact",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}SampledData",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Signature",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}Timing",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}TriggerDefinition",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}UsageContext",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}base64Binary",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}boolean",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}canonical",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}code",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}date",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}dateTime",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}decimal",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}id",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}instant",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}integer",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}markdown",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}oid",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}positiveInt",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}string",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}time",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}unsignedInt",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}uri",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}url",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}uuid",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "ChoiceTypeSpecifier"
+                            },
+                            "scope": "NoVTEDevice",
+                            "type": "Property"
+                          },
+                          "signature": [],
+                          "type": "As"
+                        }
+                      ],
+                      "signature": [
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}instant",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "FunctionRef"
+                    },
+                    "when": {
+                      "annotation": [],
+                      "isType": "{http://hl7.org/fhir}instant",
+                      "operand": {
+                        "annotation": [],
+                        "locator": "250:31-250:54",
+                        "path": "authoredOn",
+                        "resultTypeSpecifier": {
+                          "annotation": [],
+                          "choice": [
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Address",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Age",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Annotation",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Attachment",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}CodeableConcept",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Coding",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}ContactDetail",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}ContactPoint",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Contributor",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Count",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}DataRequirement",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Distance",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Dosage",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Duration",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Expression",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}HumanName",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Identifier",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Meta",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Money",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}ParameterDefinition",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Period",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Quantity",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Range",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Ratio",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Reference",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}RelatedArtifact",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}SampledData",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Signature",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Timing",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}TriggerDefinition",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}UsageContext",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}base64Binary",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}boolean",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}canonical",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}code",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}date",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}dateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}decimal",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}id",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}instant",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}integer",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}markdown",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}oid",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}positiveInt",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}string",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}time",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}unsignedInt",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}uri",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}url",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}uuid",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "ChoiceTypeSpecifier"
+                        },
+                        "scope": "NoVTEDevice",
+                        "type": "Property"
+                      },
+                      "signature": [],
+                      "type": "Is"
+                    }
+                  }
+                ],
+                "else": {
+                  "annotation": [],
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                  "type": "Null"
+                },
+                "type": "Case"
+              },
+              "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+              "signature": [
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "DateFrom"
+            },
+            {
+              "annotation": [],
+              "libraryName": "VTE",
+              "locator": "250:63-251:86",
+              "name": "CalendarDayOfOrDayAfter",
+              "operand": [
+                {
+                  "annotation": [],
+                  "locator": "251:21-251:85",
+                  "operand": {
+                    "annotation": [],
+                    "libraryName": "Global",
+                    "locator": "251:28-251:85",
+                    "name": "Normalize Interval",
+                    "operand": [
+                      {
+                        "annotation": [],
+                        "locator": "251:56-251:84",
+                        "path": "performed",
+                        "resultTypeSpecifier": {
+                          "annotation": [],
+                          "choice": [
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Age",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Period",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}Range",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}dateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}string",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "ChoiceTypeSpecifier"
+                        },
+                        "scope": "AnesthesiaProcedure",
+                        "type": "Property"
+                      }
+                    ],
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "pointType": {
+                        "annotation": [],
+                        "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    },
+                    "signature": [
+                      {
+                        "annotation": [],
+                        "choice": [
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Age",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Period",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Range",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}Timing",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}dateTime",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}instant",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}string",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "ChoiceTypeSpecifier"
+                      }
+                    ],
+                    "type": "FunctionRef"
+                  },
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                  "signature": [
+                    {
+                      "annotation": [],
+                      "pointType": {
+                        "annotation": [],
+                        "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "type": "IntervalTypeSpecifier"
+                    }
+                  ],
+                  "type": "End"
+                }
+              ],
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "pointType": {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "IntervalTypeSpecifier"
+              },
+              "signature": [
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "FunctionRef"
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+          "signature": [
+            {
+              "annotation": [],
+              "name": "{urn:hl7-org:elm-types:r1}Date",
+              "type": "NamedTypeSpecifier"
+            },
+            {
+              "annotation": [],
+              "pointType": {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "IntervalTypeSpecifier"
+            }
+          ],
+          "type": "In"
+        }
+      ],
+      "resultTypeName": "{urn:hl7-org:elm-types:r1}Boolean",
+      "signature": [
+        {
+          "annotation": [],
+          "name": "{urn:hl7-org:elm-types:r1}Boolean",
+          "type": "NamedTypeSpecifier"
+        },
+        {
+          "annotation": [],
+          "name": "{urn:hl7-org:elm-types:r1}Boolean",
+          "type": "NamedTypeSpecifier"
+        }
+      ],
+      "type": "And"
+    }
+  },
+  "locator": "242:1-252:39",
+  "name": "No VTE Prophylaxis Device Due to Medical Reason on Day of or Day After Procedure",
+  "resultTypeSpecifier": {
+    "annotation": [],
+    "elementType": {
+      "annotation": [],
+      "name": "{http://hl7.org/fhir}Encounter",
+      "type": "NamedTypeSpecifier"
+    },
+    "type": "ListTypeSpecifier"
+  }
+}

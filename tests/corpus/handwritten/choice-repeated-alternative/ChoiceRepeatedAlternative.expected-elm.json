@@ -1,0 +1,1221 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "ChoiceRepeatedAlternative"
+    },
+    "includes": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "FHIRHelpers",
+          "locator": "5:1-5:35",
+          "path": "FHIRHelpers",
+          "version": "4.0.1"
+        }
+      ]
+    },
+    "parameters": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "locator": "7:1-7:74",
+          "name": "Requested",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "element": [
+                {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "locator": "7:44-7:56",
+                        "name": "{http://hl7.org/fhir}dateTime",
+                        "resultTypeName": "{http://hl7.org/fhir}dateTime",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "locator": "7:59-7:70",
+                        "name": "{http://hl7.org/fhir}instant",
+                        "resultTypeName": "{http://hl7.org/fhir}instant",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "locator": "7:37-7:71",
+                    "resultTypeSpecifier": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}dateTime",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}instant",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "locator": "7:34-7:71",
+                  "name": "at"
+                }
+              ],
+              "locator": "7:26-7:73",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}dateTime",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}instant",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "name": "at"
+                  }
+                ],
+                "type": "TupleTypeSpecifier"
+              },
+              "type": "TupleTypeSpecifier"
+            },
+            "locator": "7:21-7:74",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}dateTime",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}instant",
+                          "type": "NamedTypeSpecifier"
+                        }
+                      ],
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "name": "at"
+                  }
+                ],
+                "type": "TupleTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          },
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "element": [
+                {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}dateTime",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}instant",
+                        "type": "NamedTypeSpecifier"
+                      }
+                    ],
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "name": "at"
+                }
+              ],
+              "type": "TupleTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "locator": "9:1-9:47",
+          "name": "Done",
+          "parameterTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "element": [
+                {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "locator": "9:32-9:44",
+                    "name": "{http://hl7.org/fhir}dateTime",
+                    "resultTypeName": "{http://hl7.org/fhir}dateTime",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "locator": "9:29-9:44",
+                  "name": "at"
+                }
+              ],
+              "locator": "9:21-9:46",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}dateTime",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "name": "at"
+                  }
+                ],
+                "type": "TupleTypeSpecifier"
+              },
+              "type": "TupleTypeSpecifier"
+            },
+            "locator": "9:16-9:47",
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "element": [
+                  {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}dateTime",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    "name": "at"
+                  }
+                ],
+                "type": "TupleTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          },
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "element": [
+                {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}dateTime",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  "name": "at"
+                }
+              ],
+              "type": "TupleTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "locator": "12:16-12:35",
+            "operand": [
+              {
+                "annotation": [],
+                "asTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "element": [
+                          {
+                            "annotation": [],
+                            "elementType": {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}dateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            "name": "at"
+                          }
+                        ],
+                        "type": "TupleTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "element": [
+                          {
+                            "annotation": [],
+                            "elementType": {
+                              "annotation": [],
+                              "choice": [
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}dateTime",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}instant",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "ChoiceTypeSpecifier"
+                            },
+                            "name": "at"
+                          }
+                        ],
+                        "type": "TupleTypeSpecifier"
+                      }
+                    ],
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "type": "ListTypeSpecifier"
+                },
+                "operand": {
+                  "annotation": [],
+                  "locator": "12:16-12:24",
+                  "name": "Requested",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "element": [
+                        {
+                          "annotation": [],
+                          "elementType": {
+                            "annotation": [],
+                            "choice": [
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}dateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}instant",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "ChoiceTypeSpecifier"
+                          },
+                          "name": "at"
+                        }
+                      ],
+                      "type": "TupleTypeSpecifier"
+                    },
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "ParameterRef"
+                },
+                "signature": [],
+                "type": "As"
+              },
+              {
+                "annotation": [],
+                "asTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "element": [
+                          {
+                            "annotation": [],
+                            "elementType": {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}dateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            "name": "at"
+                          }
+                        ],
+                        "type": "TupleTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "element": [
+                          {
+                            "annotation": [],
+                            "elementType": {
+                              "annotation": [],
+                              "choice": [
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}dateTime",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}instant",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "ChoiceTypeSpecifier"
+                            },
+                            "name": "at"
+                          }
+                        ],
+                        "type": "TupleTypeSpecifier"
+                      }
+                    ],
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "type": "ListTypeSpecifier"
+                },
+                "operand": {
+                  "annotation": [],
+                  "locator": "12:32-12:35",
+                  "name": "Done",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "element": [
+                        {
+                          "annotation": [],
+                          "elementType": {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}dateTime",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          "name": "at"
+                        }
+                      ],
+                      "type": "TupleTypeSpecifier"
+                    },
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "ParameterRef"
+                },
+                "signature": [],
+                "type": "As"
+              }
+            ],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "element": [
+                      {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "name": "{http://hl7.org/fhir}dateTime",
+                          "type": "NamedTypeSpecifier"
+                        },
+                        "name": "at"
+                      }
+                    ],
+                    "type": "TupleTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "element": [
+                      {
+                        "annotation": [],
+                        "elementType": {
+                          "annotation": [],
+                          "choice": [
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}dateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}instant",
+                              "type": "NamedTypeSpecifier"
+                            }
+                          ],
+                          "type": "ChoiceTypeSpecifier"
+                        },
+                        "name": "at"
+                      }
+                    ],
+                    "type": "TupleTypeSpecifier"
+                  }
+                ],
+                "type": "ChoiceTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "choice": [
+                    {
+                      "annotation": [],
+                      "element": [
+                        {
+                          "annotation": [],
+                          "elementType": {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}dateTime",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          "name": "at"
+                        }
+                      ],
+                      "type": "TupleTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "element": [
+                        {
+                          "annotation": [],
+                          "elementType": {
+                            "annotation": [],
+                            "choice": [
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}dateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}instant",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "ChoiceTypeSpecifier"
+                          },
+                          "name": "at"
+                        }
+                      ],
+                      "type": "TupleTypeSpecifier"
+                    }
+                  ],
+                  "type": "ChoiceTypeSpecifier"
+                },
+                "type": "ListTypeSpecifier"
+              },
+              {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "choice": [
+                    {
+                      "annotation": [],
+                      "element": [
+                        {
+                          "annotation": [],
+                          "elementType": {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}dateTime",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          "name": "at"
+                        }
+                      ],
+                      "type": "TupleTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "element": [
+                        {
+                          "annotation": [],
+                          "elementType": {
+                            "annotation": [],
+                            "choice": [
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}dateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}instant",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "ChoiceTypeSpecifier"
+                          },
+                          "name": "at"
+                        }
+                      ],
+                      "type": "TupleTypeSpecifier"
+                    }
+                  ],
+                  "type": "ChoiceTypeSpecifier"
+                },
+                "type": "ListTypeSpecifier"
+              }
+            ],
+            "type": "Union"
+          },
+          "locator": "12:1-12:35",
+          "name": "Events",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "name": "{http://hl7.org/fhir}dateTime",
+                        "type": "NamedTypeSpecifier"
+                      },
+                      "name": "at"
+                    }
+                  ],
+                  "type": "TupleTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "element": [
+                    {
+                      "annotation": [],
+                      "elementType": {
+                        "annotation": [],
+                        "choice": [
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}dateTime",
+                            "type": "NamedTypeSpecifier"
+                          },
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}instant",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "ChoiceTypeSpecifier"
+                      },
+                      "name": "at"
+                    }
+                  ],
+                  "type": "TupleTypeSpecifier"
+                }
+              ],
+              "type": "ChoiceTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "locator": "14:15-14:34",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}dateTime",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{http://hl7.org/fhir}instant",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ChoiceTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "return": {
+              "annotation": [],
+              "expression": {
+                "annotation": [],
+                "locator": "14:31-14:34",
+                "path": "at",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "choice": [
+                    {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}dateTime",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}instant",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "ChoiceTypeSpecifier"
+                },
+                "scope": "E",
+                "type": "Property"
+              },
+              "locator": "14:24-14:34",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "choice": [
+                    {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}dateTime",
+                      "type": "NamedTypeSpecifier"
+                    },
+                    {
+                      "annotation": [],
+                      "name": "{http://hl7.org/fhir}instant",
+                      "type": "NamedTypeSpecifier"
+                    }
+                  ],
+                  "type": "ChoiceTypeSpecifier"
+                },
+                "type": "ListTypeSpecifier"
+              }
+            },
+            "source": [
+              {
+                "alias": "E",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "locator": "14:15-14:20",
+                  "name": "Events",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "element": [
+                            {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}dateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "name": "at"
+                            }
+                          ],
+                          "type": "TupleTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "element": [
+                            {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "choice": [
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}dateTime",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}instant",
+                                    "type": "NamedTypeSpecifier"
+                                  }
+                                ],
+                                "type": "ChoiceTypeSpecifier"
+                              },
+                              "name": "at"
+                            }
+                          ],
+                          "type": "TupleTypeSpecifier"
+                        }
+                      ],
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "ExpressionRef"
+                },
+                "locator": "14:15-14:22",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "element": [
+                          {
+                            "annotation": [],
+                            "elementType": {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}dateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            "name": "at"
+                          }
+                        ],
+                        "type": "TupleTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "element": [
+                          {
+                            "annotation": [],
+                            "elementType": {
+                              "annotation": [],
+                              "choice": [
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}dateTime",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}instant",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "ChoiceTypeSpecifier"
+                            },
+                            "name": "at"
+                          }
+                        ],
+                        "type": "TupleTypeSpecifier"
+                      }
+                    ],
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query"
+          },
+          "locator": "14:1-14:34",
+          "name": "Times",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "name": "{http://hl7.org/fhir}dateTime",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "name": "{http://hl7.org/fhir}instant",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ChoiceTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          }
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "let": [],
+            "locator": "16:14-16:43",
+            "relationship": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "name": "{urn:hl7-org:elm-types:r1}Date",
+                "type": "NamedTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "return": {
+              "annotation": [],
+              "expression": {
+                "annotation": [],
+                "locator": "16:30-16:43",
+                "operand": {
+                  "annotation": [],
+                  "caseItem": [
+                    {
+                      "annotation": [],
+                      "then": {
+                        "annotation": [],
+                        "libraryName": "FHIRHelpers",
+                        "name": "ToDateTime",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "asType": "{http://hl7.org/fhir}dateTime",
+                            "operand": {
+                              "annotation": [],
+                              "locator": "16:40-16:43",
+                              "path": "at",
+                              "resultTypeSpecifier": {
+                                "annotation": [],
+                                "choice": [
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}dateTime",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}instant",
+                                    "type": "NamedTypeSpecifier"
+                                  }
+                                ],
+                                "type": "ChoiceTypeSpecifier"
+                              },
+                              "scope": "E",
+                              "type": "Property"
+                            },
+                            "signature": [],
+                            "type": "As"
+                          }
+                        ],
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}dateTime",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "FunctionRef"
+                      },
+                      "when": {
+                        "annotation": [],
+                        "isType": "{http://hl7.org/fhir}dateTime",
+                        "operand": {
+                          "annotation": [],
+                          "locator": "16:40-16:43",
+                          "path": "at",
+                          "resultTypeSpecifier": {
+                            "annotation": [],
+                            "choice": [
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}dateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}instant",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "ChoiceTypeSpecifier"
+                          },
+                          "scope": "E",
+                          "type": "Property"
+                        },
+                        "signature": [],
+                        "type": "Is"
+                      }
+                    },
+                    {
+                      "annotation": [],
+                      "then": {
+                        "annotation": [],
+                        "libraryName": "FHIRHelpers",
+                        "name": "ToDateTime",
+                        "operand": [
+                          {
+                            "annotation": [],
+                            "asType": "{http://hl7.org/fhir}instant",
+                            "operand": {
+                              "annotation": [],
+                              "locator": "16:40-16:43",
+                              "path": "at",
+                              "resultTypeSpecifier": {
+                                "annotation": [],
+                                "choice": [
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}dateTime",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}instant",
+                                    "type": "NamedTypeSpecifier"
+                                  }
+                                ],
+                                "type": "ChoiceTypeSpecifier"
+                              },
+                              "scope": "E",
+                              "type": "Property"
+                            },
+                            "signature": [],
+                            "type": "As"
+                          }
+                        ],
+                        "signature": [
+                          {
+                            "annotation": [],
+                            "name": "{http://hl7.org/fhir}instant",
+                            "type": "NamedTypeSpecifier"
+                          }
+                        ],
+                        "type": "FunctionRef"
+                      },
+                      "when": {
+                        "annotation": [],
+                        "isType": "{http://hl7.org/fhir}instant",
+                        "operand": {
+                          "annotation": [],
+                          "locator": "16:40-16:43",
+                          "path": "at",
+                          "resultTypeSpecifier": {
+                            "annotation": [],
+                            "choice": [
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}dateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}instant",
+                                "type": "NamedTypeSpecifier"
+                              }
+                            ],
+                            "type": "ChoiceTypeSpecifier"
+                          },
+                          "scope": "E",
+                          "type": "Property"
+                        },
+                        "signature": [],
+                        "type": "Is"
+                      }
+                    }
+                  ],
+                  "else": {
+                    "annotation": [],
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}DateTime",
+                    "type": "Null"
+                  },
+                  "type": "Case"
+                },
+                "resultTypeName": "{urn:hl7-org:elm-types:r1}Date",
+                "signature": [
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}DateTime",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "DateFrom"
+              },
+              "locator": "16:23-16:43",
+              "resultTypeSpecifier": {
+                "annotation": [],
+                "elementType": {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Date",
+                  "type": "NamedTypeSpecifier"
+                },
+                "type": "ListTypeSpecifier"
+              }
+            },
+            "source": [
+              {
+                "alias": "E",
+                "annotation": [],
+                "expression": {
+                  "annotation": [],
+                  "locator": "16:14-16:19",
+                  "name": "Events",
+                  "resultTypeSpecifier": {
+                    "annotation": [],
+                    "elementType": {
+                      "annotation": [],
+                      "choice": [
+                        {
+                          "annotation": [],
+                          "element": [
+                            {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "name": "{http://hl7.org/fhir}dateTime",
+                                "type": "NamedTypeSpecifier"
+                              },
+                              "name": "at"
+                            }
+                          ],
+                          "type": "TupleTypeSpecifier"
+                        },
+                        {
+                          "annotation": [],
+                          "element": [
+                            {
+                              "annotation": [],
+                              "elementType": {
+                                "annotation": [],
+                                "choice": [
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}dateTime",
+                                    "type": "NamedTypeSpecifier"
+                                  },
+                                  {
+                                    "annotation": [],
+                                    "name": "{http://hl7.org/fhir}instant",
+                                    "type": "NamedTypeSpecifier"
+                                  }
+                                ],
+                                "type": "ChoiceTypeSpecifier"
+                              },
+                              "name": "at"
+                            }
+                          ],
+                          "type": "TupleTypeSpecifier"
+                        }
+                      ],
+                      "type": "ChoiceTypeSpecifier"
+                    },
+                    "type": "ListTypeSpecifier"
+                  },
+                  "type": "ExpressionRef"
+                },
+                "locator": "16:14-16:21",
+                "resultTypeSpecifier": {
+                  "annotation": [],
+                  "elementType": {
+                    "annotation": [],
+                    "choice": [
+                      {
+                        "annotation": [],
+                        "element": [
+                          {
+                            "annotation": [],
+                            "elementType": {
+                              "annotation": [],
+                              "name": "{http://hl7.org/fhir}dateTime",
+                              "type": "NamedTypeSpecifier"
+                            },
+                            "name": "at"
+                          }
+                        ],
+                        "type": "TupleTypeSpecifier"
+                      },
+                      {
+                        "annotation": [],
+                        "element": [
+                          {
+                            "annotation": [],
+                            "elementType": {
+                              "annotation": [],
+                              "choice": [
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}dateTime",
+                                  "type": "NamedTypeSpecifier"
+                                },
+                                {
+                                  "annotation": [],
+                                  "name": "{http://hl7.org/fhir}instant",
+                                  "type": "NamedTypeSpecifier"
+                                }
+                              ],
+                              "type": "ChoiceTypeSpecifier"
+                            },
+                            "name": "at"
+                          }
+                        ],
+                        "type": "TupleTypeSpecifier"
+                      }
+                    ],
+                    "type": "ChoiceTypeSpecifier"
+                  },
+                  "type": "ListTypeSpecifier"
+                }
+              }
+            ],
+            "type": "Query"
+          },
+          "locator": "16:1-16:43",
+          "name": "Days",
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "name": "{urn:hl7-org:elm-types:r1}Date",
+              "type": "NamedTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          }
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [],
+          "localIdentifier": "FHIR",
+          "locator": "3:1-3:26",
+          "uri": "http://hl7.org/fhir",
+          "version": "4.0.1"
+        }
+      ]
+    }
+  }
+}

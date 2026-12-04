@@ -864,6 +864,38 @@ expected = "reject"
 diagnostic = "type/ambiguous-call"
 
 [[deviation]]
+id = "choice-repeated-alternative"
+kind = "wrong-elm"
+departs_from = ["translator"]
+spec = """\
+05-languagesemantics#choice-types (https://cql.hl7.org/05-languagesemantics.html#choice-types); \
+03-developersguide#choice-types (https://cql.hl7.org/03-developersguide.html#choice-types)\
+"""
+reason = """
+A choice is of "any of a possible set of types", and an element that several alternatives have is a choice \
+only "if the elements have different types". The translator repeats a type that two of those elements \
+share, in the choice and in the `case` that converts it, and so makes a different type of it, which \
+`choice-repeated-alternative-argument` shows. It drops the repeats of a choice that is written out. \
+Elmforge's choices have each type once. The 1.5.3 text is the same as the 2.0 text.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "choice-repeated-alternative-argument"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+05-languagesemantics#choice-types (https://cql.hl7.org/05-languagesemantics.html#choice-types); \
+03-developersguide#choice-types (https://cql.hl7.org/03-developersguide.html#choice-types)\
+"""
+reason = """
+With each type once, as in `choice-repeated-alternative`, an argument has exactly the operand's type and \
+needs no conversion. The translator repeats an alternative in the argument's type, so a tuple with such \
+an element no longer matches, and it rejects the call. The 1.5.3 text is the same as the 2.0 text.\
+"""
+expected = "accept"
+
+[[deviation]]
 id = "choice-of-subtypes"
 kind = "rejects-valid"
 departs_from = ["translator"]
