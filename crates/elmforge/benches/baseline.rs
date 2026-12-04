@@ -1,4 +1,4 @@
-//! The performance baseline (#64), compared with the Reference Translator by
+//! The performance baseline (#64, #97), compared with the Reference Translator by
 //! `tools/bench/run.sh`. Run on its own with `cargo bench -p elmforge --bench baseline`.
 //!
 //! - `conformance_corpus`: every Conformance Suite Library in `tests/corpus/conformance/`, one
@@ -10,7 +10,12 @@
 //!   fresh cache by a Library that only declares it and names one type.
 //! - `fhir_model_info_cached`: the same Library with the model already in the cache, so the
 //!   difference is the load on its own.
+//! - `measure_corpus`: every measure in the Measure Corpus (`tests/corpus/measures/`), each compiled
+//!   to ELM JSON with a fresh cache, so each compiles the Libraries it includes and loads the FHIR
+//!   Model Info.
+//! - `measure`: the same measures one at a time.
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -162,4 +167,96 @@ fn fhir_model_info_cached(bencher: Bencher<'_, '_>) {
     let cache = Cache::default();
     compile(&source, &resolver, &cache);
     bencher.bench_local(|| compile(divan::black_box(&source), &resolver, &cache));
+}
+
+/// The Measure Corpus and the FHIR Model Info, read before timing starts.
+struct MeasureResolver {
+    libraries: HashMap<String, Source>,
+    model: FhirResolver,
+}
+
+impl MeasureResolver {
+    fn new() -> Self {
+        let libraries = cql_files(&measure_dir())
+            .into_iter()
+            .filter_map(|path| {
+                let name = path.file_stem()?.to_string_lossy().into_owned();
+                let text = fs::read_to_string(&path).ok()?;
+                Some((name, Source::new(path.to_string_lossy(), text)))
+            })
+            .collect();
+        Self {
+            libraries,
+            model: FhirResolver::new(),
+        }
+    }
+
+    /// The measures: the Libraries that define an Initial Population. The rest are only included.
+    fn measures(&self) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .libraries
+            .iter()
+            .filter(|(_, source)| source.text.contains("define \"Initial Population"))
+            .map(|(name, _)| name.clone())
+            .collect();
+        names.sort();
+        assert!(!names.is_empty(), "no measures under tests/corpus/measures");
+        names
+    }
+}
+
+impl Resolver for MeasureResolver {
+    fn model_info(&self, request: &ModelInfoRequest<'_>) -> Option<Source> {
+        self.model.model_info(request)
+    }
+
+    fn library(&self, request: &LibraryRequest<'_>) -> Option<Source> {
+        self.libraries.get(request.name).cloned()
+    }
+}
+
+fn measure_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/corpus/measures")
+}
+
+/// Compiles one measure end to end with a fresh cache; `None` when it is rejected.
+fn compile_measure(resolver: &MeasureResolver, name: &str) -> Option<String> {
+    let cache = Cache::new(Options::default());
+    let source = resolver.libraries.get(name)?;
+    compile(divan::black_box(source), resolver, &cache)
+        .elm
+        .as_ref()
+        .map(to_json)
+}
+
+/// (e) Every measure, each with its includes and its own Model Info load; the counter reports
+/// measures per second.
+#[divan::bench(sample_count = 20, sample_size = 1)]
+fn measure_corpus(bencher: Bencher<'_, '_>) {
+    let resolver = MeasureResolver::new();
+    let measures = resolver.measures();
+    for name in &measures {
+        assert!(
+            compile_measure(&resolver, name).is_some(),
+            "{name} must compile"
+        );
+    }
+    bencher
+        .counter(ItemsCount::new(measures.len()))
+        .bench_local(|| {
+            for name in &measures {
+                divan::black_box(compile_measure(&resolver, name));
+            }
+        });
+}
+
+/// (e) One measure at a time.
+#[divan::bench(args = MeasureResolver::new().measures(), sample_count = 20, sample_size = 1)]
+fn measure(bencher: Bencher<'_, '_>, name: &str) {
+    let resolver = MeasureResolver::new();
+    assert!(
+        compile_measure(&resolver, name).is_some(),
+        "{name} must compile"
+    );
+    bencher.bench_local(|| divan::black_box(compile_measure(&resolver, name)));
 }

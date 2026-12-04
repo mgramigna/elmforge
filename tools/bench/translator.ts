@@ -1,8 +1,8 @@
 /**
- * The Reference Translator's side of the M1 performance baseline (#64). `tools/bench/run.sh` runs it next to
+ * The Reference Translator's side of the performance baseline (#64, #97). `tools/bench/run.sh` runs it next to
  * Elmforge's divan benchmarks, on the same machine and over the same Libraries:
  *
- *   node tools/bench/translator.ts            # (a), (b), and (c), printed as a table
+ *   node tools/bench/translator.ts            # (a) to (f), printed as tables
  *
  * It installs the pinned translator (`npm ci --prefix tools/oracle`) when it is missing.
  *
@@ -14,9 +14,16 @@
  * - (c) A cold start: a fresh `node` process that imports the translator, translates every Conformance Library, and
  *   writes its ELM JSON. The child reports its own import time.
  *
+ * - (d) A Library that only declares FHIR 4.0.1 and names one type, so nearly all of it is building the model.
+ * - (e) Each measure in `tests/corpus/measures/`, translated in-process with its includes and its own model build.
+ * - (f) A cold start per measure: a fresh `node` process that imports the translator, translates the measure, and
+ *   writes its ELM JSON.
+ *
+ * (d) to (f) never share a built model between translations, as Elmforge's benches use a fresh cache for each.
+ *
  * Every sample runs in a fresh `node` process: the translator keeps memory across translations, and repeated passes
  * over the whole corpus in one process exhaust the default heap. An in-process sample warms up first (on the first
- * `WARM_UP` Libraries for (a), on one translation for (b)) and then times one pass. The median of the samples is
+ * `WARM_UP` Libraries for (a), on one translation for (b), (d), and (e)) and then times one pass. The median of the samples is
  * reported. Dev-only, like the Oracle tool: never part of `cargo build`.
  */
 import { execFileSync, spawnSync } from "node:child_process";
@@ -28,6 +35,7 @@ import { checkInstalledPin, TRANSLATOR_VERSION } from "../oracle/pin.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const CONFORMANCE = path.join(ROOT, "tests/corpus/conformance");
+const MEASURES = path.join(ROOT, "tests/corpus/measures");
 const SAMPLES = 5;
 const WARM_UP = 200;
 const CHAIN_DEFINES = 1_000;
@@ -48,6 +56,23 @@ function defineChain(defines: number): string {
   return text;
 }
 
+/** The same Library as Elmforge's `fhir_model_info_load` bench. */
+const USING_FHIR = "library UsingFhir\nusing FHIR version '4.0.1'\nparameter P FHIR.Patient\n";
+
+/** The Measure Corpus, by Library name. */
+function measureLibraries(): Map<string, string> {
+  return new Map(cqlFiles(MEASURES).map((file) => [path.basename(file, ".cql"), fs.readFileSync(file, "utf8")]));
+}
+
+/** The measures, as in Elmforge's benches: the Libraries that define an Initial Population. */
+function measureNames(): string[] {
+  const names = [...measureLibraries()]
+    .filter(([, text]) => text.includes('define "Initial Population'))
+    .map(([name]) => name);
+  if (names.length === 0) throw new Error(`no measures under ${MEASURES}`);
+  return names;
+}
+
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
@@ -64,10 +89,18 @@ async function importTranslator() {
 /** The child processes. Each prints one JSON object on stdout. */
 async function child(mode: string, args: string[]): Promise<void> {
   const { translate, importMs } = await importTranslator();
-  const files = cqlFiles(CONFORMANCE);
-  const texts = files.map((file) => fs.readFileSync(file, "utf8"));
+  const conformance = () => cqlFiles(CONFORMANCE).map((file) => fs.readFileSync(file, "utf8"));
+  /** Translates with no model shared: a caller's own Model Info source, even an empty one, builds every model. */
+  const translateFresh = (text: string, libraries = new Map<string, string>()): string => {
+    const result = translate(text, (id) => libraries.get(id) ?? null, () => null);
+    if (result.kind !== "translated" || result.exceptions.some((exception) => exception.severity === "Error")) {
+      throw new Error("the Library must translate without errors");
+    }
+    return result.json;
+  };
   let ms: number;
   if (mode === "--corpus") {
+    const texts = conformance();
     for (const text of texts.slice(0, WARM_UP)) translate(text, () => null);
     const start = performance.now();
     for (const text of texts) translate(text, () => null);
@@ -84,10 +117,27 @@ async function child(mode: string, args: string[]): Promise<void> {
     const start = performance.now();
     once();
     ms = performance.now() - start;
+  } else if (mode === "--model" || mode === "--measure") {
+    // --measure <name>
+    const libraries = mode === "--measure" ? measureLibraries() : new Map<string, string>();
+    const text = mode === "--measure" ? libraries.get(args[0]) : USING_FHIR;
+    if (text === undefined) throw new Error(`no measure ${args[0]}`);
+    translateFresh(text, libraries);
+    const start = performance.now();
+    translateFresh(text, libraries);
+    ms = performance.now() - start;
+  } else if (mode === "--measure-cold") {
+    // --measure-cold <name> <out-dir>: timed by the parent, from spawn to exit.
+    const [name, outDir] = args;
+    const libraries = measureLibraries();
+    const text = libraries.get(name);
+    if (text === undefined) throw new Error(`no measure ${name}`);
+    fs.writeFileSync(path.join(outDir, `${name}.json`), translateFresh(text, libraries));
+    ms = 0;
   } else {
     // --cold <out-dir>: timed by the parent, from spawn to exit.
     const outDir = args[0];
-    for (const [i, text] of texts.entries()) {
+    for (const [i, text] of conformance().entries()) {
       const result = translate(text, () => null);
       if (result.kind === "translated") fs.writeFileSync(path.join(outDir, `${i}.json`), result.json);
     }
@@ -129,6 +179,10 @@ async function main(): Promise<void> {
   const chain: number[] = [];
   const cold: number[] = [];
   const imports: number[] = [];
+  const model: number[] = [];
+  const measures = measureNames().map((name) => ({ name, inProcess: [] as number[], cold: [] as number[] }));
+  const measureTotals: number[] = [];
+  const measureColdTotals: number[] = [];
   for (let sample = 0; sample < SAMPLES; sample++) {
     const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "elmforge-bench-"));
     try {
@@ -138,6 +192,24 @@ async function main(): Promise<void> {
     } finally {
       fs.rmSync(outDir, { recursive: true, force: true });
     }
+    let total = 0;
+    let coldTotal = 0;
+    const measureOut = fs.mkdtempSync(path.join(os.tmpdir(), "elmforge-bench-"));
+    try {
+      for (const measure of measures) {
+        const run = spawnChild(["--measure", measure.name]);
+        const coldRun = spawnChild(["--measure-cold", measure.name, measureOut]);
+        measure.inProcess.push(run.ms);
+        measure.cold.push(coldRun.wallMs);
+        total += run.ms;
+        coldTotal += coldRun.wallMs;
+      }
+    } finally {
+      fs.rmSync(measureOut, { recursive: true, force: true });
+    }
+    measureTotals.push(total);
+    measureColdTotals.push(coldTotal);
+    model.push(spawnChild(["--model"]).ms);
     corpus.push(spawnChild(["--corpus"]).ms);
     chain.push(spawnChild(["--chain"]).ms);
   }
@@ -147,16 +219,29 @@ async function main(): Promise<void> {
     ["(a) Conformance corpus", `${libraries} Libraries`, ms(median(corpus)), ms(median(corpus) / libraries)],
     ["(b) Define chain", `${CHAIN_DEFINES} defines`, ms(median(chain)), ms(median(chain) / CHAIN_DEFINES)],
     ["(c) Cold start", `${libraries} Libraries`, ms(median(cold)), ms(median(cold) / libraries)],
+    ["(d) FHIR Model Info", "1 model", ms(median(model)), ms(median(model))],
+    ["(e) Measures", `${measures.length} measures`, ms(median(measureTotals)), ms(median(measureTotals) / measures.length)],
+    [
+      "(f) Measure cold starts",
+      `${measures.length} measures`,
+      ms(median(measureColdTotals)),
+      ms(median(measureColdTotals) / measures.length),
+    ],
   ];
   console.log(`Reference Translator (@cqframework/cql@${TRANSLATOR_VERSION} via tools/oracle), node ${process.version}`);
   console.log(`median of ${SAMPLES} samples, each in a fresh process\n`);
   console.log("| Workload | Size | Median | Per item |");
   console.log("| --- | --- | --- | --- |");
   for (const row of rows) console.log(`| ${row.join(" | ")} |`);
+  console.log("\n| Measure | (e) In-process | (f) Cold start |");
+  console.log("| --- | --- | --- |");
+  for (const { name, inProcess, cold: starts } of measures) {
+    console.log(`| ${name} | ${ms(median(inProcess))} | ${ms(median(starts))} |`);
+  }
   console.log(`\nCold-start import of the translator: median ${ms(median(imports))}`);
 }
 
-if (["--corpus", "--chain", "--cold"].includes(process.argv[2])) {
+if (["--corpus", "--chain", "--cold", "--model", "--measure", "--measure-cold"].includes(process.argv[2])) {
   await child(process.argv[2], process.argv.slice(3));
 } else {
   await main();

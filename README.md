@@ -4,6 +4,8 @@ A native Rust compiler for HL7 Clinical Quality Language (CQL), targeting ELM JS
 
 Elmforge compiles CQL 1.5.3 Libraries that use only the System model: every 1.5 Conformance Suite test compiles to ELM the Reference Translator agrees with, or to ELM that a recorded Deviation explains. It also loads Model Infos and compiles property access, FHIRPath methods, instance selectors, FHIRHelpers conversions, and `Retrieve` on their types. Every FHIR 4.0.1 Library in the Measure Corpus compiles the same way.
 
+On an Apple M3 Max, Elmforge compiles a Measure Corpus measure with its includes and the FHIR Model Info in about 15 ms in-process, ~35× faster than the Reference Translator's 546 ms, and in about 19 ms as a CLI cold start, ~50× faster than its 954 ms.
+
 The CLI bundles the FHIR 4.0.1 Model Info and FHIRHelpers 4.0.1. Files in `--model-path` and `--lib-path` directories always win over them.
 
 ## Layout
