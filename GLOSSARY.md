@@ -26,6 +26,10 @@ _Avoid_: the JSON, ELM XML
 An error or warning about a Library, located in its source, that Elmforge returns alongside its output and never writes into ELM.
 _Avoid_: error annotation, CqlToElmError, message
 
+**Source Narrative**:
+The CQL text of a declaration, carried in its ELM Library as nested chunks that each name the ELM node built from that text.
+_Avoid_: annotation, narrative annotation, source map
+
 **Literal Check**:
 A compile-time check that a literal, as written, denotes a value its type can hold, never extended to calls or operators whose arguments are literals.
 _Avoid_: value check, range check, constant check
