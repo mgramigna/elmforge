@@ -209,8 +209,7 @@ pub(crate) enum CheckedKind {
         codes: Vec<TermRef>,
     },
     Function {
-        /// Each operand's name and declared type.
-        operands: Vec<(String, CheckedTypeSpec)>,
+        operands: Vec<CheckedOperand>,
         fluent: bool,
         /// The body, or `None` for an external function.
         body: Option<Tree>,
@@ -228,7 +227,7 @@ type Overload = (usize, Vec<Conversion>, Vec<TypeId>);
 /// A function's signature, known before any body is checked so calls can resolve against it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Header {
-    operands: Vec<(String, CheckedTypeSpec)>,
+    operands: Vec<CheckedOperand>,
     params: Vec<TypeId>,
     returns: Option<TypeId>,
     fluent: bool,
@@ -243,6 +242,17 @@ pub(crate) struct CheckedTypeSpec {
     /// element specifiers of a `Tuple { … }`, or the specifiers of a `Choice<…>`'s alternatives, in
     /// the order of the type.
     pub(crate) parts: Vec<CheckedTypeSpec>,
+    /// The source of each element of a `Tuple { … }`, name and type, in the order of `parts`;
+    /// empty for any other specifier.
+    pub(crate) elements: Vec<TextRange>,
+}
+
+/// A function operand: its name, its declared type, and its source, name and type.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CheckedOperand {
+    pub(crate) name: String,
+    pub(crate) type_spec: CheckedTypeSpec,
+    pub(crate) range: TextRange,
 }
 
 /// A resolved reference from one terminology declaration to another.
@@ -310,8 +320,23 @@ pub(crate) struct Node {
     pub(crate) ty: TypeId,
     /// The source the node came from, enclosing parentheses included.
     pub(crate) range: TextRange,
-    /// Whether an implicit conversion built it, so it has no source of its own.
-    pub(crate) implicit: bool,
+    /// Where it came from, which decides whether it has a source span of its own (ADR 0004).
+    pub(crate) origin: Origin,
+}
+
+/// Where a Checked Tree node came from. Narrative gives a chunk to each node with a source span
+/// (ADR 0004), and a locator to each written one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Origin {
+    /// Written in the source, at the node's range.
+    Written,
+    /// An implicit conversion of the node `of`, at its range. It shares that node's span when
+    /// that node has one, and nests outside it.
+    Conversion(NodeId),
+    /// Built by a phrase, a conversion, or a copy, with no source of its own: the parts of
+    /// `x between a and b` or of a timing phrase, an operand copied into several places, or the
+    /// alias of a list conversion.
+    Synthesized,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -332,11 +357,9 @@ pub(crate) enum NodeKind {
         value: String,
         unit: String,
     },
-    /// A Ratio literal: the value and unit of its numerator and denominator.
-    Ratio {
-        numerator: (String, String),
-        denominator: (String, String),
-    },
+    /// A Ratio literal: its numerator and denominator, boxed so that this rare kind doesn't
+    /// widen every node on the stack (ADR 0009).
+    Ratio(Box<[RatioTerm; 2]>),
     /// A reference to an operand of the function being checked.
     OperandRef(String),
     /// A call to a user-defined function; `signature` holds the overload's operand types.
@@ -473,6 +496,14 @@ pub(crate) enum NodeKind {
     Error,
 }
 
+/// A term of a Ratio literal: its value as written, its unit, and its source.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct RatioTerm {
+    pub(crate) value: String,
+    pub(crate) unit: String,
+    pub(crate) range: TextRange,
+}
+
 /// The `FHIRPath` methods that read a value's structure, each its own ELM node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum StructureOperator {
@@ -505,6 +536,9 @@ pub(crate) struct QueryNode {
     /// Whether every primary source is a single value rather than a list, so the query is one
     /// value too.
     pub(crate) singular: bool,
+    /// Whether its clauses are written in the source. Those of a query that a method or a list
+    /// traversal builds have no source of their own.
+    pub(crate) written: bool,
 }
 
 /// A `with` or `without` clause.
@@ -627,6 +661,7 @@ impl QueryNode {
                 range: sort.range,
             }),
             singular: self.singular,
+            written: self.written,
         }
     }
 }
@@ -640,7 +675,7 @@ pub(crate) enum Closed {
 
 impl NodeKind {
     /// The nodes this one uses, in operand order.
-    fn children(&self) -> Vec<NodeId> {
+    pub(crate) fn children(&self) -> Vec<NodeId> {
         match self {
             Self::List(elements) => elements.clone(),
             Self::If {
@@ -715,7 +750,7 @@ impl NodeKind {
             | Self::Null
             | Self::Temporal { .. }
             | Self::Quantity { .. }
-            | Self::Ratio { .. }
+            | Self::Ratio(_)
             | Self::Ref { .. }
             | Self::OperandRef(_)
             | Self::Extent { .. }
@@ -887,7 +922,7 @@ impl NodeKind {
             | Self::Null
             | Self::Temporal { .. }
             | Self::Quantity { .. }
-            | Self::Ratio { .. }
+            | Self::Ratio(_)
             | Self::Ref { .. }
             | Self::OperandRef(_)
             | Self::Extent { .. }
@@ -1496,7 +1531,11 @@ impl Checker<'_> {
                     );
                 }
                 match self.type_spec(&operand.type_spec) {
-                    Some(spec) => operands.push((name.value.clone(), spec)),
+                    Some(type_spec) => operands.push(CheckedOperand {
+                        name: name.value.clone(),
+                        range: name.range.cover(type_spec.range),
+                        type_spec,
+                    }),
                     None => failed = true,
                 }
             }
@@ -1514,7 +1553,10 @@ impl Checker<'_> {
             if failed {
                 continue;
             }
-            let params: Vec<TypeId> = operands.iter().map(|(_, spec)| spec.ty).collect();
+            let params: Vec<TypeId> = operands
+                .iter()
+                .map(|operand| operand.type_spec.ty)
+                .collect();
             let name = &definition.name;
             if let Some((_, _, first)) = seen
                 .iter()
@@ -1554,7 +1596,7 @@ impl Checker<'_> {
             header
                 .operands
                 .iter()
-                .map(|(name, spec)| (name.clone(), spec.ty))
+                .map(|operand| (operand.name.clone(), operand.type_spec.ty))
                 .collect()
         }) else {
             return TypeId::ERROR;
@@ -1711,6 +1753,7 @@ impl Checker<'_> {
                 ty: self.named_type(name)?,
                 range: name.range,
                 parts: Vec::new(),
+                elements: Vec::new(),
             }),
             ast::TypeSpec::List(element, range) => {
                 let element = self.type_spec(element)?;
@@ -1718,6 +1761,7 @@ impl Checker<'_> {
                     ty: self.types.list(element.ty),
                     range: *range,
                     parts: vec![element],
+                    elements: Vec::new(),
                 })
             }
             ast::TypeSpec::Interval(point, range) => {
@@ -1726,20 +1770,24 @@ impl Checker<'_> {
                     ty: self.types.interval(point.ty),
                     range: *range,
                     parts: vec![point],
+                    elements: Vec::new(),
                 })
             }
             ast::TypeSpec::Tuple(elements, range) => {
                 let mut types = Vec::with_capacity(elements.len());
                 let mut parts = Vec::with_capacity(elements.len());
+                let mut written = Vec::with_capacity(elements.len());
                 for (name, spec) in elements {
                     let part = self.type_spec(spec)?;
                     types.push((name.value.clone(), part.ty));
+                    written.push(name.range.cover(part.range));
                     parts.push(part);
                 }
                 Some(CheckedTypeSpec {
                     ty: self.types.tuple(types),
                     range: *range,
                     parts,
+                    elements: written,
                 })
             }
             ast::TypeSpec::Choice(choices, range) => self.choice_spec(choices, *range),
@@ -1771,7 +1819,12 @@ impl Checker<'_> {
             .iter()
             .filter_map(|&ty| written.iter().find(|part| part.ty == ty).cloned())
             .collect();
-        Some(CheckedTypeSpec { ty, range, parts })
+        Some(CheckedTypeSpec {
+            ty,
+            range,
+            parts,
+            elements: Vec::new(),
+        })
     }
 
     /// A terminology declaration's reference to a code system or code; `None` once reported, or
@@ -1864,21 +1917,35 @@ impl Checker<'_> {
     }
 
     fn push(&mut self, kind: NodeKind, ty: TypeId, range: TextRange) -> NodeId {
+        self.push_from(kind, ty, range, Origin::Written)
+    }
+
+    fn push_from(
+        &mut self,
+        kind: NodeKind,
+        ty: TypeId,
+        range: TextRange,
+        origin: Origin,
+    ) -> NodeId {
         let id = NodeId(u32::try_from(self.nodes.len()).unwrap_or(u32::MAX));
         self.nodes.push(Node {
             kind,
             ty,
             range,
-            implicit: false,
+            origin,
         });
         id
     }
 
-    /// A node that an implicit conversion of the operand at `range` builds.
-    fn push_implicit(&mut self, kind: NodeKind, ty: TypeId, range: TextRange) -> NodeId {
-        let id = self.push(kind, ty, range);
-        self.nodes[id.index()].implicit = true;
-        id
+    /// A node with no source of its own, which a phrase or a conversion at `range` builds.
+    fn push_synthesized(&mut self, kind: NodeKind, ty: TypeId, range: TextRange) -> NodeId {
+        self.push_from(kind, ty, range, Origin::Synthesized)
+    }
+
+    /// A node that implicitly converts `of`, at its range.
+    fn push_conversion(&mut self, kind: NodeKind, ty: TypeId, of: NodeId) -> NodeId {
+        let range = self.nodes[of.index()].range;
+        self.push_from(kind, ty, range, Origin::Conversion(of))
     }
 
     fn env(&self) -> Env<'_> {
@@ -2094,7 +2161,7 @@ impl Checker<'_> {
             left = first;
             let paired = self.lists_of_choice([second, right]);
             let (kind, ty) = self.operator(name, paired.to_vec(), range);
-            right = self.push(kind, ty, range);
+            right = self.push_synthesized(kind, ty, range);
         }
         let operands = self.lists_of_choice([left, right]);
         self.operator(name, operands.to_vec(), range)
@@ -2132,7 +2199,7 @@ impl Checker<'_> {
             operand,
             implicit: true,
         };
-        self.push(kind, to, self.nodes[operand.index()].range)
+        self.push_conversion(kind, to, operand)
     }
 
     /// `left in right`, when `right` is a value set or a code system: `InValueSet` or
@@ -2184,13 +2251,13 @@ impl Checker<'_> {
                 return (NodeKind::Error, TypeId::ERROR);
             }
             let operand_range = self.nodes[operand.index()].range;
-            let empty = self.push(
+            let empty = self.push_synthesized(
                 NodeKind::Literal(String::new()),
                 TypeId::STRING,
                 operand_range,
             );
             let (kind, ty) = self.operator(OperatorName::Coalesce, vec![operand, empty], range);
-            operands.push(self.push(kind, ty, operand_range));
+            operands.push(self.push_synthesized(kind, ty, operand_range));
         }
         self.operator(OperatorName::Concatenate, operands, range)
     }
@@ -2347,7 +2414,8 @@ impl Checker<'_> {
     }
 
     /// `Start` or `End` of `operand`, for a `starts`, `ends`, `start`, or `end` at `at`;
-    /// `operand` itself for `occurs`.
+    /// `operand` itself for `occurs`. Its source is the keyword and the operand, so that its
+    /// narrative chunk holds the operand's.
     fn bound_of(&mut self, operand: NodeId, bound: ast::PhraseBound, at: TextRange) -> NodeId {
         let name = match bound {
             ast::PhraseBound::Start => OperatorName::Start,
@@ -2355,7 +2423,8 @@ impl Checker<'_> {
             ast::PhraseBound::Occurs => return operand,
         };
         let (kind, ty) = self.operator(name, vec![operand], at);
-        self.push(kind, ty, at)
+        let range = at.cover(self.nodes[operand.index()].range);
+        self.push(kind, ty, range)
     }
 
     /// `name`, which is `SameOrBefore` or `SameOrAfter`, over `left` and `right`, with a point
@@ -2433,8 +2502,8 @@ impl Checker<'_> {
             signature: Vec::new(),
             precision: None,
         };
-        let condition = self.push(condition, TypeId::BOOLEAN, range);
-        let then = self.push(NodeKind::Null, interval, range);
+        let condition = self.push_synthesized(condition, TypeId::BOOLEAN, range);
+        let then = self.push_synthesized(NodeKind::Null, interval, range);
         let otherwise = NodeKind::Interval {
             low,
             low_closed: Closed::Fixed(true),
@@ -2442,13 +2511,13 @@ impl Checker<'_> {
             high_closed: Closed::Fixed(true),
             implicit: true,
         };
-        let otherwise = self.push(otherwise, interval, range);
+        let otherwise = self.push_synthesized(otherwise, interval, range);
         let kind = NodeKind::If {
             condition,
             then,
             otherwise,
         };
-        Some(self.push(kind, interval, range))
+        Some(self.push_conversion(kind, interval, point))
     }
 
     /// `<left> <offset> before|after <right>`. An interval operand compares at its end nearer the
@@ -2477,7 +2546,7 @@ impl Checker<'_> {
             if self.is_interval(self.ty(*operand)) {
                 let at = self.nodes[operand.index()].range;
                 let (kind, ty) = self.operator(name, vec![*operand], at);
-                *operand = self.push(kind, ty, at);
+                *operand = self.push_synthesized(kind, ty, at);
             }
         }
         let quantity = self.offset_quantity(&offset.quantity);
@@ -2507,7 +2576,7 @@ impl Checker<'_> {
             }
         };
         let (kind, ty) = self.operator(moved, vec![right, quantity], right_range);
-        let right = self.push(kind, ty, right_range);
+        let right = self.push_synthesized(kind, ty, right_range);
         let checked = self.operator(name, vec![left, right], range);
         with_precision(checked, precision)
     }
@@ -2536,11 +2605,11 @@ impl Checker<'_> {
         let interval = if before {
             let (kind, ty) =
                 self.operator(OperatorName::Subtract, vec![right, quantity], right_range);
-            let low = self.push(kind, ty, right_range);
+            let low = self.push_synthesized(kind, ty, right_range);
             self.make_interval((low, closed_at_offset), (other, inclusive), offset_range)
         } else {
             let (kind, ty) = self.operator(OperatorName::Add, vec![other, quantity], right_range);
-            let high = self.push(kind, ty, right_range);
+            let high = self.push_synthesized(kind, ty, right_range);
             self.make_interval((right, inclusive), (high, closed_at_offset), offset_range)
         };
         let within = self.operator(OperatorName::In, vec![left, interval], offset_range);
@@ -2558,11 +2627,11 @@ impl Checker<'_> {
         tested: NodeId,
         range: TextRange,
     ) -> (NodeKind, TypeId) {
-        let checked = self.push(kind, ty, range);
+        let checked = self.push_synthesized(kind, ty, range);
         let (kind, ty) = self.operator(OperatorName::IsNull, vec![tested], range);
-        let null = self.push(kind, ty, range);
+        let null = self.push_synthesized(kind, ty, range);
         let (kind, ty) = self.operator(OperatorName::Not, vec![null], range);
-        let not_null = self.push(kind, ty, range);
+        let not_null = self.push_synthesized(kind, ty, range);
         self.operator(OperatorName::And, vec![checked, not_null], range)
     }
 
@@ -2594,9 +2663,9 @@ impl Checker<'_> {
         };
         let (low, high, tested) = if self.is_interval(self.ty(right)) {
             let (kind, ty) = self.operator(OperatorName::Start, vec![right], at);
-            let low = self.push(kind, ty, at);
+            let low = self.push_synthesized(kind, ty, at);
             let (kind, ty) = self.operator(OperatorName::End, vec![other], at);
-            (low, self.push(kind, ty, at), None)
+            (low, self.push_synthesized(kind, ty, at), None)
         } else if proper {
             (right, other, None)
         } else {
@@ -2607,10 +2676,12 @@ impl Checker<'_> {
         };
         let before = self.offset_quantity(quantity);
         let (kind, ty) = self.operator(OperatorName::Subtract, vec![low, before], at);
-        let low = self.push(kind, ty, at);
+        let low = self.push_synthesized(kind, ty, at);
+        // The quantity is written once, so its second use is a copy.
         let after = self.offset_quantity(quantity);
+        self.nodes[after.index()].origin = Origin::Synthesized;
         let (kind, ty) = self.operator(OperatorName::Add, vec![high, after], at);
-        let high = self.push(kind, ty, at);
+        let high = self.push_synthesized(kind, ty, at);
         let interval = self.make_interval((low, !proper), (high, !proper), at);
         match tested {
             Some(tested) => {
@@ -2630,7 +2701,7 @@ impl Checker<'_> {
         range: TextRange,
     ) -> NodeId {
         let (kind, ty) = self.interval_of([low, high], [low_closed, high_closed], false, range);
-        self.push(kind, ty, range)
+        self.push_synthesized(kind, ty, range)
     }
 
     /// `Interval[low, high]`, with the bounds converted to their common type (ADR 0008); bounds
@@ -2688,9 +2759,9 @@ impl Checker<'_> {
             return (NodeKind::Error, TypeId::ERROR);
         };
         let (kind, ty) = self.operator(OperatorName::Start, vec![operand], range);
-        let start = self.push(kind, ty, range);
+        let start = self.push_synthesized(kind, ty, range);
         let (kind, ty) = self.operator(OperatorName::End, vec![copy], range);
-        let end = self.push(kind, ty, range);
+        let end = self.push_synthesized(kind, ty, range);
         let name = if node.difference {
             OperatorName::DifferenceBetween
         } else {
@@ -2720,7 +2791,7 @@ impl Checker<'_> {
     fn set_aggregate(&mut self, node: &ast::SetAggregate, range: TextRange) -> (NodeKind, TypeId) {
         let source = self.expression(&node.source);
         let per = match &node.per {
-            None => self.push(NodeKind::Null, TypeId::QUANTITY, range),
+            None => self.push_synthesized(NodeKind::Null, TypeId::QUANTITY, range),
             Some(ast::Per::Precision(precision, at)) => {
                 let unit = format!("{precision:?}").to_lowercase();
                 let kind = NodeKind::Quantity {
@@ -2776,6 +2847,11 @@ impl Checker<'_> {
             }
             _ => None,
         };
+        // A rebuilt selector takes the selector's place; any other interval is converted.
+        let origin = match selector {
+            Some(selector) => self.nodes[selector.index()].origin,
+            None => Origin::Conversion(operand),
+        };
         let (low, low_closed, high, high_closed) = if let Some(selector) = selector {
             let NodeKind::Interval {
                 low,
@@ -2798,7 +2874,7 @@ impl Checker<'_> {
                 }
             }
             let property = |checker: &mut Self, source: NodeId, path, ty| {
-                checker.push(NodeKind::Property { source, path }, ty, range)
+                checker.push_synthesized(NodeKind::Property { source, path }, ty, range)
             };
             let low = property(self, sources[0], "low", from);
             let low_closed = property(self, sources[1], "lowClosed", TypeId::BOOLEAN);
@@ -2820,7 +2896,7 @@ impl Checker<'_> {
             high_closed,
             implicit: true,
         };
-        self.push(kind, to, range)
+        self.push_from(kind, to, range, origin)
     }
     /// `operand[index]`: `Indexer`.
     fn index(&mut self, node: &ast::Indexed, range: TextRange) -> (NodeKind, TypeId) {
@@ -2871,9 +2947,9 @@ impl Checker<'_> {
         }
         let copy = self.copy_subtree(start, operand);
         let (kind, ty) = self.operator(lower, vec![operand, low], range);
-        let lower = self.push(kind, ty, range);
+        let lower = self.push_synthesized(kind, ty, range);
         let (kind, ty) = self.operator(upper, vec![copy, high], range);
-        let upper = self.push(kind, ty, range);
+        let upper = self.push_synthesized(kind, ty, range);
         self.operator(OperatorName::And, vec![lower, upper], range)
     }
 
@@ -2887,6 +2963,7 @@ impl Checker<'_> {
             let node = self.nodes[index].clone();
             self.nodes.push(Node {
                 kind: node.kind.remap(shift),
+                origin: Origin::Synthesized,
                 ..node
             });
         }
@@ -2919,14 +2996,10 @@ impl Checker<'_> {
         let mut copies: HashMap<usize, NodeId> = HashMap::with_capacity(members.len());
         for index in members {
             let Node {
-                kind,
-                ty,
-                range,
-                implicit,
+                kind, ty, range, ..
             } = self.nodes[index].clone();
             let kind = kind.remap(|id| copies.get(&id.index()).copied().unwrap_or(id));
-            let copy = self.push(kind, ty, range);
-            self.nodes[copy.index()].implicit = implicit;
+            let copy = self.push_synthesized(kind, ty, range);
             copies.insert(index, copy);
         }
         copies.get(&root.index()).copied()
@@ -2943,7 +3016,7 @@ impl Checker<'_> {
             return checked;
         }
         let (kind, ty) = checked;
-        let inner = self.push(kind, ty, range);
+        let inner = self.push_synthesized(kind, ty, range);
         self.operator(OperatorName::Not, vec![inner], range)
     }
 
@@ -2971,21 +3044,28 @@ impl Checker<'_> {
                 Some((value, unit)) => (NodeKind::Quantity { value, unit }, TypeId::QUANTITY),
                 None => (NodeKind::Error, TypeId::ERROR),
             },
-            LiteralKind::Ratio(terms) => {
-                let [numerator, denominator] = &**terms;
-                let numerator = self.quantity(numerator, literal.range);
-                let denominator = self.quantity(denominator, literal.range);
-                match (numerator, denominator) {
-                    (Some(numerator), Some(denominator)) => (
-                        NodeKind::Ratio {
-                            numerator,
-                            denominator,
-                        },
-                        TypeId::RATIO,
-                    ),
-                    _ => (NodeKind::Error, TypeId::ERROR),
-                }
-            }
+            LiteralKind::Ratio(terms) => self.ratio(terms, literal.range),
+        }
+    }
+
+    /// A Ratio literal at `range`, after the Literal Checks of its terms.
+    #[inline(never)]
+    fn ratio(&mut self, terms: &[ast::QuantityLiteral; 2], range: TextRange) -> (NodeKind, TypeId) {
+        let mut term = |term: &ast::QuantityLiteral| {
+            let (value, unit) = self.quantity(term, range)?;
+            Some(RatioTerm {
+                value,
+                unit,
+                range: term.range,
+            })
+        };
+        let [numerator, denominator] = terms;
+        match (term(numerator), term(denominator)) {
+            (Some(numerator), Some(denominator)) => (
+                NodeKind::Ratio(Box::new([numerator, denominator])),
+                TypeId::RATIO,
+            ),
+            _ => (NodeKind::Error, TypeId::ERROR),
         }
     }
 
@@ -4282,7 +4362,7 @@ impl Checker<'_> {
                 let converted = self.convert(operand, conversion, target);
                 let node = &mut self.nodes[converted.index()];
                 node.range = range;
-                node.implicit = false;
+                node.origin = Origin::Written;
                 if let NodeKind::Convert { implicit, .. } = &mut node.kind {
                     *implicit = false;
                 }
@@ -4434,13 +4514,12 @@ impl Checker<'_> {
             Conversion::Narrow => return self.narrow(operand, to),
             Conversion::Widen => return self.widen(operand, to),
         };
-        let range = self.nodes[operand.index()].range;
         let kind = NodeKind::Convert {
             conversion,
             operand,
             implicit: true,
         };
-        self.push(kind, to, range)
+        self.push_conversion(kind, to, operand)
     }
 
     /// `operand` converted to `to` by the function its Model Info names.
@@ -4448,7 +4527,7 @@ impl Checker<'_> {
     fn convert_by_function(&mut self, operand: NodeId, to: TypeId) -> NodeId {
         let range = self.nodes[operand.index()].range;
         match self.conversion_call(operand, to, range) {
-            Some((kind, ty)) => self.push_implicit(kind, ty, range),
+            Some((kind, ty)) => self.push_conversion(kind, ty, operand),
             None => self.push(NodeKind::Error, TypeId::ERROR, range),
         }
     }
@@ -4605,7 +4684,7 @@ impl Checker<'_> {
                 operand: tested,
                 ty: from,
             };
-            let when = self.push_implicit(kind, TypeId::BOOLEAN, range);
+            let when = self.push_synthesized(kind, TypeId::BOOLEAN, range);
             let cast = self.cast_to(value, from);
             let then = self.convert(cast, conversion, to);
             if position == 0 {
@@ -4616,13 +4695,13 @@ impl Checker<'_> {
         if ty == TypeId::ERROR {
             return error(self);
         }
-        let otherwise = self.push_implicit(NodeKind::Null, ty, range);
+        let otherwise = self.push_synthesized(NodeKind::Null, ty, range);
         let kind = NodeKind::Case {
             comparand: None,
             items,
             otherwise,
         };
-        self.push_implicit(kind, to, range)
+        self.push_conversion(kind, to, operand)
     }
 
     /// `operand` converted to an alternative of the choice `to`, after a cast to the type that the
@@ -4663,13 +4742,13 @@ impl Checker<'_> {
             return operand;
         };
         let range = self.nodes[operand.index()].range;
-        let alias = self.push(NodeKind::Alias, from, range);
+        let alias = self.push_synthesized(NodeKind::Alias, from, range);
         let element = self.convert(alias, conversion, element_type);
         let kind = NodeKind::ListConvert {
             source: operand,
             element,
         };
-        self.push(kind, to, range)
+        self.push_conversion(kind, to, operand)
     }
 
     /// `<left> includes <right>` and the other phrases with a list form, `collection`, and a
@@ -4892,7 +4971,7 @@ impl Checker<'_> {
         range: TextRange,
     ) -> Vec<NodeId> {
         let integer = |checker: &mut Self, value: &str| {
-            checker.push(NodeKind::Literal(value.to_owned()), TypeId::INTEGER, range)
+            checker.push_synthesized(NodeKind::Literal(value.to_owned()), TypeId::INTEGER, range)
         };
         match name {
             OperatorName::Take => {
@@ -4903,17 +4982,17 @@ impl Checker<'_> {
                 let start = integer(self, "0");
                 let zero = integer(self, "0");
                 let (kind, ty) = self.operator(OperatorName::Coalesce, vec![count, zero], range);
-                let end = self.push(kind, ty, count_range);
+                let end = self.push_synthesized(kind, ty, count_range);
                 operands.extend([start, end]);
             }
             OperatorName::Tail => {
                 let start = integer(self, "1");
                 operands.push(start);
-                let end = self.push(NodeKind::Null, TypeId::INTEGER, range);
+                let end = self.push_synthesized(NodeKind::Null, TypeId::INTEGER, range);
                 operands.push(end);
             }
             _ => {
-                let end = self.push(NodeKind::Null, TypeId::INTEGER, range);
+                let end = self.push_synthesized(NodeKind::Null, TypeId::INTEGER, range);
                 operands.push(end);
             }
         }

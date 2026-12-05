@@ -283,13 +283,13 @@ impl Checker<'_> {
                     None => self.copy_of(&retrieve)?,
                 };
                 let kind = NodeKind::Retrieve(Box::new(retrieve));
-                self.push_implicit(kind, list, range)
+                self.push_synthesized(kind, list, range)
             };
             union = Some(match union {
                 None => next,
                 Some(union) => {
                     let (kind, ty) = self.set_operator(OperatorName::Union, [union, next], range);
-                    self.push_implicit(kind, ty, range)
+                    self.push_synthesized(kind, ty, range)
                 }
             });
         }
@@ -385,7 +385,7 @@ impl Checker<'_> {
                 })?
             };
             let list = self.types.list(ty);
-            Some(self.push_implicit(NodeKind::Retrieve(Box::new(retrieve)), list, range))
+            Some(self.push_synthesized(NodeKind::Retrieve(Box::new(retrieve)), list, range))
         };
         let requests = bare(class, retrieve.template.clone())?;
         let medications = bare(reference.medication, reference.template.clone())?;
@@ -393,7 +393,7 @@ impl Checker<'_> {
         let id = self.alias_element(&medication_alias, "id", reference.id, range);
         let text = self.alias_element(&request_alias, &reference.path, reference.reference, range);
         let separator = NodeKind::Literal("/".to_owned());
-        let separator = self.push_implicit(separator, TypeId::STRING, range);
+        let separator = self.push_synthesized(separator, TypeId::STRING, range);
         let parts = self.implicit_operator(OperatorName::Split, vec![text, separator], range);
         let id_text = self.implicit_operator(OperatorName::Last, vec![parts], range);
         let same = self.implicit_operator(OperatorName::Equal, vec![id, id_text], range);
@@ -403,7 +403,7 @@ impl Checker<'_> {
         let compared = if self.types.element(terms).is_some() {
             self.implicit_operator(OperatorName::In, vec![code, terminology], range)
         } else if let Some((kind, ty)) = self.in_terminology(code, terminology, range) {
-            self.push_implicit(kind, ty, range)
+            self.push_synthesized(kind, ty, range)
         } else {
             let name = if self.types.is_subtype(&SYSTEM, terms, TypeId::VOCABULARY) {
                 OperatorName::In
@@ -428,7 +428,7 @@ impl Checker<'_> {
             ..QueryNode::default()
         };
         let list = self.types.list(class);
-        Some(self.push_implicit(NodeKind::Query(Box::new(query)), list, range))
+        Some(self.push_synthesized(NodeKind::Query(Box::new(query)), list, range))
     }
 
     fn alias_element(&mut self, alias: &str, path: &str, ty: TypeId, range: TextRange) -> NodeId {
@@ -436,7 +436,7 @@ impl Checker<'_> {
             source: ElementOf::Alias(alias.to_owned()),
             path: path.to_owned(),
         };
-        self.push_implicit(kind, ty, range)
+        self.push_synthesized(kind, ty, range)
     }
 
     fn implicit_operator(
@@ -446,7 +446,7 @@ impl Checker<'_> {
         range: TextRange,
     ) -> NodeId {
         let (kind, ty) = self.operator(name, operands, range);
-        self.push_implicit(kind, ty, range)
+        self.push_synthesized(kind, ty, range)
     }
 
     /// `name`, or a name like it when `expr` refers to an enclosing query's alias of that name, which
@@ -633,13 +633,12 @@ impl Checker<'_> {
             None if comparator == CodeComparator::In => codes,
             None if self.types.is_subtype(&SYSTEM, ty, TypeId::VOCABULARY) => codes,
             None if ty == TypeId::CONCEPT => {
-                let range = self.nodes[codes.index()].range;
                 let kind = NodeKind::Element {
                     source: ElementOf::Node(codes),
                     path: "codes".to_owned(),
                 };
                 let list = self.types.list(TypeId::CODE);
-                self.push_implicit(kind, list, range)
+                self.push_conversion(kind, list, codes)
             }
             None => self.list_of_one(codes),
         })
@@ -652,9 +651,8 @@ impl Checker<'_> {
     }
 
     fn list_of_one(&mut self, operand: NodeId) -> NodeId {
-        let range = self.nodes[operand.index()].range;
         let list = self.types.list(self.ty(operand));
-        self.push_implicit(NodeKind::ToList(operand), list, range)
+        self.push_conversion(NodeKind::ToList(operand), list, operand)
     }
 
     /// The codes of a list of Concepts, as `<concepts>.codes` is spelled.
@@ -665,7 +663,7 @@ impl Checker<'_> {
             range,
         };
         let (kind, ty) = self.list_traversal(concepts, &name, range);
-        self.push_implicit(kind, ty, range)
+        self.push_synthesized(kind, ty, range)
     }
 
     /// Reports a terminology of type `ty` that has no comparison with `path`; `None` when that is an

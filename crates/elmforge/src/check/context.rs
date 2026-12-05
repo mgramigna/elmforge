@@ -338,12 +338,12 @@ impl Checker<'_> {
             name: name.value,
             library: None,
         };
-        let subject = self.push_implicit(kind, context.subject, range);
+        let subject = self.push_synthesized(kind, context.subject, range);
         let kind = NodeKind::Element {
             source: super::ElementOf::Node(subject),
             path,
         };
-        Some(self.push_implicit(kind, ty, range))
+        Some(self.push_synthesized(kind, ty, range))
     }
 
     /// The current context and its birth date's path, when its name is that of its subject's
