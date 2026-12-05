@@ -10,6 +10,7 @@ pub mod case_file;
 pub mod corpus;
 pub mod deviations;
 pub mod json;
+pub mod narrative;
 pub mod normalize;
 pub mod ratchet;
 

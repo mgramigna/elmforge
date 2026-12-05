@@ -11,7 +11,8 @@ use crate::types::Types;
 /// The option set a [`Cache`] is bound to.
 ///
 /// The semantic profile is fixed (ADR 0004); these options only pick the Language Version and
-/// which informational metadata to keep in the output. Every metadata field is on by default.
+/// which informational metadata to keep in the output. Every metadata field, source narrative
+/// included, is on by default.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 #[expect(
@@ -29,6 +30,10 @@ pub struct Options {
     pub local_ids: bool,
     /// Keep `signature` on invocations.
     pub signatures: bool,
+    /// Build source narrative (`Annotation.s`) on every declaration with source text. Unlike
+    /// the other fields, narrative is not built at all when this is off. Without `local_ids`,
+    /// its chunks keep their text and drop their `r`.
+    pub narrative: bool,
 }
 
 impl Default for Options {
@@ -39,6 +44,7 @@ impl Default for Options {
             locators: true,
             local_ids: true,
             signatures: true,
+            narrative: true,
         }
     }
 }

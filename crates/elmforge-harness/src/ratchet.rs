@@ -20,8 +20,17 @@ pub struct Ratchet {
     pub entries: BTreeMap<String, Expectation>,
 }
 
-const HEADER: &str = "\
+/// The header of the Differential Test ratchet, `tests/ratchet.txt`.
+pub const DIFFERENTIAL: &str = "\
 # Differential Test ratchet (ADR 0006): one line per corpus case, `pass` or `fail`.
+# A regression and an unexpected pass both fail `cargo test`.
+# Rewrite it with `ELMFORGE_BLESS=1 cargo test -p elmforge-harness`.
+";
+
+/// The header of the narrative checker's ratchet, `tests/narrative-ratchet.txt`.
+pub const NARRATIVE: &str = "\
+# Narrative checker ratchet (ADR 0004): one line per corpus Library Elmforge compiles, `pass`
+# when its source narrative keeps the contract, `fail` when not.
 # A regression and an unexpected pass both fail `cargo test`.
 # Rewrite it with `ELMFORGE_BLESS=1 cargo test -p elmforge-harness`.
 ";
@@ -61,9 +70,9 @@ impl Ratchet {
         Ok(Self { entries })
     }
 
-    /// The file text, sorted by case name.
-    pub fn render(&self) -> String {
-        let mut text = HEADER.to_owned();
+    /// The file text under `header`, sorted by case name.
+    pub fn render(&self, header: &str) -> String {
+        let mut text = header.to_owned();
         for (case, expectation) in &self.entries {
             let mark = match expectation {
                 Expectation::Pass => "pass",
@@ -112,7 +121,10 @@ mod tests {
     fn round_trips() {
         let ratchet = ratchet();
         assert_eq!(ratchet.entries["b/Two"], Expectation::Fail);
-        assert_eq!(Ratchet::parse(&ratchet.render()).unwrap(), ratchet);
+        assert_eq!(
+            Ratchet::parse(&ratchet.render(super::DIFFERENTIAL)).unwrap(),
+            ratchet
+        );
     }
 
     #[test]

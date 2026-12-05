@@ -7,12 +7,13 @@ use std::sync::Arc;
 use crate::check::CheckedLibrary;
 use crate::diagnostic::{Code, Diagnostic};
 use crate::interface::Interface;
+use crate::lower::Lowered;
 use crate::model::{Loaded, Loader, Model};
 use crate::options::{Cache, CachedLibrary, LibraryKey};
 use crate::resolver::{LibraryRequest, Resolver};
 use crate::source::{Source, SourceId, Span, TextRange};
 use crate::syntax::ast;
-use crate::{bind, check, elm, lower, strip, syntax};
+use crate::{bind, check, elm, lower, narrative, strip, syntax};
 
 /// The result of compiling one Library.
 #[derive(Debug, Clone, PartialEq)]
@@ -34,10 +35,10 @@ impl Compilation {
 /// Compiles one root Library to ELM.
 ///
 /// Runs parse, bind, and check over the root and every Library it includes, then, only when
-/// there are no errors anywhere, lower and strip on the root. The `resolver` supplies Model Infos
-/// and included Libraries, and `cache` holds loaded ones to share with other compiles under the
-/// same options. An error in an included Library fails the root. Invalid CQL is reported as
-/// Diagnostics, never as a panic. Call [`to_json`](crate::to_json) to serialize the result.
+/// there are no errors anywhere, lowers the root, builds its narrative, and strips it. The
+/// `resolver` supplies Model Infos and included Libraries, and `cache` holds loaded ones to share
+/// with other compiles under the same options. An error in an included Library fails the root.
+/// Invalid CQL is reported as Diagnostics, never as a panic. Call [`to_json`](crate::to_json) to serialize the result.
 pub fn compile(source: &Source, resolver: &dyn Resolver, cache: &Cache) -> Compilation {
     let Some(root) = Unit::parse(source.clone(), None, cache) else {
         return Compilation {
@@ -97,21 +98,36 @@ fn lower_root(
     cache: &Cache,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Option<elm::Library> {
-    let locator = syntax::Locator::new(&root.source.text, &root.parsed.tokens);
-    match lower::lower(checked, cache.types(), &locator, &root.source.id) {
-        Ok(mut library) => match strip::strip(&mut library, cache.options()) {
-            Ok(()) => Some(library),
-            Err(kind) => {
-                diagnostics.push(Diagnostic::error(
-                    Code::Internal,
-                    TextRange::default().in_source(&root.source.id),
-                    format!("the strip pass does not know {kind}; please report this"),
-                ));
-                None
-            }
-        },
+    let options = cache.options();
+    let text = &root.source.text;
+    let locator = syntax::Locator::new(text, &root.parsed.tokens);
+    let lowered = lower::lower(
+        checked,
+        cache.types(),
+        &locator,
+        &root.source.id,
+        options.narrative,
+    );
+    let Lowered { mut library, spans } = match lowered {
+        Ok(lowered) => lowered,
         Err(internal) => {
             diagnostics.push(*internal);
+            return None;
+        }
+    };
+    if options.narrative {
+        let header_comments = syntax::header_comments(&root.parsed.library, text);
+        narrative::Sources::new(text, spans, &header_comments, options.local_ids)
+            .attach(&mut library, checked.range);
+    }
+    match strip::strip(&mut library, options) {
+        Ok(()) => Some(library),
+        Err(kind) => {
+            diagnostics.push(Diagnostic::error(
+                Code::Internal,
+                TextRange::default().in_source(&root.source.id),
+                format!("the strip pass does not know {kind}; please report this"),
+            ));
             None
         }
     }

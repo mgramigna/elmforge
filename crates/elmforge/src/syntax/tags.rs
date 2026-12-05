@@ -18,6 +18,38 @@ pub(super) fn read(library: &Library, text: &str) -> HashMap<u32, Vec<Tag>> {
     if !text.contains("/*") && !text.contains("//") {
         return HashMap::new();
     }
+    let mut tags = HashMap::new();
+    for (range, before) in gaps(library, text) {
+        if before.contains('@') {
+            let found = tags_of(&comments(before));
+            if !found.is_empty() {
+                tags.insert(range.start, found);
+            }
+        }
+    }
+    tags
+}
+
+/// Where each declaration's header comment starts, by where the declaration starts; only for
+/// declarations that have one. The header comment is read by the same rule as tags: it starts at
+/// the first comment between the declaration and the one before it (ADR 0004).
+pub(crate) fn header_comments(library: &Library, text: &str) -> HashMap<u32, u32> {
+    if !text.contains("/*") && !text.contains("//") {
+        return HashMap::new();
+    }
+    let mut starts = HashMap::new();
+    for (range, before) in gaps(library, text) {
+        let trimmed = before.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{feff}');
+        if trimmed.starts_with("//") || trimmed.starts_with("/*") {
+            let length = u32::try_from(trimmed.len()).unwrap_or(0);
+            starts.insert(range.start, range.start.saturating_sub(length));
+        }
+    }
+    starts
+}
+
+/// Each declaration, in source order, with the source between it and the one before it.
+fn gaps<'a>(library: &Library, text: &'a str) -> Vec<(TextRange, &'a str)> {
     let header = library.header.iter().map(|header| header.range);
     let usings = library.usings.iter().map(|using| using.range);
     let includes = library.includes.iter().map(|include| include.range);
@@ -35,19 +67,15 @@ pub(super) fn read(library: &Library, text: &str) -> HashMap<u32, Vec<Tag>> {
         .filter(|range| range.end > range.start)
         .collect();
     declarations.sort_by_key(|range| range.start);
-    let mut tags = HashMap::new();
     let mut end = 0;
-    for range in declarations {
-        let before = text.get(end..range.start as usize).unwrap_or_default();
-        if before.contains('@') {
-            let found = tags_of(&comments(before));
-            if !found.is_empty() {
-                tags.insert(range.start, found);
-            }
-        }
-        end = range.end as usize;
-    }
-    tags
+    declarations
+        .into_iter()
+        .map(|range| {
+            let before = text.get(end..range.start as usize).unwrap_or_default();
+            end = range.end as usize;
+            (range, before)
+        })
+        .collect()
 }
 
 /// The text of the comments in `before`, the source between two declarations.

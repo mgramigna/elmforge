@@ -13,7 +13,7 @@ use elmforge_harness::corpus::{
     Case, check_oracle_references, corpus_cache, discover, load_oracle, run_case,
 };
 use elmforge_harness::deviations::Registry;
-use elmforge_harness::ratchet::{Expectation, Ratchet};
+use elmforge_harness::ratchet::{self, Expectation, Ratchet};
 use elmforge_harness::workspace_root;
 use libtest_mimic::{Arguments, Failed, Trial};
 
@@ -153,7 +153,7 @@ fn main() -> Result<ExitCode, String> {
                 .iter()
                 .map(|(name, outcome)| (name.clone(), *outcome)),
         );
-        let text = Ratchet { entries }.render();
+        let text = Ratchet { entries }.render(ratchet::DIFFERENTIAL);
         fs::write(&ratchet_path, text).map_err(|e| format!("{}: {e}", ratchet_path.display()))?;
     }
     Ok(conclusion.exit_code())

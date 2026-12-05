@@ -46,10 +46,12 @@ use elmforge_elm::{
 
 use crate::catalog::{OperatorName, SYSTEM};
 use crate::check::{
-    CheckedDef, CheckedKind, CheckedLibrary, CheckedTypeSpec, Closed, ConvertKind, ElementOf, Node,
-    NodeId, NodeKind, QueryNode, RefKind, SortKey, StructureOperator, TermRef, Tree,
+    CheckedDef, CheckedInclude, CheckedKind, CheckedLibrary, CheckedTypeSpec, CheckedUsing, Closed,
+    ConvertKind, ElementOf, Node, NodeId, NodeKind, QueryNode, RefKind, SortKey, StructureOperator,
+    TermRef, Tree,
 };
 use crate::diagnostic::{Code, Diagnostic};
+use crate::narrative::SpanRecord;
 use crate::source::{SourceId, TextRange};
 use crate::syntax::ast::{self, Access, TemporalKind};
 use crate::syntax::{Locator, Tag};
@@ -87,30 +89,46 @@ struct Sections {
 struct Lowerer<'a> {
     tags: &'a HashMap<u32, Vec<Tag>>,
     ids: LocalIds,
+    /// The span of every node numbered from source, when narrative is on (ADR 0004).
+    spans: Option<Vec<SpanRecord>>,
     locator: &'a Locator<'a>,
     source: &'a SourceId,
     types: &'a Types,
 }
 
-/// Lowers a checked Library. An error type reaching here is a broken invariant, reported as an
-/// `internal` Diagnostic.
+/// A lowered Library, with the span of every node lowering numbered from source when narrative
+/// is on.
+pub(crate) struct Lowered {
+    pub(crate) library: Library,
+    /// Empty when narrative is off.
+    pub(crate) spans: Vec<SpanRecord>,
+}
+
+/// Lowers a checked Library, recording spans for narrative when `narrative` is set. An error type
+/// reaching here is a broken invariant, reported as an `internal` Diagnostic.
 pub(crate) fn lower(
     library: &CheckedLibrary,
     types: &Types,
     locator: &Locator<'_>,
     source: &SourceId,
-) -> Result<Library, Box<Diagnostic>> {
+    narrative: bool,
+) -> Result<Lowered, Box<Diagnostic>> {
     let mut lowerer = Lowerer {
         tags: &library.tags,
         ids: LocalIds::default(),
+        spans: narrative.then(Vec::new),
         locator,
         source,
         types,
     };
     let local_id = Some(lowerer.ids.next());
+    let (system_id, system_locator) = match library.system {
+        Some(range) => lowerer.number_at(range),
+        None => (Some(lowerer.ids.next()), None),
+    };
     let system = UsingDef {
-        local_id: Some(lowerer.ids.next()),
-        locator: library.system.map(|range| lowerer.locator.locate(range)),
+        local_id: system_id,
+        locator: system_locator,
         result_type_name: None,
         local_identifier: "System".to_owned(),
         uri: SYSTEM_URI.to_owned(),
@@ -122,32 +140,11 @@ pub(crate) fn lower(
         result_type_specifier: None,
     };
     let mut usings = vec![system];
-    usings.extend(library.usings.iter().map(|using| UsingDef {
-        local_id: Some(lowerer.ids.next()),
-        locator: Some(lowerer.locator.locate(using.range)),
-        result_type_name: None,
-        local_identifier: using.name.clone(),
-        uri: using.url.clone(),
-        name: None,
-        version: using.version.clone(),
-        annotation: lowerer.annotation(using.range),
-        result_type_specifier: None,
-    }));
+    usings.extend(library.usings.iter().map(|using| lowerer.using(using)));
     let includes: Vec<IncludeDef> = library
         .includes
         .iter()
-        .map(|include| IncludeDef {
-            local_id: Some(lowerer.ids.next()),
-            locator: Some(lowerer.locator.locate(include.range)),
-            result_type_name: None,
-            local_identifier: include.local_name.clone(),
-            media_type: None,
-            path: include.path.clone(),
-            version: include.version.clone(),
-            annotation: lowerer.annotation(include.range),
-            result_type_specifier: None,
-            bind: None,
-        })
+        .map(|include| lowerer.include(include))
         .collect();
     let contexts = lowerer.contexts(&library.contexts);
     let mut sections = Sections::default();
@@ -162,7 +159,7 @@ pub(crate) fn lower(
         concepts,
         statements,
     } = sections;
-    Ok(Library {
+    let library = Library {
         local_id,
         locator: None,
         result_type_name: None,
@@ -190,6 +187,10 @@ pub(crate) fn lower(
         contexts,
         statements: (!statements.is_empty()).then_some(LibraryStatements { def: statements }),
         info_defs: None,
+    };
+    Ok(Lowered {
+        library,
+        spans: lowerer.spans.unwrap_or_default(),
     })
 }
 
@@ -198,17 +199,69 @@ impl Lowerer<'_> {
         internal(self.source, range, what)
     }
 
+    /// Numbers a node built from the source at `range`: its `localId` and its locator. When
+    /// narrative is on, it also records the span.
+    fn number_at(&mut self, range: TextRange) -> (Option<String>, Option<String>) {
+        let local_id = self.ids.next();
+        self.record(&local_id, range);
+        (Some(local_id), Some(self.locator.locate(range)))
+    }
+
+    /// Records the span of a node numbered `local_id`, when narrative is on.
+    fn record(&mut self, local_id: &str, range: TextRange) {
+        if let Some(spans) = &mut self.spans {
+            spans.push(SpanRecord {
+                range,
+                local_id: local_id.to_owned(),
+            });
+        }
+    }
+
+    fn using(&mut self, using: &CheckedUsing) -> UsingDef {
+        let (local_id, locator) = self.number_at(using.range);
+        UsingDef {
+            local_id,
+            locator,
+            result_type_name: None,
+            local_identifier: using.name.clone(),
+            uri: using.url.clone(),
+            name: None,
+            version: using.version.clone(),
+            annotation: self.annotation(using.range),
+            result_type_specifier: None,
+        }
+    }
+
+    fn include(&mut self, include: &CheckedInclude) -> IncludeDef {
+        let (local_id, locator) = self.number_at(include.range);
+        IncludeDef {
+            local_id,
+            locator,
+            result_type_name: None,
+            local_identifier: include.local_name.clone(),
+            media_type: None,
+            path: include.path.clone(),
+            version: include.version.clone(),
+            annotation: self.annotation(include.range),
+            result_type_specifier: None,
+            bind: None,
+        }
+    }
+
     /// The `context` declarations, each as it is named.
     fn contexts(&mut self, contexts: &[(String, TextRange)]) -> Option<LibraryContexts> {
         let def: Vec<ContextDef> = contexts
             .iter()
-            .map(|(name, range)| ContextDef {
-                local_id: Some(self.ids.next()),
-                locator: Some(self.locator.locate(*range)),
-                result_type_name: None,
-                name: Some(name.clone()),
-                annotation: Vec::new(),
-                result_type_specifier: None,
+            .map(|(name, range)| {
+                let (local_id, locator) = self.number_at(*range);
+                ContextDef {
+                    local_id,
+                    locator,
+                    result_type_name: None,
+                    name: Some(name.clone()),
+                    annotation: Vec::new(),
+                    result_type_specifier: None,
+                }
             })
             .collect();
         (!def.is_empty()).then_some(LibraryContexts { def })
@@ -353,8 +406,7 @@ impl Lowerer<'_> {
         def: &CheckedDef,
         sections: &mut Sections,
     ) -> Result<(), Box<Diagnostic>> {
-        let local_id = Some(self.ids.next());
-        let locator = Some(self.locator.locate(def.range));
+        let (local_id, locator) = self.number_at(def.range);
         let access_level = Some(access(def.access));
         match &def.kind {
             CheckedKind::Expression(tree) => sections.statements.push(
@@ -438,14 +490,17 @@ impl Lowerer<'_> {
                 result_type_specifier: None,
                 code: codes
                     .iter()
-                    .map(|reference| CodeRef {
-                        local_id: Some(self.ids.next()),
-                        locator: Some(self.locator.locate(reference.range)),
-                        result_type_name: Some(QName::new(SYSTEM_URI, "Code")),
-                        name: Some(reference.name.clone()),
-                        library_name: reference.library.clone(),
-                        annotation: Vec::new(),
-                        result_type_specifier: None,
+                    .map(|reference| {
+                        let (local_id, locator) = self.number_at(reference.range);
+                        CodeRef {
+                            local_id,
+                            locator,
+                            result_type_name: Some(QName::new(SYSTEM_URI, "Code")),
+                            name: Some(reference.name.clone()),
+                            library_name: reference.library.clone(),
+                            annotation: Vec::new(),
+                            result_type_specifier: None,
+                        }
                     })
                     .collect(),
             }),
@@ -526,11 +581,14 @@ impl Lowerer<'_> {
         let locator = Some(self.locator.locate(def.range));
         let name = self.type_name(def.ty, def.range)?;
         let list = self.types.list(def.ty);
+        // The Retrieve is written by the `context` itself, so it shares its span.
+        let retrieve_id = self.ids.next();
+        self.record(&retrieve_id, def.range);
         let retrieve = bare_retrieve(
             name.clone(),
             template_id,
             Meta {
-                local_id: Some(self.ids.next()),
+                local_id: Some(retrieve_id),
                 locator: locator.clone(),
                 result_type_name: None,
                 result_type_specifier: Some(self.type_specifier(list, def.range)?),
@@ -583,8 +641,7 @@ impl Lowerer<'_> {
     /// A type specifier written in the source, such as a parameter's type: it has a locator,
     /// and its result type, as the translator writes it.
     fn declared_type(&mut self, spec: &CheckedTypeSpec) -> Result<TypeSpecifier, Box<Diagnostic>> {
-        let local_id = Some(self.ids.next());
-        let locator = Some(self.locator.locate(spec.range));
+        let (local_id, locator) = self.number_at(spec.range);
         let shape = self.types.shape(spec.ty);
         if let Some(Shape::Named(_)) | None = shape {
             let name = self.type_name(spec.ty, spec.range)?;
@@ -669,9 +726,10 @@ impl Lowerer<'_> {
     }
 
     fn code_system_ref(&mut self, reference: &TermRef) -> CodeSystemRef {
+        let (local_id, locator) = self.number_at(reference.range);
         CodeSystemRef {
-            local_id: Some(self.ids.next()),
-            locator: Some(self.locator.locate(reference.range)),
+            local_id,
+            locator,
             result_type_name: Some(QName::new(SYSTEM_URI, "CodeSystem")),
             name: Some(reference.name.clone()),
             library_name: reference.library.clone(),
@@ -720,7 +778,7 @@ impl Lowerer<'_> {
                     Box::new(internal(source, range, "a Checked Tree out of post-order"))
                 })
         };
-        let local_id = Some(self.ids.next());
+        let local_id = self.ids.next();
         let implicit = node.implicit
             || matches!(
                 node.kind,
@@ -730,6 +788,10 @@ impl Lowerer<'_> {
                     | NodeKind::Interval { implicit: true, .. }
                     | NodeKind::Property { .. }
             );
+        if !implicit {
+            self.record(&local_id, node.range);
+        }
+        let local_id = Some(local_id);
         let locator = (!implicit).then(|| self.locator.locate(node.range));
         let (result_type_name, result_type_specifier) = self.result_type(node.ty, node.range)?;
         let meta = Meta {
@@ -873,10 +935,16 @@ impl Lowerer<'_> {
                 let comparand = comparand.map(&mut operand).transpose()?.map(Box::new);
                 let mut case_item = Vec::with_capacity(items.len());
                 for item in items {
+                    let when = Box::new(operand(item.when)?);
+                    let then = Box::new(operand(item.then)?);
+                    let local_id = self.ids.next();
+                    if !implicit {
+                        self.record(&local_id, item.range);
+                    }
                     case_item.push(CaseItem {
-                        when: Box::new(operand(item.when)?),
-                        then: Box::new(operand(item.then)?),
-                        local_id: Some(self.ids.next()),
+                        when,
+                        then,
+                        local_id: Some(local_id),
                         locator: (!implicit).then(|| self.locator.locate(item.range)),
                         result_type_name: None,
                         annotation: Vec::new(),
@@ -1276,10 +1344,11 @@ impl Lowerer<'_> {
         for (alias, id, range) in &query.sources {
             let (result_type_name, result_type_specifier) =
                 self.result_type(tree.node(*id).ty, *range)?;
+            let (local_id, locator) = self.number_at(*range);
             source.push(AnyAliasedQuerySource::AliasedQuerySource(
                 AliasedQuerySource {
-                    local_id: Some(self.ids.next()),
-                    locator: Some(self.locator.locate(*range)),
+                    local_id,
+                    locator,
                     result_type_name,
                     alias: alias.clone(),
                     annotation: Vec::new(),
@@ -1292,9 +1361,10 @@ impl Lowerer<'_> {
         for (identifier, id, range) in &query.lets {
             let (result_type_name, result_type_specifier) =
                 self.result_type(tree.node(*id).ty, *range)?;
+            let (local_id, locator) = self.number_at(*range);
             r#let.push(LetClause {
-                local_id: Some(self.ids.next()),
-                locator: Some(self.locator.locate(*range)),
+                local_id,
+                locator,
                 result_type_name,
                 identifier: identifier.clone(),
                 annotation: Vec::new(),
@@ -1306,8 +1376,7 @@ impl Lowerer<'_> {
         for clause in &query.relationships {
             let (result_type_name, result_type_specifier) =
                 self.result_type(tree.node(clause.source).ty, clause.range)?;
-            let local_id = Some(self.ids.next());
-            let locator = Some(self.locator.locate(clause.range));
+            let (local_id, locator) = self.number_at(clause.range);
             let alias = clause.alias.clone();
             let expression = Box::new(take(clause.source)?);
             let such_that = Box::new(take(clause.such_that)?);
@@ -1346,9 +1415,13 @@ impl Lowerer<'_> {
                 };
                 let (result_type_name, result_type_specifier) =
                     self.result_type(ty, value.range)?;
+                let (local_id, locator) = match clause.range {
+                    Some(range) => self.number_at(range),
+                    None => (Some(self.ids.next()), None),
+                };
                 Some(Box::new(ReturnClause {
-                    local_id: Some(self.ids.next()),
-                    locator: clause.range.map(|range| self.locator.locate(range)),
+                    local_id,
+                    locator,
                     result_type_name,
                     distinct: clause.distinct,
                     annotation: Vec::new(),
@@ -1362,9 +1435,10 @@ impl Lowerer<'_> {
             Some(clause) => {
                 let (result_type_name, result_type_specifier) =
                     self.result_type(tree.node(clause.value).ty, clause.range)?;
+                let (local_id, locator) = self.number_at(clause.range);
                 Some(Box::new(AggregateClause {
-                    local_id: Some(self.ids.next()),
-                    locator: Some(self.locator.locate(clause.range)),
+                    local_id,
+                    locator,
                     result_type_name,
                     identifier: clause.name.clone(),
                     distinct: clause.distinct,
@@ -1380,8 +1454,7 @@ impl Lowerer<'_> {
             Some(clause) => {
                 let mut by = Vec::with_capacity(clause.items.len());
                 for item in &clause.items {
-                    let local_id = Some(self.ids.next());
-                    let locator = Some(self.locator.locate(item.range));
+                    let (local_id, locator) = self.number_at(item.range);
                     let direction = Some(sort_direction(item.direction));
                     by.push(match &item.key {
                         SortKey::Direction => SortByItem::ByDirection(ByDirection {
@@ -1420,9 +1493,10 @@ impl Lowerer<'_> {
                         }
                     });
                 }
+                let (local_id, locator) = self.number_at(clause.range);
                 Some(Box::new(SortClause {
-                    local_id: Some(self.ids.next()),
-                    locator: Some(self.locator.locate(clause.range)),
+                    local_id,
+                    locator,
                     result_type_name: None,
                     annotation: Vec::new(),
                     result_type_specifier: None,

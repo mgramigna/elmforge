@@ -87,6 +87,7 @@ fn metadata_flags_drop_their_fields() {
         "\"locator\"",
         "\"resultTypeName\"",
         "\"signature\":[{",
+        "\"s\":{",
     ] {
         assert!(text.contains(field), "{field} missing from {text}");
     }
@@ -102,6 +103,7 @@ fn metadata_flags_drop_their_fields() {
             "--no-locators",
             "--no-local-ids",
             "--no-signatures",
+            "--no-narrative",
             "--language-version",
             "1.5",
         ],
@@ -113,6 +115,7 @@ fn metadata_flags_drop_their_fields() {
         "\"locator\"",
         "\"resultTypeName\"",
         "\"signature\":[{",
+        "\"s\":{",
     ] {
         assert!(!text.contains(field), "{field} kept in {text}");
     }
@@ -268,11 +271,16 @@ fn lib_path_finds_included_libraries() {
     let output = elmforge(dir.path(), &["compile", "Root.cql", "--lib-path", "lib"]);
     assert!(output.status.success(), "{}", stderr(&output));
     let root = read_json(&dir.path().join("Root-1.json"));
+    let include = &root["library"]["includes"]["def"][0];
     assert_eq!(
-        root["library"]["includes"]["def"][0],
-        json!({"localId": root["library"]["includes"]["def"][0]["localId"],
-               "locator": "2:1-2:36", "localIdentifier": "H", "path": "Helpers",
-               "version": "2", "annotation": []})
+        include,
+        &json!({"localId": include["localId"],
+        "locator": "2:1-2:36", "localIdentifier": "H", "path": "Helpers",
+        "version": "2", "annotation": [{
+            "type": "Annotation", "t": [],
+            "s": {"r": include["localId"],
+                  "value": ["include Helpers version '2' called H"]},
+        }]})
     );
     let call = &root["library"]["statements"]["def"][0]["expression"];
     assert_eq!(call["type"], "FunctionRef");

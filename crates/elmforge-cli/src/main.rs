@@ -71,6 +71,9 @@ struct CompileArgs {
     /// Leave out `signature` on invocations.
     #[arg(long)]
     no_signatures: bool,
+    /// Leave out source narrative (`Annotation.s`).
+    #[arg(long)]
+    no_narrative: bool,
     /// How to print Diagnostics: human-readable on stderr, or one JSON document on stdout.
     #[arg(long, value_enum, default_value_t = Format::Human)]
     diagnostics: Format,
@@ -112,6 +115,7 @@ fn run_compile(args: &CompileArgs) -> io::Result<ExitCode> {
     options.locators = !args.no_locators;
     options.local_ids = !args.no_local_ids;
     options.signatures = !args.no_signatures;
+    options.narrative = !args.no_narrative;
     let cache = Cache::new(options);
     let resolver = CliResolver::new(args.lib_paths.clone(), args.model_paths.clone());
 
