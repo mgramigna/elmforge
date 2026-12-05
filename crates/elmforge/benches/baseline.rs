@@ -13,6 +13,8 @@
 //! - `measure_corpus`: every measure in the Measure Corpus (`tests/corpus/measures/`), each compiled
 //!   to ELM JSON with a fresh cache, so each compiles the Libraries it includes and loads the FHIR
 //!   Model Info.
+//! - `measure_corpus_without_narrative`: the same, with source narrative off, so the difference
+//!   is what narrative costs (#111).
 //! - `measure`: the same measures one at a time.
 
 use std::collections::HashMap;
@@ -221,7 +223,16 @@ fn measure_dir() -> PathBuf {
 
 /// Compiles one measure end to end with a fresh cache; `None` when it is rejected.
 fn compile_measure(resolver: &MeasureResolver, name: &str) -> Option<String> {
-    let cache = Cache::new(Options::default());
+    compile_measure_with(resolver, name, Options::default())
+}
+
+/// [`compile_measure`] under `options`.
+fn compile_measure_with(
+    resolver: &MeasureResolver,
+    name: &str,
+    options: Options,
+) -> Option<String> {
+    let cache = Cache::new(options);
     let source = resolver.libraries.get(name)?;
     compile(divan::black_box(source), resolver, &cache)
         .elm
@@ -246,6 +257,28 @@ fn measure_corpus(bencher: Bencher<'_, '_>) {
         .bench_local(|| {
             for name in &measures {
                 divan::black_box(compile_measure(&resolver, name));
+            }
+        });
+}
+
+/// (e) without source narrative; the counter reports measures per second.
+#[divan::bench(sample_count = 20, sample_size = 1)]
+fn measure_corpus_without_narrative(bencher: Bencher<'_, '_>) {
+    let resolver = MeasureResolver::new();
+    let measures = resolver.measures();
+    let mut options = Options::default();
+    options.narrative = false;
+    for name in &measures {
+        assert!(
+            compile_measure_with(&resolver, name, options.clone()).is_some(),
+            "{name} must compile"
+        );
+    }
+    bencher
+        .counter(ItemsCount::new(measures.len()))
+        .bench_local(|| {
+            for name in &measures {
+                divan::black_box(compile_measure_with(&resolver, name, options.clone()));
             }
         });
 }

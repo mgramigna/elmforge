@@ -8,6 +8,12 @@ On an Apple M3 Max, Elmforge compiles a Measure Corpus measure with its includes
 
 The CLI bundles the FHIR 4.0.1 Model Info and FHIRHelpers 4.0.1. Files in `--model-path` and `--lib-path` directories always win over them.
 
+## Source narrative
+
+By default, every declaration with source text (the `library` header, `using`, `include`, and each `codesystem`, `valueset`, `code`, `concept`, `parameter`, `context`, `define`, and `function`) has one `Annotation` that carries its source narrative (`Annotation.s`). Tools that highlight measure logic can use it. The narrative runs from the declaration's header comment to its last token. Each ELM node with a source span gets one chunk whose `r` is the node's `localId`, nested by span, so joining the chunks' text reproduces the source exactly. The chunks follow Elmforge's own syntax tree, so their boundaries and `localId`s differ from the Reference Translator's by design ([ADR 0004](docs/adr/0004-one-semantic-profile-superset-metadata.md)).
+
+To turn it off, pass `--no-narrative` to `elmforge compile`, or set `Options::narrative` to `false` in the library. With `--no-local-ids`, the narrative keeps its text but drops every `r`. On the Measure Corpus, narrative makes the ELM JSON about 11% larger. A measure compiled in-process from scratch, with its includes and the FHIR Model Info, takes about 1% longer.
+
 ## Layout
 
 - `crates/elmforge`: the pure compiler core. No filesystem or network access; builds for `wasm32-unknown-unknown`.
