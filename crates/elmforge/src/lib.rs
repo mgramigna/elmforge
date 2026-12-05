@@ -25,6 +25,7 @@ mod diagnostic;
 mod interface;
 mod lower;
 mod model;
+mod narrative;
 mod options;
 mod resolve;
 mod resolver;

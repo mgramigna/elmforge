@@ -25,7 +25,7 @@ fn empty_library_emits_header_and_system_using() {
     );
     assert_eq!(
         to_json(&compilation.elm.unwrap()),
-        r#"{"library":{"localId":"0","annotation":[],"identifier":{"id":"Foo","version":"1"},"schemaIdentifier":{"id":"urn:hl7-org:elm","version":"r1"},"usings":{"def":[{"localId":"1","localIdentifier":"System","uri":"urn:hl7-org:elm-types:r1","annotation":[]}]}}}"#
+        r#"{"library":{"localId":"0","annotation":[{"type":"Annotation","t":[],"s":{"value":["library Foo version '1'"]}}],"identifier":{"id":"Foo","version":"1"},"schemaIdentifier":{"id":"urn:hl7-org:elm","version":"r1"},"usings":{"def":[{"localId":"1","localIdentifier":"System","uri":"urn:hl7-org:elm-types:r1","annotation":[]}]}}}"#
     );
 }
 
@@ -385,6 +385,27 @@ fn without(value: &mut serde_json::Value, keys: &[&str]) {
 }
 
 #[cfg(test)]
+/// Removes the narrative from every `Annotation`, at any depth, and every `Annotation` left with
+/// no tags.
+fn without_narrative(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(fields) => {
+            if let Some(serde_json::Value::Array(entries)) = fields.get_mut("annotation") {
+                for entry in entries.iter_mut() {
+                    if let Some(entry) = entry.as_object_mut() {
+                        entry.remove("s");
+                    }
+                }
+                entries.retain(|entry| entry["t"] != serde_json::json!([]));
+            }
+            fields.values_mut().for_each(without_narrative);
+        }
+        serde_json::Value::Array(items) => items.iter_mut().for_each(without_narrative),
+        _ => {}
+    }
+}
+
+#[cfg(test)]
 /// Empties every `key` array, at any depth.
 fn emptied(value: &mut serde_json::Value, key: &str) {
     match value {
@@ -407,11 +428,12 @@ type MetadataCase = (fn(&mut Options), &'static [&'static str]);
 
 #[test]
 fn each_metadata_option_removes_exactly_its_fields() {
-    let text = "library Foo version '1'\ndefine A: 1\ndefine B: (A)\ndefine C: null\ndefine D: 'd'\n\
-                define E: not C and true";
+    let text = "library Foo version '1'\nusing System\ndefine A: 1\ndefine B: (A)\ndefine C: null\n\
+                define D: 'd'\ndefine E: not C and true";
     let full = json(&compile_with(Options::default(), text));
     let cases: [MetadataCase; 3] = [
-        (|o| o.local_ids = false, &["localId"]),
+        // Narrative keeps its text and drops its `r` (ADR 0004).
+        (|o| o.local_ids = false, &["localId", "r"]),
         (|o| o.locators = false, &["locator"]),
         (
             |o| o.result_types = false,
@@ -431,7 +453,19 @@ fn each_metadata_option_removes_exactly_its_fields() {
     let mut expected = full.clone();
     emptied(&mut expected, "signature");
     assert_eq!(json(&compile_with(options, text)), expected, "signature");
-    for field in ["localId", "locator", "resultTypeName", "signature"] {
+    let mut options = Options::default();
+    options.narrative = false;
+    let mut expected = full.clone();
+    without_narrative(&mut expected);
+    assert_eq!(json(&compile_with(options, text)), expected, "narrative");
+    for field in [
+        "localId",
+        "locator",
+        "resultTypeName",
+        "signature",
+        r#""s":{"#,
+        r#""r":"#,
+    ] {
         assert!(full.to_string().contains(field), "{field}");
     }
 }

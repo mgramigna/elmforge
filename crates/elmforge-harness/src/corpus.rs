@@ -304,16 +304,7 @@ fn read_source(path: &Path) -> Option<Source> {
 pub fn run_case(case: &Case, cache: &Cache, registry: &Registry) -> Result<(), String> {
     let oracle = load_oracle(case)?;
     check_oracle_references(&oracle)?;
-    let text = fs::read_to_string(&case.path).map_err(|e| format!("{}: {e}", case.name))?;
-    let resolver = CaseResolver::new(case);
-    let own_cache = resolver
-        .has_model_infos()
-        .then(|| Cache::new(cache.options().clone()));
-    let compilation = elmforge::compile(
-        &Source::new(case.path.to_string_lossy(), text),
-        &resolver,
-        own_cache.as_ref().unwrap_or(cache),
-    );
+    let (_, compilation) = compile_case(case, cache)?;
     if let Some(internal) = compilation
         .diagnostics
         .iter()
@@ -406,6 +397,22 @@ pub fn run_case(case: &Case, cache: &Cache, registry: &Registry) -> Result<(), S
         }
     }
     Ok(())
+}
+
+/// Compiles one case, with its own cache when it supplies its own Model Infos. Returns its
+/// source text and what Elmforge made of it.
+pub fn compile_case(case: &Case, cache: &Cache) -> Result<(String, Compilation), String> {
+    let text = fs::read_to_string(&case.path).map_err(|e| format!("{}: {e}", case.name))?;
+    let resolver = CaseResolver::new(case);
+    let own_cache = resolver
+        .has_model_infos()
+        .then(|| Cache::new(cache.options().clone()));
+    let compilation = elmforge::compile(
+        &Source::new(case.path.to_string_lossy(), text.as_str()),
+        &resolver,
+        own_cache.as_ref().unwrap_or(cache),
+    );
+    Ok((text, compilation))
 }
 
 /// Fails if an Oracle's ELM has a `localId` reference. The differential run also checks every
