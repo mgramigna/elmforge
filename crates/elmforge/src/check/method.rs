@@ -202,7 +202,7 @@ impl Checker<'_> {
 
     /// `$this`, an implicit receiver at `range`.
     fn this(&mut self, item: TypeId, range: TextRange) -> NodeId {
-        self.push(NodeKind::AliasRef(THIS.to_owned()), item, range)
+        self.push_synthesized(NodeKind::AliasRef(THIS.to_owned()), item, range)
     }
 
     /// A call by name in the argument of an iteration method: a method of `$this`, a fluent call
@@ -317,7 +317,7 @@ impl Checker<'_> {
             ("anyFalse", _) => self.each_negated(OperatorName::AnyTrue, receiver, range),
             ("sqrt", _) => {
                 let kind = NodeKind::Literal("0.5".to_owned());
-                let half = self.push(kind, TypeId::DECIMAL, range);
+                let half = self.push_synthesized(kind, TypeId::DECIMAL, range);
                 self.operator(OperatorName::Power, vec![receiver, half], range)
             }
             ("indexOf", &[pattern]) => {
@@ -329,9 +329,9 @@ impl Checker<'_> {
             ("contains", &[pattern]) => {
                 let (kind, ty) =
                     self.operator(OperatorName::PositionOf, vec![pattern, receiver], range);
-                let position = self.push(kind, ty, range);
+                let position = self.push_synthesized(kind, ty, range);
                 let kind = NodeKind::Literal("0".to_owned());
-                let zero = self.push(kind, TypeId::INTEGER, range);
+                let zero = self.push_synthesized(kind, TypeId::INTEGER, range);
                 self.operator(OperatorName::GreaterOrEqual, vec![position, zero], range)
             }
             ("combine", &[other]) => {
@@ -341,14 +341,14 @@ impl Checker<'_> {
                     operands = self.lists_of_choice([receiver, other]).to_vec();
                 }
                 let (lists, ty) = self.unify_or_choice(operands);
-                let list = self.push(NodeKind::List(lists), self.types.list(ty), range);
+                let list = self.push_synthesized(NodeKind::List(lists), self.types.list(ty), range);
                 self.operator(OperatorName::Flatten, vec![list], range)
             }
             ("trace", &[message]) => {
                 let kind = NodeKind::Literal("true".to_owned());
-                let condition = self.push(kind, TypeId::BOOLEAN, range);
+                let condition = self.push_synthesized(kind, TypeId::BOOLEAN, range);
                 let [code, severity] = ["TRACE", "Trace"].map(|text| {
-                    self.push(NodeKind::Literal(text.to_owned()), TypeId::STRING, range)
+                    self.push_synthesized(NodeKind::Literal(text.to_owned()), TypeId::STRING, range)
                 });
                 let operands = vec![receiver, condition, code, severity, message];
                 self.operator(OperatorName::Message, operands, range)
@@ -357,14 +357,14 @@ impl Checker<'_> {
                 let condition = if self.types.element(self.ty(receiver)).is_some() {
                     let (kind, ty) =
                         self.operator(OperatorName::SingletonFrom, vec![receiver], range);
-                    self.push(kind, ty, range)
+                    self.push_synthesized(kind, ty, range)
                 } else {
                     receiver
                 };
                 let condition = self.condition(condition);
                 let otherwise = match otherwise {
                     &[otherwise] => otherwise,
-                    _ => self.push(NodeKind::Null, TypeId::ANY, range),
+                    _ => self.push_synthesized(NodeKind::Null, TypeId::ANY, range),
                 };
                 let (branches, ty) = self.branches(vec![then, otherwise], range);
                 match (condition, branches.as_slice()) {
@@ -409,7 +409,7 @@ impl Checker<'_> {
         let element = self.types.element(ty);
         let this = self.this(element.unwrap_or(ty), range);
         let (kind, not) = self.operator(OperatorName::Not, vec![this], range);
-        let value = self.push(kind, not, range);
+        let value = self.push_synthesized(kind, not, range);
         let query = QueryNode {
             sources: vec![(THIS.to_owned(), list, range)],
             r#return: Some(ReturnNode {
@@ -424,7 +424,7 @@ impl Checker<'_> {
             Some(_) => self.types.list(not),
             None => not,
         };
-        let query = self.push(NodeKind::Query(Box::new(query)), result, range);
+        let query = self.push_synthesized(NodeKind::Query(Box::new(query)), result, range);
         self.operator(operator, vec![query], range)
     }
 
@@ -474,18 +474,18 @@ impl Checker<'_> {
                 let kind = NodeKind::Literal("true".to_owned());
                 query.r#return = Some(ReturnNode {
                     distinct: None,
-                    value: self.push(kind, TypeId::BOOLEAN, range),
+                    value: self.push_synthesized(kind, TypeId::BOOLEAN, range),
                     range: None,
                 });
                 let ty = match element {
                     Some(_) => self.types.list(TypeId::BOOLEAN),
                     None => TypeId::BOOLEAN,
                 };
-                let query = self.push(NodeKind::Query(Box::new(query)), ty, range);
+                let query = self.push_synthesized(NodeKind::Query(Box::new(query)), ty, range);
                 self.operator(OperatorName::AllTrue, vec![query], range)
             }
             _ => {
-                let query = self.push(NodeKind::Query(Box::new(query)), ty, range);
+                let query = self.push_synthesized(NodeKind::Query(Box::new(query)), ty, range);
                 self.operator(OperatorName::Exists, vec![query], range)
             }
         }
@@ -504,12 +504,12 @@ impl Checker<'_> {
             return (NodeKind::Error, TypeId::ERROR);
         }
         let selected = |checker: &mut Self| {
-            checker.push(NodeKind::QueryLetRef(SELECTED.to_owned()), ty, range)
+            checker.push_synthesized(NodeKind::QueryLetRef(SELECTED.to_owned()), ty, range)
         };
         query.lets = vec![(SELECTED.to_owned(), value, range)];
         let tested = selected(self);
         let (kind, not_null) = self.negation_of(OperatorName::IsNull, tested, range);
-        query.r#where = Some(self.push(kind, not_null, range));
+        query.r#where = Some(self.push_synthesized(kind, not_null, range));
         query.r#return = Some(ReturnNode {
             distinct: None,
             value: selected(self),
@@ -524,7 +524,7 @@ impl Checker<'_> {
         if self.types.element(ty).is_none() {
             return (kind, list);
         }
-        let query = self.push(kind, list, range);
+        let query = self.push_synthesized(kind, list, range);
         self.operator(OperatorName::Flatten, vec![query], range)
     }
 
@@ -640,7 +640,7 @@ impl Checker<'_> {
             operand: this,
             ty: target,
         };
-        let is = self.push(kind, TypeId::BOOLEAN, range);
+        let is = self.push_synthesized(kind, TypeId::BOOLEAN, range);
         let query = QueryNode {
             sources: vec![(THIS.to_owned(), receiver, range)],
             r#where: Some(is),

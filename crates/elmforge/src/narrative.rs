@@ -3,10 +3,10 @@
 //! renders.
 //!
 //! Narrative runs from a declaration's header comment to its last token, and holds only the
-//! spans of nodes lowered from that declaration. Spans nest by source containment; spans that
-//! share a range nest in the order lowering numbered them. A span that partly overlaps an earlier
-//! one keeps its text in the enclosing chunk and gets no chunk of its own, so building narrative
-//! never fails.
+//! spans of nodes lowered from that declaration. Spans nest by source containment. Spans that
+//! share a range nest outermost first, by their depth in the ELM, as an implicit conversion does
+//! around the node it converts. A span that partly overlaps an earlier one keeps its text in the
+//! enclosing chunk and gets no chunk of its own, so building narrative never fails.
 
 use std::cmp::Reverse;
 use std::collections::HashMap;
@@ -22,6 +22,8 @@ use crate::source::TextRange;
 pub(crate) struct SpanRecord {
     pub(crate) range: TextRange,
     pub(crate) local_id: String,
+    /// The node's depth in its declaration's ELM, which orders spans that share a range.
+    pub(crate) depth: u32,
 }
 
 /// A declaration lowering numbered from source, which carries narrative, with the spans of the
@@ -38,7 +40,7 @@ pub(crate) struct Declaration {
 pub(crate) struct Sources<'a> {
     pub(crate) text: &'a str,
     /// Each declaration's range and spans, by its `localId`; its spans by start, longest first,
-    /// then in numbering order.
+    /// then outermost first.
     declarations: HashMap<String, (TextRange, Vec<SpanRecord>)>,
     /// Where a declaration's narrative starts, by where the declaration starts, when it has a
     /// header comment.
@@ -163,13 +165,13 @@ impl<'a> Sources<'a> {
     }
 }
 
-/// Sorts spans for nesting: by start, longest first, then in numbering order, each `localId`
-/// once.
+/// Sorts spans for nesting: by start, longest first, then outermost first, each `localId` once.
 fn sort(spans: &mut Vec<SpanRecord>) {
     spans.sort_by_cached_key(|span| {
         (
             span.range.start,
             Reverse(span.range.end),
+            span.depth,
             span.local_id.parse::<u64>().unwrap_or(u64::MAX),
         )
     });
@@ -257,9 +259,14 @@ mod tests {
     use crate::source::TextRange;
 
     fn span(start: u32, end: u32, id: &str) -> SpanRecord {
+        at_depth(start, end, id, 0)
+    }
+
+    fn at_depth(start: u32, end: u32, id: &str, depth: u32) -> SpanRecord {
         SpanRecord {
             range: TextRange::new(start, end),
             local_id: id.to_owned(),
+            depth,
         }
     }
 
@@ -290,7 +297,18 @@ mod tests {
     }
 
     #[test]
-    fn shared_spans_nest_in_numbering_order_with_text_innermost() {
+    fn shared_spans_nest_outermost_first_with_text_innermost() {
+        // A conversion numbered after the node it converts still nests outside it.
+        let narrative = build(
+            "x",
+            vec![at_depth(0, 1, "3", 4), at_depth(0, 1, "4", 2)],
+            true,
+        );
+        assert_eq!(
+            json(&narrative),
+            r#"{"r":"4","s":[{"r":"3","value":["x"]}]}"#
+        );
+        // At the same depth, they nest in numbering order.
         let narrative = build("x", vec![span(0, 1, "4"), span(0, 1, "3")], true);
         assert_eq!(
             json(&narrative),

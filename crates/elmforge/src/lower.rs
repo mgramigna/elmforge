@@ -2,12 +2,16 @@
 //! types, locators, `localId`s, and `All` signatures on invocations); the strip pass drops the
 //! ones the options turn off.
 //!
-//! An implicit conversion has no source of its own, so, as in the translator, it gets no
-//! locator, and neither does the Query that converts a list element by element, or its alias. It
-//! keeps its result type, which is part of Elmforge's metadata superset (ADR 0004).
-//! So does an interval a conversion or a promotion builds, and the properties a conversion reads.
-//! A named type is written as `resultTypeName` and a list or interval type as `resultTypeSpecifier`, as the
-//! translator writes them. Neither do the components of a Date, `DateTime`, or Time literal get locators.
+//! A node gets a locator, and a narrative span (ADR 0004), when it is written in the source (its
+//! [`Origin`]). An implicit conversion has no source of its own, so, as in the translator, it gets
+//! no locator, but its narrative span is that of the node it converts, which it nests outside. The
+//! nodes a phrase or a conversion builds, and operands copied into several places, get neither: the
+//! comparisons of `between`, the interval of a timing phrase, the alias of a list conversion, the
+//! properties an interval conversion reads, and the clauses of a query a method builds. Each keeps
+//! its result type, which is part of Elmforge's metadata superset (ADR 0004). A named type is
+//! written as `resultTypeName` and a list or interval type as `resultTypeSpecifier`, as the
+//! translator writes them. Neither do the components of a Date, `DateTime`, or Time literal get
+//! locators.
 
 use std::collections::HashMap;
 
@@ -46,9 +50,9 @@ use elmforge_elm::{
 
 use crate::catalog::{OperatorName, SYSTEM};
 use crate::check::{
-    CheckedDef, CheckedInclude, CheckedKind, CheckedLibrary, CheckedTypeSpec, CheckedUsing, Closed,
-    ConvertKind, ElementOf, Node, NodeId, NodeKind, QueryNode, RefKind, SortKey, StructureOperator,
-    TermRef, Tree,
+    CheckedDef, CheckedInclude, CheckedKind, CheckedLibrary, CheckedOperand, CheckedTypeSpec,
+    CheckedUsing, Closed, ConvertKind, ElementOf, Node, NodeId, NodeKind, Origin, QueryNode,
+    RatioTerm, RefKind, SortKey, StructureOperator, TermRef, Tree,
 };
 use crate::diagnostic::{Code, Diagnostic};
 use crate::narrative::{Declaration, SpanRecord};
@@ -86,12 +90,70 @@ struct Sections {
     statements: Vec<AnyExpressionDef>,
 }
 
+/// The ELM depth of the root of a Checked Tree, and of the nodes numbered outside one, inside
+/// the declaration at depth 0.
+const TREE_DEPTH: u32 = 1;
+
+/// The ELM depth of one level of a Checked Tree: the node, its clauses, and their items.
+const LEVEL: u32 = 3;
+
+/// Where each node of a Checked Tree sits, for narrative (ADR 0004).
+struct Layout {
+    /// Whether each node has a source span: it was written, or it converts a node that has one.
+    spanned: Vec<bool>,
+    /// Each node's ELM depth below the root, [`LEVEL`] per level of the tree.
+    depth: Vec<u32>,
+}
+
+impl Layout {
+    fn of(tree: &Tree) -> Self {
+        let nodes = tree.nodes();
+        let mut spanned = Vec::with_capacity(nodes.len());
+        // Post-order: a converted node comes before its conversion.
+        for node in nodes {
+            let has_span = match node.origin {
+                Origin::Written => true,
+                Origin::Conversion(of) => spanned.get(of.index()).copied().unwrap_or(false),
+                Origin::Synthesized => false,
+            };
+            spanned.push(has_span);
+        }
+        // And a node's operands come before it, so a reverse walk meets each node's user first.
+        let mut depth = vec![0; nodes.len()];
+        for (index, node) in nodes.iter().enumerate().rev() {
+            let below = depth[index] + LEVEL;
+            for child in node.kind.children() {
+                if let Some(slot) = depth.get_mut(child.index()) {
+                    *slot = below;
+                }
+            }
+        }
+        Self { spanned, depth }
+    }
+}
+
+/// Whether one node of a Checked Tree has a source span, and its ELM depth.
+#[derive(Clone, Copy)]
+struct Placement {
+    spanned: bool,
+    depth: u32,
+}
+
 struct Lowerer<'a> {
     tags: &'a HashMap<u32, Vec<Tag>>,
     ids: LocalIds,
     /// The span of every node numbered from source, by declaration, when narrative is on
     /// (ADR 0004).
     spans: Option<Vec<Declaration>>,
+    /// The ELM depth of the nodes [`Self::number_at`] numbers, which orders spans that share a
+    /// range: the declaration is at 0, and each Checked Tree node at [`LEVEL`] times its depth
+    /// in the tree past [`TREE_DEPTH`], so that a query's clauses, and the items of its sort
+    /// clause, fit between it and its operands.
+    depth: u32,
+    /// Whether the nodes [`Self::number_at`] numbers are written in the source. Those of a node
+    /// with no source of its own, such as the type of a copied `as`, or the clauses of a query a
+    /// method builds, are not.
+    written: bool,
     locator: &'a Locator<'a>,
     source: &'a SourceId,
     types: &'a Types,
@@ -118,6 +180,8 @@ pub(crate) fn lower(
         tags: &library.tags,
         ids: LocalIds::default(),
         spans: narrative.then(Vec::new),
+        depth: TREE_DEPTH,
+        written: true,
         locator,
         source,
         types,
@@ -201,10 +265,14 @@ impl Lowerer<'_> {
     }
 
     /// Numbers a node built from the source at `range`: its `localId` and its locator. When
-    /// narrative is on, it also records the span.
+    /// narrative is on, it also records the span. Inside a node with no source of its own, it
+    /// gives only a `localId`.
     fn number_at(&mut self, range: TextRange) -> (Option<String>, Option<String>) {
         let local_id = self.ids.next();
-        self.record(&local_id, range);
+        if !self.written {
+            return (Some(local_id), None);
+        }
+        self.record(&local_id, range, self.depth);
         (Some(local_id), Some(self.locator.locate(range)))
     }
 
@@ -219,17 +287,18 @@ impl Lowerer<'_> {
                 spans: Vec::new(),
             });
         }
-        self.record(&local_id, range);
+        self.record(&local_id, range, 0);
         (Some(local_id), Some(self.locator.locate(range)))
     }
 
-    /// Records the span of a node numbered `local_id`, in the declaration being lowered, when
-    /// narrative is on.
-    fn record(&mut self, local_id: &str, range: TextRange) {
+    /// Records the span of a node numbered `local_id`, at ELM depth `depth`, in the declaration
+    /// being lowered, when narrative is on.
+    fn record(&mut self, local_id: &str, range: TextRange, depth: u32) {
         if let Some(declaration) = self.spans.as_mut().and_then(|spans| spans.last_mut()) {
             declaration.spans.push(SpanRecord {
                 range,
                 local_id: local_id.to_owned(),
+                depth,
             });
         }
     }
@@ -530,23 +599,24 @@ impl Lowerer<'_> {
         local_id: Option<String>,
         locator: Option<String>,
         def: &CheckedDef,
-        operands: &[(String, CheckedTypeSpec)],
+        operands: &[CheckedOperand],
         fluent: bool,
         body: Option<&Tree>,
     ) -> Result<FunctionDef, Box<Diagnostic>> {
         let (result_type_name, result_type_specifier) = self.result_type(def.ty, def.range)?;
         let operand = operands
             .iter()
-            .map(|(name, spec)| {
+            .map(|operand| {
+                let (local_id, locator) = self.number_at(operand.range);
                 Ok(OperandDef {
-                    local_id: Some(self.ids.next()),
-                    locator: None,
+                    local_id,
+                    locator,
                     result_type_name: None,
-                    name: Some(name.clone()),
+                    name: Some(operand.name.clone()),
                     operand_type: None,
                     annotation: Vec::new(),
                     result_type_specifier: None,
-                    operand_type_specifier: Some(self.declared_type(spec)?),
+                    operand_type_specifier: Some(self.declared_type(&operand.type_spec)?),
                 })
             })
             .collect::<Result<Vec<_>, Box<Diagnostic>>>()?;
@@ -600,7 +670,7 @@ impl Lowerer<'_> {
         let list = self.types.list(def.ty);
         // The Retrieve is written by the `context` itself, so it shares its span.
         let retrieve_id = self.ids.next();
-        self.record(&retrieve_id, def.range);
+        self.record(&retrieve_id, def.range, TREE_DEPTH);
         let retrieve = bare_retrieve(
             name.clone(),
             template_id,
@@ -703,10 +773,12 @@ impl Lowerer<'_> {
                 let element = elements
                     .iter()
                     .zip(&spec.parts)
-                    .map(|((name, _), part)| {
+                    .zip(&spec.elements)
+                    .map(|(((name, _), part), range)| {
+                        let (local_id, locator) = self.number_at(*range);
                         Ok(TupleElementDefinition {
-                            local_id: Some(self.ids.next()),
-                            locator: None,
+                            local_id,
+                            locator,
                             result_type_name: None,
                             name: name.clone(),
                             annotation: Vec::new(),
@@ -758,14 +830,22 @@ impl Lowerer<'_> {
     /// Lowers a Checked Tree without recursion: its arena is in post-order, so every node's
     /// operands are lowered before it and wait in `lowered` until it takes them.
     fn tree(&mut self, tree: &Tree) -> Result<Expression, Box<Diagnostic>> {
+        let base = self.depth;
+        let layout = Layout::of(tree);
         let mut lowered: Vec<Option<Expression>> = Vec::with_capacity(tree.len());
-        for node in tree.nodes() {
+        for (index, node) in tree.nodes().iter().enumerate() {
             if node.kind == NodeKind::Moved {
                 lowered.push(None);
                 continue;
             }
-            let expression = self.node(tree, node, &mut lowered)?;
-            lowered.push(Some(expression));
+            let at = Placement {
+                spanned: layout.spanned.get(index).copied().unwrap_or(false),
+                depth: base.saturating_add(layout.depth.get(index).copied().unwrap_or(0)),
+            };
+            let expression = self.node(tree, node, at, &mut lowered);
+            self.depth = base;
+            self.written = true;
+            lowered.push(Some(expression?));
         }
         lowered
             .get_mut(tree.root_id().index())
@@ -783,6 +863,7 @@ impl Lowerer<'_> {
         &mut self,
         tree: &Tree,
         node: &Node,
+        at: Placement,
         lowered: &mut [Option<Expression>],
     ) -> Result<Expression, Box<Diagnostic>> {
         let range = node.range;
@@ -796,20 +877,17 @@ impl Lowerer<'_> {
                 })
         };
         let local_id = self.ids.next();
-        let implicit = node.implicit
-            || matches!(
-                node.kind,
-                NodeKind::Convert { implicit: true, .. }
-                    | NodeKind::Alias
-                    | NodeKind::ListConvert { .. }
-                    | NodeKind::Interval { implicit: true, .. }
-                    | NodeKind::Property { .. }
-            );
-        if !implicit {
-            self.record(&local_id, node.range);
+        // A conversion shares the span of the node it converts, but has no locator, as in the
+        // translator.
+        let written = at.spanned && node.origin == Origin::Written;
+        if at.spanned {
+            self.record(&local_id, node.range, at.depth);
         }
+        // What this node numbers itself, such as its clauses or a written type, nests inside it.
+        self.depth = at.depth + 1;
+        self.written = written;
         let local_id = Some(local_id);
-        let locator = (!implicit).then(|| self.locator.locate(node.range));
+        let locator = written.then(|| self.locator.locate(node.range));
         let (result_type_name, result_type_specifier) = self.result_type(node.ty, node.range)?;
         let meta = Meta {
             local_id,
@@ -849,12 +927,9 @@ impl Lowerer<'_> {
                 annotation: Vec::new(),
                 result_type_specifier: meta.result_type_specifier,
             }),
-            NodeKind::Ratio {
-                numerator,
-                denominator,
-            } => Expression::Ratio(Ratio {
-                numerator: self.ratio_term(numerator, node.range)?,
-                denominator: self.ratio_term(denominator, node.range)?,
+            NodeKind::Ratio(terms) => Expression::Ratio(Ratio {
+                numerator: self.ratio_term(&terms[0])?,
+                denominator: self.ratio_term(&terms[1])?,
                 local_id: meta.local_id,
                 locator: meta.locator,
                 result_type_name: meta.result_type_name,
@@ -955,14 +1030,14 @@ impl Lowerer<'_> {
                     let when = Box::new(operand(item.when)?);
                     let then = Box::new(operand(item.then)?);
                     let local_id = self.ids.next();
-                    if !implicit {
-                        self.record(&local_id, item.range);
+                    if written {
+                        self.record(&local_id, item.range, at.depth + 1);
                     }
                     case_item.push(CaseItem {
                         when,
                         then,
                         local_id: Some(local_id),
-                        locator: (!implicit).then(|| self.locator.locate(item.range)),
+                        locator: written.then(|| self.locator.locate(item.range)),
                         result_type_name: None,
                         annotation: Vec::new(),
                         result_type_specifier: None,
@@ -1337,6 +1412,7 @@ impl Lowerer<'_> {
             }
             NodeKind::Query(query) => {
                 let mut take = |id: NodeId| operand(id);
+                self.written &= query.written;
                 self.query(tree, query, meta, &mut take)?
             }
             NodeKind::Error | NodeKind::Moved => {
@@ -1470,6 +1546,8 @@ impl Lowerer<'_> {
         let sort = match &query.sort {
             Some(clause) => {
                 let mut by = Vec::with_capacity(clause.items.len());
+                // An item nests inside its clause, which it may share a span with.
+                self.depth += 1;
                 for item in &clause.items {
                     let (local_id, locator) = self.number_at(item.range);
                     let direction = Some(sort_direction(item.direction));
@@ -1510,6 +1588,7 @@ impl Lowerer<'_> {
                         }
                     });
                 }
+                self.depth -= 1;
                 let (local_id, locator) = self.number_at(clause.range);
                 Some(Box::new(SortClause {
                     local_id,
@@ -1545,18 +1624,15 @@ impl Lowerer<'_> {
             .map_err(|_| Box::new(self.internal(range, "a Quantity value that is not a number")))
     }
 
-    /// A term of a Ratio literal: a Quantity without a locator.
-    fn ratio_term(
-        &mut self,
-        (value, unit): &(String, String),
-        range: TextRange,
-    ) -> Result<Quantity, Box<Diagnostic>> {
+    /// A term of a Ratio literal: a Quantity.
+    fn ratio_term(&mut self, term: &RatioTerm) -> Result<Quantity, Box<Diagnostic>> {
+        let (local_id, locator) = self.number_at(term.range);
         Ok(Quantity {
-            local_id: Some(self.ids.next()),
-            locator: None,
+            local_id,
+            locator,
             result_type_name: Some(QName::new(SYSTEM_URI, "Quantity")),
-            value: Some(self.decimal(value, range)?),
-            unit: Some(unit.clone()),
+            value: Some(self.decimal(&term.value, term.range)?),
+            unit: Some(term.unit.clone()),
             annotation: Vec::new(),
             result_type_specifier: None,
         })

@@ -538,12 +538,12 @@ impl Checker<'_> {
             return error;
         };
         let read = |checker: &mut Self| {
-            let this = checker.push(NodeKind::AliasRef(THIS.to_owned()), item, range);
+            let this = checker.push_synthesized(NodeKind::AliasRef(THIS.to_owned()), item, range);
             let kind = NodeKind::Element {
                 source: ElementOf::Node(this),
                 path: name.value.clone(),
             };
-            checker.push(kind, element, range)
+            checker.push_synthesized(kind, element, range)
         };
         let tested = read(self);
         let is_null = self.bare_operator(OperatorName::IsNull, tested, TypeId::BOOLEAN, range);
@@ -564,7 +564,7 @@ impl Checker<'_> {
         if self.types.element(element).is_none() {
             return (kind, ty);
         }
-        let query = self.push(kind, ty, range);
+        let query = self.push_synthesized(kind, ty, range);
         let kind = NodeKind::Operator {
             name: OperatorName::Flatten,
             operands: vec![query],
@@ -588,7 +588,7 @@ impl Checker<'_> {
             signature: Vec::new(),
             precision: None,
         };
-        self.push(kind, ty, range)
+        self.push_synthesized(kind, ty, range)
     }
 
     #[cold]
@@ -752,6 +752,7 @@ impl Checker<'_> {
             aggregate,
             sort,
             singular,
+            written: true,
         };
         Some((NodeKind::Query(Box::new(query)), ty))
     }
@@ -785,7 +786,7 @@ impl Checker<'_> {
                 (starting, self.ty(starting))
             }
             None => (
-                self.push(NodeKind::Null, TypeId::ANY, clause.name.range),
+                self.push_synthesized(NodeKind::Null, TypeId::ANY, clause.name.range),
                 TypeId::ANY,
             ),
         };
@@ -808,7 +809,7 @@ impl Checker<'_> {
         for (alias, source, range) in sources {
             let ty = self.ty(*source);
             let ty = self.types.element(ty).unwrap_or(ty);
-            let reference = self.push(NodeKind::AliasRef(alias.clone()), ty, *range);
+            let reference = self.push_synthesized(NodeKind::AliasRef(alias.clone()), ty, *range);
             elements.push((alias.clone(), reference));
             types.push((alias.clone(), ty));
         }
@@ -818,7 +819,7 @@ impl Checker<'_> {
             .map(|source| source.2)
             .reduce(TextRange::cover)
             .unwrap_or_default();
-        let value = self.push(NodeKind::Tuple(elements), ty, range);
+        let value = self.push_synthesized(NodeKind::Tuple(elements), ty, range);
         ReturnNode {
             distinct: Some(true),
             value,

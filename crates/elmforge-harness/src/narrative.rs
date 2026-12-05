@@ -679,8 +679,8 @@ mod tests {
     struct LibResolver;
 
     impl Resolver for LibResolver {
-        fn model_info(&self, _request: &ModelInfoRequest<'_>) -> Option<Source> {
-            None
+        fn model_info(&self, request: &ModelInfoRequest<'_>) -> Option<Source> {
+            (request.name == "R").then(|| Source::new("R.xml", RETRIEVABLE))
         }
 
         fn library(&self, request: &LibraryRequest<'_>) -> Option<Source> {
@@ -916,6 +916,52 @@ define function F(a Integer, b List<String>) returns Integer:
     fn every_declaration_keeps_the_contract() {
         let document = compiled(Options::default(), DECLARATIONS);
         assert_eq!(check(DECLARATIONS, &document), []);
+    }
+
+    /// A Model Info with a retrievable class `E`, coded by `code`, with a `period`.
+    const RETRIEVABLE: &str = "<modelInfo xmlns=\"urn:hl7-org:elm-modelinfo:r1\" \
+        xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" name=\"R\" version=\"1\" \
+        url=\"urn:R\"><typeInfo xsi:type=\"ClassInfo\" name=\"E\" retrievable=\"true\" \
+        primaryCodePath=\"code\"><element name=\"code\" elementType=\"System.Code\"/>\
+        <element name=\"status\" elementType=\"System.String\"/><element name=\"period\">\
+        <elementTypeSpecifier xsi:type=\"IntervalTypeSpecifier\" pointType=\"System.DateTime\"/>\
+        </element></typeInfo></modelInfo>";
+
+    /// The expression forms most likely to break narrative: queries, retrieves, timing phrases,
+    /// selectors, conversions, desugared phrases, and fluent calls.
+    const EXPRESSIONS: &str = "\
+library N
+using R
+codesystem \"S\": 'urn:s'
+valueset \"V\": 'urn:v'
+code \"C\": '1' from \"S\"
+context Unfiltered
+define Retrieves: [E: \"V\"] union [E: code ~ \"C\"]
+define Sources: from [E] A, [E] B
+define Lets: [E] A let s: A.status return s
+define Related: [E] A with [E] B such that A.status = B.status
+  without [E: \"V\"] C such that true
+  where A.status = 'x' return distinct A.status
+define Sorted: ({ 3, 1 }) Y sort desc
+define SortedBy: ({ Tuple { a: 1 } }) Y sort by a + 1 asc
+define Aggregated: ({ 1, 2 }) Y aggregate R starting 0: R + Y
+define Timing: [E] A where A.period starts 3 days or less before day of end of A.period
+define Within: 3 within 2 of 4
+define Overlaps: [E] A where A.period overlaps after Interval[@2020-01-01, @2021-01-01]
+define Selectors: { Interval[1, 2), Interval(1.0, 3] }
+define Between: (2 + 1) between 1 and 3
+define NotEqual: 1 != 2
+define Ratio: 1 'mg' : 2 'mg'
+define Method: { 1, 2 }.where($this > 1)
+define fluent function F(x Integer) returns Integer: x + 1
+define function G(y Tuple { a Integer }): y.a
+define Fluent: 4.F()
+";
+
+    #[test]
+    fn expression_narrative_keeps_the_contract() {
+        let document = compiled(Options::default(), EXPRESSIONS);
+        assert_eq!(check(EXPRESSIONS, &document), []);
     }
 
     #[test]
