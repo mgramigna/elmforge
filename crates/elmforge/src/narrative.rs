@@ -2,15 +2,18 @@
 //! into chunks at the spans lowering recorded, each chunk naming the `localId` of the node it
 //! renders.
 //!
-//! Narrative runs from a declaration's header comment to its last token. Spans nest by source
-//! containment; spans that share a range nest in the order lowering numbered them. A span that
-//! partly overlaps an earlier one keeps its text in the enclosing chunk and gets no chunk of its
-//! own, so building narrative never fails.
+//! Narrative runs from a declaration's header comment to its last token, and holds only the
+//! spans of nodes lowered from that declaration. Spans nest by source containment; spans that
+//! share a range nest in the order lowering numbered them. A span that partly overlaps an earlier
+//! one keeps its text in the enclosing chunk and gets no chunk of its own, so building narrative
+//! never fails.
 
 use std::cmp::Reverse;
 use std::collections::HashMap;
 
-use elmforge_elm::{Annotation, CqlToElmBase, Library, Narrative, NarrativeContent};
+use elmforge_elm::{
+    Annotation, AnyExpressionDef, CqlToElmBase, Library, Narrative, NarrativeContent,
+};
 
 use crate::source::TextRange;
 
@@ -21,14 +24,22 @@ pub(crate) struct SpanRecord {
     pub(crate) local_id: String,
 }
 
-/// What narrative is built from: the source, the spans lowering recorded, and where each
+/// A declaration lowering numbered from source, which carries narrative, with the spans of the
+/// nodes lowered from it, its own first.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Declaration {
+    pub(crate) local_id: String,
+    pub(crate) range: TextRange,
+    pub(crate) spans: Vec<SpanRecord>,
+}
+
+/// What narrative is built from: the source, the declarations lowering recorded, and where each
 /// declaration's header comment starts.
 pub(crate) struct Sources<'a> {
     pub(crate) text: &'a str,
-    /// Every recorded span, by start, longest first, then in numbering order.
-    spans: Vec<SpanRecord>,
-    /// Each carrier's declaration range, by its `localId`.
-    ranges: HashMap<String, TextRange>,
+    /// Each declaration's range and spans, by its `localId`; its spans by start, longest first,
+    /// then in numbering order.
+    declarations: HashMap<String, (TextRange, Vec<SpanRecord>)>,
     /// Where a declaration's narrative starts, by where the declaration starts, when it has a
     /// header comment.
     header_comments: &'a HashMap<u32, u32>,
@@ -39,64 +50,79 @@ pub(crate) struct Sources<'a> {
 impl<'a> Sources<'a> {
     pub(crate) fn new(
         text: &'a str,
-        mut spans: Vec<SpanRecord>,
+        declarations: Vec<Declaration>,
         header_comments: &'a HashMap<u32, u32>,
         keep_ids: bool,
     ) -> Self {
-        spans.sort_by_cached_key(|span| {
-            (
-                span.range.start,
-                Reverse(span.range.end),
-                span.local_id.parse::<u64>().unwrap_or(u64::MAX),
-            )
-        });
-        spans.dedup_by(|a, b| a.local_id == b.local_id);
-        let ranges = spans
-            .iter()
-            .map(|span| (span.local_id.clone(), span.range))
+        let declarations = declarations
+            .into_iter()
+            .map(|mut declaration| {
+                sort(&mut declaration.spans);
+                (declaration.local_id, (declaration.range, declaration.spans))
+            })
             .collect();
         Self {
             text,
-            spans,
-            ranges,
+            declarations,
             header_comments,
             keep_ids,
         }
     }
 
     /// Adds narrative to every carrier in `library` that has source text: the header (at
-    /// `header`), each `using`, and each `include`.
+    /// `header`) and every declaration lowering numbered from source.
     pub(crate) fn attach(&self, library: &mut Library, header: TextRange) {
-        self.annotate(&mut library.annotation, header);
-        for using in library.usings.iter_mut().flat_map(|usings| &mut usings.def) {
-            if let Some(range) = self.range_of(using.local_id.as_deref()) {
-                self.annotate(&mut using.annotation, range);
-            }
+        self.annotate(&mut library.annotation, header, &[]);
+        macro_rules! section {
+            ($section:ident) => {
+                for def in library
+                    .$section
+                    .iter_mut()
+                    .flat_map(|section| &mut section.def)
+                {
+                    self.annotate_declaration(def.local_id.as_deref(), &mut def.annotation);
+                }
+            };
         }
-        for include in library
-            .includes
+        section!(usings);
+        section!(includes);
+        section!(parameters);
+        section!(code_systems);
+        section!(value_sets);
+        section!(codes);
+        section!(concepts);
+        section!(contexts);
+        for statement in library
+            .statements
             .iter_mut()
-            .flat_map(|includes| &mut includes.def)
+            .flat_map(|statements| &mut statements.def)
         {
-            if let Some(range) = self.range_of(include.local_id.as_deref()) {
-                self.annotate(&mut include.annotation, range);
-            }
+            let (local_id, annotation) = match statement {
+                AnyExpressionDef::ExpressionDef(def) => (&def.local_id, &mut def.annotation),
+                AnyExpressionDef::FunctionDef(def) => (&def.local_id, &mut def.annotation),
+            };
+            self.annotate_declaration(local_id.as_deref(), annotation);
         }
     }
 
-    fn range_of(&self, local_id: Option<&str>) -> Option<TextRange> {
-        self.ranges.get(local_id?).copied()
+    /// Narrates the declaration numbered `local_id`, if lowering numbered it from source.
+    fn annotate_declaration(&self, local_id: Option<&str>, annotation: &mut Vec<CqlToElmBase>) {
+        if let Some((range, spans)) = local_id.and_then(|id| self.declarations.get(id))
+            && range.end > range.start
+        {
+            self.annotate(annotation, *range, spans);
+        }
     }
 
-    /// Puts the narrative of the declaration at `range` in the one `Annotation` of `annotation`,
-    /// first, next to any tags.
-    fn annotate(&self, annotation: &mut Vec<CqlToElmBase>, range: TextRange) {
+    /// Puts the narrative of the declaration at `range`, with `spans`, in the one `Annotation`
+    /// of `annotation`, first, next to any tags.
+    fn annotate(&self, annotation: &mut Vec<CqlToElmBase>, range: TextRange, spans: &[SpanRecord]) {
         let start = self
             .header_comments
             .get(&range.start)
             .copied()
             .unwrap_or(range.start);
-        let narrative = self.build(TextRange::new(start, range.end));
+        let narrative = self.build(TextRange::new(start, range.end), spans);
         match annotation.first_mut() {
             Some(CqlToElmBase::Annotation(first)) => first.s = Some(narrative),
             _ => annotation.insert(
@@ -110,17 +136,16 @@ impl<'a> Sources<'a> {
         }
     }
 
-    /// The narrative of the source in `extent`.
-    fn build(&self, extent: TextRange) -> Narrative {
-        let first = self
-            .spans
-            .partition_point(|span| span.range.start < extent.start);
+    /// The narrative of the source in `extent`, chunked at `spans`, sorted as [`sort`] leaves
+    /// them.
+    fn build(&self, extent: TextRange, spans: &[SpanRecord]) -> Narrative {
+        let first = spans.partition_point(|span| span.range.start < extent.start);
         let mut builder = Builder {
             text: self.text,
             cursor: extent.start,
             open: vec![(extent.end, Narrative::default())],
         };
-        for span in self.spans[first..]
+        for span in spans[first..]
             .iter()
             .take_while(|span| span.range.start < extent.end)
         {
@@ -136,6 +161,19 @@ impl<'a> Sources<'a> {
         }
         narrative
     }
+}
+
+/// Sorts spans for nesting: by start, longest first, then in numbering order, each `localId`
+/// once.
+fn sort(spans: &mut Vec<SpanRecord>) {
+    spans.sort_by_cached_key(|span| {
+        (
+            span.range.start,
+            Reverse(span.range.end),
+            span.local_id.parse::<u64>().unwrap_or(u64::MAX),
+        )
+    });
+    spans.dedup_by(|a, b| a.local_id == b.local_id);
 }
 
 /// Builds one narrative from spans fed in source order.
@@ -215,7 +253,7 @@ mod tests {
 
     use elmforge_elm::{Narrative, NarrativeContent};
 
-    use super::{Sources, SpanRecord};
+    use super::{Sources, SpanRecord, sort};
     use crate::source::TextRange;
 
     fn span(start: u32, end: u32, id: &str) -> SpanRecord {
@@ -229,10 +267,11 @@ mod tests {
         serde_json::to_string(narrative).unwrap()
     }
 
-    fn build(text: &str, spans: Vec<SpanRecord>, keep_ids: bool) -> Narrative {
+    fn build(text: &str, mut spans: Vec<SpanRecord>, keep_ids: bool) -> Narrative {
         let comments = HashMap::new();
         let end = u32::try_from(text.len()).unwrap();
-        Sources::new(text, spans, &comments, keep_ids).build(TextRange::new(0, end))
+        sort(&mut spans);
+        Sources::new(text, Vec::new(), &comments, keep_ids).build(TextRange::new(0, end), &spans)
     }
 
     #[test]

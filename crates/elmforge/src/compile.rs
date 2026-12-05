@@ -108,7 +108,10 @@ fn lower_root(
         &root.source.id,
         options.narrative,
     );
-    let Lowered { mut library, spans } = match lowered {
+    let Lowered {
+        mut library,
+        declarations,
+    } = match lowered {
         Ok(lowered) => lowered,
         Err(internal) => {
             diagnostics.push(*internal);
@@ -117,7 +120,7 @@ fn lower_root(
     };
     if options.narrative {
         let header_comments = syntax::header_comments(&root.parsed.library, text);
-        narrative::Sources::new(text, spans, &header_comments, options.local_ids)
+        narrative::Sources::new(text, declarations, &header_comments, options.local_ids)
             .attach(&mut library, checked.range);
     }
     match strip::strip(&mut library, options) {

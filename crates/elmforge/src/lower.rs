@@ -51,7 +51,7 @@ use crate::check::{
     TermRef, Tree,
 };
 use crate::diagnostic::{Code, Diagnostic};
-use crate::narrative::SpanRecord;
+use crate::narrative::{Declaration, SpanRecord};
 use crate::source::{SourceId, TextRange};
 use crate::syntax::ast::{self, Access, TemporalKind};
 use crate::syntax::{Locator, Tag};
@@ -89,8 +89,9 @@ struct Sections {
 struct Lowerer<'a> {
     tags: &'a HashMap<u32, Vec<Tag>>,
     ids: LocalIds,
-    /// The span of every node numbered from source, when narrative is on (ADR 0004).
-    spans: Option<Vec<SpanRecord>>,
+    /// The span of every node numbered from source, by declaration, when narrative is on
+    /// (ADR 0004).
+    spans: Option<Vec<Declaration>>,
     locator: &'a Locator<'a>,
     source: &'a SourceId,
     types: &'a Types,
@@ -100,8 +101,8 @@ struct Lowerer<'a> {
 /// is on.
 pub(crate) struct Lowered {
     pub(crate) library: Library,
-    /// Empty when narrative is off.
-    pub(crate) spans: Vec<SpanRecord>,
+    /// Each declaration numbered from source, in numbering order. Empty when narrative is off.
+    pub(crate) declarations: Vec<Declaration>,
 }
 
 /// Lowers a checked Library, recording spans for narrative when `narrative` is set. An error type
@@ -123,7 +124,7 @@ pub(crate) fn lower(
     };
     let local_id = Some(lowerer.ids.next());
     let (system_id, system_locator) = match library.system {
-        Some(range) => lowerer.number_at(range),
+        Some(range) => lowerer.number_declaration(range),
         None => (Some(lowerer.ids.next()), None),
     };
     let system = UsingDef {
@@ -190,7 +191,7 @@ pub(crate) fn lower(
     };
     Ok(Lowered {
         library,
-        spans: lowerer.spans.unwrap_or_default(),
+        declarations: lowerer.spans.unwrap_or_default(),
     })
 }
 
@@ -207,10 +208,26 @@ impl Lowerer<'_> {
         (Some(local_id), Some(self.locator.locate(range)))
     }
 
-    /// Records the span of a node numbered `local_id`, when narrative is on.
+    /// Numbers a declaration that carries narrative, built from the source at `range`. The
+    /// spans recorded until the next one are its own.
+    fn number_declaration(&mut self, range: TextRange) -> (Option<String>, Option<String>) {
+        let local_id = self.ids.next();
+        if let Some(declarations) = &mut self.spans {
+            declarations.push(Declaration {
+                local_id: local_id.clone(),
+                range,
+                spans: Vec::new(),
+            });
+        }
+        self.record(&local_id, range);
+        (Some(local_id), Some(self.locator.locate(range)))
+    }
+
+    /// Records the span of a node numbered `local_id`, in the declaration being lowered, when
+    /// narrative is on.
     fn record(&mut self, local_id: &str, range: TextRange) {
-        if let Some(spans) = &mut self.spans {
-            spans.push(SpanRecord {
+        if let Some(declaration) = self.spans.as_mut().and_then(|spans| spans.last_mut()) {
+            declaration.spans.push(SpanRecord {
                 range,
                 local_id: local_id.to_owned(),
             });
@@ -218,7 +235,7 @@ impl Lowerer<'_> {
     }
 
     fn using(&mut self, using: &CheckedUsing) -> UsingDef {
-        let (local_id, locator) = self.number_at(using.range);
+        let (local_id, locator) = self.number_declaration(using.range);
         UsingDef {
             local_id,
             locator,
@@ -233,7 +250,7 @@ impl Lowerer<'_> {
     }
 
     fn include(&mut self, include: &CheckedInclude) -> IncludeDef {
-        let (local_id, locator) = self.number_at(include.range);
+        let (local_id, locator) = self.number_declaration(include.range);
         IncludeDef {
             local_id,
             locator,
@@ -253,7 +270,7 @@ impl Lowerer<'_> {
         let def: Vec<ContextDef> = contexts
             .iter()
             .map(|(name, range)| {
-                let (local_id, locator) = self.number_at(*range);
+                let (local_id, locator) = self.number_declaration(*range);
                 ContextDef {
                     local_id,
                     locator,
@@ -406,7 +423,7 @@ impl Lowerer<'_> {
         def: &CheckedDef,
         sections: &mut Sections,
     ) -> Result<(), Box<Diagnostic>> {
-        let (local_id, locator) = self.number_at(def.range);
+        let (local_id, locator) = self.number_declaration(def.range);
         let access_level = Some(access(def.access));
         match &def.kind {
             CheckedKind::Expression(tree) => sections.statements.push(

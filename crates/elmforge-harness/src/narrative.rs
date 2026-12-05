@@ -892,12 +892,38 @@ include Lib version '2' called L
         assert_one(&problems, "include \"L\": has no narrative");
     }
 
+    /// A Library with every kind of declaration.
+    const DECLARATIONS: &str = "\
+library Foo version '1'
+using System
+codesystem \"LOINC\": 'http://loinc.org'
+// a value set
+valueset \"VS\": 'http://example.org/vs' codesystems { \"LOINC\" }
+code \"C\": '1234-5' from \"LOINC\" display 'c'
+concept \"K\": { \"C\" } display 'k'
+/* a parameter */
+parameter P Interval<Integer> default Interval[1, 2]
+context Unfiltered
+// X is
+//   one
+define X:
+  1 + 2
+define function F(a Integer, b List<String>) returns Integer:
+  a + 1
+";
+
+    #[test]
+    fn every_declaration_keeps_the_contract() {
+        let document = compiled(Options::default(), DECLARATIONS);
+        assert_eq!(check(DECLARATIONS, &document), []);
+    }
+
     #[test]
     fn a_declaration_without_narrative_fails() {
-        let text = format!("{HEADERS}define X: 1\n");
-        let document = compiled(Options::default(), &text);
+        let mut document = compiled(Options::default(), DECLARATIONS);
+        annotations(def(&mut document, "statements")).clear();
         assert_eq!(
-            messages(&check(&text, &document)),
+            messages(&check(DECLARATIONS, &document)),
             ["define \"X\": has no narrative"]
         );
     }
