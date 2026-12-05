@@ -143,7 +143,9 @@ fn json(compilation: &Compilation) -> serde_json::Value {
 #[test]
 fn definitions_and_literals_emit_statements() {
     let text = "library Foo\ndefine B: (true)\ndefine private N: null\ndefine R: B";
-    let library = &json(&compile_with(Options::default(), text))["library"];
+    let mut options = Options::default();
+    options.narrative = false;
+    let library = &json(&compile_with(options, text))["library"];
     let defs = library["statements"]["def"].as_array().unwrap();
     assert_eq!(defs.len(), 3);
     assert_eq!(
@@ -540,10 +542,13 @@ fn null_operands_are_cast_to_boolean() {
     assert!(cast.get("locator").is_none());
 }
 
-/// Each statement keyed by name, without the ids and locators that depend on source position.
+/// Each statement keyed by name, without the ids, locators, and narrative that depend on source
+/// position.
 #[cfg(test)]
 fn statements_by_name(text: &str) -> std::collections::BTreeMap<String, serde_json::Value> {
-    let mut library = json(&compile_with(Options::default(), text));
+    let mut options = Options::default();
+    options.narrative = false;
+    let mut library = json(&compile_with(options, text));
     without(&mut library, &["localId", "locator"]);
     library["library"]["statements"]["def"]
         .as_array()

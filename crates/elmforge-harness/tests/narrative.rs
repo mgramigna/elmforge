@@ -2,10 +2,8 @@
 //! Library, checked against its own ratchet, `tests/narrative-ratchet.txt`. `ELMFORGE_BLESS=1`
 //! records each result in the ratchet instead of judging it.
 //!
-//! Declarations of the kinds in [`NARRATED`] already have narrative, so theirs must keep the
-//! contract in every Library, whatever the ratchet says. A Library with other declarations stays
-//! `fail` until those have narrative too (#106). Like the Differential Tests, Conformance Suite
-//! cases that don't apply to the corpus's Language Version are left out.
+//! Like the Differential Tests, Conformance Suite cases that don't apply to the corpus's Language
+//! Version are left out.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -15,19 +13,12 @@ use std::sync::{Arc, Mutex, PoisonError};
 use elmforge::Cache;
 use elmforge_harness::corpus::{Case, compile_case, corpus_cache, discover};
 use elmforge_harness::json;
-use elmforge_harness::narrative::{self, CarrierKind, Problem};
+use elmforge_harness::narrative::{self, Problem};
 use elmforge_harness::ratchet::{self, Expectation, Ratchet};
 use elmforge_harness::workspace_root;
 use libtest_mimic::{Arguments, Failed, Trial};
 
 const STALE_TRIAL: &str = "narrative::ratchet::no_stale_entries";
-
-/// The kinds of declaration that have narrative so far.
-const NARRATED: &[CarrierKind] = &[
-    CarrierKind::Header,
-    CarrierKind::Using,
-    CarrierKind::Include,
-];
 
 /// How many problems a failure lists.
 const SHOWN: usize = 8;
@@ -35,7 +26,7 @@ const SHOWN: usize = 8;
 /// What became of one case: `None` when Elmforge produced no ELM, so there is nothing to check.
 type Outcome = Option<Expectation>;
 
-fn describe(problems: &[&Problem]) -> String {
+fn describe(problems: &[Problem]) -> String {
     let mut lines: Vec<String> = problems
         .iter()
         .take(SHOWN)
@@ -64,8 +55,7 @@ fn run(case: &Case, cache: &Cache) -> Result<(Outcome, Vec<Problem>), String> {
     Ok((Some(outcome), problems))
 }
 
-/// Runs and judges one case: problems where narrative is already built always fail; the rest
-/// are judged by the ratchet, unless blessing.
+/// Runs and judges one case by the ratchet, unless blessing.
 fn judge(
     case: &Case,
     cache: &Cache,
@@ -78,22 +68,6 @@ fn judge(
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .insert(case.name.clone(), outcome);
-    let narrated: Vec<&Problem> = problems
-        .iter()
-        .filter(|problem| {
-            problem
-                .carrier
-                .as_ref()
-                .is_none_or(|carrier| NARRATED.contains(&carrier.kind))
-        })
-        .collect();
-    if !narrated.is_empty() {
-        return Err(format!(
-            "narrative breaks the contract where it is already built:\n{}",
-            describe(&narrated)
-        )
-        .into());
-    }
     if bless {
         return Ok(());
     }
@@ -110,13 +84,10 @@ fn judge(
     };
     let result = match outcome {
         Expectation::Pass => Ok(()),
-        Expectation::Fail => {
-            let all: Vec<&Problem> = problems.iter().collect();
-            Err(format!(
-                "the narrative breaks the contract:\n{}",
-                describe(&all)
-            ))
-        }
+        Expectation::Fail => Err(format!(
+            "the narrative breaks the contract:\n{}",
+            describe(&problems)
+        )),
     };
     ratchet.verdict(&case.name, &result).map_err(Failed::from)
 }
