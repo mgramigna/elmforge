@@ -23,7 +23,8 @@
  *
  * Every sample runs in a fresh `node` process: the translator keeps memory across translations, and repeated passes
  * over the whole corpus in one process exhaust the default heap. An in-process sample warms up first (on the first
- * `WARM_UP` Libraries for (a), on one translation for (b), (d), and (e)) and then times one pass. The median of the samples is
+ * `WARM_UP` Libraries for (a), on `BENCH_WARM_UPS` translations, 1 by default, for (b), (d), and (e)) and then times
+ * one pass. The median of the samples is
  * reported. Dev-only, like the Oracle tool: never part of `cargo build`.
  */
 import { execFileSync, spawnSync } from "node:child_process";
@@ -39,6 +40,8 @@ const MEASURES = path.join(ROOT, "tests/corpus/measures");
 const SAMPLES = 5;
 const WARM_UP = 200;
 const CHAIN_DEFINES = 1_000;
+/** Translations before the timed one, in (b), (d), and (e). `tools/bench/compare.ts` sets it for every translator. */
+const WARM_UPS = Number(process.env.BENCH_WARM_UPS ?? 1);
 
 /** Every `.cql` file under `dir`, sorted by path. */
 function cqlFiles(dir: string): string[] {
@@ -113,7 +116,7 @@ async function child(mode: string, args: string[]): Promise<void> {
         throw new Error("the define chain must translate without errors");
       }
     };
-    once();
+    for (let i = 0; i < WARM_UPS; i++) once();
     const start = performance.now();
     once();
     ms = performance.now() - start;
@@ -122,7 +125,7 @@ async function child(mode: string, args: string[]): Promise<void> {
     const libraries = mode === "--measure" ? measureLibraries() : new Map<string, string>();
     const text = mode === "--measure" ? libraries.get(args[0]) : USING_FHIR;
     if (text === undefined) throw new Error(`no measure ${args[0]}`);
-    translateFresh(text, libraries);
+    for (let i = 0; i < WARM_UPS; i++) translateFresh(text, libraries);
     const start = performance.now();
     translateFresh(text, libraries);
     ms = performance.now() - start;

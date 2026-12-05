@@ -4,9 +4,28 @@ A native Rust compiler for HL7 Clinical Quality Language (CQL), targeting ELM JS
 
 Elmforge compiles CQL 1.5.3 Libraries that use only the System model: every 1.5 Conformance Suite test compiles to ELM the Reference Translator agrees with, or to ELM that a recorded Deviation explains. It also loads Model Infos and compiles property access, FHIRPath methods, instance selectors, FHIRHelpers conversions, and `Retrieve` on their types. Every FHIR 4.0.1 Library in the Measure Corpus compiles the same way.
 
-On an Apple M3 Max, Elmforge compiles a Measure Corpus measure with its includes and the FHIR Model Info in about 15 ms in-process, ~35× faster than the Reference Translator's 546 ms, and in about 19 ms as a CLI cold start, ~50× faster than its 954 ms.
-
 The CLI bundles the FHIR 4.0.1 Model Info and FHIRHelpers 4.0.1. Files in `--model-path` and `--lib-path` directories always win over them.
+
+## Why Elmforge
+
+The [Reference Translator](https://github.com/cqframework/clinical_quality_language) from cqframework is the standard CQL-to-ELM compiler. It runs on the JVM and, through Kotlin Multiplatform, on JavaScript. Elmforge is an independent compiler for CQL 1.5.3 that emits the same ELM. Its ELM is shaped the way the translator's is, so engines built to read the translator's output can read Elmforge's.
+
+It differs from the translator in five ways:
+
+- **The spec decides what compiles.** Where the translator departs from the CQL 1.5.3 spec, Elmforge follows the spec. [`tests/deviations.toml`](tests/deviations.toml) records 75 such places, each with the spec text that decides it: 28 where the translator accepts invalid CQL, 24 where it rejects valid CQL, 17 where it emits ELM with the wrong meaning, and 6 where the spec is silent and Elmforge records its choice. A test for each entry fails if the translator is fixed, so the list stays current. Some of the ELM differences change results:
+  - A retrieve whose value set comes from a parameter or another expression gets a code comparator but no codes from the translator, so the terminology filter is lost.
+  - When two choice types share one alternative, the translator casts both operands to it, so comparing a String with a DateTime gives null instead of false.
+  - The translator infers a generic operator's type from its first typed operand, so `null in {1}` and `1 in {null}` resolve to different overloads. Elmforge's overload resolution doesn't depend on operand order or definition order ([ADR 0008](docs/adr/0008-overload-resolution-without-order-dependence.md)).
+- **A Library with errors produces no ELM.** When the translator hits an error, it still writes ELM, with `Null` in place of each failing expression and the errors stored as annotations. That ELM runs, but its clinical logic is wrong unless the consumer checks the annotations first. Elmforge returns diagnostics separately and writes no ELM when there's an error. Warnings don't block output ([ADR 0007](docs/adr/0007-diagnostics-outside-elm-no-elm-on-error.md)).
+- **Diagnostics are written for people and for tools.** Each diagnostic has a stable code, a source span, and notes, and is printed with the offending source shown. One mistake produces one error, not a cascade. `--diagnostics json` prints the same information for editors and CI.
+- **It's one native binary.** There's no JVM or Node to install: the `elmforge` binary includes FHIR 4.0.1 and FHIRHelpers, so `elmforge compile` needs no setup. The compiler core does no file or network I/O and builds for `wasm32-unknown-unknown`. A host passes source text in through a Resolver, so the same core can run in a browser, a server, or an editor ([ADR 0003](docs/adr/0003-host-resolver-boundary.md)).
+- **It's fast.** See [Performance](#performance).
+
+The translator is still the better choice in some cases. It is the reference implementation and the most widely deployed. It also emits ELM XML, offers options Elmforge doesn't, such as compatibility levels, and has been used with many more models than Elmforge has been tested against. Elmforge's narrative chunks and `localId`s also differ from the translator's by design, so tools that depend on the translator's exact `localId`s need changes.
+
+## Performance
+
+On an Apple M3 Max, Elmforge compiles a Measure Corpus measure, with its includes and the FHIR Model Info, in about 15 ms in-process. The Reference Translator's JavaScript build takes 546 ms (~35×). As a CLI cold start, Elmforge takes about 19 ms and the JavaScript build 954 ms (~50×). These numbers come from [#97](https://github.com/mgramigna/elmforge/issues/97). [`tools/bench/`](tools/bench/README.md) runs the same workloads on the translator's JVM build and on the other CQL-to-ELM translators too.
 
 ## Status
 
@@ -53,7 +72,7 @@ To turn it off, pass `--no-narrative` to `elmforge compile`, or set `Options::na
 tools/check.sh   # every CI gate, including the wasm32 build
 node tools/spec/lookup.ts "function resolution"
 node tools/e2e/run.ts   # run Elmforge's ELM on the translator's engine (ADR 0006)
-tools/bench/run.sh      # the performance baseline: Elmforge and the translator on this machine
+tools/bench/run.sh      # the performance baseline: Elmforge and the other translators on this machine
 ```
 
 Rust builds need only Cargo and the Rust toolchain. Spec lookup, the end-to-end run, and the baseline require Node.js 24 or later and, on a fresh machine, access to the pinned upstream sources. See [spec/README.md](spec/README.md) for details.

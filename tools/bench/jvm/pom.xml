@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Reference Translator's JVM build for tools/bench/compare.ts. Dev-only: never part of cargo build. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>dev.elmforge.bench</groupId>
+  <artifactId>translator-jvm-bench</artifactId>
+  <version>0</version>
+  <packaging>jar</packaging>
+
+  <properties>
+    <!-- Keep in step with TRANSLATOR_VERSION in tools/oracle/pin.ts. -->
+    <translator.version>5.7.0</translator.version>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.cqframework</groupId>
+      <artifactId>cql-to-elm-jvm</artifactId>
+      <version>${translator.version}</version>
+    </dependency>
+    <!-- The JVM UCUM service, found through ServiceLoader, as the translator's own CLI has it. -->
+    <dependency>
+      <groupId>org.cqframework</groupId>
+      <artifactId>ucum</artifactId>
+      <version>${translator.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-nop</artifactId>
+      <version>2.0.17</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.8.1</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>copy-dependencies</goal></goals>
+            <configuration><outputDirectory>${project.build.directory}/lib</outputDirectory></configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>
