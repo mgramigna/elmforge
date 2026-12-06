@@ -25,7 +25,18 @@ The translator is still the better choice in some cases. It is the reference imp
 
 ## Performance
 
-On an Apple M3 Max, Elmforge compiles a Measure Corpus measure, with its includes and the FHIR Model Info, in about 15 ms in-process. The Reference Translator's JavaScript build takes 546 ms (~35×). As a CLI cold start, Elmforge takes about 19 ms and the JavaScript build 954 ms (~50×). These numbers come from [#97](https://github.com/mgramigna/elmforge/issues/97). [`tools/bench/`](tools/bench/README.md) runs the same workloads on the translator's JVM build and on the other CQL-to-ELM translators too.
+Measured on an Apple M3 Max against every other CQL-to-ELM translator. Each time is a median, and each cell shows how many times longer the other translator takes than Elmforge:
+
+| Workload | Elmforge | Reference Translator (JS) | Reference Translator (JVM) | Firely (.NET) | fhir-fli (Dart) |
+| --- | --- | --- | --- | --- | --- |
+| Measure, in-process | 16 ms | 511 ms (32×) | 130 ms (8×) | 425 ms¹ | 59 ms (4×) |
+| Measure, CLI cold start | 19 ms | 978 ms (51×) | 783 ms (41×) | 1,254 ms¹ | 140 ms (7×) |
+| Conformance Suite (2,043 Libraries), in-process | 37 ms | 6,373 ms (172×) | 4,613 ms (124×) | 9,175 ms (248×) | 314 ms (8×) |
+| Conformance Suite, one cold start | 306 ms | 7,037 ms (23×) | 5,549 ms (18×) | 12,730 ms (42×) | 563 ms (2×) |
+
+A measure is one of the 16 in the Measure Corpus, compiled with its includes and the FHIR 4.0.1 Model Info; the times are means over the measures. The fhir-fli translator does less work than the others: it doesn't resolve or type-check included Libraries, and its FHIR model is compiled in. ¹Firely reports errors on 11 of the 16 measures, so its mean covers only the other 5.
+
+[`tools/bench/`](tools/bench/README.md) runs these benchmarks; [the full results](tools/bench/results/apple-m3-max.md) include per-measure times and Model Info loads.
 
 ## Status
 

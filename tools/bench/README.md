@@ -35,9 +35,11 @@ Then, from the repository root:
 
 ```sh
 node tools/bench/compare.ts --samples 1 --warm-ups 1 --measures BreastCancerScreeningsFHIR   # a quick check, ~1 minute
-tools/bench/run.sh > bench-results.md                                                          # the full run
+tools/bench/run.sh > results.md                                                               # the full run
 ```
 
 The full run takes a while: each of the 5 samples runs every translator over every workload in fresh processes. Close other apps and keep the machine on power while it runs. Progress goes to stderr, and the tables go to stdout.
 
 A translator whose toolchain is missing is skipped with a message, and the others still run. `--only js,jvm` limits the run to the translators you name.
+
+Published runs live in [`results/`](results/), one file per machine. The README's Performance table quotes [`results/apple-m3-max.md`](results/apple-m3-max.md).
