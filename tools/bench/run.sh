@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The performance baseline (#64, #97): Elmforge's divan benchmarks in release mode, then the Reference Translator
-# over the same workloads, on this machine. Usage: tools/bench/run.sh [--elmforge-only]
+# The performance baseline (#64, #97): Elmforge's divan benchmarks in release mode, then every other CQL-to-ELM
+# translator over the same workloads (tools/bench/compare.ts), on this machine. Usage: tools/bench/run.sh [--elmforge-only]
 #
 #   (a) every Conformance Suite Library in tests/corpus/conformance/, one test per Library, compiled in-process
 #   (b) one Library of a chain of 1,000 defines
@@ -9,8 +9,9 @@
 #   (e) each measure in tests/corpus/measures/ in-process, with its includes and its own Model Info load
 #   (f) a CLI cold start per measure: one fresh process each, writing the measure's ELM
 #
-# `--elmforge-only` skips the translator, which needs a strong machine: (d) to (f) build FHIR once per translation.
-# Needs Cargo and Node 24; the translator side installs its pinned version when it is missing.
+# `--elmforge-only` skips the other translators, which need a strong machine: (d) to (f) build FHIR once per
+# translation. Needs Cargo and Node 24; each other translator also needs its toolchain and is skipped without it
+# (see tools/bench/README.md).
 # There are no targets: the numbers are a reference for later work.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -45,6 +46,6 @@ echo
 
 [[ "${1:-}" == "--elmforge-only" ]] && exit
 
-echo "## Reference Translator"
+echo "## Other translators"
 echo
-node tools/bench/translator.ts
+node tools/bench/compare.ts
