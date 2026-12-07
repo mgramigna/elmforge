@@ -320,11 +320,19 @@ impl Checker<'_> {
                 ("codes", self.types.list(TypeId::CODE)),
                 ("display", TypeId::STRING),
             ],
-            // The translator's System Model Info has only these two. The spec's `name` and
-            // `ValueSet.codesystems` are reported as unsupported by `instance`.
-            TypeId::VOCABULARY | TypeId::VALUE_SET | TypeId::CODE_SYSTEM => {
-                vec![("id", TypeId::STRING), ("version", TypeId::STRING)]
-            }
+            // spec: 09-b-cqlreference#vocabulary, #valueset. The translator's System Model Info
+            // has only `id` and `version` (Deviation `vocabulary-spec-elements`).
+            TypeId::VOCABULARY | TypeId::CODE_SYSTEM => vec![
+                ("id", TypeId::STRING),
+                ("version", TypeId::STRING),
+                ("name", TypeId::STRING),
+            ],
+            TypeId::VALUE_SET => vec![
+                ("id", TypeId::STRING),
+                ("version", TypeId::STRING),
+                ("name", TypeId::STRING),
+                ("codesystems", self.types.list(TypeId::CODE_SYSTEM)),
+            ],
             _ => return None,
         })
     }
@@ -421,19 +429,17 @@ impl Checker<'_> {
             return error;
         };
         // spec: 09-b-cqlreference#vocabulary: Vocabulary is the abstract base of ValueSet and
-        // CodeSystem.
+        // CodeSystem, and the ELM schema declares it `abstract`.
         if ty == TypeId::VOCABULARY {
-            return self.unsupported(node.range, "instance selectors of `Vocabulary`");
-        }
-        if let Some(element) = node.elements.iter().find(|element| {
-            element.name.value == "name"
-                || (ty == TypeId::VALUE_SET && element.name.value == "codesystems")
-        }) && [TypeId::CODE_SYSTEM, TypeId::VALUE_SET].contains(&ty)
-        {
-            return self.unsupported(
-                element.name.range,
-                "the `name` and `codesystems` elements of terminology types",
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::TypeMismatch,
+                    node.type_name.range.in_source(self.source),
+                    "`Vocabulary` is abstract, so it has no instance selector".to_owned(),
+                )
+                .with_note("select a `ValueSet` or a `CodeSystem` instead"),
             );
+            return error;
         }
         let is_class = if ty.is_model() {
             self.types.kind(&SYSTEM, ty) == Some(Kind::Class)
