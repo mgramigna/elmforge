@@ -815,6 +815,35 @@ visits each type once.\
 expected = "accept"
 
 [[deviation]]
+id = "vocabulary-spec-elements"
+kind = "rejects-valid"
+departs_from = ["translator"]
+spec = """\
+09-b-cqlreference#vocabulary (https://cql.hl7.org/09-b-cqlreference.html#vocabulary); \
+09-b-cqlreference#valueset (https://cql.hl7.org/09-b-cqlreference.html#valueset)\
+"""
+reason = """
+Every Vocabulary type has a `name` String, and ValueSet has `codesystems`, a List<CodeSystem>. \
+The translator's System Model Info declares only `id` and `version`, so it rejects both in \
+instance selectors and in element access. The 1.5.3 ELM schema declares `name` too, but spells \
+ValueSet's element `codesystem`; Elmforge takes `codesystems`, as the CQL reference spells it.\
+"""
+expected = "accept"
+
+[[deviation]]
+id = "vocabulary-instance"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = "09-b-cqlreference#vocabulary (https://cql.hl7.org/09-b-cqlreference.html#vocabulary)"
+reason = """
+Vocabulary is the abstract base type of ValueSet and CodeSystem, and the ELM schema declares it \
+`abstract`, so no instance of it exists to select. The translator accepts `Vocabulary { … }` and \
+emits an `Instance` of it.\
+"""
+expected = "reject"
+diagnostic = "type/mismatch"
+
+[[deviation]]
 id = "choice-equality"
 kind = "rejects-valid"
 departs_from = ["translator"]

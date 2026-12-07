@@ -1,0 +1,134 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "208",
+          "s": [
+            {
+              "value": [
+                "",
+                "library VocabularyInstance version '1.0.0'"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "VocabularyInstance",
+      "version": "1.0.0"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "// Vocabulary is abstract, so it has no instance selector.\n",
+                      "define ",
+                      "\"Abstract\"",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "209",
+                    "s": [
+                      {
+                        "value": [
+                          "Vocabulary",
+                          " { "
+                        ]
+                      },
+                      {
+                        "s": [
+                          {
+                            "value": [
+                              "id",
+                              ": "
+                            ]
+                          },
+                          {
+                            "r": "211",
+                            "s": [
+                              {
+                                "value": [
+                                  "'urn:oid:1'"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          " }"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "classType": "{urn:hl7-org:elm-types:r1}Vocabulary",
+            "element": [
+              {
+                "name": "id",
+                "value": {
+                  "annotation": [],
+                  "localId": "211",
+                  "locator": "4:37-4:47",
+                  "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "Literal",
+                  "value": "urn:oid:1",
+                  "valueType": "{urn:hl7-org:elm-types:r1}String"
+                }
+              }
+            ],
+            "localId": "209",
+            "locator": "4:20-4:49",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Vocabulary",
+            "type": "Instance"
+          },
+          "localId": "208",
+          "locator": "4:1-4:49",
+          "name": "Abstract",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Vocabulary"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        }
+      ]
+    }
+  }
+}
