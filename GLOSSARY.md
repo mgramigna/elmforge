@@ -1,6 +1,6 @@
 # Elmforge
 
-Elmforge compiles HL7 Clinical Quality Language (CQL) into ELM JSON that execution engines, such as Efficacy, consume.
+Elmforge compiles HL7 Clinical Quality Language (CQL) into ELM JSON that execution engines consume.
 
 ## Language
 

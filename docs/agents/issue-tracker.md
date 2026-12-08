@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Track issues and specs in [mgramigna/elmforge](https://github.com/mgramigna/elmforge). Run `gh` from this checkout and confirm that `gh repo view` resolves to `mgramigna/elmforge` before changing issues. Never file Elmforge work in the Efficacy repo.
+Track issues and specs in [mgramigna/elmforge](https://github.com/mgramigna/elmforge). Run `gh` from this checkout and confirm that `gh repo view` resolves to `mgramigna/elmforge` before changing issues. Never file Elmforge work in another repository.
 
 ## Issue operations
 
