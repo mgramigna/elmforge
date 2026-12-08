@@ -50,13 +50,25 @@ If a Library fails to compile, compiles to ELM that differs from the translator'
 
 ## Install
 
-Installing needs Rust 1.96 or later:
+On macOS or Linux, install a prebuilt binary:
 
 ```sh
-cargo install --locked --git https://github.com/mgramigna/elmforge elmforge-cli
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/mgramigna/elmforge/releases/latest/download/elmforge-cli-installer.sh | sh
 ```
 
-This installs the `elmforge` binary. To compile a measure and the Libraries it includes:
+On Windows, in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/mgramigna/elmforge/releases/latest/download/elmforge-cli-installer.ps1 | iex"
+```
+
+Each [GitHub Release](https://github.com/mgramigna/elmforge/releases) also has the archives for each platform. With Rust 1.96 or later, you can build it from crates.io instead:
+
+```sh
+cargo install --locked elmforge-cli
+```
+
+Each method installs the `elmforge` binary. To compile a measure and the Libraries it includes:
 
 ```sh
 elmforge compile --lib-path cql/ --out-dir elm/ cql/MyMeasure.cql

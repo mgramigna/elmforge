@@ -6,9 +6,12 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
-elmforge-elm = { path = "../elmforge-elm" }
+elmforge-elm = { version = "0.1.0", path = "../elmforge-elm" }
 roxmltree = "0.21.2"
 
 [lints]

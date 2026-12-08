@@ -8,6 +8,9 @@ edition = "2024"
 rust-version = "1.96"
 license = "MIT"
 repository = "https://github.com/mgramigna/elmforge"
+readme = "README.md"
+keywords = ["cql", "elm", "hl7", "fhir", "compiler"]
+categories = ["compilers", "command-line-utilities"]
 
 # Every crate opts in with `[lints] workspace = true`.
 [workspace.lints.rust]
@@ -34,3 +37,8 @@ print_stderr = "warn"
 # Every `#[allow]`/`#[expect]` needs `reason = "..."`; prefer `#[expect]` so stale ones surface.
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"
