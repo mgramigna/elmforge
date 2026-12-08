@@ -40,12 +40,12 @@ echo
 
 echo "## Elmforge"
 echo
+echo '```text'
 cargo bench -p elmforge --bench baseline
 cargo bench -p elmforge-cli --bench cold_start
+echo '```'
 echo
 
 [[ "${1:-}" == "--elmforge-only" ]] && exit
 
-echo "## Other translators"
-echo
 node tools/bench/compare.ts

@@ -8,6 +8,7 @@
 
 ## Elmforge
 
+```text
 baseline                                                           fastest       │ slowest       │ median        │ mean          │ samples │ iters
 ├─ conformance_corpus                                              36.4 ms       │ 39.12 ms      │ 37.07 ms      │ 37.46 ms      │ 20      │ 20
 │                                                                  56.11 Kitem/s │ 52.21 Kitem/s │ 55.1 Kitem/s  │ 54.53 Kitem/s │         │
@@ -44,11 +45,9 @@ cold_start                 fastest       │ slowest       │ median        │
 │                          7.231 Kitem/s │ 3.674 Kitem/s │ 6.687 Kitem/s │ 6.22 Kitem/s  │         │
 ╰─ cli_measure_cold_start  301.8 ms      │ 324.1 ms      │ 304.8 ms      │ 307.3 ms      │ 10      │ 10
                            53.01 item/s  │ 49.35 item/s  │ 52.48 item/s  │ 52.06 item/s  │         │
-
+```
 
 ## Other translators
-
-## Translators
 
 - `js`: Reference Translator 5.7.0, JS build, on Node v24.22.1
 - `jvm`: Reference Translator 5.7.0, JVM build, on openjdk version "27.0.1.1" 2026-11-17
