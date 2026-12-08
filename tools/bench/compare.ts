@@ -301,7 +301,7 @@ function main(): void {
     [...results.get(key)!.e.entries()].filter(([name, s]) => s.median != null && results.get(key)!.f.get(name)!.median != null)
       .length;
 
-  console.log("## Translators\n");
+  console.log("## Other translators\n");
   for (const runner of runners) console.log(`- \`${runner.key}\`: ${runner.label}, on ${runner.runtime()}`);
   console.log(
     `\nMedians of ${plural(samples, "sample")}, each in a fresh process. In-process timings follow ` +
