@@ -1,6 +1,6 @@
 # Elmforge
 
-A native Rust compiler for HL7 Clinical Quality Language (CQL), targeting ELM JSON. Elmforge is a companion to [Efficacy](https://github.com/mgramigna/efficacy), which executes ELM.
+A native Rust compiler for HL7 Clinical Quality Language (CQL), targeting ELM JSON.
 
 Elmforge compiles CQL 1.5.3 Libraries that use only the System model: every 1.5 Conformance Suite test compiles to ELM the Reference Translator agrees with, or to ELM that a recorded Deviation explains. It also loads Model Infos and compiles property access, FHIRPath methods, instance selectors, FHIRHelpers conversions, and `Retrieve` on their types. Every FHIR 4.0.1 Library in the Measure Corpus compiles the same way.
 

@@ -1,6 +1,6 @@
 # Elmforge
 
-Elmforge is a from-scratch native Rust compiler for HL7 Clinical Quality Language (CQL). It emits ELM JSON. Efficacy is a separate execution engine and one consumer of that output; neither project should require the other to build.
+Elmforge is a from-scratch native Rust compiler for HL7 Clinical Quality Language (CQL). It emits ELM JSON. Execution engines are separate consumers of that output; the compiler must not depend on any of them to build.
 
 ## Rust
 
