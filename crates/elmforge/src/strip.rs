@@ -278,6 +278,7 @@ fn strip_node<'a>(
         Expression::ToString(node) => invocation!(node, unary),
         Expression::ToTime(node) => invocation!(node, unary),
         Expression::CanConvertQuantity(node) => invocation!(node, many),
+        Expression::Comparable(node) => invocation!(node, many),
         Expression::ConvertQuantity(node) => invocation!(node, many),
         Expression::Is(node) => {
             if let Some(specifier) = &mut node.is_type_specifier {

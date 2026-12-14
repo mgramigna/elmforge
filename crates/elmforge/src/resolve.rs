@@ -738,6 +738,44 @@ mod tests {
     }
 
     #[test]
+    fn quantity_overloads_respect_the_language_version_and_integer_promotion() {
+        let types = Types::default();
+        let older = env(&SYSTEM, &types);
+        let newer = super::Env {
+            version: LanguageVersion::V2_0,
+            ..older
+        };
+        let args = [TypeId::QUANTITY, TypeId::QUANTITY];
+        assert_eq!(
+            super::resolve(older, OperatorName::Comparable, &args),
+            Outcome::NoMatch
+        );
+        assert_eq!(
+            super::resolves_in_later_version(older, OperatorName::Comparable, &args),
+            Some(LanguageVersion::V2_0)
+        );
+        assert!(matches!(
+            super::resolve(newer, OperatorName::Comparable, &args),
+            Outcome::Resolved(_)
+        ));
+        assert_eq!(
+            super::resolves_in_later_version(newer, OperatorName::Comparable, &args),
+            None
+        );
+        // An argument that no version's overload takes is not gated.
+        assert_eq!(
+            super::resolves_in_later_version(older, OperatorName::Comparable, &[STRING, STRING]),
+            None
+        );
+        // Integer still rounds as a Decimal once the Quantity overloads exist.
+        let Outcome::Resolved(round) = super::resolve(newer, OperatorName::Round, &[INTEGER])
+        else {
+            unreachable!("Round(Integer) resolves")
+        };
+        assert_eq!(round.params, [DECIMAL]);
+    }
+
+    #[test]
     fn null_operands_are_cast_to_the_parameter() {
         let resolution = resolved(&SYSTEM, OperatorName::And, &[ANY, BOOLEAN]);
         assert_eq!(resolution.conversions, [Conversion::As, Conversion::None]);

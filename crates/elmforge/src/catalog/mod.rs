@@ -210,11 +210,14 @@ mod tests {
 
     #[test]
     fn overloads_carry_the_version_that_introduced_them() {
-        let slice = |version| SYSTEM.overloads_in(OperatorName::Slice, version).count();
-        assert_eq!(slice(LanguageVersion::V1_5), 0);
-        assert_eq!(slice(LanguageVersion::V2_0), 3);
-        let skip = |version| SYSTEM.overloads_in(OperatorName::Skip, version).count();
-        assert_eq!(skip(LanguageVersion::V1_5), 1);
-        assert_eq!(skip(LanguageVersion::V2_0), 1);
+        let count = |name, version| SYSTEM.overloads_in(name, version).count();
+        assert_eq!(count(OperatorName::Slice, LanguageVersion::V1_5), 0);
+        assert_eq!(count(OperatorName::Slice, LanguageVersion::V2_0), 3);
+        assert_eq!(count(OperatorName::Skip, LanguageVersion::V1_5), 1);
+        assert_eq!(count(OperatorName::Skip, LanguageVersion::V2_0), 1);
+        assert_eq!(count(OperatorName::Comparable, LanguageVersion::V1_5), 0);
+        assert_eq!(count(OperatorName::Comparable, LanguageVersion::V2_0), 1);
+        assert_eq!(count(OperatorName::Round, LanguageVersion::V1_5), 2);
+        assert_eq!(count(OperatorName::Round, LanguageVersion::V2_0), 4);
     }
 }

@@ -4864,18 +4864,11 @@ impl Checker<'_> {
         if args.contains(&TypeId::ERROR) {
             return error;
         }
-        let shown = |checker: &Self, types: &[TypeId]| {
-            types
-                .iter()
-                .map(|&ty| checker.display(ty))
-                .collect::<Vec<_>>()
-                .join(", ")
-        };
         let resolution = match resolve::resolve(self.env(), name, &args) {
             Outcome::Resolved(resolution) => resolution,
             Outcome::NoMatch => {
                 if let Some(later) = resolve::resolves_in_later_version(self.env(), name, &args) {
-                    self.report_language_version(name, later, range);
+                    self.report_language_version(name, &args, later, range);
                     return error;
                 }
                 let mut diagnostic = Diagnostic::error(
@@ -4884,7 +4877,7 @@ impl Checker<'_> {
                     format!(
                         "no overload of {} takes ({})",
                         name.as_str(),
-                        shown(self, &args)
+                        self.shown(&args)
                     ),
                 );
                 for overload in SYSTEM.overloads(name) {
@@ -4919,14 +4912,14 @@ impl Checker<'_> {
                     format!(
                         "the call to {} with ({}) is ambiguous",
                         name.as_str(),
-                        shown(self, &args)
+                        self.shown(&args)
                     ),
                 );
                 for params in candidates {
                     diagnostic = diagnostic.with_note(format!(
                         "{}({}) matches",
                         name.as_str(),
-                        shown(self, &params)
+                        self.shown(&params)
                     ));
                 }
                 self.diagnostics.push(diagnostic);
@@ -4942,6 +4935,7 @@ impl Checker<'_> {
     fn report_language_version(
         &mut self,
         name: OperatorName,
+        args: &[TypeId],
         later: LanguageVersion,
         range: TextRange,
     ) {
@@ -4950,8 +4944,9 @@ impl Checker<'_> {
                 Code::LanguageVersionRequired,
                 range.in_source(self.source),
                 format!(
-                    "{} requires CQL {later} and this compilation uses CQL {}",
+                    "{}({}) requires CQL {later} and this compilation uses CQL {}",
                     name.as_str(),
+                    self.shown(args),
                     self.version
                 ),
             )
