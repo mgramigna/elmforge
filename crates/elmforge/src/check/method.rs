@@ -11,6 +11,10 @@
 //!
 //! `all` is always true and `select` drops duplicates, as the 1.5.3 appendix writes them and the
 //! translator emits them. `repeat` is a list of the type of `select` applied twice.
+//!
+//! An operator method added after 1.5 takes precedence only when its System overload is visible.
+//! In older versions, try user-defined functions first, then check for a version Diagnostic
+//! (ADR 0010).
 
 use std::collections::HashSet;
 
@@ -28,7 +32,7 @@ use crate::types::TypeId;
 /// The name of the `let` item of `select`, as the translator names it.
 const SELECTED: &str = "$a";
 
-/// The names the translator reads as `FHIRPath` methods before any fluent function
+/// The 1.5 names the translator reads as `FHIRPath` methods before any fluent function
 /// (`SystemMethodResolver.kt` at v5.7.0).
 const METHODS: &[&str] = &[
     "abs",
@@ -110,13 +114,8 @@ const METHODS: &[&str] = &[
     "where",
 ];
 
-/// Whether `name` is a `FHIRPath` method's.
-pub(super) fn is_method(name: &str) -> bool {
-    METHODS.contains(&name)
-}
-
 /// The System operator that a method is, with the receiver as its first operand, if it is only that.
-fn operator_of(method: &str) -> Option<OperatorName> {
+pub(super) fn operator_of(method: &str) -> Option<OperatorName> {
     Some(match method {
         "abs" => OperatorName::Abs,
         "allTrue" => OperatorName::AllTrue,
@@ -145,6 +144,7 @@ fn operator_of(method: &str) -> Option<OperatorName> {
         "log" => OperatorName::Log,
         "lower" => OperatorName::Lower,
         "matches" => OperatorName::Matches,
+        "matchesFull" => OperatorName::MatchesFull, // spec: 16-i-fhirpathtranslation#matchesfull
         "memberOf" => OperatorName::InValueSet,
         "not" => OperatorName::Not,
         "power" => OperatorName::Power,
@@ -190,6 +190,13 @@ fn arity(method: &str) -> Option<std::ops::RangeInclusive<usize>> {
 }
 
 impl Checker<'_> {
+    /// Methods added after 1.5 follow the version of their System operator.
+    pub(super) fn is_method(&self, name: &str) -> bool {
+        METHODS.contains(&name)
+            || operator_of(name)
+                .is_some_and(|op| SYSTEM.overloads_in(op, self.version).next().is_some())
+    }
+
     /// The item `$this` is, in the argument of a `FHIRPath` iteration method.
     pub(super) fn implicit_this(&self) -> Option<TypeId> {
         let scopes = self.visible();
@@ -210,7 +217,7 @@ impl Checker<'_> {
     #[inline(never)]
     pub(super) fn call_of_this(&mut self, item: TypeId, call: &ast::Call) -> (NodeKind, TypeId) {
         let name = &call.name;
-        if is_method(&name.value) {
+        if self.is_method(&name.value) {
             let this = self.this(item, name.range);
             return self.method(this, name, &call.args, call.range);
         }
@@ -225,10 +232,19 @@ impl Checker<'_> {
         }
         self.nodes.truncate(before);
         let local = self.bound.functions(&name.value);
-        match self.user_call(local, args.clone(), name, false) {
-            Some(resolved) => resolved,
-            None => self.system_call(args, call),
+        if let Some(resolved) = self.user_call(local, args.clone(), name, false) {
+            return resolved;
         }
+        if let Some(operator) = operator_of(&name.value) {
+            // The fluent call's synthetic receiver was discarded before trying the ordinary call.
+            operands[0] = self.this(item, name.range);
+            let shadowing = !local.is_empty() || self.bound.has_failed_function(&name.value);
+            if self.should_try_system(operator, &operands, shadowing) {
+                return self.operator(operator, operands, call.range);
+            }
+            self.nodes.truncate(before);
+        }
+        self.system_call(args, call)
     }
 
     /// `<receiver>.<name>(<args>)`, for a `FHIRPath` method.
