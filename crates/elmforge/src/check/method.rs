@@ -121,6 +121,7 @@ pub(super) fn operator_of(method: &str) -> Option<OperatorName> {
         "allTrue" => OperatorName::AllTrue,
         "anyTrue" => OperatorName::AnyTrue,
         "ceiling" => OperatorName::Ceiling,
+        "comparable" => OperatorName::Comparable, // spec: 16-i-fhirpathtranslation#comparable
         "convertsToBoolean" => OperatorName::ConvertsToBoolean,
         "convertsToDate" => OperatorName::ConvertsToDate,
         "convertsToDateTime" => OperatorName::ConvertsToDateTime,

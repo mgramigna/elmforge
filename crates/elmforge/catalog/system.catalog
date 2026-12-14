@@ -177,6 +177,10 @@ operator Power(Long, Long) Long
 operator Power(Decimal, Decimal) Decimal
 operator Round(Decimal) Decimal
 operator Round(Decimal, Integer) Decimal
+# Units are kept (09-b#round). An Integer still rounds as a Decimal: its simple conversion costs
+# less than its class conversion to Quantity.
+operator Round(Quantity) Quantity since 2.0
+operator Round(Quantity, Integer) Quantity since 2.0
 operator Subtract(Integer, Integer) Integer
 operator Subtract(Long, Long) Long
 operator Subtract(Decimal, Decimal) Decimal
@@ -230,6 +234,8 @@ operator ConvertsToRatio(Any) Boolean
 operator ConvertsToString(Any) Boolean
 operator ConvertsToTime(Any) Boolean
 operator CanConvertQuantity(Quantity, String) Boolean
+# Whether the units are commensurable, decided by the engine (09-b#comparable).
+operator Comparable(Quantity, Quantity) Boolean since 2.0
 operator ConvertQuantity(Quantity, String) Quantity
 operator ToBoolean(Decimal) Boolean
 operator ToBoolean(Integer) Boolean

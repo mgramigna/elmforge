@@ -312,6 +312,66 @@ fn deps_on_a_missing_file_fails() {
 }
 
 #[test]
+fn quantity_operators_follow_the_cli_version_in_root_and_included_libraries() {
+    let dir = corpus(&[
+        (
+            "Root.cql",
+            "library Root\ninclude Lengths called L\ndefine X: L.Rounded.comparable(1 'm')",
+        ),
+        (
+            "Lengths.cql",
+            "library Lengths\ndefine Rounded: Round(2.54 'cm', 1)",
+        ),
+    ]);
+    let mut args = vec![
+        "compile",
+        "Root.cql",
+        "--lib-path",
+        ".",
+        "--diagnostics",
+        "json",
+    ];
+    let default = elmforge(dir.path(), &args);
+    assert_eq!(default.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&default.stdout).unwrap();
+    let diagnostics = report["libraries"][0]["diagnostics"].as_array().unwrap();
+    assert_eq!(diagnostics.len(), 1, "{report}");
+    assert_eq!(diagnostics[0]["code"], "version/required");
+    assert_eq!(
+        diagnostics[0]["span"]["source"],
+        Path::new(".").join("Lengths.cql").to_str().unwrap()
+    );
+    assert_eq!(
+        diagnostics[0]["span"]["startPosition"],
+        json!({"line": 2, "column": 17})
+    );
+    assert!(!dir.path().join("Root.json").exists());
+
+    args.extend([
+        "--language-version",
+        "2.0",
+        "--no-result-types",
+        "--no-signatures",
+        "--no-narrative",
+        "--no-locators",
+        "--no-local-ids",
+    ]);
+    let new = elmforge(dir.path(), &args);
+    assert!(
+        new.status.success(),
+        "{}",
+        String::from_utf8_lossy(&new.stdout)
+    );
+    let root = read_json(&dir.path().join("Root.json"));
+    let comparison = &root["library"]["statements"]["def"][0]["expression"];
+    assert_eq!(comparison["type"], "Comparable");
+    assert_eq!(comparison["signature"], json!([]));
+    assert_eq!(comparison["operand"][0]["libraryName"], "L");
+    assert_eq!(comparison["operand"][0]["name"], "Rounded");
+    assert_eq!(comparison["operand"][1]["unit"], "m");
+}
+
+#[test]
 fn lib_path_finds_included_libraries() {
     let dir = corpus(&[
         (

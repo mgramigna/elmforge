@@ -172,6 +172,7 @@ pub(crate) enum OperatorName {
     ConvertsToString,
     ConvertsToTime,
     CanConvertQuantity,
+    Comparable,
     ConvertQuantity,
     ToBoolean,
     ToChars,
@@ -332,6 +333,7 @@ impl OperatorName {
             Self::ConvertsToString => "ConvertsToString",
             Self::ConvertsToTime => "ConvertsToTime",
             Self::CanConvertQuantity => "CanConvertQuantity",
+            Self::Comparable => "Comparable",
             Self::ConvertQuantity => "ConvertQuantity",
             Self::ToBoolean => "ToBoolean",
             Self::ToChars => "ToChars",
@@ -428,7 +430,7 @@ impl OperatorName {
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 385] = [
+pub(super) static OPERATORS: [Operator; 388] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -1361,6 +1363,20 @@ pub(super) static OPERATORS: [Operator; 385] = [
         since: LanguageVersion::V1_5,
     },
     Operator {
+        name: OperatorName::Round,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::QUANTITY)],
+        result: Param::Type(TypeId::QUANTITY),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
+        name: OperatorName::Round,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::QUANTITY), Param::Type(TypeId::INTEGER)],
+        result: Param::Type(TypeId::QUANTITY),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
         name: OperatorName::Subtract,
         generic: Generic::No,
         params: &[Param::Type(TypeId::INTEGER), Param::Type(TypeId::INTEGER)],
@@ -1723,6 +1739,13 @@ pub(super) static OPERATORS: [Operator; 385] = [
         params: &[Param::Type(TypeId::QUANTITY), Param::Type(TypeId::STRING)],
         result: Param::Type(TypeId::BOOLEAN),
         since: LanguageVersion::V1_5,
+    },
+    Operator {
+        name: OperatorName::Comparable,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::QUANTITY), Param::Type(TypeId::QUANTITY)],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
     },
     Operator {
         name: OperatorName::ConvertQuantity,

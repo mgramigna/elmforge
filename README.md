@@ -83,6 +83,8 @@ The 1.5 ELM schema already contains `Slice` for `Skip`, `Take` and `Tail`. Only 
 
 Both `MatchesFull(x, p)` and `x.matchesFull(p)` compile to `Matches(x, '^(?:' + p + ')$')`. The [Appendix I mapping](https://cql.hl7.org/16-i-fhirpathtranslation.html#matchesfull) shows bare anchors. Elmforge adds a noncapturing group so both anchors apply to every alternative in patterns like `a|b` without renumbering captures. Ordinary `Matches` passes the pattern through unchanged.
 
+With 2.0 enabled, [`Round`](https://cql.hl7.org/09-b-cqlreference.html#round) accepts a Quantity and optional Integer precision. [`Comparable`](https://cql.hl7.org/04-logicalspecification.html#comparable) tests whether two Quantities have compatible units. Both work as methods, as in `(2.54 'cm').round(1).comparable(1 'm')`. The [compiler tests](crates/elmforge/tests/quantity_operators.rs) check the emitted ELM. The pinned `@cqframework/cql` 5.7.0 engine rejects Quantity rounding and cannot load `Comparable`.
+
 ## Source Narrative
 
 By default, each declaration includes an `Annotation` carrying its Source Narrative (`Annotation.s`): nested text chunks mapped to ELM node `localId`s so tools can highlight measure logic. Chunk boundaries and `localId`s follow Elmforge's syntax tree and differ from the Reference Translator by design ([ADR 0004](docs/adr/0004-one-semantic-profile-superset-metadata.md)).
