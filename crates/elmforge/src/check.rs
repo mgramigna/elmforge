@@ -15,6 +15,7 @@
 //! `included in`, and their `properly` forms resolve both the list form and the point form
 //! (`Contains`, `In`) and keep the cheaper (ADR 0008). `Skip`, `Take`, and `Tail` are `Slice`s
 //! with the translator's bounds, and the 2.0 `Slice` function fills in null for omitted indexes.
+//! The 2.0 `MatchesFull` is `Matches` with the pattern anchored to the whole string.
 //! A call that only matches an overload from a later Language Version gets the version
 //! Diagnostic (ADR 0010). A call with no matching overload gets one Diagnostic and the error
 //! type, and nothing that depends on it reports again.
@@ -3582,19 +3583,10 @@ impl Checker<'_> {
             )
         });
         let failed = self.bound.has_failed_function(&name.value);
-        if let Some(operator) = operator {
-            if (local.is_empty() && !failed)
-                || SYSTEM.overloads_in(operator, self.version).next().is_some()
-            {
-                return self.operator(operator, args, call.range);
-            }
-            // Only hidden System overloads share this local name. Preserve the local
-            // Diagnostic unless the call would actually resolve in a later version.
-            let types: Vec<_> = args.iter().map(|&id| self.ty(id)).collect();
-            if let Some(later) = resolve::resolves_in_later_version(self.env(), operator, &types) {
-                self.report_language_version(operator, later, call.range);
-                return (NodeKind::Error, TypeId::ERROR);
-            }
+        if let Some(operator) = operator
+            && self.should_try_system(operator, &args, !local.is_empty() || failed)
+        {
+            return self.operator(operator, args, call.range);
         }
         if !failed {
             if local.is_empty() {
@@ -3604,6 +3596,17 @@ impl Checker<'_> {
             }
         }
         (NodeKind::Error, TypeId::ERROR)
+    }
+
+    /// After local resolution fails, preserve the local Diagnostic if all System overloads
+    /// are hidden, unless a later version would accept this call (ADR 0010).
+    fn should_try_system(&self, operator: OperatorName, args: &[NodeId], shadowing: bool) -> bool {
+        if !shadowing || SYSTEM.overloads_in(operator, self.version).next().is_some() {
+            return true;
+        }
+        let types: Vec<_> = args.iter().map(|&id| self.ty(id)).collect();
+        !types.contains(&TypeId::ERROR)
+            && resolve::resolves_in_later_version(self.env(), operator, &types).is_some()
     }
 
     #[cold]
@@ -3631,7 +3634,7 @@ impl Checker<'_> {
             return self.element_access(member);
         };
         let name = &member.name;
-        if method::is_method(&name.value) {
+        if self.is_method(&name.value) {
             let receiver = self.expression(&member.receiver);
             return self.method(receiver, name, args, member.range);
         }
@@ -3648,6 +3651,11 @@ impl Checker<'_> {
                 .iter()
                 .flatten()
                 .any(|interface| interface.has_failed_function(&name.value));
+        if let Some(operator) = method::operator_of(&name.value)
+            && self.should_try_system(operator, &operands, !local.is_empty() || failed)
+        {
+            return self.operator(operator, operands, member.range);
+        }
         if failed {
         } else if local.is_empty() {
             self.report_no_function(name, "fluent function");
@@ -4981,6 +4989,13 @@ impl Checker<'_> {
         ) {
             operands = self.slice_bounds(name, operands, range);
         }
+        let name = match (name, operands.as_mut_slice()) {
+            (OperatorName::MatchesFull, [_, pattern]) => {
+                *pattern = self.anchored_pattern(*pattern, range);
+                OperatorName::Matches
+            }
+            _ => name,
+        };
         (
             NodeKind::Operator {
                 name,
@@ -4990,6 +5005,30 @@ impl Checker<'_> {
             },
             resolution.result,
         )
+    }
+
+    /// Translate `MatchesFull` to `Matches` with a pattern of `'^(?:' + pattern + ')$'`.
+    /// Appendix I shows bare anchors, but `^a|b$` would accept a partial match on either
+    /// alternative. A noncapturing group preserves capture numbers. String `+` propagates
+    /// null and emits binary `Concatenate` nodes with empty signatures.
+    /// Spec: 09-b-cqlreference#matchesfull, 16-i-fhirpathtranslation#matchesfull.
+    fn anchored_pattern(&mut self, pattern: NodeId, range: TextRange) -> NodeId {
+        let anchor = |checker: &mut Self, text: &str| {
+            checker.push_synthesized(NodeKind::Literal(text.to_owned()), TypeId::STRING, range)
+        };
+        let open = anchor(self, "^(?:");
+        let close = anchor(self, ")$");
+        let concatenate = |checker: &mut Self, operands| {
+            let kind = NodeKind::Operator {
+                name: OperatorName::Concatenate,
+                operands,
+                signature: Vec::new(),
+                precision: None,
+            };
+            checker.push_synthesized(kind, TypeId::STRING, range)
+        };
+        let opened = concatenate(self, vec![open, pattern]);
+        concatenate(self, vec![opened, close])
     }
 
     /// `width of` an interval of `point`, a Date, `DateTime`, or Time, which the spec leaves

@@ -153,6 +153,7 @@ pub(crate) enum OperatorName {
     Length,
     Lower,
     Matches,
+    MatchesFull,
     PositionOf,
     ReplaceMatches,
     Split,
@@ -312,6 +313,7 @@ impl OperatorName {
             Self::Length => "Length",
             Self::Lower => "Lower",
             Self::Matches => "Matches",
+            Self::MatchesFull => "MatchesFull",
             Self::PositionOf => "PositionOf",
             Self::ReplaceMatches => "ReplaceMatches",
             Self::Split => "Split",
@@ -426,7 +428,7 @@ impl OperatorName {
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 384] = [
+pub(super) static OPERATORS: [Operator; 385] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -1573,6 +1575,13 @@ pub(super) static OPERATORS: [Operator; 384] = [
         params: &[Param::Type(TypeId::STRING), Param::Type(TypeId::STRING)],
         result: Param::Type(TypeId::BOOLEAN),
         since: LanguageVersion::V1_5,
+    },
+    Operator {
+        name: OperatorName::MatchesFull,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::STRING), Param::Type(TypeId::STRING)],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
     },
     Operator {
         name: OperatorName::PositionOf,

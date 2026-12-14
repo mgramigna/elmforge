@@ -2122,6 +2122,13 @@ impl Lowerer<'_> {
                 severity,
                 message
             }),
+            // The checker spells it as `Matches`.
+            OperatorName::MatchesFull => {
+                return Err(Box::new(self.internal(
+                    range,
+                    "untranslated `MatchesFull` reached ELM lowering",
+                )));
+            }
             // Built by `list_call`.
             OperatorName::Contains
             | OperatorName::In

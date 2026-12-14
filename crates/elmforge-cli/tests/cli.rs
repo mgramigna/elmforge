@@ -77,20 +77,26 @@ fn any_failing_library_fails_the_run_but_the_rest_still_compile() {
 }
 
 #[test]
-fn direct_slice_requires_cql_2_and_keeps_its_operands_without_metadata() {
-    let dir = corpus(&[("Bounds.cql", "library Bounds\ndefine X: Slice({1, 2}, -1)")]);
+fn cql_2_calls_require_opt_in_and_keep_their_operands_without_metadata() {
+    let dir = corpus(&[(
+        "Bounds.cql",
+        "library Bounds\ndefine X: Slice({1, 2}, -1)\ndefine Y: 'ab'.matchesFull('a|b')",
+    )]);
     let old = elmforge(
         dir.path(),
         &["compile", "Bounds.cql", "--diagnostics", "json"],
     );
     assert_eq!(old.status.code(), Some(1));
     let document: Value = serde_json::from_slice(&old.stdout).unwrap();
-    let diagnostic = &document["libraries"][0]["diagnostics"][0];
-    assert_eq!(diagnostic["code"], "version/required");
-    assert_eq!(
-        diagnostic["span"]["startPosition"],
-        json!({"line": 2, "column": 11})
-    );
+    let diagnostics = document["libraries"][0]["diagnostics"].as_array().unwrap();
+    assert_eq!(diagnostics.len(), 2);
+    for (diagnostic, line) in diagnostics.iter().zip([2, 3]) {
+        assert_eq!(diagnostic["code"], "version/required");
+        assert_eq!(
+            diagnostic["span"]["startPosition"],
+            json!({"line": line, "column": 11})
+        );
+    }
     assert!(!dir.path().join("Bounds.json").exists());
 
     let new = elmforge(
@@ -109,12 +115,24 @@ fn direct_slice_requires_cql_2_and_keeps_its_operands_without_metadata() {
     );
     assert!(new.status.success(), "{}", stderr(&new));
     let document = read_json(&dir.path().join("Bounds.json"));
-    let slice = &document["library"]["statements"]["def"][0]["expression"];
+    let defs = &document["library"]["statements"]["def"];
+    let slice = &defs[0]["expression"];
     assert_eq!(slice["type"], "Slice");
     assert_eq!(slice["source"]["element"][1]["value"], "2");
     assert_eq!(slice["startIndex"]["type"], "Negate");
     assert_eq!(slice["startIndex"]["operand"]["value"], "1");
     assert_eq!(slice["endIndex"]["type"], "Null");
+
+    let matches = &defs[1]["expression"];
+    assert_eq!(matches["type"], "Matches");
+    assert_eq!(matches["operand"][0]["value"], "ab");
+    let pattern = &matches["operand"][1];
+    assert_eq!(pattern["type"], "Concatenate");
+    let prefix = &pattern["operand"][0];
+    assert_eq!(prefix["type"], "Concatenate");
+    assert_eq!(prefix["operand"][0]["value"], "^(?:");
+    assert_eq!(prefix["operand"][1]["value"], "a|b");
+    assert_eq!(pattern["operand"][1]["value"], ")$");
 }
 
 #[test]

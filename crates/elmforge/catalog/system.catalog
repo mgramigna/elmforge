@@ -195,7 +195,8 @@ operator TruncatedDivide(Decimal, Decimal) Decimal
 operator TruncatedDivide(Quantity, Quantity) Quantity
 
 # String Operators. `+` on two Strings resolves to `Add(String, String)`, which the checker
-# spells `Concatenate`, as the translator does.
+# spells `Concatenate`, as the translator does. The checker spells the 2.0 `MatchesFull` as
+# `Matches` of the pattern wrapped in a whole-string, noncapturing group (09-b#matchesfull).
 operator Add(String, String) String
 operator Combine(List<String>) String
 operator Combine(List<String>, String) String
@@ -206,6 +207,7 @@ operator LastPositionOf(String, String) Integer
 operator Length(String) Integer
 operator Lower(String) String
 operator Matches(String, String) Boolean
+operator MatchesFull(String, String) Boolean since 2.0
 operator PositionOf(String, String) Integer
 operator ReplaceMatches(String, String, String) String
 operator Split(String, String) List<String>

@@ -63,7 +63,7 @@ See [`tools/bench/`](tools/bench/README.md) to run the suite and [the full M3 Ma
 
 Elmforge is in beta (0.x): the Rust API, CLI flags, and emitted ELM may change between releases.
 
-- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` enables partial 2.0 support, including [`Slice`](https://cql.hl7.org/09-b-cqlreference.html#slice) with one, two or three arguments. Local functions still take precedence in both versions.
+- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` enables partial 2.0 support, including [`Slice`](https://cql.hl7.org/09-b-cqlreference.html#slice) with one, two or three arguments and [`MatchesFull`](https://cql.hl7.org/09-b-cqlreference.html#matchesfull) as a function or receiver method. Local functions still take precedence over System functions in both versions.
 - **Models:** Tested against System and FHIR 4.0.1. Other Model Infos (such as QI-Core) can be loaded with `--model-path`, though no corpus covers them yet.
 - **Deviations:** Intentional differences from the Reference Translator are listed in [`tests/deviations.toml`](tests/deviations.toml). Check it before filing a discrepancy.
 
@@ -71,14 +71,17 @@ If a Library fails to compile, differs unexpectedly from the Reference Translato
 
 ### CQL 2.0 conformance
 
-Of the 27 cases introduced in 2.0 in the [pinned suite](tools/spec/sources.json), 15 compile and have ELM checks. The remaining 12 cover `MatchesFull` and equivalent list membership. The Reference Translator has no 2.0 mode, so the [2.0 tests](crates/elmforge-harness/tests/cql2_conformance.rs) use independently written expectations alongside the existing 1.5 Oracles.
+Of the 27 cases introduced in 2.0 in the [pinned suite](tools/spec/sources.json), 18 compile and have ELM checks. The remaining 9 cover equivalent list membership. The Reference Translator has no 2.0 mode, so the [2.0 tests](crates/elmforge-harness/tests/cql2_conformance.rs) use independently written expectations alongside the existing 1.5 Oracles.
 
 | Cases | Compiler checks | Runtime matches on `@cqframework/cql` 5.7.0 |
 | --- | --- | --- |
 | `Slice` | All 10 preserve the list type, source and bounds. Omitted bounds become Integer nulls. | 5 of 10. The engine fails on null starts and mishandles negative indexes. |
+| `MatchesFull` | All 3 emit Boolean `Matches` with a full-string pattern and preserve null propagation. | 3 of 3. |
 | `Predecessor` and `Successor` | All 5 preserve the input precision of Decimal and Quantity literals. | 0 of 5. The engine uses a fixed step of 0.00000001. |
 
 The 1.5 ELM schema already contains `Slice` for `Skip`, `Take` and `Tail`. Only calling `Slice` directly as a System function requires 2.0.
+
+Both `MatchesFull(x, p)` and `x.matchesFull(p)` compile to `Matches(x, '^(?:' + p + ')$')`. The [Appendix I mapping](https://cql.hl7.org/16-i-fhirpathtranslation.html#matchesfull) shows bare anchors. Elmforge adds a noncapturing group so both anchors apply to every alternative in patterns like `a|b` without renumbering captures. Ordinary `Matches` passes the pattern through unchanged.
 
 ## Source Narrative
 
