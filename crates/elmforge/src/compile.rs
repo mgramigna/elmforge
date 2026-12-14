@@ -101,13 +101,7 @@ fn lower_root(
     let options = cache.options();
     let text = &root.source.text;
     let locator = syntax::Locator::new(text, &root.parsed.tokens);
-    let lowered = lower::lower(
-        checked,
-        cache.types(),
-        &locator,
-        &root.source.id,
-        options.narrative,
-    );
+    let lowered = lower::lower(checked, cache.types(), &locator, &root.source.id, options);
     let Lowered {
         mut library,
         declarations,
@@ -409,7 +403,7 @@ impl Graph<'_> {
             &unit.parsed.library,
             &bound,
             &unit.source.id,
-            self.cache.types(),
+            self.cache,
             &unit.usings,
             &interfaces,
             &mut diagnostics,

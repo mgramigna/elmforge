@@ -11,7 +11,7 @@
 #       A System named type. `Any` is the root and has no base. The kind is the translator's
 #       type-precedence category, used to break ties between equally scored overloads.
 #
-#   operator <Name>[<T>|<T first>|…](<Param>, ...) <Result>
+#   operator <Name>[<T>|<T first>|…](<Param>, ...) <Result> [since <1.5|2.0>]
 #       One overload. `<Name>` is the ELM node it lowers to. A parameter or the result may be a
 #       named type, or `List<…>` or `Interval<…>` of one, nested to any depth. A `<T>` after the name makes the
 #       overload generic in `T`, which may then appear as a parameter or the result, alone or in
@@ -19,6 +19,8 @@
 #       symmetrically over every operand (ADR 0008); `<T first>` binds it from the first operand
 #       alone, where the spec says so; `<T tuple>` and `<T class>` bind it symmetrically and only to a
 #       tuple or class type; `<T choice>` binds it to the union of its operands, which must be choices.
+#       `since` names the Language Version that introduced the overload, 1.5 when left out; under
+#       an older Language Version, overload resolution never sees it (ADR 0010).
 #
 #   conversion <Operator>(<From>) <To>
 #       An implicit conversion, applied by invoking the named System operator.
@@ -365,7 +367,8 @@ operator Message<T>(T, Boolean, String, String, String) T
 
 # List Operators (09-b#list-operators). List promotion and demotion are never candidates (ADR
 # 0008). `includes`, `included in`, and their `properly` forms try the list form and the point
-# form (`Contains`, `In`) and keep the cheaper; `Skip`, `Take`, and `Tail` lower to `Slice`.
+# form (`Contains`, `In`) and keep the cheaper; `Skip`, `Take`, and `Tail` lower to `Slice`, as does
+# the 2.0 `Slice` function, whose omitted indexes are null (09-b#slice).
 operator Contains<T>(List<T>, T) Boolean
 operator Distinct<T>(List<T>) List<T>
 operator Equal<T>(List<T>, List<T>) Boolean
@@ -387,6 +390,9 @@ operator ProperIn<T>(T, List<T>) Boolean
 operator ProperIncludes<T>(List<T>, List<T>) Boolean
 operator ProperIncludedIn<T>(List<T>, List<T>) Boolean
 operator SingletonFrom<T>(List<T>) T
+operator Slice<T>(List<T>) List<T> since 2.0
+operator Slice<T>(List<T>, Integer) List<T> since 2.0
+operator Slice<T>(List<T>, Integer, Integer) List<T> since 2.0
 operator Skip<T>(List<T>, Integer) List<T>
 operator Tail<T>(List<T>) List<T>
 operator Take<T>(List<T>, Integer) List<T>

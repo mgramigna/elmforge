@@ -500,6 +500,67 @@ function emitSimpleType(st: Model["simpleTypes"][number], out: string[]): void {
   out.push("}", "");
 }
 
+/** Visit the whole wire tree without recursion. Skip branches that can never carry a version marker,
+ * e.g. annotations and type specifiers. Compute that set from the overlay, not a second allowlist. */
+function emitVersionCheck(m: Model, p: Plan, out: string[]): void {
+  const gated = (s: string) => m.types.get(s)!.since === "2.0" || fields(m, s).some((f) => f.since === "2.0");
+  const marked = new Set(p.structs.filter(gated));
+  const children = (s: string) => fields(m, s).filter((f) => marked.has(fieldTypeNode(m, f.type) ?? ""));
+  const slots = new Set<string>(["Library"]);
+  let previous: number;
+  do {
+    previous = marked.size;
+    for (const [name, e] of p.enums) {
+      if (variants(m, e.base, e.kind).some((v) => marked.has(v))) marked.add(name);
+    }
+    for (const s of p.structs) {
+      if (children(s).length) marked.add(s);
+    }
+  } while (marked.size !== previous);
+  for (const s of p.structs) {
+    for (const f of children(s)) slots.add(fieldTypeNode(m, f.type)!);
+  }
+
+  function visit(s: string): void {
+    if (gated(s)) {
+      out.push(`if node.min_version() > version { return Err("${s}"); }`);
+    }
+    for (const f of children(s)) {
+      const slot = `Self::${fieldTypeNode(m, f.type)}`;
+      const field = `node.${fieldIdent(f.name)}`;
+      if (f.shape === "one") out.push(`pending.push(${slot}(&${field}));`);
+      else if (f.shape === "option") out.push(`if let Some(child) = &${field} { pending.push(${slot}(child)); }`);
+      else out.push(`pending.extend(${field}.iter().map(${slot}));`);
+    }
+  }
+
+  out.push(
+    "pub(crate) enum VersionNode<'a> {",
+    ...[...slots].map((name) => `${name}(&'a ${name}),`),
+    "}",
+    "",
+    "impl VersionNode<'_> {",
+    '#[expect(clippy::too_many_lines, reason = "one arm per ELM slot and variant with versioned descendants")]',
+    "pub(crate) fn check(self, version: LanguageVersion, pending: &mut Vec<Self>) -> Result<(), &'static str> {",
+    "match self {",
+  );
+  const patterns = new Map<string, string[]>();
+  for (const name of slots) {
+    const e = p.enums.get(name);
+    for (const v of e ? variants(m, e.base, e.kind) : [name]) {
+      if (!marked.has(v)) continue;
+      const pattern = e ? `Self::${name}(${name}::${v}(node))` : `Self::${name}(node)`;
+      patterns.set(v, [...(patterns.get(v) ?? []), pattern]);
+    }
+  }
+  for (const [name, pats] of patterns) {
+    out.push(`${pats.join(" | ")} => {`);
+    visit(name);
+    out.push("}");
+  }
+  out.push("_ => {}", "}", "Ok(())", "}", "}", "");
+}
+
 function generate(): string {
   const m = loadModel();
   const p = plan(m);
@@ -540,6 +601,7 @@ function generate(): string {
     `since_1_5!(${plain.join(", ")});`,
     "",
   );
+  emitVersionCheck(m, p, out);
   return rustfmt(out.join("\n"));
 }
 

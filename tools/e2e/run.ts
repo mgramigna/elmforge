@@ -3,12 +3,13 @@
  *
  *   node tools/e2e/run.ts             # build the CLI, compile, run, and compare
  *   node tools/e2e/run.ts --verbose   # also list engine gaps and Elmforge-only passes
+ *   node tools/e2e/run.ts --cql-2     # separately report execution of cases introduced in 2.0
  *   node tools/e2e/run.ts --cli target/debug/elmforge Abs   # an existing binary; only cases whose name has "Abs"
  *
  * It needs Node 24 and Cargo. It installs the pinned translator (`npm ci --prefix tools/oracle`) when it is missing
  * and fetches the pinned Conformance Suite on first use.
  *
- * The cases are the Conformance Suite cases marked `pass` in `tests/ratchet.txt`. The CLI compiles all of them
+ * The default cases are the Conformance Suite cases marked `pass` in `tests/ratchet.txt`. The CLI compiles all of them
  * in one run. Each case then runs twice on `@cqframework/cql`'s engine: once with the translator's committed
  * Oracle and once with Elmforge's ELM. A run passes when
  *
@@ -59,10 +60,11 @@ interface Case {
 
 type Run = { pass: boolean; detail: string };
 
-function parseArgs(argv: string[]): { verbose: boolean; cli: string | null; filters: string[] } {
-  const args = { verbose: false, cli: null as string | null, filters: [] as string[] };
+function parseArgs(argv: string[]) {
+  const args = { verbose: false, cql2: false, cli: null as string | null, filters: [] as string[] };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--verbose") args.verbose = true;
+    else if (argv[i] === "--cql-2") args.cql2 = true;
     else if (argv[i] === "--cli") args.cli = path.resolve(argv[++i] ?? "");
     else args.filters.push(argv[i]);
   }
@@ -100,11 +102,12 @@ function passingCases(filters: string[]): Case[] {
 }
 
 /** Compiles every case with one CLI run. A Library that fails writes no file; that is data, not a tool failure. */
-function compileWithElmforge(cli: string, cases: Case[]): Map<string, Elm> {
+function compileWithElmforge(cli: string, cases: Case[], version = "1.5"): Map<string, Elm> {
+  if (!cases.length) return new Map();
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "elmforge-e2e-"));
   try {
     const files = cases.map((c) => path.join(c.dir, `${c.test.name}.cql`));
-    const result = spawnSync(cli, ["compile", "--out-dir", outDir, "--diagnostics", "json", ...files], {
+    const result = spawnSync(cli, ["compile", "--language-version", version, "--out-dir", outDir, "--diagnostics", "json", ...files], {
       encoding: "utf8",
       maxBuffer: 256 * 1024 * 1024,
     });
@@ -115,7 +118,7 @@ function compileWithElmforge(cli: string, cases: Case[]): Map<string, Elm> {
     }
     const elm = new Map<string, Elm>();
     for (const name of fs.readdirSync(outDir).filter((n) => n.endsWith(".json"))) {
-      const library = JSON.parse(fs.readFileSync(path.join(outDir, name), "utf8")) as Elm;
+      const library = parseElm(fs.readFileSync(path.join(outDir, name), "utf8"));
       elm.set(library.library.identifier.id, library);
     }
     return elm;
@@ -124,9 +127,16 @@ function compileWithElmforge(cli: string, cases: Case[]): Map<string, Elm> {
   }
 }
 
+// The engine receives re-serialized JSON. Preserve numeric tokens such as Quantity.value = 1.0.
+function parseElm(text: string): Elm {
+  return JSON.parse(text, (_key, value, context) =>
+    typeof value === "number" ? JSON.rawJSON(context.source) : value,
+  ) as Elm;
+}
+
 function readOracle(c: Case): Elm | null {
   const file = path.join(c.dir, `${c.test.name}.elm.json`);
-  return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as Elm) : null;
+  return fs.existsSync(file) ? parseElm(fs.readFileSync(file, "utf8")) : null;
 }
 
 /** The suite's `<output>`, compiled by the translator as the one define of its own Library. */
@@ -138,7 +148,7 @@ function compileExpected(output: string): Elm | string {
   if (errors.length > 0) {
     return `the expected output does not compile: ${errors.map((e) => e.annotation.message).join("; ")}`;
   }
-  return JSON.parse(result.json) as Elm;
+  return parseElm(result.json);
 }
 
 /** Compares `Actual."<define>"` with `Expected."Expected"`, both ways, in ELM the engine runs directly. */
@@ -197,8 +207,45 @@ function run(c: Case, elm: Elm | null, expected: Elm | string | null): Run {
   return { pass: false, detail: `got ${got}, expected ${c.test.output}` };
 }
 
+/** The pinned translator has no 2.0 mode. Report execution against suite outputs separately
+ * from both the 1.5 relative bar and the Rust tests of 2.0 ELM structure. */
+function reportCql2(cli: string, filters: string[]): void {
+  const cases: Case[] = [];
+  for (const test of loadSuite()) {
+    if (!test.versions.some((v) => compareToTwo(v) === 0)) continue;
+    if (test.versions.some((v) => compareToTwo(v) > 0) || test.versionsTo.some((v) => compareToTwo(v) < 0)) continue;
+    const name = `conformance/${test.file}/${test.name}`;
+    if (filters.length && !filters.some((filter) => name.includes(filter))) continue;
+    cases.push({ name, dir: path.join(CORPUS, name), test });
+  }
+  const compiled = compileWithElmforge(cli, cases, "2.0");
+  let passed = 0;
+  let attempted = 0;
+  for (const c of cases) {
+    const elm = compiled.get(c.test.name);
+    if (!elm || (c.test.invalid === null && c.test.output === null)) continue;
+    const expected = c.test.invalid === null && c.test.output !== null ? compileExpected(c.test.output) : null;
+    const result = run(c, elm, expected);
+    attempted++;
+    if (result.pass) passed++;
+    else process.stdout.write(`  ${c.test.name}: ${result.detail}\n`);
+  }
+  process.stdout.write(
+    `CQL 2.0 on @cqframework/cql@${TRANSLATOR_VERSION}'s engine: ${compiled.size}/${cases.length} compiled, ` +
+      `${passed}/${attempted} matched suite outputs.\n`,
+  );
+}
+
+/** Compare a dotted version tag to 2.0.0 with implicit trailing zeros. */
+function compareToTwo(tag: string): number {
+  if (!/^\d+(\.\d+)*$/.test(tag)) throw new Error(`invalid version tag ${tag}`);
+  const [major, ...rest] = tag.split(".").map(Number);
+  return major - 2 || (rest.some((part) => part !== 0) ? 1 : 0);
+}
+
 function main(): void {
   const args = parseArgs(process.argv.slice(2));
+  if (args.cql2) return reportCql2(args.cli ?? buildCli(), args.filters);
   const all = passingCases(args.filters);
   const cases = all.filter((c) => c.test.invalid !== null || c.test.output !== null);
   const cli = args.cli ?? buildCli();

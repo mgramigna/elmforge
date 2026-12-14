@@ -216,6 +216,9 @@ pub enum Code {
     /// A related-context retrieve whose context is not one value that a Model Info knows the context
     /// of.
     InvalidRelatedContext,
+    /// A construct that a later Language Version has but the selected one does not, such as a call
+    /// that only a CQL 2.0 System function matches in a 1.5 compilation (ADR 0010).
+    LanguageVersionRequired,
     /// Valid CQL that Elmforge does not compile yet.
     Unsupported,
     /// A broken invariant inside Elmforge. Please report it.
@@ -277,6 +280,7 @@ impl Code {
             Self::CodePathMissing => "retrieve/code-path-missing",
             Self::TerminologyMismatch => "retrieve/terminology-mismatch",
             Self::InvalidRelatedContext => "retrieve/invalid-context",
+            Self::LanguageVersionRequired => "version/required",
             Self::Unsupported => "unsupported",
             Self::Internal => "internal",
         }

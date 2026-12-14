@@ -77,6 +77,47 @@ fn any_failing_library_fails_the_run_but_the_rest_still_compile() {
 }
 
 #[test]
+fn direct_slice_requires_cql_2_and_keeps_its_operands_without_metadata() {
+    let dir = corpus(&[("Bounds.cql", "library Bounds\ndefine X: Slice({1, 2}, -1)")]);
+    let old = elmforge(
+        dir.path(),
+        &["compile", "Bounds.cql", "--diagnostics", "json"],
+    );
+    assert_eq!(old.status.code(), Some(1));
+    let document: Value = serde_json::from_slice(&old.stdout).unwrap();
+    let diagnostic = &document["libraries"][0]["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "version/required");
+    assert_eq!(
+        diagnostic["span"]["startPosition"],
+        json!({"line": 2, "column": 11})
+    );
+    assert!(!dir.path().join("Bounds.json").exists());
+
+    let new = elmforge(
+        dir.path(),
+        &[
+            "compile",
+            "Bounds.cql",
+            "--language-version",
+            "2.0",
+            "--no-result-types",
+            "--no-locators",
+            "--no-local-ids",
+            "--no-signatures",
+            "--no-narrative",
+        ],
+    );
+    assert!(new.status.success(), "{}", stderr(&new));
+    let document = read_json(&dir.path().join("Bounds.json"));
+    let slice = &document["library"]["statements"]["def"][0]["expression"];
+    assert_eq!(slice["type"], "Slice");
+    assert_eq!(slice["source"]["element"][1]["value"], "2");
+    assert_eq!(slice["startIndex"]["type"], "Negate");
+    assert_eq!(slice["startIndex"]["operand"]["value"], "1");
+    assert_eq!(slice["endIndex"]["type"], "Null");
+}
+
+#[test]
 fn metadata_flags_drop_their_fields() {
     let dir = corpus(&[("Good.cql", GOOD)]);
     let full = elmforge(dir.path(), &["compile", "Good.cql", "--out-dir", "full"]);
