@@ -412,6 +412,16 @@ pub fn compile_case(case: &Case, cache: &Cache) -> Result<(String, Compilation),
         &resolver,
         own_cache.as_ref().unwrap_or(cache),
     );
+    // Validate the final ELM independently of the lowerer's checks, before normalization.
+    if let Some(library) = &compilation.elm {
+        let version = cache.options().language_version;
+        library.check_version(version).map_err(|kind| {
+            format!(
+                "{}: {kind} uses ELM unavailable in CQL {version}",
+                case.name
+            )
+        })?;
+    }
     Ok((text, compilation))
 }
 

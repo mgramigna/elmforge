@@ -9,7 +9,8 @@
 //! written only when set; and [`Decimal`] values as exact JSON numbers.
 //!
 //! One type set covers CQL 1.5 and 2.0. Types and fields that are new in 2.0 say so in their
-//! docs, and [`MinVersion`] reports which edition a node needs. Nothing here enforces it.
+//! docs. [`MinVersion`] reports which edition a node needs and [`Library::check_version`] checks a
+//! whole Library on request.
 //!
 //! The `deserialize` feature adds `Deserialize` impls and `from_json` so tests can read
 //! translator ELM back. It lifts `serde_json`'s recursion limit, so it is for trusted input only.

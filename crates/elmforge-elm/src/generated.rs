@@ -10185,3 +10185,1002 @@ since_1_5!(
     CqlToElmError,
     CqlToElmInfo
 );
+
+pub(crate) enum VersionNode<'a> {
+    Library(&'a Library),
+    Expression(&'a Expression),
+    TupleElement(&'a TupleElement),
+    InstanceElement(&'a InstanceElement),
+    CaseItem(&'a CaseItem),
+    SortByItem(&'a SortByItem),
+    AnyAliasedQuerySource(&'a AnyAliasedQuerySource),
+    LetClause(&'a LetClause),
+    RelationshipClause(&'a RelationshipClause),
+    ReturnClause(&'a ReturnClause),
+    AggregateClause(&'a AggregateClause),
+    SortClause(&'a SortClause),
+    CodeFilterElement(&'a CodeFilterElement),
+    DateFilterElement(&'a DateFilterElement),
+    OtherFilterElement(&'a OtherFilterElement),
+    Tuple(&'a Tuple),
+    LibraryDirectives(&'a LibraryDirectives),
+    LibraryUsings(&'a LibraryUsings),
+    LibraryIncludes(&'a LibraryIncludes),
+    LibraryParameters(&'a LibraryParameters),
+    LibraryStatements(&'a LibraryStatements),
+    LibraryInfoDefs(&'a LibraryInfoDefs),
+    AnyInfoDef(&'a AnyInfoDef),
+    DirectiveDef(&'a DirectiveDef),
+    UsingDef(&'a UsingDef),
+    IncludeDef(&'a IncludeDef),
+    ParameterDef(&'a ParameterDef),
+    AnyExpressionDef(&'a AnyExpressionDef),
+    TupleTypeInfoDefElement(&'a TupleTypeInfoDefElement),
+    ClassInfoDefElement(&'a ClassInfoDefElement),
+    RelationshipInfoDef(&'a RelationshipInfoDef),
+}
+
+impl VersionNode<'_> {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per ELM slot and variant with versioned descendants"
+    )]
+    pub(crate) fn check(
+        self,
+        version: LanguageVersion,
+        pending: &mut Vec<Self>,
+    ) -> Result<(), &'static str> {
+        match self {
+            Self::Library(node) => {
+                if node.min_version() > version {
+                    return Err("Library");
+                }
+                if let Some(child) = &node.directives {
+                    pending.push(Self::LibraryDirectives(child));
+                }
+                if let Some(child) = &node.usings {
+                    pending.push(Self::LibraryUsings(child));
+                }
+                if let Some(child) = &node.includes {
+                    pending.push(Self::LibraryIncludes(child));
+                }
+                if let Some(child) = &node.parameters {
+                    pending.push(Self::LibraryParameters(child));
+                }
+                if let Some(child) = &node.statements {
+                    pending.push(Self::LibraryStatements(child));
+                }
+                if let Some(child) = &node.info_defs {
+                    pending.push(Self::LibraryInfoDefs(child));
+                }
+            }
+            Self::Expression(Expression::Not(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::IsNull(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::IsTrue(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::IsFalse(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Is(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::As(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Convert(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::CanConvert(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ToBoolean(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ConvertsToBoolean(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ToConcept(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ConvertsToDate(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ToDate(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ConvertsToDateTime(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ToDateTime(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ConvertsToDecimal(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ToDecimal(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ConvertsToInteger(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ToInteger(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ConvertsToLong(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ToLong(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ConvertsToQuantity(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ToQuantity(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ConvertsToRatio(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ToRatio(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ToList(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ToChars(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ConvertsToString(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ToString(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ConvertsToTime(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ToTime(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Ceiling(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Floor(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Truncate(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Abs(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Negate(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Ln(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Exp(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Successor(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Predecessor(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Precision(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Length(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Upper(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Lower(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::DateFrom(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::TimeFrom(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::TimezoneFrom(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::TimezoneOffsetFrom(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::DateTimeComponentFrom(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::PointFrom(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Width(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Size(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Start(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::End(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Exists(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Flatten(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::Distinct(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::SingletonFrom(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::ExpandValueSet(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::CalculateAge(node)) => {
+                pending.push(Self::Expression(&node.operand));
+            }
+            Self::Expression(Expression::And(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Or(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Xor(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Implies(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::CanConvertQuantity(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::ConvertQuantity(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Equal(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Equivalent(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::NotEqual(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Less(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Greater(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::LessOrEqual(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::GreaterOrEqual(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Add(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Subtract(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Multiply(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Divide(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::TruncatedDivide(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Modulo(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Log(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Power(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::LowBoundary(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::HighBoundary(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Indexer(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::StartsWith(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::EndsWith(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Matches(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::DurationBetween(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::DifferenceBetween(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::SameAs(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::SameOrBefore(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::SameOrAfter(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Contains(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::ProperContains(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::In(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::ProperIn(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Includes(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::IncludedIn(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::ProperIncludes(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::ProperIncludedIn(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Before(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::After(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Meets(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::MeetsBefore(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::MeetsAfter(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Overlaps(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::OverlapsBefore(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::OverlapsAfter(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Starts(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Ends(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Collapse(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Expand(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Times(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Subsumes(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::SubsumedBy(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::CalculateAgeAt(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Comparable(node)) => {
+                if node.min_version() > version {
+                    return Err("Comparable");
+                }
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::EquivalentContains(node)) => {
+                if node.min_version() > version {
+                    return Err("EquivalentContains");
+                }
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::EquivalentIn(node)) => {
+                if node.min_version() > version {
+                    return Err("EquivalentIn");
+                }
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::ReplaceMatches(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Coalesce(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Concatenate(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Union(node)) => {
+                if node.min_version() > version {
+                    return Err("Union");
+                }
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Intersect(node)) => {
+                if node.min_version() > version {
+                    return Err("Intersect");
+                }
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Except(node)) => {
+                if node.min_version() > version {
+                    return Err("Except");
+                }
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Round(node)) => {
+                pending.push(Self::Expression(&node.operand));
+                if let Some(child) = &node.precision {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::Combine(node)) => {
+                pending.push(Self::Expression(&node.source));
+                if let Some(child) = &node.separator {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::Split(node)) => {
+                pending.push(Self::Expression(&node.string_to_split));
+                if let Some(child) = &node.separator {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::SplitOnMatches(node)) => {
+                pending.push(Self::Expression(&node.string_to_split));
+                pending.push(Self::Expression(&node.separator_pattern));
+            }
+            Self::Expression(Expression::PositionOf(node)) => {
+                pending.push(Self::Expression(&node.pattern));
+                pending.push(Self::Expression(&node.string));
+            }
+            Self::Expression(Expression::LastPositionOf(node)) => {
+                pending.push(Self::Expression(&node.pattern));
+                pending.push(Self::Expression(&node.string));
+            }
+            Self::Expression(Expression::Substring(node)) => {
+                pending.push(Self::Expression(&node.string_to_sub));
+                pending.push(Self::Expression(&node.start_index));
+                if let Some(child) = &node.length {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::Date(node)) => {
+                pending.push(Self::Expression(&node.year));
+                if let Some(child) = &node.month {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.day {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::DateTime(node)) => {
+                pending.push(Self::Expression(&node.year));
+                if let Some(child) = &node.month {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.day {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.hour {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.minute {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.second {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.millisecond {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.timezone_offset {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::Time(node)) => {
+                pending.push(Self::Expression(&node.hour));
+                if let Some(child) = &node.minute {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.second {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.millisecond {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::First(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Last(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Slice(node)) => {
+                pending.push(Self::Expression(&node.source));
+                pending.push(Self::Expression(&node.start_index));
+                pending.push(Self::Expression(&node.end_index));
+            }
+            Self::Expression(Expression::IndexOf(node)) => {
+                pending.push(Self::Expression(&node.source));
+                pending.push(Self::Expression(&node.element));
+            }
+            Self::Expression(Expression::Children(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Descendants(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Descendents(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Message(node)) => {
+                pending.push(Self::Expression(&node.source));
+                if let Some(child) = &node.condition {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.code {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.severity {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.message {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::InCodeSystem(node)) => {
+                pending.push(Self::Expression(&node.code));
+                if let Some(child) = &node.codesystem_expression {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::AnyInCodeSystem(node)) => {
+                pending.push(Self::Expression(&node.codes));
+                if let Some(child) = &node.codesystem_expression {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::InValueSet(node)) => {
+                pending.push(Self::Expression(&node.code));
+                if let Some(child) = &node.valueset_expression {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::AnyInValueSet(node)) => {
+                pending.push(Self::Expression(&node.codes));
+                if let Some(child) = &node.valueset_expression {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::CodeSystemContains(node)) => {
+                if node.min_version() > version {
+                    return Err("CodeSystemContains");
+                }
+                if let Some(child) = &node.codesystem_expression {
+                    pending.push(Self::Expression(child));
+                }
+                pending.push(Self::Expression(&node.code));
+            }
+            Self::Expression(Expression::CodeSystemContainsAny(node)) => {
+                if node.min_version() > version {
+                    return Err("CodeSystemContainsAny");
+                }
+                if let Some(child) = &node.codesystem_expression {
+                    pending.push(Self::Expression(child));
+                }
+                pending.push(Self::Expression(&node.codes));
+            }
+            Self::Expression(Expression::ValueSetContains(node)) => {
+                if node.min_version() > version {
+                    return Err("ValueSetContains");
+                }
+                if let Some(child) = &node.valueset_expression {
+                    pending.push(Self::Expression(child));
+                }
+                pending.push(Self::Expression(&node.code));
+            }
+            Self::Expression(Expression::ValueSetContainsAny(node)) => {
+                if node.min_version() > version {
+                    return Err("ValueSetContainsAny");
+                }
+                if let Some(child) = &node.valueset_expression {
+                    pending.push(Self::Expression(child));
+                }
+                pending.push(Self::Expression(&node.codes));
+            }
+            Self::Expression(Expression::FunctionRef(node)) => {
+                pending.extend(node.operand.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::Tuple(node)) | Self::Tuple(node) => {
+                pending.extend(node.element.iter().map(Self::TupleElement));
+            }
+            Self::Expression(Expression::Instance(node)) => {
+                pending.extend(node.element.iter().map(Self::InstanceElement));
+            }
+            Self::Expression(Expression::Interval(node)) => {
+                if let Some(child) = &node.low {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.low_closed_expression {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.high {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.high_closed_expression {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::List(node)) => {
+                pending.extend(node.element.iter().map(Self::Expression));
+            }
+            Self::Expression(Expression::If(node)) => {
+                pending.push(Self::Expression(&node.condition));
+                pending.push(Self::Expression(&node.then));
+                pending.push(Self::Expression(&node.r#else));
+            }
+            Self::Expression(Expression::Case(node)) => {
+                if let Some(child) = &node.comparand {
+                    pending.push(Self::Expression(child));
+                }
+                pending.extend(node.case_item.iter().map(Self::CaseItem));
+                pending.push(Self::Expression(&node.r#else));
+            }
+            Self::Expression(Expression::Filter(node)) => {
+                pending.push(Self::Expression(&node.source));
+                pending.push(Self::Expression(&node.condition));
+            }
+            Self::Expression(Expression::Sort(node)) => {
+                pending.push(Self::Expression(&node.source));
+                pending.extend(node.by.iter().map(Self::SortByItem));
+            }
+            Self::Expression(Expression::ForEach(node)) => {
+                pending.push(Self::Expression(&node.source));
+                pending.push(Self::Expression(&node.element));
+            }
+            Self::Expression(Expression::Repeat(node)) => {
+                if node.min_version() > version {
+                    return Err("Repeat");
+                }
+                pending.push(Self::Expression(&node.source));
+                pending.push(Self::Expression(&node.element));
+            }
+            Self::Expression(Expression::Aggregate(node)) => {
+                pending.push(Self::Expression(&node.source));
+                pending.push(Self::Expression(&node.iteration));
+                if let Some(child) = &node.initial_value {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::Count(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Sum(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Product(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Min(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Max(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Avg(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::GeometricMean(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Median(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Mode(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Variance(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::PopulationVariance(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::StdDev(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::PopulationStdDev(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::AllTrue(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::AnyTrue(node)) => {
+                pending.push(Self::Expression(&node.source));
+            }
+            Self::Expression(Expression::Property(node)) => {
+                if let Some(child) = &node.source {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::Search(node)) => {
+                if let Some(child) = &node.source {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::Expression(Expression::Query(node)) => {
+                pending.extend(node.source.iter().map(Self::AnyAliasedQuerySource));
+                pending.extend(node.r#let.iter().map(Self::LetClause));
+                pending.extend(node.relationship.iter().map(Self::RelationshipClause));
+                if let Some(child) = &node.r#where {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.r#return {
+                    pending.push(Self::ReturnClause(child));
+                }
+                if let Some(child) = &node.aggregate {
+                    pending.push(Self::AggregateClause(child));
+                }
+                if let Some(child) = &node.sort {
+                    pending.push(Self::SortClause(child));
+                }
+            }
+            Self::Expression(Expression::Retrieve(node)) => {
+                if let Some(child) = &node.id {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.codes {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.date_range {
+                    pending.push(Self::Expression(child));
+                }
+                if let Some(child) = &node.context {
+                    pending.push(Self::Expression(child));
+                }
+                pending.extend(node.code_filter.iter().map(Self::CodeFilterElement));
+                pending.extend(node.date_filter.iter().map(Self::DateFilterElement));
+                pending.extend(node.other_filter.iter().map(Self::OtherFilterElement));
+            }
+            Self::TupleElement(node) => {
+                pending.push(Self::Expression(&node.value));
+            }
+            Self::InstanceElement(node) => {
+                pending.push(Self::Expression(&node.value));
+            }
+            Self::CaseItem(node) => {
+                pending.push(Self::Expression(&node.when));
+                pending.push(Self::Expression(&node.then));
+            }
+            Self::SortByItem(SortByItem::ByExpression(node)) => {
+                pending.push(Self::Expression(&node.expression));
+            }
+            Self::AnyAliasedQuerySource(AnyAliasedQuerySource::AliasedQuerySource(node)) => {
+                pending.push(Self::Expression(&node.expression));
+            }
+            Self::AnyAliasedQuerySource(AnyAliasedQuerySource::With(node))
+            | Self::RelationshipClause(RelationshipClause::With(node)) => {
+                pending.push(Self::Expression(&node.expression));
+                pending.push(Self::Expression(&node.such_that));
+            }
+            Self::AnyAliasedQuerySource(AnyAliasedQuerySource::Without(node))
+            | Self::RelationshipClause(RelationshipClause::Without(node)) => {
+                pending.push(Self::Expression(&node.expression));
+                pending.push(Self::Expression(&node.such_that));
+            }
+            Self::LetClause(node) => {
+                pending.push(Self::Expression(&node.expression));
+            }
+            Self::ReturnClause(node) => {
+                pending.push(Self::Expression(&node.expression));
+            }
+            Self::AggregateClause(node) => {
+                pending.push(Self::Expression(&node.expression));
+                if let Some(child) = &node.starting {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::SortClause(node) => {
+                pending.extend(node.by.iter().map(Self::SortByItem));
+            }
+            Self::CodeFilterElement(node) => {
+                pending.push(Self::Expression(&node.value));
+            }
+            Self::DateFilterElement(node) => {
+                pending.push(Self::Expression(&node.value));
+            }
+            Self::OtherFilterElement(node) => {
+                pending.push(Self::Expression(&node.value));
+            }
+            Self::LibraryDirectives(node) => {
+                if node.min_version() > version {
+                    return Err("LibraryDirectives");
+                }
+                pending.extend(node.def.iter().map(Self::DirectiveDef));
+            }
+            Self::LibraryUsings(node) => {
+                pending.extend(node.def.iter().map(Self::UsingDef));
+            }
+            Self::LibraryIncludes(node) => {
+                pending.extend(node.def.iter().map(Self::IncludeDef));
+            }
+            Self::LibraryParameters(node) => {
+                pending.extend(node.def.iter().map(Self::ParameterDef));
+            }
+            Self::LibraryStatements(node) => {
+                pending.extend(node.def.iter().map(Self::AnyExpressionDef));
+            }
+            Self::LibraryInfoDefs(node) => {
+                if node.min_version() > version {
+                    return Err("LibraryInfoDefs");
+                }
+                pending.extend(node.def.iter().map(Self::AnyInfoDef));
+            }
+            Self::AnyInfoDef(AnyInfoDef::InfoDef(node)) => {
+                if node.min_version() > version {
+                    return Err("InfoDef");
+                }
+            }
+            Self::AnyInfoDef(AnyInfoDef::ContextInfoDef(node)) => {
+                if node.min_version() > version {
+                    return Err("ContextInfoDef");
+                }
+            }
+            Self::AnyInfoDef(AnyInfoDef::RelationshipInfoDef(node))
+            | Self::RelationshipInfoDef(node) => {
+                if node.min_version() > version {
+                    return Err("RelationshipInfoDef");
+                }
+            }
+            Self::AnyInfoDef(AnyInfoDef::ClassInfoDefElement(node))
+            | Self::ClassInfoDefElement(node) => {
+                if node.min_version() > version {
+                    return Err("ClassInfoDefElement");
+                }
+            }
+            Self::AnyInfoDef(AnyInfoDef::SimpleTypeInfoDef(node)) => {
+                if node.min_version() > version {
+                    return Err("SimpleTypeInfoDef");
+                }
+            }
+            Self::AnyInfoDef(AnyInfoDef::IntervalTypeInfoDef(node)) => {
+                if node.min_version() > version {
+                    return Err("IntervalTypeInfoDef");
+                }
+            }
+            Self::AnyInfoDef(AnyInfoDef::ListTypeInfoDef(node)) => {
+                if node.min_version() > version {
+                    return Err("ListTypeInfoDef");
+                }
+            }
+            Self::AnyInfoDef(AnyInfoDef::TupleTypeInfoDef(node)) => {
+                if node.min_version() > version {
+                    return Err("TupleTypeInfoDef");
+                }
+                pending.extend(node.element.iter().map(Self::TupleTypeInfoDefElement));
+            }
+            Self::AnyInfoDef(AnyInfoDef::ClassInfoDef(node)) => {
+                if node.min_version() > version {
+                    return Err("ClassInfoDef");
+                }
+                pending.extend(node.element.iter().map(Self::ClassInfoDefElement));
+                pending.extend(
+                    node.context_relationship
+                        .iter()
+                        .map(Self::RelationshipInfoDef),
+                );
+                pending.extend(
+                    node.target_context_relationship
+                        .iter()
+                        .map(Self::RelationshipInfoDef),
+                );
+            }
+            Self::AnyInfoDef(AnyInfoDef::ProfileInfoDef(node)) => {
+                if node.min_version() > version {
+                    return Err("ProfileInfoDef");
+                }
+                pending.extend(node.element.iter().map(Self::ClassInfoDefElement));
+                pending.extend(
+                    node.context_relationship
+                        .iter()
+                        .map(Self::RelationshipInfoDef),
+                );
+                pending.extend(
+                    node.target_context_relationship
+                        .iter()
+                        .map(Self::RelationshipInfoDef),
+                );
+            }
+            Self::AnyInfoDef(AnyInfoDef::ChoiceTypeInfoDef(node)) => {
+                if node.min_version() > version {
+                    return Err("ChoiceTypeInfoDef");
+                }
+            }
+            Self::AnyInfoDef(AnyInfoDef::TupleTypeInfoDefElement(node))
+            | Self::TupleTypeInfoDefElement(node) => {
+                if node.min_version() > version {
+                    return Err("TupleTypeInfoDefElement");
+                }
+            }
+            Self::AnyInfoDef(AnyInfoDef::ConversionInfoDef(node)) => {
+                if node.min_version() > version {
+                    return Err("ConversionInfoDef");
+                }
+            }
+            Self::DirectiveDef(node) => {
+                if node.min_version() > version {
+                    return Err("DirectiveDef");
+                }
+            }
+            Self::UsingDef(node) => {
+                if node.min_version() > version {
+                    return Err("UsingDef");
+                }
+            }
+            Self::IncludeDef(node) => {
+                if node.min_version() > version {
+                    return Err("IncludeDef");
+                }
+                if let Some(child) = &node.bind {
+                    pending.push(Self::Tuple(child));
+                }
+            }
+            Self::ParameterDef(node) => {
+                if let Some(child) = &node.default {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::AnyExpressionDef(AnyExpressionDef::ExpressionDef(node)) => {
+                if let Some(child) = &node.expression {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            Self::AnyExpressionDef(AnyExpressionDef::FunctionDef(node)) => {
+                if let Some(child) = &node.expression {
+                    pending.push(Self::Expression(child));
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+}

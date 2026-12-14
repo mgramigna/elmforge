@@ -56,6 +56,7 @@ use crate::check::{
 };
 use crate::diagnostic::{Code, Diagnostic};
 use crate::narrative::{Declaration, SpanRecord};
+use crate::options::Options;
 use crate::source::{SourceId, TextRange};
 use crate::syntax::ast::{self, Access, TemporalKind};
 use crate::syntax::{Locator, Tag};
@@ -167,19 +168,19 @@ pub(crate) struct Lowered {
     pub(crate) declarations: Vec<Declaration>,
 }
 
-/// Lowers a checked Library, recording spans for narrative when `narrative` is set. An error type
-/// reaching here is a broken invariant, reported as an `internal` Diagnostic.
+/// Lowers a checked Library, recording spans when narrative is enabled. An error type or an
+/// unavailable ELM construct reaching here is a broken invariant (ADR 0010).
 pub(crate) fn lower(
     library: &CheckedLibrary,
     types: &Types,
     locator: &Locator<'_>,
     source: &SourceId,
-    narrative: bool,
+    options: &Options,
 ) -> Result<Lowered, Box<Diagnostic>> {
     let mut lowerer = Lowerer {
         tags: &library.tags,
         ids: LocalIds::default(),
-        spans: narrative.then(Vec::new),
+        spans: options.narrative.then(Vec::new),
         depth: TREE_DEPTH,
         written: true,
         locator,
@@ -224,6 +225,7 @@ pub(crate) fn lower(
         concepts,
         statements,
     } = sections;
+    let header = library.range;
     let library = Library {
         local_id,
         locator: None,
@@ -253,9 +255,27 @@ pub(crate) fn lower(
         statements: (!statements.is_empty()).then_some(LibraryStatements { def: statements }),
         info_defs: None,
     };
+    check_version(&library, options.language_version, source, header)?;
     Ok(Lowered {
         library,
         declarations: lowerer.spans.unwrap_or_default(),
+    })
+}
+
+/// Check the completed tree before any metadata is stripped. A System function can be
+/// newer than its ELM representation, as with `Slice`, so only wire markers apply here.
+fn check_version(
+    library: &Library,
+    version: crate::LanguageVersion,
+    source: &SourceId,
+    header: TextRange,
+) -> Result<(), Box<Diagnostic>> {
+    library.check_version(version).map_err(|kind| {
+        Box::new(internal(
+            source,
+            header,
+            &format!("an ELM {kind} node or field unavailable in CQL {version}"),
+        ))
     })
 }
 
@@ -2124,6 +2144,7 @@ impl Lowerer<'_> {
             | OperatorName::Skip
             | OperatorName::Take
             | OperatorName::Tail
+            | OperatorName::Slice
             | OperatorName::AllTrue
             | OperatorName::AnyTrue
             | OperatorName::Avg
@@ -2314,7 +2335,7 @@ impl Lowerer<'_> {
             OperatorName::Last => end_of_list!(Last),
             OperatorName::IndexOf => named!(IndexOf { source, element }),
             // The checker gives each the start and end indexes.
-            OperatorName::Skip | OperatorName::Take | OperatorName::Tail => {
+            OperatorName::Skip | OperatorName::Take | OperatorName::Tail | OperatorName::Slice => {
                 named!(Slice {
                     source,
                     start_index,
@@ -2574,4 +2595,27 @@ struct Meta {
     locator: Option<String>,
     result_type_name: Option<QName>,
     result_type_specifier: Option<TypeSpecifier>,
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::source::TextRange;
+    use crate::{Cache, Code, EmptyResolver, LanguageVersion, Source, compile};
+
+    #[test]
+    fn a_version_gate_leak_is_an_internal_error() {
+        let source = Source::new("Test.cql", "library Test");
+        let mut library = compile(&source, &EmptyResolver, &Cache::default())
+            .elm
+            .unwrap();
+        // A 2.0-only field cannot normally reach lowering on a 1.5 compile.
+        library.usings.as_mut().unwrap().def[0].name = Some("System".into());
+        let header = TextRange::new(0, 12);
+        let validate = |version| super::check_version(&library, version, &source.id, header);
+        let error = validate(LanguageVersion::V1_5).unwrap_err();
+        assert_eq!(error.code, Code::Internal);
+        assert_eq!(error.span, header.in_source(&source.id));
+        assert!(error.message.contains("UsingDef"));
+        assert!(validate(LanguageVersion::V2_0).is_ok());
+    }
 }

@@ -8,6 +8,7 @@ mod generated;
 
 pub(crate) use generated::OperatorName;
 
+use crate::LanguageVersion;
 use crate::types::TypeId;
 
 /// The translator's type-precedence category, used to break ties between equally scored
@@ -94,6 +95,9 @@ pub(crate) struct Operator {
     pub(crate) generic: Generic,
     pub(crate) params: &'static [Param],
     pub(crate) result: Param,
+    /// The Language Version that introduced it. Under an older one, overload resolution never
+    /// sees it (ADR 0010).
+    pub(crate) since: LanguageVersion,
 }
 
 /// A conversion, applied by invoking `operator`: implicit, or only for `convert … to <type>`.
@@ -132,6 +136,15 @@ impl Catalog {
             .iter()
             .skip_while(move |op| op.name != name)
             .take_while(move |op| op.name == name)
+    }
+
+    /// Every overload of `name` that `version` has.
+    pub(crate) fn overloads_in(
+        &self,
+        name: OperatorName,
+        version: LanguageVersion,
+    ) -> impl Iterator<Item = &Operator> {
+        self.overloads(name).filter(move |op| op.since <= version)
     }
 
     /// The implicit conversion from exactly `from` to exactly `to`.
@@ -178,7 +191,8 @@ impl Catalog {
 
 #[cfg(test)]
 mod tests {
-    use super::SYSTEM;
+    use super::{OperatorName, SYSTEM};
+    use crate::LanguageVersion;
     use crate::types::TypeId;
 
     #[test]
@@ -190,7 +204,17 @@ mod tests {
         assert_eq!(SYSTEM.type_named("Time"), Some(TypeId::TIME));
         assert_eq!(
             SYSTEM.operator_named("Coalesce"),
-            Some(super::OperatorName::Coalesce)
+            Some(OperatorName::Coalesce)
         );
+    }
+
+    #[test]
+    fn overloads_carry_the_version_that_introduced_them() {
+        let slice = |version| SYSTEM.overloads_in(OperatorName::Slice, version).count();
+        assert_eq!(slice(LanguageVersion::V1_5), 0);
+        assert_eq!(slice(LanguageVersion::V2_0), 3);
+        let skip = |version| SYSTEM.overloads_in(OperatorName::Skip, version).count();
+        assert_eq!(skip(LanguageVersion::V1_5), 1);
+        assert_eq!(skip(LanguageVersion::V2_0), 1);
     }
 }

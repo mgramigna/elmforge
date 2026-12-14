@@ -14,8 +14,10 @@
 //! and `case` take the common type of their parts, and conditions must be Boolean. `includes`,
 //! `included in`, and their `properly` forms resolve both the list form and the point form
 //! (`Contains`, `In`) and keep the cheaper (ADR 0008). `Skip`, `Take`, and `Tail` are `Slice`s
-//! with the translator's bounds. A call with no matching overload gets one Diagnostic and the
-//! error type, and nothing that depends on it reports again.
+//! with the translator's bounds, and the 2.0 `Slice` function fills in null for omitted indexes.
+//! A call that only matches an overload from a later Language Version gets the version
+//! Diagnostic (ADR 0010). A call with no matching overload gets one Diagnostic and the error
+//! type, and nothing that depends on it reports again.
 //!
 //! An interval selector's bounds take their common type, and bounds with none are an error. An
 //! interval converts point by point: a selector is rebuilt with converted bounds, and any other
@@ -80,6 +82,7 @@ mod method;
 mod query;
 mod retrieve;
 
+use crate::LanguageVersion;
 use crate::bind::{Binding, Bound};
 use crate::catalog::{OperatorName, Param, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
@@ -111,6 +114,7 @@ pub(crate) use self::context::SpecificContext;
 pub(crate) use self::retrieve::RetrieveNode;
 use crate::interface::{FunctionSig, Interface, Member};
 use crate::model::{Loaded, Model, ModelConversion};
+use crate::options::Cache;
 use crate::types::{TypeId, Types};
 
 /// A checked Library: everything lowering needs, with every decision made.
@@ -949,15 +953,15 @@ pub(crate) enum ConvertKind {
     Operator(OperatorName),
 }
 
-/// Checks `library` against what each of its `using`s loaded, in source order, and the interfaces
-/// of its includes, one per `include` in source order, `None` for one that failed and has been
-/// reported. The Checked Library is present only when
-/// there are no errors, which are added to `diagnostics`.
+/// Checks `library` with the types and Language Version of `cache` against what each of its
+/// `using`s loaded, in source order, and the interfaces of its includes, one per `include` in source
+/// order, `None` for one that failed and has been reported. The Checked Library is present only
+/// when there are no errors, which are added to `diagnostics`.
 pub(crate) fn check(
     library: &ast::Library,
     bound: &Bound<'_>,
     source: &SourceId,
-    types: &Types,
+    cache: &Cache,
     usings: &[Loaded],
     includes: &[Option<Arc<Interface>>],
     diagnostics: &mut Vec<Diagnostic>,
@@ -1008,7 +1012,8 @@ pub(crate) fn check(
         diagnostics,
         states: vec![State::NotStarted; library.definitions.len()],
         checked: vec![None; library.definitions.len()],
-        types,
+        types: cache.types(),
+        version: cache.options().language_version,
         usings,
         models: &models,
         includes,
@@ -1299,6 +1304,8 @@ struct Checker<'a> {
     /// Each declaration's checked form, once it has checked without errors of its own.
     checked: Vec<Option<CheckedKind>>,
     types: &'a Types,
+    /// The compilation's Language Version (ADR 0010).
+    version: LanguageVersion,
     /// What each `using` loaded.
     usings: &'a [Loaded],
     /// The Models among them, each once.
@@ -1953,6 +1960,7 @@ impl Checker<'_> {
             catalog: &SYSTEM,
             types: self.types,
             models: self.models,
+            version: self.version,
         }
     }
 
@@ -3573,18 +3581,29 @@ impl Checker<'_> {
                 OperatorName::CalculateAge | OperatorName::CalculateAgeAt
             )
         });
-        match operator {
-            Some(operator) => self.operator(operator, args, call.range),
-            None if self.bound.has_failed_function(&name.value) => (NodeKind::Error, TypeId::ERROR),
-            None if !local.is_empty() => {
-                self.report_no_overload(local, &args, name);
-                (NodeKind::Error, TypeId::ERROR)
+        let failed = self.bound.has_failed_function(&name.value);
+        if let Some(operator) = operator {
+            if (local.is_empty() && !failed)
+                || SYSTEM.overloads_in(operator, self.version).next().is_some()
+            {
+                return self.operator(operator, args, call.range);
             }
-            None => {
-                self.report_no_function(name, "function");
-                (NodeKind::Error, TypeId::ERROR)
+            // Only hidden System overloads share this local name. Preserve the local
+            // Diagnostic unless the call would actually resolve in a later version.
+            let types: Vec<_> = args.iter().map(|&id| self.ty(id)).collect();
+            if let Some(later) = resolve::resolves_in_later_version(self.env(), operator, &types) {
+                self.report_language_version(operator, later, call.range);
+                return (NodeKind::Error, TypeId::ERROR);
             }
         }
+        if !failed {
+            if local.is_empty() {
+                self.report_no_function(name, "function");
+            } else {
+                self.report_no_overload(local, &args, name);
+            }
+        }
+        (NodeKind::Error, TypeId::ERROR)
     }
 
     #[cold]
@@ -4847,6 +4866,10 @@ impl Checker<'_> {
         let resolution = match resolve::resolve(self.env(), name, &args) {
             Outcome::Resolved(resolution) => resolution,
             Outcome::NoMatch => {
+                if let Some(later) = resolve::resolves_in_later_version(self.env(), name, &args) {
+                    self.report_language_version(name, later, range);
+                    return error;
+                }
                 let mut diagnostic = Diagnostic::error(
                     Code::NoMatchingOverload,
                     range.in_source(self.source),
@@ -4863,14 +4886,19 @@ impl Checker<'_> {
                         .map(|&param| self.display_param(param))
                         .collect();
                     diagnostic = diagnostic.with_note(format!(
-                        "{}{}({}) is a candidate",
+                        "{}{}({}) is a candidate{}",
                         name.as_str(),
                         if overload.params.iter().any(|p| p.mentions_t()) {
                             "<T>"
                         } else {
                             ""
                         },
-                        params.join(", ")
+                        params.join(", "),
+                        if overload.since > self.version {
+                            format!(" in CQL {}", overload.since)
+                        } else {
+                            String::new()
+                        }
                     ));
                 }
                 self.diagnostics.push(diagnostic);
@@ -4900,6 +4928,32 @@ impl Checker<'_> {
         self.apply(name, operands, resolution, range)
     }
 
+    /// Reports a call that only an overload from the `later` Language Version matches (ADR 0010).
+    #[cold]
+    #[inline(never)]
+    fn report_language_version(
+        &mut self,
+        name: OperatorName,
+        later: LanguageVersion,
+        range: TextRange,
+    ) {
+        self.diagnostics.push(
+            Diagnostic::error(
+                Code::LanguageVersionRequired,
+                range.in_source(self.source),
+                format!(
+                    "{} requires CQL {later} and this compilation uses CQL {}",
+                    name.as_str(),
+                    self.version
+                ),
+            )
+            .with_note(format!(
+                "set `Options::language_version` to {later} or pass \
+                 `--language-version {later}` on the command line"
+            )),
+        );
+    }
+
     /// The node for a call to `name` resolved as `resolution`, with each operand wrapped in the
     /// conversion it needs.
     fn apply(
@@ -4923,7 +4977,7 @@ impl Checker<'_> {
         }
         if matches!(
             name,
-            OperatorName::Skip | OperatorName::Take | OperatorName::Tail
+            OperatorName::Skip | OperatorName::Take | OperatorName::Tail | OperatorName::Slice
         ) {
             operands = self.slice_bounds(name, operands, range);
         }
@@ -4960,10 +5014,10 @@ impl Checker<'_> {
         (NodeKind::Error, TypeId::ERROR)
     }
 
-    /// The operands of the `Slice` that `Skip`, `Take`, or `Tail` is, as the translator spells
-    /// them: the list, then the start and end indexes. `Skip(l, n)` runs from `n` to a null end,
-    /// `Tail(l)` from 1, and `Take(l, n)` from 0 to `Coalesce(n, 0)`, so a null count takes
-    /// nothing (09-b#skip, 09-b#take, 09-b#tail).
+    /// ELM `Slice` requires a source and both indexes. Keep each supplied index and fill in
+    /// missing ones with Integer nulls (spec: 09-b-cqlreference#slice). `Skip` already gives
+    /// the start, `Tail` starts at 1, and `Take` runs from 0 to `Coalesce(n, 0)` so a null
+    /// count takes nothing, as in the 1.5 Oracles.
     fn slice_bounds(
         &mut self,
         name: OperatorName,
@@ -4985,17 +5039,12 @@ impl Checker<'_> {
                 let end = self.push_synthesized(kind, ty, count_range);
                 operands.extend([start, end]);
             }
-            OperatorName::Tail => {
-                let start = integer(self, "1");
-                operands.push(start);
-                let end = self.push_synthesized(NodeKind::Null, TypeId::INTEGER, range);
-                operands.push(end);
-            }
-            _ => {
-                let end = self.push_synthesized(NodeKind::Null, TypeId::INTEGER, range);
-                operands.push(end);
-            }
+            OperatorName::Tail => operands.push(integer(self, "1")),
+            _ => {}
         }
+        operands.resize_with(3, || {
+            self.push_synthesized(NodeKind::Null, TypeId::INTEGER, range)
+        });
         operands
     }
 

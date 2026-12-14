@@ -1,5 +1,5 @@
-//! Overload resolution (ADR 0008): a pure function of a catalog, an operator name, and the
-//! argument types.
+//! Overload resolution (ADRs 0008 and 0010) uses the catalog entries available in the
+//! selected Language Version, the in-scope conversions, the operator name and argument types.
 //!
 //! Each candidate is scored by summing, over its operands, the cost of the cheapest implicit
 //! conversion from the argument to the parameter: Exact 0, Subtype 1, Compatible 2 (an `Any`
@@ -25,6 +25,7 @@
 
 use std::sync::Arc;
 
+use crate::LanguageVersion;
 use crate::catalog::{Catalog, Generic, Kind, Operator, OperatorName, Param};
 use crate::model::{Model, ModelConversion};
 use crate::types::{TypeId, Types};
@@ -43,6 +44,9 @@ pub(crate) struct Env<'a> {
     pub(crate) types: &'a Types,
     /// The Models the Library uses, whose conversions apply.
     pub(crate) models: &'a [Arc<Model>],
+    /// The compilation's Language Version: overloads it does not have are never candidates (ADR
+    /// 0010).
+    pub(crate) version: LanguageVersion,
 }
 
 impl<'a> Env<'a> {
@@ -158,10 +162,11 @@ impl Best {
     }
 }
 
-/// Resolves a call to `name` with arguments of type `args`. No argument may be the error type.
+/// Resolves a call to `name` with arguments of type `args` among the overloads that the Language
+/// Version has. No argument may be the error type.
 pub(crate) fn resolve(env: Env<'_>, name: OperatorName, args: &[TypeId]) -> Outcome {
     let mut best = Best::default();
-    for operator in env.catalog.overloads(name) {
+    for operator in env.catalog.overloads_in(name, env.version) {
         if operator.params.len() == args.len() {
             candidate(env, operator, args, &mut best);
         }
@@ -174,6 +179,24 @@ pub(crate) fn resolve(env: Env<'_>, name: OperatorName, args: &[TypeId]) -> Outc
         }),
         _ => Outcome::Ambiguous(best.into_iter().map(|(_, _, r)| r.params).collect()),
     }
+}
+
+/// The later Language Version under which a call to `name` that matches nothing resolves, if
+/// there is one (ADR 0010). An ambiguous call is no more valid there, so it never counts.
+pub(crate) fn resolves_in_later_version(
+    env: Env<'_>,
+    name: OperatorName,
+    args: &[TypeId],
+) -> Option<LanguageVersion> {
+    let later = match env.version {
+        LanguageVersion::V1_5 => LanguageVersion::V2_0,
+        LanguageVersion::V2_0 => return None,
+    };
+    let newer = Env {
+        version: later,
+        ..env
+    };
+    matches!(resolve(newer, name, args), Outcome::Resolved(_)).then_some(later)
 }
 
 /// Adds `operator` to `best`, once for each type its `T` may bind to, if every argument reaches
@@ -644,6 +667,7 @@ pub(crate) fn choice_of(env: Env<'_>, of: &[TypeId]) -> Option<TypeId> {
 #[cfg(test)]
 mod tests {
     use super::{Conversion, Outcome};
+    use crate::LanguageVersion;
     use crate::catalog::{
         Catalog, Conversion as CatalogConversion, Generic, Kind, NamedType, Operator, OperatorName,
         Param, SYSTEM,
@@ -661,6 +685,7 @@ mod tests {
             catalog,
             types,
             models: &[],
+            version: LanguageVersion::V1_5,
         }
     }
 
@@ -677,6 +702,39 @@ mod tests {
             Outcome::Resolved(resolution) => resolution,
             other => unreachable!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn overloads_newer_than_the_language_version_are_never_candidates() {
+        let types = Types::default();
+        let integers = types.list(INTEGER);
+        let older = env(&SYSTEM, &types);
+        let newer = super::Env {
+            version: LanguageVersion::V2_0,
+            ..older
+        };
+        let args = [integers, INTEGER];
+        assert_eq!(
+            super::resolve(older, OperatorName::Slice, &args),
+            Outcome::NoMatch
+        );
+        assert_eq!(
+            super::resolves_in_later_version(older, OperatorName::Slice, &args),
+            Some(LanguageVersion::V2_0)
+        );
+        assert!(matches!(
+            super::resolve(newer, OperatorName::Slice, &args),
+            Outcome::Resolved(_)
+        ));
+        assert_eq!(
+            super::resolves_in_later_version(newer, OperatorName::Slice, &args),
+            None
+        );
+        // An argument that no version's overload takes is not gated.
+        assert_eq!(
+            super::resolves_in_later_version(older, OperatorName::Slice, &[STRING]),
+            None
+        );
     }
 
     #[test]
@@ -736,42 +794,56 @@ mod tests {
                 generic: Generic::No,
                 params: &[Param::Type(INTEGER), Param::Type(INTEGER)],
                 result: Param::Type(INTEGER),
+                since: LanguageVersion::V1_5,
             },
             Operator {
                 name: OperatorName::And,
                 generic: Generic::No,
                 params: &[Param::Type(DECIMAL), Param::Type(DECIMAL)],
                 result: Param::Type(DECIMAL),
+                since: LanguageVersion::V1_5,
+            },
+            Operator {
+                name: OperatorName::And,
+                generic: Generic::No,
+                params: &[Param::Type(INTEGER), Param::Type(DECIMAL)],
+                result: Param::Type(DECIMAL),
+                since: LanguageVersion::V2_0,
             },
             Operator {
                 name: OperatorName::Or,
                 generic: Generic::Symmetric,
                 params: &[Param::T, Param::T],
                 result: Param::T,
+                since: LanguageVersion::V1_5,
             },
             Operator {
                 name: OperatorName::Xor,
                 generic: Generic::No,
                 params: &[Param::Type(INTEGER)],
                 result: Param::Type(INTEGER),
+                since: LanguageVersion::V1_5,
             },
             Operator {
                 name: OperatorName::Xor,
                 generic: Generic::No,
                 params: &[Param::Type(STRING)],
                 result: Param::Type(STRING),
+                since: LanguageVersion::V1_5,
             },
             Operator {
                 name: OperatorName::Not,
                 generic: Generic::No,
                 params: &[Param::Type(BOOLEAN)],
                 result: Param::Type(BOOLEAN),
+                since: LanguageVersion::V1_5,
             },
             Operator {
                 name: OperatorName::Not,
                 generic: Generic::No,
                 params: &[Param::Type(INTEGER)],
                 result: Param::Type(INTEGER),
+                since: LanguageVersion::V1_5,
             },
         ],
         conversions: &[CatalogConversion {
@@ -795,6 +867,16 @@ mod tests {
                 Conversion::None
             ]
         );
+        // A better overload added to the same name competes only in its own version.
+        let types = Types::default();
+        let mut newer = env(&NUMERIC, &types);
+        newer.version = LanguageVersion::V2_0;
+        let Outcome::Resolved(exact) =
+            super::resolve(newer, OperatorName::And, &[INTEGER, DECIMAL])
+        else {
+            unreachable!("2.0 has an exact match")
+        };
+        assert_eq!(exact.conversions, [Conversion::None, Conversion::None]);
     }
 
     #[test]

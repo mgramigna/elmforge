@@ -1,0 +1,371 @@
+//! CQL 2.0 expectations for the pinned suite (ADRs 0006 and 0010). The pinned translator
+//! has no 2.0 mode. Compare new expressions with hand-written ELM, and shared expressions
+//! with their 1.5 Oracles. Runtime results are reported by `tools/e2e/run.ts --cql-2`.
+#![cfg(test)]
+
+use std::collections::BTreeSet;
+use std::sync::OnceLock;
+
+use elmforge::{Cache, LanguageVersion, Options};
+use elmforge_harness::corpus::{Case, compile_case, discover, run_case};
+use elmforge_harness::deviations::Registry;
+use elmforge_harness::json::{self, Json};
+use elmforge_harness::normalize::{compare, normalize_statement, statements_mut};
+use elmforge_harness::{narrative, workspace_root};
+
+const LIST_TESTS: &str = "CqlListOperatorsTest";
+const ARITHMETIC_TESTS: &str = "CqlArithmeticFunctionsTest";
+
+#[derive(Clone, Copy)]
+enum Source {
+    Integers,
+    Empty,
+    Null,
+}
+use Source::{Empty, Integers, Null};
+
+/// Each Slice case: the last column of its call, its source, and its indexes as written (`""`
+/// when omitted).
+const SLICE: [(&str, u32, Source, [&str; 2]); 10] = [
+    ("SliceAll", 26, Integers, ["", ""]),
+    ("SliceEmpty", 12, Empty, ["", ""]),
+    ("SliceEnd", 32, Integers, ["1", "3"]),
+    ("SliceEndNull", 35, Integers, ["1", "null"]),
+    ("SliceNegative", 30, Integers, ["-2", ""]),
+    ("SliceNull", 13, Null, ["", ""]),
+    ("SlicePast", 29, Integers, ["5", ""]),
+    ("SliceStart", 29, Integers, ["1", ""]),
+    ("SliceStartAndNegative", 33, Integers, ["1", "-1"]),
+    ("SliceStartNull", 32, Integers, ["null", ""]),
+];
+
+// spec: 09-b-cqlreference#slice, 04-logicalspecification#slice
+// Build the expected JSON independently of lowering, with all semantic fields present.
+fn node<const N: usize>(kind: &str, fields: [(&str, Json); N]) -> Json {
+    let mut object = vec![
+        ("type".to_owned(), Json::String(kind.to_owned())),
+        ("annotation".to_owned(), Json::Array(vec![])),
+    ];
+    object.extend(fields.map(|(key, value)| (key.to_owned(), value)));
+    Json::Object(object)
+}
+
+fn system(name: &str) -> Json {
+    Json::String(format!("{{urn:hl7-org:elm-types:r1}}{name}"))
+}
+
+fn named(name: &str) -> Json {
+    node("NamedTypeSpecifier", [("name", system(name))])
+}
+
+fn integer(digits: &str) -> Json {
+    node(
+        "Literal",
+        [
+            ("resultTypeName", system("Integer")),
+            ("valueType", system("Integer")),
+            ("value", Json::String(digits.to_owned())),
+        ],
+    )
+}
+
+fn null() -> Json {
+    node("Null", [("resultTypeName", system("Any"))])
+}
+
+fn slice_source(source: Source, list: &Json) -> Json {
+    let elements = match source {
+        Integers => Vec::from(["1", "2", "3", "4", "5"].map(integer)),
+        Empty => vec![],
+        Null => {
+            return node(
+                "As",
+                [
+                    ("asTypeSpecifier", list.clone()),
+                    ("resultTypeSpecifier", list.clone()),
+                    ("signature", Json::Array(vec![])),
+                    ("operand", null()),
+                ],
+            );
+        }
+    };
+    node(
+        "List",
+        [
+            ("element", Json::Array(elements)),
+            ("resultTypeSpecifier", list.clone()),
+        ],
+    )
+}
+
+fn slice_index(cql: &str) -> Json {
+    let result = ("resultTypeName", system("Integer"));
+    match cql {
+        "" => node("Null", [result]),
+        "null" => node(
+            "As",
+            [
+                result,
+                ("asType", system("Integer")),
+                ("signature", Json::Array(vec![])),
+                ("operand", null()),
+            ],
+        ),
+        _ => match cql.strip_prefix('-') {
+            Some(digits) => node(
+                "Negate",
+                [
+                    result,
+                    ("signature", Json::Array(vec![named("Integer")])),
+                    ("operand", integer(digits)),
+                ],
+            ),
+            None => integer(cql),
+        },
+    }
+}
+
+/// Each precision case, the digits of its operand, and the unit if it is a Quantity. Its
+/// predecessor case drops the `Precision` suffix.
+const PRECISION: [(&str, &str, &str); 5] = [
+    ("PredecessorOf101DPrecision", "1.01", ""),
+    ("PredecessorOf1DPrecision", "1.0", ""),
+    ("PredecessorOf1QCMPrecision", "1.0", "cm"),
+    ("SuccessorOf101DPrecision", "1.01", ""),
+    ("SuccessorOf1DPrecision", "1.0", ""),
+];
+
+/// The one case whose `versionTo` is below 1.5.3, so that neither version runs it.
+const NEITHER: &str = "CqlDateTimeOperatorsTest/DateTimeComponentFromTimezoneOffset";
+
+/// The other cases tagged 2.0, left to the tickets that build their operators.
+const DEFERRED: [&str; 12] = [
+    "CqlListOperatorsTest/EquivalentContainsIsFalse",
+    "CqlListOperatorsTest/EquivalentContainsIsTrue",
+    "CqlListOperatorsTest/EquivalentContainsNullIsFalse",
+    "CqlListOperatorsTest/EquivalentContainsNullIsTrue",
+    "CqlListOperatorsTest/EquivalentContainsNullLeftIsFalse",
+    "CqlListOperatorsTest/EquivalentInIsFalse",
+    "CqlListOperatorsTest/EquivalentInIsTrue",
+    "CqlListOperatorsTest/EquivalentInNullRightIsFalse",
+    "CqlListOperatorsTest/NullEquivalentInIsTrue",
+    "CqlStringOperatorsTest/MatchesFullFalse",
+    "CqlStringOperatorsTest/MatchesFullNull",
+    "CqlStringOperatorsTest/MatchesFullTrue",
+];
+
+/// One discovery pass over the pinned suite: each case, and whether it applies to 1.5 and to 2.0
+/// by both of its version bounds.
+fn suite() -> &'static [(Case, bool, bool)] {
+    static SUITE: OnceLock<Vec<(Case, bool, bool)>> = OnceLock::new();
+    SUITE.get_or_init(|| {
+        let cases = discover(&workspace_root().join("tests/corpus/conformance")).unwrap();
+        let bounds = |case: Case| {
+            let conformance = case.file.conformance.as_ref().unwrap();
+            let one_five = conformance.applies_to(LanguageVersion::V1_5).unwrap();
+            let two = conformance.applies_to(LanguageVersion::V2_0).unwrap();
+            (case, one_five, two)
+        };
+        cases.into_iter().map(bounds).collect()
+    })
+}
+
+fn find(file: &str, test: &str, version: LanguageVersion) -> &'static Case {
+    let name = format!("{file}/{test}");
+    let found = suite().iter().find_map(|(case, one_five, two)| {
+        let applies = match version {
+            LanguageVersion::V1_5 => *one_five,
+            LanguageVersion::V2_0 => *two,
+        };
+        (applies && case.name == name).then_some(case)
+    });
+    assert!(found.is_some(), "no case {name} for CQL {version}");
+    found.unwrap()
+}
+
+fn cache(language_version: LanguageVersion) -> Cache {
+    let mut options = Options::default();
+    options.language_version = language_version;
+    Cache::new(options)
+}
+
+/// Compiles a case and returns its one definition, after checking its narrative (ADR 0004).
+fn compile(case: &Case, cache: &Cache) -> Json {
+    let (text, compilation) = compile_case(case, cache).unwrap();
+    assert!(
+        !compilation.has_errors(),
+        "{}: {:?}",
+        case.name,
+        compilation.diagnostics
+    );
+    let library = compilation.elm.as_ref().unwrap();
+    let mut document = json::parse(&elmforge::to_json(library)).unwrap();
+    assert_eq!(narrative::check(&text, &document), [], "{}", case.name);
+    let defs = statements_mut(&mut document).unwrap();
+    assert_eq!(defs.len(), 1, "{}", case.name);
+    defs.pop().unwrap()
+}
+
+fn locator(value: &Json) -> Option<&str> {
+    value.get("locator").and_then(Json::as_str)
+}
+
+#[test]
+fn the_suite_version_bounds_select_the_tagged_cases() {
+    let names = |file: &str, tests: &[&str]| -> BTreeSet<String> {
+        tests.iter().map(|test| format!("{file}/{test}")).collect()
+    };
+    let only = |bounds: (bool, bool)| -> BTreeSet<String> {
+        let matching = suite().iter().filter(|(_, a, b)| (*a, *b) == bounds);
+        matching.map(|(case, ..)| case.name.clone()).collect()
+    };
+    let precision = PRECISION.map(|(test, ..)| test);
+    let mut tagged = names(LIST_TESTS, &SLICE.map(|row| row.0));
+    tagged.extend(names(ARITHMETIC_TESTS, &precision));
+    tagged.extend(DEFERRED.map(str::to_owned));
+    assert_eq!(only((false, true)), tagged, "lower bound 2.0");
+    let predecessors = precision.map(|test| test.trim_end_matches("Precision"));
+    let predecessors = names(ARITHMETIC_TESTS, &predecessors);
+    assert_eq!(only((true, false)), predecessors, "upper bound 1.5.3");
+    let neither = BTreeSet::from([NEITHER.to_owned()]);
+    assert_eq!(only((false, false)), neither, "upper bound 1.3");
+    assert_eq!(only((true, true)).len(), 2010, "shared suite cases");
+}
+
+#[test]
+fn slice_cases_compile_to_the_expected_elm_at_two() {
+    let two = cache(LanguageVersion::V2_0);
+    for (test, end, source, indexes) in SLICE {
+        let case = find(LIST_TESTS, test, LanguageVersion::V2_0);
+        let def = compile(case, &two);
+        let expression = def.get("expression").unwrap();
+        assert_eq!(
+            locator(&def),
+            Some(format!("3:1-4:{end}").as_str()),
+            "{test}"
+        );
+        assert_eq!(
+            locator(expression),
+            Some(format!("4:3-4:{end}").as_str()),
+            "{test}"
+        );
+
+        let element = match source {
+            Integers => "Integer",
+            Empty | Null => "Any",
+        };
+        let list = node("ListTypeSpecifier", [("elementType", named(element))]);
+        let mut signature = vec![list.clone()];
+        for (key, bound) in ["startIndex", "endIndex"].into_iter().zip(indexes) {
+            if bound.is_empty() {
+                assert_eq!(locator(expression.get(key).unwrap()), None, "{test}.{key}");
+            } else {
+                signature.push(named("Integer"));
+            }
+        }
+        let [start, stop] = indexes.map(slice_index);
+        let expected = node(
+            "Slice",
+            [
+                ("resultTypeSpecifier", list.clone()),
+                ("signature", Json::Array(signature)),
+                ("source", slice_source(source, &list)),
+                ("startIndex", start),
+                ("endIndex", stop),
+            ],
+        );
+        let actual = normalize_statement(def);
+        assert_eq!(
+            compare(&list, actual.get("resultTypeSpecifier").unwrap()),
+            Ok(()),
+            "{test}"
+        );
+        assert_eq!(
+            compare(&expected, actual.get("expression").unwrap()),
+            Ok(()),
+            "{test}"
+        );
+    }
+}
+
+// spec: 09-b-cqlreference#predecessor, 09-b-cqlreference#successor
+#[test]
+fn precision_cases_keep_their_digits_at_two() {
+    let registry = Registry::load(&workspace_root().join("tests/deviations.toml")).unwrap();
+    let (one_five, two) = (cache(LanguageVersion::V1_5), cache(LanguageVersion::V2_0));
+    for (test, digits, unit) in PRECISION {
+        let case = find(ARITHMETIC_TESTS, test, LanguageVersion::V2_0);
+        assert_eq!(run_case(case, &two, &registry), Ok(()), "{test}");
+        let actual = normalize_statement(compile(case, &two));
+        let expression = actual.get("expression").unwrap();
+        let operator = test.split_once("Of").unwrap().0;
+        assert_eq!(
+            expression.get("type").and_then(Json::as_str),
+            Some(operator),
+            "{test}"
+        );
+        let operand = expression.get("operand").unwrap();
+        let (kind, value) = if unit.is_empty() {
+            assert_eq!(operand.get("valueType"), Some(&system("Decimal")), "{test}");
+            ("Decimal", Json::String(digits.to_owned()))
+        } else {
+            assert_eq!(
+                operand.get("unit"),
+                Some(&Json::String(unit.to_owned())),
+                "{test}"
+            );
+            ("Quantity", Json::Number(digits.to_owned()))
+        };
+        assert_eq!(operand.get("value"), Some(&value), "{test}");
+        assert_eq!(
+            expression.get("resultTypeName"),
+            Some(&system(kind)),
+            "{test}"
+        );
+        assert_eq!(
+            compare(
+                &Json::Array(vec![named(kind)]),
+                expression.get("signature").unwrap()
+            ),
+            Ok(()),
+            "{test}"
+        );
+        let earlier = find(
+            ARITHMETIC_TESTS,
+            test.trim_end_matches("Precision"),
+            LanguageVersion::V1_5,
+        );
+        let previous = normalize_statement(compile(earlier, &one_five));
+        assert_eq!(previous.get("expression"), Some(expression), "{test}");
+    }
+}
+
+/// Skip, Take, and Tail already lower to the Slice ELM node; making `Slice` a 2.0 function must
+/// not change them.
+#[test]
+fn skip_take_and_tail_compile_the_same_under_both_versions() {
+    let (one_five, two) = (cache(LanguageVersion::V1_5), cache(LanguageVersion::V2_0));
+    let selected: Vec<&Case> = suite()
+        .iter()
+        .filter(|(case, one_five, two)| {
+            let bounds = case.file.conformance.as_ref().unwrap();
+            let group = ["Skip", "Take", "Tail"].contains(&bounds.group.as_str());
+            *one_five && *two && bounds.file == LIST_TESTS && group
+        })
+        .map(|(case, ..)| case)
+        .collect();
+    assert_eq!(selected.len(), 7 + 8 + 5, "Skip, Take, and Tail cases");
+    for case in selected {
+        let elm = |cache| {
+            let (_, compilation) = compile_case(case, cache).unwrap();
+            assert!(
+                !compilation.has_errors(),
+                "{}: {:?}",
+                case.name,
+                compilation.diagnostics
+            );
+            elmforge::to_json(compilation.elm.as_ref().unwrap())
+        };
+        assert_eq!(elm(&one_five), elm(&two), "{}", case.name);
+    }
+}

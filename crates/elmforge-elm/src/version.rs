@@ -10,10 +10,35 @@ pub enum LanguageVersion {
     V2_0,
 }
 
+impl std::fmt::Display for LanguageVersion {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::V1_5 => "1.5",
+            Self::V2_0 => "2.0",
+        })
+    }
+}
+
 /// The oldest [`LanguageVersion`] that has this node.
 pub trait MinVersion {
     /// The oldest edition that defines this node and every field it has set.
     ///
     /// This looks at the node itself, not its children.
     fn min_version(&self) -> LanguageVersion;
+}
+
+impl crate::Library {
+    /// Checks every populated node and field against the requested edition.
+    ///
+    /// Returns the name of a concrete ELM type that needs a newer edition, including when
+    /// the type itself is older and only a field on it needs the newer edition.
+    pub fn check_version(&self, version: LanguageVersion) -> Result<(), &'static str> {
+        use crate::generated::VersionNode;
+
+        let mut pending = vec![VersionNode::Library(self)];
+        while let Some(node) = pending.pop() {
+            node.check(version, &mut pending)?;
+        }
+        Ok(())
+    }
 }

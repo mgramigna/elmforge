@@ -153,6 +153,35 @@ fn version_markers_cover_types_and_fields() {
         operand: vec![integer("1"), integer("2")],
     };
     assert_eq!(union.min_version(), LanguageVersion::V1_5);
-    union.ordered = Some(true);
+    union.ordered = Some(false);
     assert_eq!(union.min_version(), LanguageVersion::V2_0);
+
+    // The library, definition and outer expression all have 1.5 shapes. Only the nested
+    // type or explicitly populated field (even an explicit false) requires 2.0.
+    for (child, result) in [
+        (integer("1"), Ok(())),
+        (comparable, Err("Comparable")),
+        (Expression::Union(union), Err("Union")),
+    ] {
+        let mut outer = add();
+        outer.operand[1] = child;
+        let elm = library(vec![AnyExpressionDef::ExpressionDef(ExpressionDef {
+            local_id: None,
+            locator: None,
+            result_type_name: None,
+            name: Some("Nested".to_owned()),
+            context: None,
+            access_level: None,
+            annotation: Vec::new(),
+            result_type_specifier: None,
+            expression: Some(Expression::Add(outer)),
+        })]);
+        assert_eq!(elm.min_version(), LanguageVersion::V1_5);
+        assert_eq!(elm.check_version(LanguageVersion::V1_5), result);
+        assert_eq!(elm.check_version(LanguageVersion::V2_0), Ok(()));
+    }
+    let mut elm = library(Vec::new());
+    elm.info_defs = Some(elmforge_elm::LibraryInfoDefs { def: Vec::new() });
+    assert_eq!(elm.check_version(LanguageVersion::V1_5), Err("Library"));
+    assert_eq!(elm.check_version(LanguageVersion::V2_0), Ok(()));
 }
