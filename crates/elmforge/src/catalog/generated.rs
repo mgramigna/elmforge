@@ -232,6 +232,10 @@ pub(crate) enum OperatorName {
     AnyInValueSet,
     InCodeSystem,
     AnyInCodeSystem,
+    ValueSetContains,
+    ValueSetContainsAny,
+    CodeSystemContains,
+    CodeSystemContainsAny,
     CalculateAge,
     CalculateAgeAt,
     Subsumes,
@@ -395,6 +399,10 @@ impl OperatorName {
             Self::AnyInValueSet => "AnyInValueSet",
             Self::InCodeSystem => "InCodeSystem",
             Self::AnyInCodeSystem => "AnyInCodeSystem",
+            Self::ValueSetContains => "ValueSetContains",
+            Self::ValueSetContainsAny => "ValueSetContainsAny",
+            Self::CodeSystemContains => "CodeSystemContains",
+            Self::CodeSystemContainsAny => "CodeSystemContainsAny",
             Self::CalculateAge => "CalculateAge",
             Self::CalculateAgeAt => "CalculateAgeAt",
             Self::Subsumes => "Subsumes",
@@ -434,7 +442,7 @@ impl OperatorName {
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 390] = [
+pub(super) static OPERATORS: [Operator; 402] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -2851,6 +2859,114 @@ pub(super) static OPERATORS: [Operator; 390] = [
         ],
         result: Param::Type(TypeId::BOOLEAN),
         since: LanguageVersion::V1_5,
+    },
+    Operator {
+        name: OperatorName::ValueSetContains,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::VALUE_SET), Param::Type(TypeId::STRING)],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
+        name: OperatorName::ValueSetContains,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::VALUE_SET), Param::Type(TypeId::CODE)],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
+        name: OperatorName::ValueSetContains,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::VALUE_SET), Param::Type(TypeId::CONCEPT)],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
+        name: OperatorName::ValueSetContainsAny,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::VALUE_SET),
+            Param::List(&Param::Type(TypeId::STRING)),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
+        name: OperatorName::ValueSetContainsAny,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::VALUE_SET),
+            Param::List(&Param::Type(TypeId::CODE)),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
+        name: OperatorName::ValueSetContainsAny,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::VALUE_SET),
+            Param::List(&Param::Type(TypeId::CONCEPT)),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
+        name: OperatorName::CodeSystemContains,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::CODE_SYSTEM),
+            Param::Type(TypeId::STRING),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
+        name: OperatorName::CodeSystemContains,
+        generic: Generic::No,
+        params: &[Param::Type(TypeId::CODE_SYSTEM), Param::Type(TypeId::CODE)],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
+        name: OperatorName::CodeSystemContains,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::CODE_SYSTEM),
+            Param::Type(TypeId::CONCEPT),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
+        name: OperatorName::CodeSystemContainsAny,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::CODE_SYSTEM),
+            Param::List(&Param::Type(TypeId::STRING)),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
+        name: OperatorName::CodeSystemContainsAny,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::CODE_SYSTEM),
+            Param::List(&Param::Type(TypeId::CODE)),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
+        name: OperatorName::CodeSystemContainsAny,
+        generic: Generic::No,
+        params: &[
+            Param::Type(TypeId::CODE_SYSTEM),
+            Param::List(&Param::Type(TypeId::CONCEPT)),
+        ],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
     },
     Operator {
         name: OperatorName::CalculateAge,

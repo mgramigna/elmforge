@@ -20,33 +20,34 @@ use elmforge_elm::{
     AllTrue, And, Annotation, AnyAliasedQuerySource, AnyExpressionDef, AnyInCodeSystem,
     AnyInValueSet, AnyTrue, As, Avg, Before, ByColumn, ByDirection, ByExpression, CalculateAge,
     CalculateAgeAt, CanConvertQuantity, Case, CaseItem, Ceiling, Children, ChoiceTypeSpecifier,
-    Coalesce, CodeDef, CodeRef, CodeSystemDef, CodeSystemRef, Collapse, Combine, Comparable,
-    Concatenate, ConceptDef, ConceptRef, Contains, ContextDef, ConvertQuantity, ConvertsToBoolean,
-    ConvertsToDate, ConvertsToDateTime, ConvertsToDecimal, ConvertsToInteger, ConvertsToLong,
-    ConvertsToQuantity, ConvertsToRatio, ConvertsToString, ConvertsToTime, Count, CqlToElmBase,
-    Date, DateFrom, DateTime, DateTimeComponentFrom, DateTimePrecision, Decimal, Descendants,
-    Descendents, DifferenceBetween, Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal,
-    Equivalent, EquivalentContains, EquivalentIn, Except, Exists, Exp, Expand, Expression,
-    ExpressionDef, ExpressionRef, First, Flatten, Floor, FunctionDef, FunctionRef, GeometricMean,
-    Greater, GreaterOrEqual, HighBoundary, IdentifierRef, If, Implies, In, InCodeSystem,
-    InValueSet, IncludeDef, IncludedIn, Includes, IndexOf, Indexer, Instance, InstanceElement,
-    Intersect, Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull, IsTrue, Iteration, Last,
-    LastPositionOf, Length, Less, LessOrEqual, LetClause, Library, LibraryCodeSystems,
-    LibraryCodes, LibraryConcepts, LibraryContexts, LibraryIncludes, LibraryParameters,
-    LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log,
-    LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message,
-    Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef,
-    OperandRef, Or, Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom,
-    PopulationStdDev, PopulationVariance, PositionOf, Power, Precision, Predecessor, Product,
-    ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query,
-    QueryLetRef, Ratio, RelationshipClause, Repeat, ReplaceMatches, Retrieve, ReturnClause, Round,
-    SameAs, SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause,
-    SortDirection, Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, SubsumedBy,
-    Subsumes, Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean,
-    ToChars, ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger, ToList, ToLong, ToQuantity,
-    ToRatio, ToString, ToTime, Today, Total, Truncate, TruncatedDivide, Tuple, TupleElement,
-    TupleElementDefinition, TupleTypeSpecifier, TypeSpecifier, Union, Upper, UsingDef, ValueSetDef,
-    ValueSetRef, Variance, VersionedIdentifier, Width, With, Without, Xor,
+    Coalesce, CodeDef, CodeRef, CodeSystemContains, CodeSystemContainsAny, CodeSystemDef,
+    CodeSystemRef, Collapse, Combine, Comparable, Concatenate, ConceptDef, ConceptRef, Contains,
+    ContextDef, ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime,
+    ConvertsToDecimal, ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio,
+    ConvertsToString, ConvertsToTime, Count, CqlToElmBase, Date, DateFrom, DateTime,
+    DateTimeComponentFrom, DateTimePrecision, Decimal, Descendants, Descendents, DifferenceBetween,
+    Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal, Equivalent, EquivalentContains,
+    EquivalentIn, Except, Exists, Exp, Expand, Expression, ExpressionDef, ExpressionRef, First,
+    Flatten, Floor, FunctionDef, FunctionRef, GeometricMean, Greater, GreaterOrEqual, HighBoundary,
+    IdentifierRef, If, Implies, In, InCodeSystem, InValueSet, IncludeDef, IncludedIn, Includes,
+    IndexOf, Indexer, Instance, InstanceElement, Intersect, Interval, IntervalTypeSpecifier, Is,
+    IsFalse, IsNull, IsTrue, Iteration, Last, LastPositionOf, Length, Less, LessOrEqual, LetClause,
+    Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryContexts, LibraryIncludes,
+    LibraryParameters, LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier,
+    Literal, Ln, Log, LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter,
+    MeetsBefore, Message, Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not,
+    Now, Null, OperandDef, OperandRef, Or, Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef,
+    ParameterRef, PointFrom, PopulationStdDev, PopulationVariance, PositionOf, Power, Precision,
+    Predecessor, Product, ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property,
+    QName, Quantity, Query, QueryLetRef, Ratio, RelationshipClause, Repeat, ReplaceMatches,
+    Retrieve, ReturnClause, Round, SameAs, SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice,
+    SortByItem, SortClause, SortDirection, Split, SplitOnMatches, Start, Starts, StartsWith,
+    StdDev, Substring, SubsumedBy, Subsumes, Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay,
+    TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger,
+    ToList, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today, Total, Truncate, TruncatedDivide,
+    Tuple, TupleElement, TupleElementDefinition, TupleTypeSpecifier, TypeSpecifier, Union, Upper,
+    UsingDef, ValueSetContains, ValueSetContainsAny, ValueSetDef, ValueSetRef, Variance,
+    VersionedIdentifier, Width, With, Without, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
@@ -1126,7 +1127,10 @@ impl Lowerer<'_> {
                     Ok(expression) => expression,
                     Err(call) => match self.interval_call(*name, call, node.range)? {
                         Ok(expression) => expression,
-                        Err(call) => self.call(*name, call, node.range)?,
+                        Err(call) => match self.clinical_call(*name, call, node.range)? {
+                            Ok(expression) => expression,
+                            Err(call) => self.call(*name, call, node.range)?,
+                        },
                     },
                 }
             }
@@ -1938,81 +1942,20 @@ impl Lowerer<'_> {
                 signature,
                 operand: operands,
             }),
-            OperatorName::Subsumes => binary!(Subsumes),
-            OperatorName::SubsumedBy => binary!(SubsumedBy),
-            OperatorName::InValueSet => {
-                let [code, value_set] =
-                    <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
-                let (valueset, valueset_expression) = match value_set {
-                    Expression::ValueSetRef(reference) => (Some(reference), None),
-                    other => (None, Some(Box::new(other))),
-                };
-                Expression::InValueSet(InValueSet {
-                    local_id,
-                    locator,
-                    result_type_name,
-                    annotation: Vec::new(),
-                    result_type_specifier,
-                    signature,
-                    code: Box::new(code),
-                    valueset,
-                    valueset_expression,
-                })
-            }
-            OperatorName::AnyInValueSet => {
-                let [codes, value_set] =
-                    <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
-                let (valueset, valueset_expression) = match value_set {
-                    Expression::ValueSetRef(reference) => (Some(reference), None),
-                    other => (None, Some(Box::new(other))),
-                };
-                Expression::AnyInValueSet(AnyInValueSet {
-                    local_id,
-                    locator,
-                    result_type_name,
-                    annotation: Vec::new(),
-                    result_type_specifier,
-                    signature,
-                    codes: Box::new(codes),
-                    valueset,
-                    valueset_expression,
-                })
-            }
-            OperatorName::InCodeSystem => {
-                let [code, system] = <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
-                let (codesystem, codesystem_expression) = match system {
-                    Expression::CodeSystemRef(reference) => (Some(reference), None),
-                    other => (None, Some(Box::new(other))),
-                };
-                Expression::InCodeSystem(InCodeSystem {
-                    local_id,
-                    locator,
-                    result_type_name,
-                    annotation: Vec::new(),
-                    result_type_specifier,
-                    signature,
-                    code: Box::new(code),
-                    codesystem,
-                    codesystem_expression,
-                })
-            }
-            OperatorName::AnyInCodeSystem => {
-                let [codes, system] = <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
-                let (codesystem, codesystem_expression) = match system {
-                    Expression::CodeSystemRef(reference) => (Some(reference), None),
-                    other => (None, Some(Box::new(other))),
-                };
-                Expression::AnyInCodeSystem(AnyInCodeSystem {
-                    local_id,
-                    locator,
-                    result_type_name,
-                    annotation: Vec::new(),
-                    result_type_specifier,
-                    signature,
-                    codes: Box::new(codes),
-                    codesystem,
-                    codesystem_expression,
-                })
+            // Built by `clinical_call`.
+            OperatorName::Subsumes
+            | OperatorName::SubsumedBy
+            | OperatorName::InValueSet
+            | OperatorName::AnyInValueSet
+            | OperatorName::InCodeSystem
+            | OperatorName::AnyInCodeSystem
+            | OperatorName::ValueSetContains
+            | OperatorName::ValueSetContainsAny
+            | OperatorName::CodeSystemContains
+            | OperatorName::CodeSystemContainsAny => {
+                return Err(Box::new(
+                    self.internal(range, "a clinical operator outside `clinical_call`"),
+                ));
             }
             OperatorName::Equal => binary!(Equal),
             OperatorName::Equivalent => binary!(Equivalent),
@@ -2471,6 +2414,216 @@ impl Lowerer<'_> {
             OperatorName::Overlaps => precise_binary!(Overlaps),
             OperatorName::OverlapsBefore => precise_binary!(OverlapsBefore),
             OperatorName::OverlapsAfter => precise_binary!(OverlapsAfter),
+            _ => {
+                return Ok(Err(Call {
+                    meta: Meta {
+                        local_id,
+                        locator,
+                        result_type_name,
+                        result_type_specifier,
+                    },
+                    signature,
+                    operands,
+                    precision,
+                }));
+            }
+        }))
+    }
+
+    /// Builds the ELM node for a clinical terminology operator, or gives `call` back for any
+    /// other. Like [`Self::list_call`], it is apart to keep each frame small.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per clinical operator, each naming its ELM node"
+    )]
+    fn clinical_call(
+        &self,
+        name: OperatorName,
+        call: Call,
+        range: TextRange,
+    ) -> Result<Result<Expression, Call>, Box<Diagnostic>> {
+        let Call {
+            meta,
+            signature,
+            operands,
+            precision,
+        } = call;
+        let arity = || {
+            Box::new(self.internal(
+                range,
+                &format!("{} with the wrong operand count", name.as_str()),
+            ))
+        };
+        let Meta {
+            local_id,
+            locator,
+            result_type_name,
+            result_type_specifier,
+        } = meta;
+        macro_rules! binary {
+            ($node:ident) => {
+                Expression::$node($node {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    operand: Box::new(<[Expression; 2]>::try_from(operands).map_err(|_| arity())?),
+                })
+            };
+        }
+        Ok(Ok(match name {
+            OperatorName::Subsumes => binary!(Subsumes),
+            OperatorName::SubsumedBy => binary!(SubsumedBy),
+            OperatorName::InValueSet => {
+                let [code, value_set] =
+                    <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
+                let (valueset, valueset_expression) = match value_set {
+                    Expression::ValueSetRef(reference) => (Some(reference), None),
+                    other => (None, Some(Box::new(other))),
+                };
+                Expression::InValueSet(InValueSet {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    code: Box::new(code),
+                    valueset,
+                    valueset_expression,
+                })
+            }
+            OperatorName::AnyInValueSet => {
+                let [codes, value_set] =
+                    <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
+                let (valueset, valueset_expression) = match value_set {
+                    Expression::ValueSetRef(reference) => (Some(reference), None),
+                    other => (None, Some(Box::new(other))),
+                };
+                Expression::AnyInValueSet(AnyInValueSet {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    codes: Box::new(codes),
+                    valueset,
+                    valueset_expression,
+                })
+            }
+            OperatorName::InCodeSystem => {
+                let [code, system] = <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
+                let (codesystem, codesystem_expression) = match system {
+                    Expression::CodeSystemRef(reference) => (Some(reference), None),
+                    other => (None, Some(Box::new(other))),
+                };
+                Expression::InCodeSystem(InCodeSystem {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    code: Box::new(code),
+                    codesystem,
+                    codesystem_expression,
+                })
+            }
+            OperatorName::AnyInCodeSystem => {
+                let [codes, system] = <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
+                let (codesystem, codesystem_expression) = match system {
+                    Expression::CodeSystemRef(reference) => (Some(reference), None),
+                    other => (None, Some(Box::new(other))),
+                };
+                Expression::AnyInCodeSystem(AnyInCodeSystem {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    codes: Box::new(codes),
+                    codesystem,
+                    codesystem_expression,
+                })
+            }
+            OperatorName::ValueSetContains => {
+                let [value_set, code] =
+                    <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
+                let (valueset, valueset_expression) = match value_set {
+                    Expression::ValueSetRef(reference) => (Some(reference), None),
+                    other => (None, Some(Box::new(other))),
+                };
+                Expression::ValueSetContains(ValueSetContains {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    valueset,
+                    valueset_expression,
+                    code: Box::new(code),
+                })
+            }
+            OperatorName::ValueSetContainsAny => {
+                let [value_set, codes] =
+                    <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
+                let (valueset, valueset_expression) = match value_set {
+                    Expression::ValueSetRef(reference) => (Some(reference), None),
+                    other => (None, Some(Box::new(other))),
+                };
+                Expression::ValueSetContainsAny(ValueSetContainsAny {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    valueset,
+                    valueset_expression,
+                    codes: Box::new(codes),
+                })
+            }
+            OperatorName::CodeSystemContains => {
+                let [system, code] = <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
+                let (codesystem, codesystem_expression) = match system {
+                    Expression::CodeSystemRef(reference) => (Some(reference), None),
+                    other => (None, Some(Box::new(other))),
+                };
+                Expression::CodeSystemContains(CodeSystemContains {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    codesystem,
+                    codesystem_expression,
+                    code: Box::new(code),
+                })
+            }
+            OperatorName::CodeSystemContainsAny => {
+                let [system, codes] = <[Expression; 2]>::try_from(operands).map_err(|_| arity())?;
+                let (codesystem, codesystem_expression) = match system {
+                    Expression::CodeSystemRef(reference) => (Some(reference), None),
+                    other => (None, Some(Box::new(other))),
+                };
+                Expression::CodeSystemContainsAny(CodeSystemContainsAny {
+                    local_id,
+                    locator,
+                    result_type_name,
+                    annotation: Vec::new(),
+                    result_type_specifier,
+                    signature,
+                    codesystem,
+                    codesystem_expression,
+                    codes: Box::new(codes),
+                })
+            }
             _ => {
                 return Ok(Err(Call {
                     meta: Meta {

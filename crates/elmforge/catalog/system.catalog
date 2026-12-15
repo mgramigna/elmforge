@@ -421,6 +421,18 @@ operator InCodeSystem(Concept, CodeSystem) Boolean
 operator AnyInCodeSystem(List<String>, CodeSystem) Boolean
 operator AnyInCodeSystem(List<Code>, CodeSystem) Boolean
 operator AnyInCodeSystem(List<Concept>, CodeSystem) Boolean
+operator ValueSetContains(ValueSet, String) Boolean since 2.0
+operator ValueSetContains(ValueSet, Code) Boolean since 2.0
+operator ValueSetContains(ValueSet, Concept) Boolean since 2.0
+operator ValueSetContainsAny(ValueSet, List<String>) Boolean since 2.0
+operator ValueSetContainsAny(ValueSet, List<Code>) Boolean since 2.0
+operator ValueSetContainsAny(ValueSet, List<Concept>) Boolean since 2.0
+operator CodeSystemContains(CodeSystem, String) Boolean since 2.0
+operator CodeSystemContains(CodeSystem, Code) Boolean since 2.0
+operator CodeSystemContains(CodeSystem, Concept) Boolean since 2.0
+operator CodeSystemContainsAny(CodeSystem, List<String>) Boolean since 2.0
+operator CodeSystemContainsAny(CodeSystem, List<Code>) Boolean since 2.0
+operator CodeSystemContainsAny(CodeSystem, List<Concept>) Boolean since 2.0
 operator CalculateAge(Date) Integer
 operator CalculateAge(DateTime) Integer
 operator CalculateAgeAt(Date, Date) Integer
