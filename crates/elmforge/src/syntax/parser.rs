@@ -97,8 +97,8 @@ const NOT_POWER: u8 = 18;
 /// The left binding power of a timing phrase (`timingExpression`), which the grammar ranks
 /// between the inequality and equality operators.
 const TIMING_POWER: u8 = 11;
-/// The left binding power of `in` and `contains` (`membershipExpression`), between equality and
-/// `and`.
+/// The left binding power of `in`, `contains`, `~in`, and `~contains` (`membershipExpression`),
+/// between equality and `and`.
 const MEMBERSHIP_POWER: u8 = 7;
 /// The left binding power of `union`, `|`, `intersect`, and `except` (`inFixSetExpression`),
 /// between `between` and the inequality operators.
@@ -131,6 +131,16 @@ fn binary_operator(kind: TokenKind) -> Option<(BinaryOp, u8, u8)> {
         TokenKind::Keyword(Keyword::Contains) => {
             (BinaryOp::Contains, MEMBERSHIP_POWER, MEMBERSHIP_POWER + 1)
         }
+        TokenKind::Punct(Punct::TildeIn) => (
+            BinaryOp::EquivalentIn,
+            MEMBERSHIP_POWER,
+            MEMBERSHIP_POWER + 1,
+        ),
+        TokenKind::Punct(Punct::TildeContains) => (
+            BinaryOp::EquivalentContains,
+            MEMBERSHIP_POWER,
+            MEMBERSHIP_POWER + 1,
+        ),
         TokenKind::Punct(Punct::Equal) => (BinaryOp::Equal, 9, 10),
         TokenKind::Punct(Punct::Tilde) => (BinaryOp::Equivalent, 9, 10),
         TokenKind::Punct(Punct::NotEqual) => (BinaryOp::NotEqual, 9, 10),
@@ -1372,8 +1382,20 @@ impl Parser<'_> {
             && left_power >= min_power
             && (left_power < TERM_POWER || is_term(&left))
         {
+            let tilde_contains =
+                if op == BinaryOp::Equivalent && self.version == LanguageVersion::V1_5 {
+                    self.tilde_membership(token)?
+                } else {
+                    None
+                };
             self.pos += 1;
-            let precision = if matches!(op, BinaryOp::In | BinaryOp::Contains) {
+            let precision = if matches!(
+                op,
+                BinaryOp::In
+                    | BinaryOp::Contains
+                    | BinaryOp::EquivalentIn
+                    | BinaryOp::EquivalentContains
+            ) {
                 self.precision_of()
             } else {
                 None
@@ -1382,6 +1404,7 @@ impl Parser<'_> {
             let range = left.range().cover(right.range());
             let binary = Expr::Binary(Box::new(Binary {
                 op,
+                tilde_contains,
                 left,
                 right,
                 precision,
@@ -1391,6 +1414,93 @@ impl Parser<'_> {
         } else {
             Ok(Step::Stop(left))
         }
+    }
+
+    /// In 1.5 `in` cannot be a reference. `contains` can be, so let the ordinary
+    /// parse proceed unless a list selector rules out the 1.5 instance selector.
+    /// Remember an ambiguous call, query source, indexer or signed operand for checking.
+    #[inline(never)]
+    fn tilde_membership(&mut self, tilde: Token) -> Result<Option<TextRange>, Reported> {
+        let Some(next) = self.tokens.get(self.pos + 1).copied() else {
+            return Ok(None);
+        };
+        if next.range.start != tilde.range.end {
+            return Ok(None);
+        }
+        let range = tilde.range.cover(next.range);
+        match next.kind {
+            TokenKind::Keyword(Keyword::In) => {
+                Err(self.language_version_required(range, "the `~in` operator"))
+            }
+            TokenKind::Keyword(Keyword::Contains) => match self.peek_kind(2) {
+                Some(TokenKind::Punct(Punct::LBrace)) if !self.at_tuple_body(3) => {
+                    Err(self.language_version_required(range, "the `~contains` operator"))
+                }
+                Some(TokenKind::Punct(
+                    Punct::LParen | Punct::LBracket | Punct::Plus | Punct::Minus,
+                )) => Ok(Some(range)),
+                kind if is_identifier(kind) => Ok(Some(range)),
+                _ => Ok(None),
+            },
+            _ => Ok(None),
+        }
+    }
+
+    /// If an operand after `~contains` broke the 1.5 parse, point at the 2.0 operator.
+    /// A name may already have been consumed as a query alias before a call or a
+    /// term-tier operator made that reading impossible, as in `~contains Abs(x)`.
+    fn tilde_contains_failed(&mut self) -> Option<Reported> {
+        if self.version != LanguageVersion::V1_5 {
+            return None;
+        }
+        let before = self.tokens.get(..self.pos)?;
+        let prefix = match self.current()?.kind {
+            TokenKind::Punct(Punct::Percent | Punct::This | Punct::Index | Punct::Total)
+            | TokenKind::Number
+            | TokenKind::LongNumber
+            | TokenKind::String
+            | TokenKind::Date
+            | TokenKind::DateTime
+            | TokenKind::Time => before,
+            TokenKind::Keyword(k) if !Self::starts_declaration(k) => before,
+            kind if matches!(
+                kind,
+                TokenKind::Punct(Punct::LParen | Punct::LBracket | Punct::Dot)
+            ) || binary_operator(kind).is_some_and(|(_, power, _)| power >= TERM_POWER) =>
+            {
+                let (alias, prefix) = before.split_last()?;
+                is_identifier(Some(alias.kind)).then_some(prefix)?
+            }
+            _ => return None,
+        };
+        let [.., tilde, word] = prefix else {
+            return None;
+        };
+        if tilde.kind != TokenKind::Punct(Punct::Tilde)
+            || word.kind != TokenKind::Keyword(Keyword::Contains)
+            || tilde.range.end != word.range.start
+        {
+            return None;
+        }
+        Some(
+            self.language_version_required(
+                tilde.range.cover(word.range),
+                "the `~contains` operator",
+            ),
+        )
+    }
+
+    /// Reports `what`, which only CQL 2.0 has, under an earlier Language Version (ADR 0010).
+    #[cold]
+    #[inline(never)]
+    fn language_version_required(&mut self, range: TextRange, what: &str) -> Reported {
+        self.diagnostics.push(Diagnostic::version_required(
+            range.in_source(self.source),
+            what,
+            self.version,
+            LanguageVersion::V2_0,
+        ));
+        Reported
     }
 
     /// Whether a timing phrase starts here. After an operand, `starts`, `ends`, `meets`, and
@@ -2776,6 +2886,9 @@ impl Parser<'_> {
     /// Reports the token after a complete expression that is not `expected`: an operator or
     /// clause Elmforge does not compile yet, or a syntax error.
     fn after_expression(&mut self, expected: &str) -> Reported {
+        if let Some(reported) = self.tilde_contains_failed() {
+            return reported;
+        }
         match self.current() {
             Some(token)
                 if !self.is_declaration_start(token)
@@ -2937,6 +3050,9 @@ impl Parser<'_> {
     }
 
     fn unexpected(&mut self, expected: &str) -> Reported {
+        if let Some(reported) = self.tilde_contains_failed() {
+            return reported;
+        }
         let (range, found) = match self.current() {
             Some(token) => (token.range, format!("`{}`", token.range.slice(self.text))),
             None => (self.eof, "the end of the Library".to_owned()),

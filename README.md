@@ -71,13 +71,16 @@ If a Library fails to compile, differs unexpectedly from the Reference Translato
 
 ### CQL 2.0 conformance
 
-Of the 27 cases introduced in 2.0 in the [pinned suite](tools/spec/sources.json), 18 compile and have ELM checks. The remaining 9 cover equivalent list membership. The Reference Translator has no 2.0 mode, so the [2.0 tests](crates/elmforge-harness/tests/cql2_conformance.rs) use independently written expectations alongside the existing 1.5 Oracles.
+All 27 cases introduced in 2.0 in the [pinned suite](tools/spec/sources.json) compile and have ELM checks. The Reference Translator has no 2.0 mode, so the [2.0 tests](crates/elmforge-harness/tests/cql2_conformance.rs) use independently written expectations alongside the existing 1.5 Oracles.
 
 | Cases | Compiler checks | Runtime matches on `@cqframework/cql` 5.7.0 |
 | --- | --- | --- |
 | `Slice` | All 10 preserve the list type, source and bounds. Omitted bounds become Integer nulls. | 5 of 10. The engine fails on null starts and mishandles negative indexes. |
 | `MatchesFull` | All 3 emit Boolean `Matches` with a full-string pattern and preserve null propagation. | 3 of 3. |
+| `~in` and `~contains` | All 9 emit Boolean `EquivalentIn` or `EquivalentContains` with operands in source order and typed nulls. | 0 of 9. The engine cannot load either ELM node. |
 | `Predecessor` and `Successor` | All 5 preserve the input precision of Decimal and Quantity literals. | 0 of 5. The engine uses a fixed step of 0.00000001. |
+
+For list membership by equivalence, write [`'a' ~in { 'A' }`](https://cql.hl7.org/09-b-cqlreference.html#equivalentin) or [`{ 'A' } ~contains 'a'`](https://cql.hl7.org/09-b-cqlreference.html#equivalentcontains). Elmforge requires a word boundary after each operator to preserve expressions such as `x ~inside`, where `inside` is a name. The 2.0 grammar allows a date or time precision after any membership operator. The [ELM definitions](https://cql.hl7.org/04-logicalspecification.html#equivalentin) for equivalent list membership have no precision field, so Elmforge reports a Diagnostic at an explicit precision.
 
 The 1.5 ELM schema already contains `Slice` for `Skip`, `Take` and `Tail`. Only calling `Slice` directly as a System function requires 2.0.
 

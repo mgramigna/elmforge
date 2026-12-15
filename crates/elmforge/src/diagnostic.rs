@@ -1,5 +1,6 @@
 use std::fmt;
 
+use crate::LanguageVersion;
 use crate::source::Span;
 
 /// An error or warning about a Library, located in its source (ADR 0007).
@@ -25,6 +26,24 @@ pub struct Diagnostic {
 }
 
 impl Diagnostic {
+    /// A construct that needs a later Language Version (ADR 0010).
+    pub(crate) fn version_required(
+        span: Span,
+        feature: &str,
+        current: LanguageVersion,
+        required: LanguageVersion,
+    ) -> Self {
+        Self::error(
+            Code::LanguageVersionRequired,
+            span,
+            format!("{feature} requires CQL {required} and this compilation uses CQL {current}"),
+        )
+        .with_note(format!(
+            "set `Options::language_version` to {required} or pass \
+             `--language-version {required}` on the command line"
+        ))
+    }
+
     /// An error with no labels, notes, or suggestions.
     pub(crate) fn error(code: Code, span: Span, message: impl Into<String>) -> Self {
         Self {

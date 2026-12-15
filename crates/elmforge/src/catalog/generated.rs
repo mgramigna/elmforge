@@ -206,6 +206,8 @@ pub(crate) enum OperatorName {
     Message,
     Contains,
     Distinct,
+    EquivalentContains,
+    EquivalentIn,
     Except,
     Exists,
     Flatten,
@@ -367,6 +369,8 @@ impl OperatorName {
             Self::Message => "Message",
             Self::Contains => "Contains",
             Self::Distinct => "Distinct",
+            Self::EquivalentContains => "EquivalentContains",
+            Self::EquivalentIn => "EquivalentIn",
             Self::Except => "Except",
             Self::Exists => "Exists",
             Self::Flatten => "Flatten",
@@ -430,7 +434,7 @@ impl OperatorName {
 }
 
 /// Every overload, grouped by name.
-pub(super) static OPERATORS: [Operator; 388] = [
+pub(super) static OPERATORS: [Operator; 390] = [
     Operator {
         name: OperatorName::And,
         generic: Generic::No,
@@ -2497,6 +2501,20 @@ pub(super) static OPERATORS: [Operator; 388] = [
         params: &[Param::List(&Param::T)],
         result: Param::List(&Param::T),
         since: LanguageVersion::V1_5,
+    },
+    Operator {
+        name: OperatorName::EquivalentContains,
+        generic: Generic::Symmetric,
+        params: &[Param::List(&Param::T), Param::T],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
+    },
+    Operator {
+        name: OperatorName::EquivalentIn,
+        generic: Generic::Symmetric,
+        params: &[Param::T, Param::List(&Param::T)],
+        result: Param::Type(TypeId::BOOLEAN),
+        since: LanguageVersion::V2_0,
     },
     Operator {
         name: OperatorName::Except,

@@ -77,10 +77,11 @@ fn any_failing_library_fails_the_run_but_the_rest_still_compile() {
 }
 
 #[test]
-fn cql_2_calls_require_opt_in_and_keep_their_operands_without_metadata() {
+fn cql_2_operators_require_opt_in_and_keep_their_operands_without_metadata() {
     let dir = corpus(&[(
         "Bounds.cql",
-        "library Bounds\ndefine X: Slice({1, 2}, -1)\ndefine Y: 'ab'.matchesFull('a|b')",
+        "library Bounds\ndefine X: Slice({1, 2}, -1)\ndefine Y: 'ab'.matchesFull('a|b')\n\
+         define A: 1 ~in {2.5}\ndefine B: {'A'} ~contains 'a'",
     )]);
     let old = elmforge(
         dir.path(),
@@ -89,12 +90,13 @@ fn cql_2_calls_require_opt_in_and_keep_their_operands_without_metadata() {
     assert_eq!(old.status.code(), Some(1));
     let document: Value = serde_json::from_slice(&old.stdout).unwrap();
     let diagnostics = document["libraries"][0]["diagnostics"].as_array().unwrap();
-    assert_eq!(diagnostics.len(), 2);
-    for (diagnostic, line) in diagnostics.iter().zip([2, 3]) {
+    assert_eq!(diagnostics.len(), 4);
+    for (diagnostic, (line, column)) in diagnostics.iter().zip([(2, 11), (3, 11), (4, 13), (5, 17)])
+    {
         assert_eq!(diagnostic["code"], "version/required");
         assert_eq!(
             diagnostic["span"]["startPosition"],
-            json!({"line": line, "column": 11})
+            json!({"line": line, "column": column})
         );
     }
     assert!(!dir.path().join("Bounds.json").exists());
@@ -133,6 +135,20 @@ fn cql_2_calls_require_opt_in_and_keep_their_operands_without_metadata() {
     assert_eq!(prefix["operand"][0]["value"], "^(?:");
     assert_eq!(prefix["operand"][1]["value"], "a|b");
     assert_eq!(pattern["operand"][1]["value"], ")$");
+
+    let inside = &defs[2]["expression"];
+    assert_eq!(inside["type"], "EquivalentIn");
+    assert_eq!(inside["operand"][0]["type"], "ToDecimal");
+    assert_eq!(inside["operand"][1]["element"][0]["value"], "2.5");
+    let contains = &defs[3]["expression"];
+    assert_eq!(contains["type"], "EquivalentContains");
+    assert_eq!(contains["operand"][0]["element"][0]["value"], "A");
+    assert_eq!(contains["operand"][1]["value"], "a");
+    for expression in [inside, contains] {
+        assert_eq!(expression["signature"], json!([]));
+        assert!(expression.get("resultTypeName").is_none());
+        assert!(expression["operand"][0].get("localId").is_none());
+    }
 }
 
 #[test]
