@@ -609,3 +609,56 @@ fn existing_slice_and_matches_expressions_compile_the_same_under_both_versions()
         assert_eq!(elm(&one_five), elm(&two), "{}", case.name);
     }
 }
+
+/// Every `Retrieve` in `value`, in document order, iteratively, since ELM nests deeply.
+fn retrieves(value: &Json) -> Vec<&Json> {
+    let mut found = Vec::new();
+    let mut pending = vec![value];
+    while let Some(value) = pending.pop() {
+        match value {
+            Json::Object(fields) => {
+                if value.get("type").and_then(Json::as_str) == Some("Retrieve") {
+                    found.push(value);
+                }
+                pending.extend(fields.iter().rev().map(|(_, field)| field));
+            }
+            Json::Array(items) => pending.extend(items.iter().rev()),
+            _ => {}
+        }
+    }
+    found
+}
+
+/// Selecting 2.0 adds retrieve comparators and infers `~contains` only for a value set or code
+/// system code path, which the FHIR 4.0.1 Measure Corpus never has. Its Retrieves, and the rest
+/// of its ELM, are the same under both versions.
+#[test]
+fn measure_corpus_retrieves_compile_the_same_under_both_versions() {
+    let (one_five, two) = (cache(LanguageVersion::V1_5), cache(LanguageVersion::V2_0));
+    let cases = discover(&workspace_root().join("tests/corpus/measures")).unwrap();
+    let mut total = 0;
+    for case in &cases {
+        let elm = |cache| {
+            let (_, compilation) = compile_case(case, cache).unwrap();
+            assert!(
+                !compilation.has_errors(),
+                "{}: {:?}",
+                case.name,
+                compilation.diagnostics
+            );
+            elmforge::to_json(compilation.elm.as_ref().unwrap())
+        };
+        let (old, new) = (elm(&one_five), elm(&two));
+        let (old_json, new_json) = (json::parse(&old).unwrap(), json::parse(&new).unwrap());
+        let found = retrieves(&old_json);
+        assert_eq!(found, retrieves(&new_json), "{}", case.name);
+        total += found.len();
+        assert_eq!(old, new, "{}", case.name);
+    }
+    assert!(
+        cases.len() >= 20,
+        "{} Measure Corpus Libraries",
+        cases.len()
+    );
+    assert!(total >= 100, "{total} Measure Corpus Retrieves");
+}

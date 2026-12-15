@@ -407,6 +407,94 @@ fn quantity_operators_follow_the_cli_version_in_root_and_included_libraries() {
     assert_eq!(comparison["operand"][1]["unit"], "m");
 }
 
+/// A Model Info whose `NotDone` has the value set extent of an activity not done as its primary
+/// code path, and whose `Obs` has a list of Concepts.
+const NEGATION_MODEL: &str = "<modelInfo xmlns=\"urn:hl7-org:elm-modelinfo:r1\" \
+     xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" name=\"M\" version=\"1\" url=\"urn:M\">\
+     <typeInfo xsi:type=\"ClassInfo\" name=\"NotDone\" retrievable=\"true\" primaryCodePath=\"extent\">\
+     <element name=\"extent\" elementType=\"System.ValueSet\"/></typeInfo>\
+     <typeInfo xsi:type=\"ClassInfo\" name=\"Obs\" retrievable=\"true\"><element name=\"concepts\">\
+     <elementTypeSpecifier xsi:type=\"ListTypeSpecifier\">\
+     <elementTypeSpecifier xsi:type=\"NamedTypeSpecifier\" namespace=\"System\" name=\"Concept\"/>\
+     </elementTypeSpecifier></element></typeInfo></modelInfo>";
+
+#[test]
+fn retrieve_comparisons_follow_the_cli_version_in_root_and_included_libraries() {
+    let terminology =
+        "codesystem \"CS\": 'http://example.invalid/cs'\ncode \"C\": '1' from \"CS\"\n";
+    let dir = corpus(&[
+        (
+            "Root.cql",
+            &format!(
+                "library Root\nusing M\ninclude Negations called N\n{terminology}\
+                 define Absent: [NotDone: \"C\"]\ndefine Reason: [Obs: concepts ~contains \"C\"]\n\
+                 define Shared: N.Absent"
+            ),
+        ),
+        (
+            "Negations.cql",
+            &format!("library Negations\nusing M\n{terminology}define Absent: [NotDone: \"C\"]"),
+        ),
+        ("M.xml", NEGATION_MODEL),
+    ]);
+    let mut args = vec![
+        "compile",
+        "Root.cql",
+        "--lib-path",
+        ".",
+        "--model-path",
+        ".",
+        "--diagnostics",
+        "json",
+    ];
+    let default = elmforge(dir.path(), &args);
+    assert_eq!(default.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&default.stdout).unwrap();
+    let diagnostics = report["libraries"][0]["diagnostics"].as_array().unwrap();
+    let found: Vec<(String, Value)> = diagnostics
+        .iter()
+        .map(|diagnostic| {
+            assert_eq!(diagnostic["code"], "version/required", "{report}");
+            let source = diagnostic["span"]["source"].as_str().unwrap().to_owned();
+            (source, diagnostic["span"]["startPosition"].clone())
+        })
+        .collect();
+    let at = |source: &str, line: u32, column: u32| {
+        (source.to_owned(), json!({"line": line, "column": column}))
+    };
+    // The root is named as given; an included Library by where `--lib-path` found it.
+    let included = Path::new(".").join("Negations.cql");
+    assert_eq!(
+        found,
+        [
+            at("Root.cql", 6, 26),
+            at("Root.cql", 7, 31),
+            at(included.to_str().unwrap(), 5, 26),
+        ],
+        "{report}"
+    );
+    assert!(!dir.path().join("Root.json").exists());
+
+    args.extend(["--language-version", "2.0", "--no-narrative"]);
+    let new = elmforge(dir.path(), &args);
+    assert!(
+        new.status.success(),
+        "{}",
+        String::from_utf8_lossy(&new.stdout)
+    );
+    let root = read_json(&dir.path().join("Root.json"));
+    let defs = &root["library"]["statements"]["def"];
+    for (def, path) in [(&defs[0], "extent"), (&defs[1], "concepts")] {
+        let retrieve = &def["expression"];
+        assert_eq!(retrieve["type"], "Retrieve");
+        assert_eq!(retrieve["codeProperty"], path);
+        assert_eq!(retrieve["codeComparator"], "~contains");
+        assert_eq!(retrieve["codes"]["type"], "ToList");
+        assert_eq!(retrieve["codes"]["operand"]["name"], "C");
+    }
+    assert_eq!(defs[2]["expression"]["libraryName"], "N");
+}
+
 #[test]
 fn lib_path_finds_included_libraries() {
     let dir = corpus(&[

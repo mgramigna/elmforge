@@ -390,13 +390,17 @@ struct Parser<'a> {
     diagnostics: Vec<Diagnostic>,
 }
 
+type ComparedPath = (CodePath, CodeComparator);
+
 /// What a retrieve has before its `]`.
 struct RetrieveHead {
     start: TextRange,
     /// The related context and its height.
     context: Option<(Expr, u32)>,
     type_name: QualifiedName,
-    path: Option<(CodePath, CodeComparator)>,
+    path: Option<ComparedPath>,
+    /// See [`TerminologyFilter::tilde_contains`].
+    tilde_contains: Option<TextRange>,
     /// Whether a terminology comes next.
     filtered: bool,
     /// The terminology and its height.
@@ -2385,17 +2389,18 @@ impl Parser<'_> {
         let context = self.related_context()?;
         let type_name = self.type_name()?;
         let filtered = self.at_punct(Punct::Colon);
-        let path = if filtered {
+        let (path, tilde_contains) = if filtered {
             self.pos += 1;
-            self.code_path()
+            self.code_path()?
         } else {
-            None
+            (None, None)
         };
         Ok(Box::new(RetrieveHead {
             start,
             context,
             type_name,
             path,
+            tilde_contains,
             filtered,
             terminology: None,
         }))
@@ -2449,6 +2454,7 @@ impl Parser<'_> {
         }
         let range = head.start.cover(self.bump_range());
         let path = head.path;
+        let tilde_contains = head.tilde_contains;
         let mut below = 0;
         let context = head.context.map(|(context, height)| {
             below = height;
@@ -2456,7 +2462,11 @@ impl Parser<'_> {
         });
         let filter = head.terminology.map(|(terminology, height)| {
             below = below.max(height);
-            TerminologyFilter { path, terminology }
+            TerminologyFilter {
+                path,
+                terminology,
+                tilde_contains,
+            }
         });
         let retrieve = Retrieve {
             context,
@@ -2484,25 +2494,46 @@ impl Parser<'_> {
     }
 
     /// The code path and comparator here, consumed, if there are both: `code in`, `a.b ~`, or
-    /// `a[0] =`. Without them, the terminology starts here. `a in day of b` is an expression.
-    fn code_path(&mut self) -> Option<(CodePath, CodeComparator)> {
+    /// `a[0] =`, and under 2.0 also `contains`, `~in`, or `~contains`. Without them, the
+    /// terminology starts here. `a in day of b` is an expression.
+    ///
+    /// Under 1.5, `~in` after a path is a version error, and a `~contains` that the 1.5 grammar
+    /// can still read as `~` before a name comes back for the checker to decide (ADR 0010).
+    fn code_path(&mut self) -> Result<(Option<ComparedPath>, Option<TextRange>), Reported> {
         let start = self.pos;
-        let path = self.code_path_steps().and_then(|path| {
-            let comparator = match self.peek_kind(0)? {
-                TokenKind::Keyword(Keyword::In) => CodeComparator::In,
-                TokenKind::Punct(Punct::Equal) => CodeComparator::Equal,
-                TokenKind::Punct(Punct::Tilde) => CodeComparator::Equivalent,
-                _ => return None,
+        let mut tilde_contains = None;
+        let mut path = None;
+        if let Some(steps) = self.code_path_steps()
+            && let Some(token) = self.current()
+        {
+            let comparator = match token.kind {
+                TokenKind::Keyword(Keyword::In) => Some(CodeComparator::In),
+                TokenKind::Punct(Punct::Equal) => Some(CodeComparator::Equal),
+                TokenKind::Punct(Punct::Tilde) => Some(CodeComparator::Equivalent),
+                // The lexer makes `~in` and `~contains` only under 2.0.
+                TokenKind::Punct(Punct::TildeIn) => Some(CodeComparator::EquivalentIn),
+                TokenKind::Punct(Punct::TildeContains) => Some(CodeComparator::EquivalentContains),
+                TokenKind::Keyword(Keyword::Contains) if self.version >= LanguageVersion::V2_0 => {
+                    Some(CodeComparator::Contains)
+                }
+                _ => None,
             };
-            self.pos += 1;
-            let timing = self.peek_kind(0).and_then(precision).is_some()
-                && self.peek_kind(1) == Some(TokenKind::Keyword(Keyword::Of));
-            (!timing).then_some((path, comparator))
-        });
+            if let Some(comparator) = comparator {
+                if comparator == CodeComparator::Equivalent && self.version == LanguageVersion::V1_5
+                {
+                    tilde_contains = self.tilde_membership(token)?;
+                }
+                self.pos += 1;
+                let timing = self.peek_kind(0).and_then(precision).is_some()
+                    && self.peek_kind(1) == Some(TokenKind::Keyword(Keyword::Of));
+                path = (!timing).then_some((steps, comparator));
+            }
+        }
         if path.is_none() {
             self.pos = start;
+            tilde_contains = None;
         }
-        path
+        Ok((path, tilde_contains))
     }
 
     fn code_path_steps(&mut self) -> Option<CodePath> {
