@@ -523,3 +523,262 @@ fn matches_full_with_an_implicit_receiver_respects_one_point_five_functions() {
     assert_eq!(call["type"], "FunctionRef");
     assert_eq!(call["operand"].as_array().unwrap().len(), 1);
 }
+
+/// Each definition's expression, from a compilation with no Diagnostics.
+fn expressions(compilation: &Compilation) -> Vec<Value> {
+    clean(compilation)
+        .into_iter()
+        .map(|def| def["expression"].clone())
+        .collect()
+}
+
+/// A binary node's two operands, after checking its ELM type.
+fn operands<'a>(node: &'a Value, kind: &str) -> (&'a Value, &'a Value) {
+    assert_eq!(node["type"], kind, "{node}");
+    pair(node)
+}
+
+/// Asserts that every gated membership spelled by `needles` in `text`, in order, reports one
+/// Language Version Diagnostic under 1.5 and no ELM.
+fn assert_membership_gated(text: &str, needles: &[(&str, usize)]) {
+    let gated = compile_in(LanguageVersion::V1_5, text);
+    assert!(gated.elm.is_none());
+    let expected: Vec<_> = needles
+        .iter()
+        .map(|&(needle, nth)| {
+            let (start, end) = at(text, needle, nth);
+            (Code::LanguageVersionRequired, start, end)
+        })
+        .collect();
+    assert_eq!(found(&gated), expected, "{:?}", gated.diagnostics);
+    for diagnostic in &gated.diagnostics {
+        let spelling = &text[diagnostic.span.start as usize..diagnostic.span.end as usize];
+        assert!(diagnostic.message.contains(spelling), "{diagnostic:?}");
+        assert!(diagnostic.message.contains("CQL 2.0"), "{diagnostic:?}");
+        assert!(diagnostic.message.contains("CQL 1.5"), "{diagnostic:?}");
+        assert!(
+            diagnostic
+                .notes
+                .iter()
+                .any(|note| note.contains("--language-version 2.0")),
+            "{diagnostic:?}"
+        );
+    }
+}
+
+#[test]
+fn equivalent_membership_is_gated_in_one_point_five() {
+    let text = "library Test\n\
+                define A: 'a' ~in { 'A' }\n\
+                define B: { 'A' } ~contains 'a'\n\
+                define C: { 1 } ~contains 1\n\
+                define D: { { 1 } } ~contains { 1 }\n\
+                define E: @2020 ~in day of { @2020 }\n\
+                define F: if 1 ~in { 1 } then 1 else 2\n\
+                define G: { true } ~contains null and true\n\
+                define H: { 1 } ~contains Abs(-1)\n\
+                define I: { 1 } ~contains F + 1";
+    assert_membership_gated(
+        text,
+        &[
+            ("~in", 0),
+            ("~contains", 0),
+            ("~contains", 1),
+            ("~contains", 2),
+            ("~in", 1),
+            ("~in", 2),
+            ("~contains", 3),
+            ("~contains", 4),
+            ("~contains", 5),
+        ],
+    );
+}
+
+#[test]
+fn ambiguous_contains_needs_two_only_when_the_older_name_does_not_resolve() {
+    let text = "library Test\ndefine X: 1\ndefine A: { 1 } ~contains X\n\
+                define B: { 1 } ~contains -1\ndefine C: { 1 } ~contains(1)";
+    assert_membership_gated(
+        text,
+        &[("~contains", 0), ("~contains", 1), ("~contains", 2)],
+    );
+    let exprs = expressions(&compile_in(LanguageVersion::V2_0, text));
+    for (expr, kind) in exprs[1..]
+        .iter()
+        .zip(["ExpressionRef", "Negate", "Literal"])
+    {
+        let (list, element) = operands(expr, "EquivalentContains");
+        assert_eq!(list["type"], "List");
+        assert_eq!(element["type"], kind);
+    }
+
+    for expression in [
+        "{ 1 } ~ contains(1)",
+        "{ 1 } ~contains",
+        "{ 1 } ~contains(1, 2)",
+    ] {
+        let text = format!("library Test\ndefine A: {expression}");
+        let compilation = compile_in(LanguageVersion::V1_5, &text);
+        let (start, end) = at(&text, "contains", 0);
+        assert_eq!(
+            found(&compilation),
+            [(Code::UnresolvedName, start, end)],
+            "{expression}"
+        );
+    }
+}
+
+#[test]
+fn local_equivalent_membership_functions_keep_their_meaning() {
+    let text = "library Test\ndefine function EquivalentIn(x Integer, xs List<Integer>): x\n\
+                define function EquivalentContains(xs List<Integer>, x Integer): x\n\
+                define A: EquivalentIn(1, { 1 })\ndefine B: EquivalentContains({ 1 }, 1)";
+    for version in VERSIONS {
+        let exprs = expressions(&compile_in(version, text));
+        for (expr, name) in exprs[2..]
+            .iter()
+            .zip(["EquivalentIn", "EquivalentContains"])
+        {
+            assert_eq!(expr["type"], "FunctionRef");
+            assert_eq!(expr["name"], name);
+            assert_eq!(expr["resultTypeName"], INTEGER);
+        }
+    }
+}
+
+#[test]
+fn equivalent_membership_binds_like_in_and_contains() {
+    // Looser than equality, tighter than `and`, and left-associative.
+    let text = "library Test\n\
+                define A: 1 = 1 ~in{ true }\n\
+                define B: 1 ~in { 1 } and { 1 } ~contains 1\n\
+                define C: 1 ~in { 1 } ~in { true }\n\
+                define D: { true } ~contains 1 ~ 1\n\
+                define E: 1 ~in { 1 } or not ({ 1 } ~contains 2)\n\
+                define F: (1 ~in { 1 }) ~in { true }\n\
+                define G: 1 in { 1 } ~in { true }";
+    let exprs = expressions(&compile_in(LanguageVersion::V2_0, text));
+    let (left, _) = operands(&exprs[0], "EquivalentIn");
+    assert_eq!(left["type"], "Equal");
+    let (left, right) = operands(&exprs[1], "And");
+    assert_eq!(left["type"], "EquivalentIn");
+    assert_eq!(right["type"], "EquivalentContains");
+    let (left, _) = operands(&exprs[2], "EquivalentIn");
+    assert_eq!(left["type"], "EquivalentIn");
+    let (_, right) = operands(&exprs[3], "EquivalentContains");
+    assert_eq!(right["type"], "Equivalent");
+    let (left, right) = operands(&exprs[4], "Or");
+    assert_eq!(left["type"], "EquivalentIn");
+    assert_eq!(right["type"], "Not");
+    assert_eq!(right["operand"]["type"], "EquivalentContains");
+    let (left, _) = operands(&exprs[5], "EquivalentIn");
+    assert_eq!(left["type"], "EquivalentIn");
+    let (left, _) = operands(&exprs[6], "EquivalentIn");
+    assert_eq!(left["type"], "In");
+}
+
+#[test]
+fn ordinary_membership_and_equivalence_keep_their_meaning_under_both_versions() {
+    let text = "library Test\n\
+                define A: 1 in { 1 }\n\
+                define B: { 1 } contains 1\n\
+                define C: 1 ~ 1\n\
+                define D: 1 ~ 1 in { true }\n\
+                define E: 1 !~ 2";
+    for version in VERSIONS {
+        let exprs = expressions(&compile_in(version, text));
+        operands(&exprs[0], "In");
+        operands(&exprs[1], "Contains");
+        operands(&exprs[2], "Equivalent");
+        let (left, _) = operands(&exprs[3], "In");
+        assert_eq!(left["type"], "Equivalent");
+        assert_eq!(exprs[4]["type"], "Not");
+        operands(&exprs[4]["operand"], "Equivalent");
+    }
+}
+
+#[test]
+fn names_that_start_with_in_or_contains_stay_names_after_a_tilde() {
+    let text = "library Test\n\
+                define inside: 1\ndefine containsOne: 1\ndefine in_: 1\ndefine contains2: 1\n\
+                define A: 1 ~inside\ndefine B: 1 ~containsOne\n\
+                define C: 1 ~in_\ndefine D: 1 ~contains2\n\
+                define E: 1 ~ contains2";
+    for version in VERSIONS {
+        let exprs = expressions(&compile_in(version, text));
+        for (expr, name) in
+            exprs[4..]
+                .iter()
+                .zip(["inside", "containsOne", "in_", "contains2", "contains2"])
+        {
+            let (_, right) = operands(expr, "Equivalent");
+            assert_eq!(right["type"], "ExpressionRef", "{expr}");
+            assert_eq!(right["name"], name, "{expr}");
+        }
+    }
+}
+
+#[test]
+fn one_point_five_keeps_tilde_contains_where_contains_is_a_name() {
+    // Under 1.5, `contains` is a name, so `~contains` is `~` and a reference, a call, or a
+    // query source. Under 2.0 the same text is the operator.
+    let text = "library Test\n\
+                define \"contains\": 1\n\
+                define function contains(x Integer): x\n\
+                define A: 1 ~contains\n\
+                define B: 1 ~contains(1)\n\
+                define C: (1 ~contains) = true\n\
+                define D: 2 ~contains + 1";
+    let exprs = expressions(&compile_in(LanguageVersion::V1_5, text));
+    let (_, right) = operands(&exprs[2], "Equivalent");
+    assert_eq!(right["type"], "ExpressionRef");
+    assert_eq!(right["name"], "contains");
+    let (_, right) = operands(&exprs[3], "Equivalent");
+    assert_eq!(right["type"], "FunctionRef");
+    assert_eq!(right["name"], "contains");
+    let (left, _) = operands(&exprs[4], "Equal");
+    operands(left, "Equivalent");
+    let (_, right) = operands(&exprs[5], "Equivalent");
+    assert_eq!(right["type"], "Add");
+
+    let operator = "library Test\ndefine B: { 1 } ~contains(1)\ndefine D: { 1 } ~contains + 1";
+    let exprs = expressions(&compile_in(LanguageVersion::V2_0, operator));
+    let (list, element) = operands(&exprs[0], "EquivalentContains");
+    assert_eq!(list["type"], "List");
+    assert_eq!(element["value"], "1");
+    let (_, element) = operands(&exprs[1], "EquivalentContains");
+    assert_eq!(element["type"], "Literal");
+
+    // Under 2.0, a bare `~contains` is the operator, so its missing right operand is a
+    // syntax error; a space restores the name.
+    let bare = "library Test\ndefine \"contains\": 1\ndefine A: 1 ~contains";
+    let syntax = compile_in(LanguageVersion::V2_0, bare);
+    assert!(syntax.elm.is_none());
+    assert_eq!(
+        syntax
+            .diagnostics
+            .iter()
+            .map(|d| d.code)
+            .collect::<Vec<_>>(),
+        [Code::UnexpectedToken]
+    );
+}
+
+#[test]
+fn a_spaced_tilde_before_in_is_not_the_two_point_zero_operator() {
+    let text = "library Test\ndefine A: 1 ~ in { 1 }";
+    for version in VERSIONS {
+        let compilation = compile_in(version, text);
+        let codes: Vec<_> = compilation.diagnostics.iter().map(|d| d.code).collect();
+        assert_eq!(codes, [Code::UnexpectedToken], "{version}");
+    }
+}
+
+#[test]
+fn one_point_five_reads_tilde_contains_before_an_alias_as_a_query() {
+    let text = "library Test\ndefine \"contains\": { 1 }\ndefine A: { 1 } ~contains C";
+    let exprs = expressions(&compile_in(LanguageVersion::V1_5, text));
+    let (_, right) = operands(&exprs[1], "Equivalent");
+    assert_eq!(right["type"], "Query", "{right}");
+    assert_eq!(right["source"][0]["alias"], "C", "{right}");
+}

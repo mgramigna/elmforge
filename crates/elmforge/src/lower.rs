@@ -26,26 +26,27 @@ use elmforge_elm::{
     ConvertsToQuantity, ConvertsToRatio, ConvertsToString, ConvertsToTime, Count, CqlToElmBase,
     Date, DateFrom, DateTime, DateTimeComponentFrom, DateTimePrecision, Decimal, Descendants,
     Descendents, DifferenceBetween, Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal,
-    Equivalent, Except, Exists, Exp, Expand, Expression, ExpressionDef, ExpressionRef, First,
-    Flatten, Floor, FunctionDef, FunctionRef, GeometricMean, Greater, GreaterOrEqual, HighBoundary,
-    IdentifierRef, If, Implies, In, InCodeSystem, InValueSet, IncludeDef, IncludedIn, Includes,
-    IndexOf, Indexer, Instance, InstanceElement, Intersect, Interval, IntervalTypeSpecifier, Is,
-    IsFalse, IsNull, IsTrue, Iteration, Last, LastPositionOf, Length, Less, LessOrEqual, LetClause,
-    Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryContexts, LibraryIncludes,
-    LibraryParameters, LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier,
-    Literal, Ln, Log, LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter,
-    MeetsBefore, Message, Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not,
-    Now, Null, OperandDef, OperandRef, Or, Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef,
-    ParameterRef, PointFrom, PopulationStdDev, PopulationVariance, PositionOf, Power, Precision,
-    Predecessor, Product, ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property,
-    QName, Quantity, Query, QueryLetRef, Ratio, RelationshipClause, Repeat, ReplaceMatches,
-    Retrieve, ReturnClause, Round, SameAs, SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice,
-    SortByItem, SortClause, SortDirection, Split, SplitOnMatches, Start, Starts, StartsWith,
-    StdDev, Substring, SubsumedBy, Subsumes, Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay,
-    TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger,
-    ToList, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today, Total, Truncate, TruncatedDivide,
-    Tuple, TupleElement, TupleElementDefinition, TupleTypeSpecifier, TypeSpecifier, Union, Upper,
-    UsingDef, ValueSetDef, ValueSetRef, Variance, VersionedIdentifier, Width, With, Without, Xor,
+    Equivalent, EquivalentContains, EquivalentIn, Except, Exists, Exp, Expand, Expression,
+    ExpressionDef, ExpressionRef, First, Flatten, Floor, FunctionDef, FunctionRef, GeometricMean,
+    Greater, GreaterOrEqual, HighBoundary, IdentifierRef, If, Implies, In, InCodeSystem,
+    InValueSet, IncludeDef, IncludedIn, Includes, IndexOf, Indexer, Instance, InstanceElement,
+    Intersect, Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull, IsTrue, Iteration, Last,
+    LastPositionOf, Length, Less, LessOrEqual, LetClause, Library, LibraryCodeSystems,
+    LibraryCodes, LibraryConcepts, LibraryContexts, LibraryIncludes, LibraryParameters,
+    LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log,
+    LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message,
+    Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef,
+    OperandRef, Or, Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom,
+    PopulationStdDev, PopulationVariance, PositionOf, Power, Precision, Predecessor, Product,
+    ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query,
+    QueryLetRef, Ratio, RelationshipClause, Repeat, ReplaceMatches, Retrieve, ReturnClause, Round,
+    SameAs, SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause,
+    SortDirection, Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, SubsumedBy,
+    Subsumes, Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean,
+    ToChars, ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger, ToList, ToLong, ToQuantity,
+    ToRatio, ToString, ToTime, Today, Total, Truncate, TruncatedDivide, Tuple, TupleElement,
+    TupleElementDefinition, TupleTypeSpecifier, TypeSpecifier, Union, Upper, UsingDef, ValueSetDef,
+    ValueSetRef, Variance, VersionedIdentifier, Width, With, Without, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
@@ -2133,6 +2134,8 @@ impl Lowerer<'_> {
             // Built by `list_call`.
             OperatorName::Contains
             | OperatorName::In
+            | OperatorName::EquivalentContains
+            | OperatorName::EquivalentIn
             | OperatorName::Includes
             | OperatorName::IncludedIn
             | OperatorName::ProperContains
@@ -2227,9 +2230,9 @@ impl Lowerer<'_> {
             result_type_name,
             result_type_specifier,
         } = meta;
-        // A binary node that takes a date and time precision.
-        macro_rules! precise_binary {
-            ($node:ident) => {
+        // Only operators that also accept intervals carry a precision.
+        macro_rules! binary {
+            ($node:ident $(, $precision:ident)?) => {
                 Expression::$node($node {
                     local_id,
                     locator,
@@ -2237,7 +2240,7 @@ impl Lowerer<'_> {
                     annotation: Vec::new(),
                     result_type_specifier,
                     signature,
-                    precision,
+                    $($precision,)?
                     operand: Box::new(<[Expression; 2]>::try_from(operands).map_err(|_| arity())?),
                 })
             };
@@ -2324,14 +2327,16 @@ impl Lowerer<'_> {
             }};
         }
         Ok(Ok(match name {
-            OperatorName::Contains => precise_binary!(Contains),
-            OperatorName::In => precise_binary!(In),
-            OperatorName::Includes => precise_binary!(Includes),
-            OperatorName::IncludedIn => precise_binary!(IncludedIn),
-            OperatorName::ProperContains => precise_binary!(ProperContains),
-            OperatorName::ProperIn => precise_binary!(ProperIn),
-            OperatorName::ProperIncludes => precise_binary!(ProperIncludes),
-            OperatorName::ProperIncludedIn => precise_binary!(ProperIncludedIn),
+            OperatorName::Contains => binary!(Contains, precision),
+            OperatorName::In => binary!(In, precision),
+            OperatorName::EquivalentContains => binary!(EquivalentContains),
+            OperatorName::EquivalentIn => binary!(EquivalentIn),
+            OperatorName::Includes => binary!(Includes, precision),
+            OperatorName::IncludedIn => binary!(IncludedIn, precision),
+            OperatorName::ProperContains => binary!(ProperContains, precision),
+            OperatorName::ProperIn => binary!(ProperIn, precision),
+            OperatorName::ProperIncludes => binary!(ProperIncludes, precision),
+            OperatorName::ProperIncludedIn => binary!(ProperIncludedIn, precision),
             OperatorName::Distinct => unary!(Distinct),
             OperatorName::Exists => unary!(Exists),
             OperatorName::Flatten => unary!(Flatten),

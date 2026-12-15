@@ -1623,6 +1623,80 @@ fn includes_takes_the_cheaper_of_the_list_and_point_forms() {
 }
 
 #[test]
+fn equivalent_membership_converts_the_element_or_the_list_in_either_direction() {
+    // spec: 09-b-cqlreference#equivalentin, 09-b-cqlreference#equivalentcontains
+    let text = "library Foo\ndefine A: 1 ~in { 2.5 }\ndefine B: { 2.5 } ~contains 1\n\
+                define C: 2.5 ~in { 1 }\ndefine D: { 1 } ~contains 2.5";
+    let mut options = Options::default();
+    options.language_version = elmforge::LanguageVersion::V2_0;
+    let defs = &json(&compile_with(options, text))["library"]["statements"]["def"];
+    let decimal = "{urn:hl7-org:elm-types:r1}Decimal";
+    for (kind, point, list, scalar_conversion, list_conversion) in [
+        ("EquivalentIn", 0, 1, &defs[0], &defs[2]),
+        ("EquivalentContains", 1, 0, &defs[1], &defs[3]),
+    ] {
+        for def in [scalar_conversion, list_conversion] {
+            let expr = &def["expression"];
+            assert_eq!(expr["type"], kind);
+            assert_eq!(expr["resultTypeName"], "{urn:hl7-org:elm-types:r1}Boolean");
+            assert_eq!(expr["signature"][point]["name"], decimal);
+            assert_eq!(expr["signature"][list]["elementType"]["name"], decimal);
+            assert_eq!(expr["operand"][point]["resultTypeName"], decimal);
+            assert_eq!(
+                expr["operand"][list]["resultTypeSpecifier"]["elementType"]["name"],
+                decimal
+            );
+        }
+        let operands = &scalar_conversion["expression"]["operand"];
+        assert_eq!(operands[point]["type"], "ToDecimal");
+        assert_eq!(operands[point]["operand"]["value"], "1");
+        assert_eq!(operands[list]["element"][0]["value"], "2.5");
+
+        let operands = &list_conversion["expression"]["operand"];
+        assert_eq!(operands[point]["value"], "2.5");
+        let query = &operands[list];
+        assert_eq!(query["type"], "Query");
+        assert_eq!(query["source"][0]["expression"]["element"][0]["value"], "1");
+        assert_eq!(query["return"]["expression"]["type"], "ToDecimal");
+    }
+}
+
+#[test]
+fn equivalent_membership_rejects_invalid_operands_and_precision() {
+    let mut options = Options::default();
+    options.language_version = elmforge::LanguageVersion::V2_0;
+    for expr in [
+        "1 ~in 2",
+        "1 ~contains 2",
+        "1 ~in Interval[1, 2]",
+        "Interval[1, 2] ~contains 1",
+        "true ~in { 1 }",
+        "{ 1 } ~contains true",
+    ] {
+        let text = format!("library Foo\ndefine A: {expr}");
+        let result = compile_with(options.clone(), &text);
+        let (start, end) = at(&text, expr, 0);
+        assert!(result.elm.is_none());
+        assert_eq!(
+            found(&result),
+            [(Code::NoMatchingOverload, start, end)],
+            "{expr}"
+        );
+    }
+    // The grammar permits a precision here, but the two ELM nodes cannot express one.
+    for expr in [
+        "@2020 ~in year of { @2021 }",
+        "{ @2021 } ~contains year of @2020",
+    ] {
+        let text = format!("library Foo\ndefine A: {expr}");
+        let result = compile_with(options.clone(), &text);
+        let (start, end) = at(&text, "year", 0);
+        assert!(result.elm.is_none());
+        assert_eq!(found(&result), [(Code::TypeMismatch, start, end)], "{expr}");
+    }
+}
+
+#[test]
 fn a_list_converts_element_by_element_in_a_query() {
     let text = "library Foo\ndefine A: Avg({ 1, 2 })";
     let library = &json(&compile_with(Options::default(), text))["library"];

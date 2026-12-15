@@ -2070,7 +2070,26 @@ impl Checker<'_> {
     #[inline(never)]
     fn binary(&mut self, binary: &ast::Binary, range: TextRange) -> (NodeKind, TypeId) {
         let left = self.expression(&binary.left);
+        let before_right = self.diagnostics.len();
         let right = self.expression(&binary.right);
+        // The 1.5 reading of `xs ~contains (x)` is equivalence with a function call.
+        // Likewise `~contains x` can introduce a query and `~contains -1` a subtraction.
+        // Keep those readings unless the name itself failed to resolve (ADR 0010).
+        if let Some(operator) = binary.tilde_contains
+            && (self.ty(left) == TypeId::ANY || self.types.element(self.ty(left)).is_some())
+            && !matches!(&binary.right, Expr::Call(call) if call.args.len() != 1)
+            && let [error] = &mut self.diagnostics[before_right..]
+            && error.code == Code::UnresolvedName
+            && error.span.start == binary.right.range().start
+            && error.span.end == operator.end
+        {
+            *error = Diagnostic::version_required(
+                operator.in_source(self.source),
+                "the `~contains` operator",
+                self.version,
+                LanguageVersion::V2_0,
+            );
+        }
         if binary.op == BinaryOp::Concatenate {
             return self.concatenate(left, right, range);
         }
@@ -2097,6 +2116,8 @@ impl Checker<'_> {
             BinaryOp::Concatenate => (OperatorName::Concatenate, false),
             BinaryOp::In => (OperatorName::In, false),
             BinaryOp::Contains => (OperatorName::Contains, false),
+            BinaryOp::EquivalentIn => (OperatorName::EquivalentIn, false),
+            BinaryOp::EquivalentContains => (OperatorName::EquivalentContains, false),
             BinaryOp::Union => (OperatorName::Union, false),
             BinaryOp::Intersect => (OperatorName::Intersect, false),
             BinaryOp::Except => (OperatorName::Except, false),
@@ -2112,6 +2133,21 @@ impl Checker<'_> {
             && let Some(checked) = self.in_terminology(left, right, range)
         {
             return checked;
+        }
+        // The 2.0 grammar shares a precision clause across membership operators, but
+        // EquivalentIn and EquivalentContains have only list signatures and no ELM precision.
+        // spec: 09-b-cqlreference#equivalentin, 04-logicalspecification#equivalentcontains
+        if matches!(
+            binary.op,
+            BinaryOp::EquivalentIn | BinaryOp::EquivalentContains
+        ) && let Some((_, at)) = binary.precision
+        {
+            self.diagnostics.push(Diagnostic::error(
+                Code::TypeMismatch,
+                at.in_source(self.source),
+                "equivalent list membership does not take a date or time precision",
+            ));
+            return (NodeKind::Error, TypeId::ERROR);
         }
         if let Some((Precision::Week, week)) = binary.precision {
             return self.week_precision(week);
@@ -4939,22 +4975,12 @@ impl Checker<'_> {
         later: LanguageVersion,
         range: TextRange,
     ) {
-        self.diagnostics.push(
-            Diagnostic::error(
-                Code::LanguageVersionRequired,
-                range.in_source(self.source),
-                format!(
-                    "{}({}) requires CQL {later} and this compilation uses CQL {}",
-                    name.as_str(),
-                    self.shown(args),
-                    self.version
-                ),
-            )
-            .with_note(format!(
-                "set `Options::language_version` to {later} or pass \
-                 `--language-version {later}` on the command line"
-            )),
-        );
+        self.diagnostics.push(Diagnostic::version_required(
+            range.in_source(self.source),
+            &format!("{}({})", name.as_str(), self.shown(args)),
+            self.version,
+            later,
+        ));
     }
 
     /// The node for a call to `name` resolved as `resolution`, with each operand wrapped in the

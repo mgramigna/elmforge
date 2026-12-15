@@ -296,11 +296,19 @@ impl Lexer<'_> {
         }
     }
 
+    /// The punctuation here, longest first. `~in` and `~contains` must end their word, so
+    /// `~inValue` and `~containsX` stay `~` and a name under both Language Versions.
     fn punct(&mut self) -> Option<Punct> {
         let rest = self.rest();
-        let &(text, punct, _) = PUNCTUATION
-            .iter()
-            .find(|(text, _, since)| *since <= self.version && rest.starts_with(text))?;
+        let &(text, punct, _) = PUNCTUATION.iter().find(|(text, punct, since)| {
+            *since <= self.version
+                && rest.starts_with(text)
+                && !(matches!(punct, Punct::TildeIn | Punct::TildeContains)
+                    && rest
+                        .as_bytes()
+                        .get(text.len())
+                        .is_some_and(|&byte| Self::is_word_byte(byte)))
+        })?;
         self.pos += text.len();
         Some(punct)
     }

@@ -443,6 +443,8 @@ fn strip_node<'a>(
         }
         Expression::Contains(node) => invocation!(node, many),
         Expression::In(node) => invocation!(node, many),
+        Expression::EquivalentContains(node) => invocation!(node, many),
+        Expression::EquivalentIn(node) => invocation!(node, many),
         Expression::Includes(node) => invocation!(node, many),
         Expression::IncludedIn(node) => invocation!(node, many),
         Expression::ProperContains(node) => invocation!(node, many),

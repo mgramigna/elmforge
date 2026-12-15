@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
-use elmforge::{Cache, LanguageVersion, Options};
+use elmforge::{Cache, Code, LanguageVersion, Options};
 use elmforge_harness::corpus::{Case, compile_case, discover, run_case};
 use elmforge_harness::deviations::Registry;
 use elmforge_harness::json::{self, Json};
@@ -161,17 +161,64 @@ const PRECISION: [(&str, &str, &str); 5] = [
 /// The one case whose `versionTo` is below 1.5.3, so that neither version runs it.
 const NEITHER: &str = "CqlDateTimeOperatorsTest/DateTimeComponentFromTimezoneOffset";
 
-/// The other cases tagged 2.0, left to the tickets that build their operators.
-const DEFERRED: [&str; 9] = [
-    "CqlListOperatorsTest/EquivalentContainsIsFalse",
-    "CqlListOperatorsTest/EquivalentContainsIsTrue",
-    "CqlListOperatorsTest/EquivalentContainsNullIsFalse",
-    "CqlListOperatorsTest/EquivalentContainsNullIsTrue",
-    "CqlListOperatorsTest/EquivalentContainsNullLeftIsFalse",
-    "CqlListOperatorsTest/EquivalentInIsFalse",
-    "CqlListOperatorsTest/EquivalentInIsTrue",
-    "CqlListOperatorsTest/EquivalentInNullRightIsFalse",
-    "CqlListOperatorsTest/NullEquivalentInIsTrue",
+/// An operand of an equivalent membership case, as written.
+#[derive(Clone, Copy)]
+enum Operand {
+    /// A String literal.
+    Text(&'static str),
+    /// `null as String`.
+    NullText,
+    /// An untyped `null`, which takes the list's element type.
+    Untyped,
+    /// A list selector, `None` for an untyped `null` element.
+    List(&'static [Option<&'static str>]),
+    /// `null as List<String>`.
+    NullTexts,
+}
+use Operand::{List, NullText, NullTexts, Text, Untyped};
+
+const ABC: &[Option<&str>] = &[Some("A"), Some("B"), Some("C")];
+const BC: &[Option<&str>] = &[Some("B"), Some("C")];
+
+/// Each equivalent membership case: its operands in source order, and the element type `T` of
+/// `~in(T, List<T>)` and `~contains(List<T>, T)`.
+const EQUIVALENT_IN: [(&str, Operand, Operand, &str); 4] = [
+    ("EquivalentInIsFalse", Text("a"), List(BC), "String"),
+    ("EquivalentInIsTrue", Text("a"), List(ABC), "String"),
+    (
+        "EquivalentInNullRightIsFalse",
+        Text("a"),
+        NullTexts,
+        "String",
+    ),
+    (
+        "NullEquivalentInIsTrue",
+        Untyped,
+        List(&[Some("1"), Some("3"), Some("5"), None]),
+        "Integer",
+    ),
+];
+const EQUIVALENT_CONTAINS: [(&str, Operand, Operand, &str); 5] = [
+    ("EquivalentContainsIsFalse", List(BC), Text("a"), "String"),
+    ("EquivalentContainsIsTrue", List(ABC), Text("a"), "String"),
+    (
+        "EquivalentContainsNullIsFalse",
+        List(ABC),
+        NullText,
+        "String",
+    ),
+    (
+        "EquivalentContainsNullIsTrue",
+        List(&[Some("A"), Some("B"), Some("C"), None]),
+        NullText,
+        "String",
+    ),
+    (
+        "EquivalentContainsNullLeftIsFalse",
+        NullTexts,
+        Text("a"),
+        "String",
+    ),
 ];
 
 /// One discovery pass over the pinned suite: each case, and whether it applies to 1.5 and to 2.0
@@ -257,7 +304,8 @@ fn the_suite_version_bounds_select_the_tagged_cases() {
     let mut tagged = names(LIST_TESTS, &SLICE.map(|row| row.0));
     tagged.extend(names(ARITHMETIC_TESTS, &precision));
     tagged.extend(names(STRING_TESTS, &MATCHES_FULL.map(|row| row.0)));
-    tagged.extend(DEFERRED.map(str::to_owned));
+    tagged.extend(names(LIST_TESTS, &EQUIVALENT_IN.map(|row| row.0)));
+    tagged.extend(names(LIST_TESTS, &EQUIVALENT_CONTAINS.map(|row| row.0)));
     assert_eq!(only((false, true)), tagged, "lower bound 2.0");
     let predecessors = precision.map(|test| test.trim_end_matches("Precision"));
     let predecessors = names(ARITHMETIC_TESTS, &predecessors);
@@ -400,6 +448,128 @@ fn precision_cases_keep_their_digits_at_two() {
         );
         let previous = normalize_statement(compile(earlier, &one_five));
         assert_eq!(previous.get("expression"), Some(expression), "{test}");
+    }
+}
+
+fn list_of(element: &str) -> Json {
+    node("ListTypeSpecifier", [("elementType", named(element))])
+}
+
+/// `null as <type>`, written in the source, so not strict (04-logicalspecification#as).
+fn explicit_null(result: (&str, Json), ty: Json) -> Json {
+    node(
+        "As",
+        [
+            result,
+            ("asTypeSpecifier", ty),
+            ("strict", Json::Bool(false)),
+            ("signature", Json::Array(vec![])),
+            ("operand", null()),
+        ],
+    )
+}
+
+/// An operand of `~in` or `~contains` after the usual generic list membership conversions:
+/// untyped nulls take the element type `T`, as they do for `in` and `contains`.
+fn membership_operand(operand: Operand, element: &str) -> Json {
+    let list = list_of(element);
+    match operand {
+        Text(value) => literal(element, value),
+        NullText => explicit_null(("resultTypeName", system(element)), named(element)),
+        Untyped => null_as(element),
+        NullTexts => explicit_null(("resultTypeSpecifier", list.clone()), list),
+        List(items) => {
+            let values = items
+                .iter()
+                .map(|item| item.map_or_else(|| null_as(element), |value| literal(element, value)))
+                .collect();
+            node(
+                "List",
+                [
+                    ("element", Json::Array(values)),
+                    ("resultTypeSpecifier", list),
+                ],
+            )
+        }
+    }
+}
+
+/// The source span of an operand, or of the source expression an implicit conversion wraps.
+fn source_locator(operand: &Json) -> Option<&str> {
+    locator(operand).or_else(|| operand.get("operand").and_then(locator))
+}
+
+// spec: 09-b-cqlreference#equivalentin, 09-b-cqlreference#equivalentcontains,
+// 04-logicalspecification#equivalentin, 04-logicalspecification#equivalentcontains
+// Both are BinaryExpressions over operands in source order; `A ~in B` is the converse of
+// `B ~contains A`, so the signatures mirror each other.
+#[test]
+fn equivalent_membership_cases_compile_to_binary_expressions_at_two() {
+    let (one_five, two) = (cache(LanguageVersion::V1_5), cache(LanguageVersion::V2_0));
+    let cases = EQUIVALENT_IN
+        .map(|row| ("EquivalentIn", " ~in ", row))
+        .into_iter()
+        .chain(EQUIVALENT_CONTAINS.map(|row| ("EquivalentContains", " ~contains ", row)));
+    for (kind, operator, (test, left, right, element)) in cases {
+        let case = find(LIST_TESTS, test, LanguageVersion::V2_0);
+
+        // The forms are new in 2.0, so 1.5 rejects them and returns no ELM (ADR 0007).
+        let (text, earlier) = compile_case(case, &one_five).unwrap();
+        assert!(earlier.elm.is_none(), "{test} at 1.5");
+        assert_eq!(earlier.diagnostics.len(), 1, "{test}");
+        let diagnostic = &earlier.diagnostics[0];
+        assert_eq!(diagnostic.code, Code::LanguageVersionRequired, "{test}");
+        assert_eq!(&text[diagnostic.span.range()], operator.trim(), "{test}");
+
+        let line = text.lines().nth(3).unwrap();
+        let split = line.find(operator).unwrap();
+        let (left_end, right_start) = (split, split + operator.len() + 1);
+        let end = u32::try_from(line.len()).unwrap();
+        let def = compile(case, &two);
+        check_locators(&def, end, test);
+        assert_eq!(
+            def.get("resultTypeName"),
+            Some(&system("Boolean")),
+            "{test}"
+        );
+        let operands = match def.get("expression").unwrap().get("operand") {
+            Some(Json::Array(operands)) => operands.as_slice(),
+            _ => &[],
+        };
+        let spans: Vec<Option<&str>> = operands.iter().map(source_locator).collect();
+        let left_span = format!("4:3-4:{left_end}");
+        let right_span = format!("4:{right_start}-4:{end}");
+        assert_eq!(
+            spans,
+            [Some(left_span.as_str()), Some(right_span.as_str())],
+            "{test}"
+        );
+
+        let (item, list) = (named(element), list_of(element));
+        let signature = match kind {
+            "EquivalentIn" => vec![item, list],
+            _ => vec![list, item],
+        };
+        let expected = node(
+            kind,
+            [
+                ("resultTypeName", system("Boolean")),
+                ("signature", Json::Array(signature)),
+                (
+                    "operand",
+                    Json::Array(vec![
+                        membership_operand(left, element),
+                        membership_operand(right, element),
+                    ]),
+                ),
+            ],
+        );
+        let actual = normalize_statement(def);
+        assert_eq!(
+            compare(&expected, actual.get("expression").unwrap()),
+            Ok(()),
+            "{test}"
+        );
     }
 }
 

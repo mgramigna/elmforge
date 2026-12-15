@@ -381,6 +381,8 @@ operator Contains<T>(List<T>, T) Boolean
 operator Distinct<T>(List<T>) List<T>
 operator Equal<T>(List<T>, List<T>) Boolean
 operator Equivalent<T>(List<T>, List<T>) Boolean
+operator EquivalentContains<T>(List<T>, T) Boolean since 2.0
+operator EquivalentIn<T>(T, List<T>) Boolean since 2.0
 operator Except<T>(List<T>, List<T>) List<T>
 operator Exists<T>(List<T>) Boolean
 operator Flatten<T>(List<List<T>>) List<T>

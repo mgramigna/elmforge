@@ -567,6 +567,10 @@ pub(crate) enum BinaryOp {
     In,
     /// `contains`, membership.
     Contains,
+    /// `~in`, membership by equivalence (CQL 2.0).
+    EquivalentIn,
+    /// `~contains`, membership by equivalence (CQL 2.0).
+    EquivalentContains,
     /// `union` or `|`.
     Union,
     Intersect,
@@ -577,9 +581,12 @@ pub(crate) enum BinaryOp {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Binary {
     pub(crate) op: BinaryOp,
+    /// Under 1.5, a contiguous `~contains` that could also start a 2.0 membership test.
+    /// The 1.5 meaning wins when the name resolves (ADR 0010).
+    pub(crate) tilde_contains: Option<TextRange>,
     pub(crate) left: Expr,
     pub(crate) right: Expr,
-    /// The `<precision> of` after `in` or `contains`.
+    /// The `<precision> of` after `in`, `contains`, `~in`, or `~contains`.
     pub(crate) precision: Option<(Precision, TextRange)>,
     pub(crate) range: TextRange,
 }
