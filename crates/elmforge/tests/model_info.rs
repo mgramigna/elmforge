@@ -817,9 +817,18 @@ fn a_choice_code_path_expands_to_each_alternative() {
     let compilation = run(&retrievable(true), &Cache::default(), text);
     assert!(compilation.elm.is_none());
     assert_eq!(codes(&compilation), [Code::TerminologyMismatch]);
+    // A value set alternative compares a code by an implicit `~contains`, which needs CQL 2.0
+    // (tests/retrieve_comparators.rs); compared with a value set, it is not supported.
     rejects(
         &retrievable(false),
         &text.replace("[X:", "[Y:"),
+        Code::LanguageVersionRequired,
+        "\"C\"",
+        &[],
+    );
+    rejects(
+        &retrievable(false),
+        "using M\nvalueset \"VS\": 'urn:vs'\ndefine A: [Y: \"VS\"]",
         Code::Unsupported,
         "Y",
         &[],

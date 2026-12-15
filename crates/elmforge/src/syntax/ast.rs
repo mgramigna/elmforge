@@ -10,6 +10,7 @@
 use std::collections::HashMap;
 
 use super::Tag;
+use crate::LanguageVersion;
 use crate::source::TextRange;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -982,6 +983,10 @@ pub(crate) struct Retrieve {
 pub(crate) struct TerminologyFilter {
     pub(crate) path: Option<(CodePath, CodeComparator)>,
     pub(crate) terminology: Expr,
+    /// Under 1.5, a contiguous `~contains` after the path that the 1.5 grammar reads as `~` and a
+    /// terminology that starts with the name `contains`. That reading wins when the name resolves
+    /// (ADR 0010).
+    pub(crate) tilde_contains: Option<TextRange>,
 }
 
 /// The path of a code, such as `code.coding[0]`.
@@ -1022,12 +1027,18 @@ pub(crate) enum PathStep {
     Index(Text),
 }
 
-/// How a retrieve compares codes.
+/// How a retrieve compares codes (04-logicalspecification#codecomparator).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CodeComparator {
     In,
     Equal,
     Equivalent,
+    /// `contains`, list membership by equality (CQL 2.0).
+    Contains,
+    /// `~in`, membership by equivalence (CQL 2.0).
+    EquivalentIn,
+    /// `~contains`, membership by equivalence, the converse of `~in` (CQL 2.0).
+    EquivalentContains,
 }
 
 impl CodeComparator {
@@ -1037,6 +1048,18 @@ impl CodeComparator {
             Self::In => "in",
             Self::Equal => "=",
             Self::Equivalent => "~",
+            Self::Contains => "contains",
+            Self::EquivalentIn => "~in",
+            Self::EquivalentContains => "~contains",
+        }
+    }
+
+    /// The first Language Version whose grammar has the comparator. The 1.5.3 `codeComparator`
+    /// rule has only `in`, `=`, and `~`.
+    pub(crate) fn since(self) -> LanguageVersion {
+        match self {
+            Self::In | Self::Equal | Self::Equivalent => LanguageVersion::V1_5,
+            Self::Contains | Self::EquivalentIn | Self::EquivalentContains => LanguageVersion::V2_0,
         }
     }
 }

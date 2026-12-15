@@ -60,7 +60,7 @@ use crate::diagnostic::{Code, Diagnostic};
 use crate::narrative::{Declaration, SpanRecord};
 use crate::options::Options;
 use crate::source::{SourceId, TextRange};
-use crate::syntax::ast::{self, Access, TemporalKind};
+use crate::syntax::ast::{self, Access, CodeComparator, TemporalKind};
 use crate::syntax::{Locator, Tag};
 use crate::types::{SYSTEM_URI, Shape, TypeId, Types};
 
@@ -160,6 +160,8 @@ struct Lowerer<'a> {
     locator: &'a Locator<'a>,
     source: &'a SourceId,
     types: &'a Types,
+    /// The compilation's Language Version, for the values a 1.5 field cannot take (ADR 0010).
+    version: crate::LanguageVersion,
 }
 
 /// A lowered Library, with the span of every node lowering numbered from source when narrative
@@ -188,6 +190,7 @@ pub(crate) fn lower(
         locator,
         source,
         types,
+        version: options.language_version,
     };
     let local_id = Some(lowerer.ids.next());
     let (system_id, system_locator) = match library.system {
@@ -1387,11 +1390,14 @@ impl Lowerer<'_> {
             NodeKind::Retrieve(retrieve) => {
                 let class = self.types.element(node.ty).unwrap_or(TypeId::ERROR);
                 let data_type = self.type_name(class, range)?;
-                let (code_property, code_comparator) = retrieve
-                    .code
-                    .as_ref()
-                    .map(|(path, comparator)| (path.clone(), comparator.text().to_owned()))
-                    .unzip();
+                let (code_property, code_comparator) = match &retrieve.code {
+                    Some((path, comparator)) => {
+                        let comparator = code_comparator(*comparator, self.version)
+                            .map_err(|what| Box::new(self.internal(range, &what)))?;
+                        (Some(path.clone()), Some(comparator))
+                    }
+                    None => (None, None),
+                };
                 Expression::Retrieve(Retrieve {
                     code_property,
                     code_comparator,
@@ -2721,6 +2727,21 @@ fn elm_precision(precision: ast::Precision) -> DateTimePrecision {
     }
 }
 
+/// A retrieve's `codeComparator`. It is a string in both schemas, so no version marker guards it:
+/// a 2.0 comparator in a 1.5 compile means a gate leaked (ADR 0010).
+fn code_comparator(
+    comparator: CodeComparator,
+    version: crate::LanguageVersion,
+) -> Result<String, String> {
+    if comparator.since() > version {
+        return Err(format!(
+            "a retrieve code comparator `{}` unavailable in CQL {version}",
+            comparator.text()
+        ));
+    }
+    Ok(comparator.text().to_owned())
+}
+
 /// A retrieve of `data_type`, with no filters.
 fn bare_retrieve(data_type: QName, template_id: Option<String>, meta: Meta) -> Retrieve {
     Retrieve {
@@ -2767,6 +2788,25 @@ struct Meta {
 mod tests {
     use crate::source::TextRange;
     use crate::{Cache, Code, EmptyResolver, LanguageVersion, Source, compile};
+
+    #[test]
+    fn a_two_point_zero_code_comparator_is_refused_under_one_point_five() {
+        use crate::syntax::ast::CodeComparator::{
+            Contains, Equal, Equivalent, EquivalentContains, EquivalentIn, In,
+        };
+        for comparator in [In, Equal, Equivalent] {
+            for version in [LanguageVersion::V1_5, LanguageVersion::V2_0] {
+                let text = super::code_comparator(comparator, version);
+                assert_eq!(text.as_deref(), Ok(comparator.text()));
+            }
+        }
+        for comparator in [Contains, EquivalentIn, EquivalentContains] {
+            let refused = super::code_comparator(comparator, LanguageVersion::V1_5).unwrap_err();
+            assert!(refused.contains(comparator.text()), "{refused}");
+            let text = super::code_comparator(comparator, LanguageVersion::V2_0);
+            assert_eq!(text.as_deref(), Ok(comparator.text()));
+        }
+    }
 
     #[test]
     fn a_version_gate_leak_is_an_internal_error() {

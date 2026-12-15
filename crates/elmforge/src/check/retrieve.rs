@@ -16,8 +16,18 @@
 //! A path that does not exist is an error. One whose type has no comparison with the terminology is
 //! an error when the Model Info asks for strict retrieve typing; else it gets a warning and the
 //! terminology is kept as it is, as the translator does.
+//!
+//! CQL 2.0 adds the `contains`, `~in`, and `~contains` comparators
+//! (04-logicalspecification#codecomparator). `~in` resolves like `in`, and `~contains` against a
+//! value set or code system path like the terminology operator of that name
+//! (09-b-cqlreference#equivalentcontains-valueset). Without a comparator, a code path that is a
+//! value set or code system, such as the extent of an activity not done, compares a terminology
+//! that is not one by `~contains`, so a direct-reference code can select it
+//! (v2.0-changelog#contains-in-a-retrieve). Under 1.5 each of these is a version Diagnostic where
+//! the 1.5 reading fails (ADR 0010).
 
 use super::{Checker, ElementOf, NodeId, NodeKind, QueryNode, RelationshipNode};
+use crate::LanguageVersion;
 use crate::catalog::{Kind, OperatorName, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::resolve::{self, Conversion, Outcome, Resolution};
@@ -61,6 +71,7 @@ struct MedicationReference {
 }
 
 /// The code path of a retrieve.
+#[derive(Clone)]
 struct Path {
     text: String,
     ty: TypeId,
@@ -77,20 +88,23 @@ impl Checker<'_> {
             Some(context) if !self.constant => Some(self.expression(context)),
             _ => None,
         };
+        let before = self.diagnostics.len();
         let terminology = match &node.filter {
             Some(filter) if !self.constant => Some(self.expression(&filter.terminology)),
             _ => None,
         };
-        self.finish_retrieve(node, context, terminology)
+        self.finish_retrieve(node, context, terminology, before)
     }
 
-    /// The retrieve, with its related context and its terminology checked.
+    /// The retrieve, with its related context and its terminology checked. The Diagnostics from
+    /// `before` on are the terminology's.
     #[inline(never)]
     fn finish_retrieve(
         &mut self,
         node: &ast::Retrieve,
         context: Option<NodeId>,
         terminology: Option<NodeId>,
+        before: usize,
     ) -> (NodeKind, TypeId) {
         let error = (NodeKind::Error, TypeId::ERROR);
         if self.constant {
@@ -102,12 +116,20 @@ impl Checker<'_> {
             return error;
         }
         let filter = node.filter.as_ref();
+        if let Some(filter) = filter {
+            self.rewrite_tilde_contains_comparator(filter, before);
+        }
         if context.is_some_and(|context| !self.related_context(context)) {
             return error;
         }
         let Some(ty) = self.named_type(&node.type_name) else {
             return error;
         };
+        if let Some(filter) = filter
+            && self.rewrite_contains_comparator(filter, ty, before)
+        {
+            return error;
+        }
         let model = self.types.model(ty);
         let class = model.as_ref().and_then(|model| model.type_at(ty));
         let class = class.filter(|class| class.kind == Kind::Class && class.retrievable);
@@ -138,7 +160,7 @@ impl Checker<'_> {
                 .then(|| self.types.alternatives(path.ty));
             if let Some(alternatives) = expanded.flatten() {
                 return self
-                    .choice_retrieve(node.range, ty, &path, &alternatives, retrieve, terminology)
+                    .choice_retrieve(node.range, ty, &path, &alternatives, &retrieve, terminology)
                     .unwrap_or(error);
             }
             let Some((comparator, codes)) = self.codes(&path, comparator, terminology, strict)
@@ -149,6 +171,102 @@ impl Checker<'_> {
             retrieve.codes = Some(codes);
         }
         (NodeKind::Retrieve(Box::new(retrieve)), self.types.list(ty))
+    }
+
+    /// Under 1.5, rewrites the one unresolved name `contains` that the 1.5 reading of `<path>
+    /// ~contains <terminology>` leaves, as `~` and a terminology that starts with that name, to a
+    /// 2.0 version Diagnostic at `~contains` (ADR 0010).
+    fn rewrite_tilde_contains_comparator(
+        &mut self,
+        filter: &ast::TerminologyFilter,
+        before: usize,
+    ) {
+        if let Some(operator) = filter.tilde_contains
+            && let [error] = &mut self.diagnostics[before..]
+            && error.code == Code::UnresolvedName
+            && error.span.start == filter.terminology.range().start
+            && error.span.end == operator.end
+        {
+            *error = Diagnostic::version_required(
+                operator.in_source(self.source),
+                "the `~contains` code comparator",
+                self.version,
+                LanguageVersion::V2_0,
+            );
+        }
+    }
+
+    /// Under 1.5, prefer a valid `path contains x` expression. If its first name is
+    /// unresolved, check whether the whole path would be a valid 2.0 code path.
+    fn rewrite_contains_comparator(
+        &mut self,
+        filter: &ast::TerminologyFilter,
+        ty: TypeId,
+        before: usize,
+    ) -> bool {
+        if self.version >= LanguageVersion::V2_0 || filter.path.is_some() {
+            return false;
+        }
+        let ast::Expr::Binary(binary) = &filter.terminology else {
+            return false;
+        };
+        if binary.op != ast::BinaryOp::Contains || binary.precision.is_some() {
+            return false;
+        }
+        let [error] = &self.diagnostics[before..] else {
+            return false;
+        };
+        let Some(names) = ast::dotted_names(&binary.left) else {
+            return false;
+        };
+        if error.code != Code::UnresolvedName
+            || names
+                .first()
+                .is_none_or(|name| error.span != name.range.in_source(self.source))
+        {
+            return false;
+        }
+        let steps: Vec<_> = names.into_iter().map(PathStep::Element).collect();
+        let valid = self.path_type(ty, &steps).is_some();
+        self.diagnostics.truncate(before + 1);
+        if valid {
+            self.diagnostics[before] = Diagnostic::version_required(
+                binary.range.in_source(self.source),
+                "the `contains` code comparator",
+                self.version,
+                LanguageVersion::V2_0,
+            );
+        }
+        valid
+    }
+
+    /// The comparator for a code path whose type is a value set or code system, with no comparator
+    /// written: `~contains` under 2.0 (v2.0-changelog#contains-in-a-retrieve). `None` once
+    /// reported, as a version Diagnostic at the terminology under 1.5, or, when the terminology is
+    /// a value set or code system itself, as unsupported.
+    fn implicit_contains(&mut self, path: &Path, terminology: NodeId) -> Option<CodeComparator> {
+        if self.is_vocabulary(self.ty(terminology)) {
+            self.unsupported(
+                path.range,
+                "retrieves by a code path with a vocabulary type",
+            );
+            return None;
+        }
+        if self.version < LanguageVersion::V2_0 {
+            let range = self.nodes[terminology.index()].range;
+            self.diagnostics.push(Diagnostic::version_required(
+                range.in_source(self.source),
+                "a retrieve by a value set or code system code path (an implicit `~contains`)",
+                self.version,
+                LanguageVersion::V2_0,
+            ));
+            return None;
+        }
+        Some(CodeComparator::EquivalentContains)
+    }
+
+    fn is_vocabulary(&self, ty: TypeId) -> bool {
+        self.types.is_subtype(&SYSTEM, ty, TypeId::VOCABULARY)
     }
 
     /// The path of the code to compare on `ty`: the one `filter` names, else `primary`. `None` once
@@ -235,7 +353,9 @@ impl Checker<'_> {
     /// A retrieve by a code path of a choice type, whose terminology may be any of `alternatives`: the
     /// `Union` of a retrieve for each. `retrieve` has no terminology yet. `None` once reported.
     ///
-    /// The path's type is the choice in each, so they differ only where a reference is expanded.
+    /// The path's type is the choice in each, so they differ only where a reference is expanded,
+    /// or, under 2.0, where an alternative is a value set or code system, which compares by an
+    /// implicit `~contains`.
     #[inline(never)]
     fn choice_retrieve(
         &mut self,
@@ -243,18 +363,14 @@ impl Checker<'_> {
         class: TypeId,
         path: &Path,
         alternatives: &[TypeId],
-        mut retrieve: RetrieveNode,
+        retrieve: &RetrieveNode,
         terminology: NodeId,
     ) -> Option<(NodeKind, TypeId)> {
-        if alternatives
+        let (vocabularies, others): (Vec<TypeId>, Vec<TypeId>) = alternatives
             .iter()
-            .any(|&ty| self.types.is_subtype(&SYSTEM, ty, TypeId::VOCABULARY))
-        {
-            self.unsupported(
-                path.range,
-                "retrieves by a code path with a vocabulary type",
-            );
-            return None;
+            .partition(|&&alternative| self.is_vocabulary(alternative));
+        if !vocabularies.is_empty() {
+            self.implicit_contains(path, terminology)?;
         }
         let reference = self.medication_reference(class, path, alternatives);
         let mut queries = Vec::new();
@@ -262,25 +378,64 @@ impl Checker<'_> {
             queries.push(match &reference {
                 Some((at, reference)) if *at == alternative => {
                     let terminology = self.duplicate(terminology)?;
-                    Some(self.medication_query(range, class, &retrieve, reference, terminology)?)
+                    Some(self.medication_query(range, class, retrieve, reference, terminology)?)
                 }
                 _ => None,
             });
         }
         let strict = self.types.model(class)?.strict_retrieves;
-        let (comparator, codes) = self.codes(path, None, terminology, strict)?;
-        retrieve.code = Some((path.text.clone(), comparator));
-        retrieve.codes = Some(codes);
+        // The terminology itself goes to the first comparison; each other one gets a copy.
+        let mut unused = Some(terminology);
+        let mut shared = None;
+        if !others.is_empty() {
+            let others = Path {
+                ty: if vocabularies.is_empty() {
+                    path.ty
+                } else {
+                    self.types.choice(&SYSTEM, others.iter().copied())?
+                },
+                ..path.clone()
+            };
+            let terminology = self.take_or_copy(&mut unused, terminology)?;
+            shared = Some(self.codes(&others, None, terminology, strict)?);
+        }
+        let mut contained = Vec::new();
+        for &vocabulary in &vocabularies {
+            let terminology = self.take_or_copy(&mut unused, terminology)?;
+            let alternative = Path {
+                ty: vocabulary,
+                ..path.clone()
+            };
+            let comparator = Some(CodeComparator::EquivalentContains);
+            let codes = self.codes(&alternative, comparator, terminology, strict)?;
+            contained.push((vocabulary, codes));
+        }
         let list = self.types.list(class);
-        let mut original = Some(retrieve.clone());
+        let mut shared_codes = shared.map(|(_, codes)| codes);
+        let mut context = retrieve.context;
         let mut union = None;
-        for query in queries {
+        for (&alternative, query) in alternatives.iter().zip(queries) {
             let next = if let Some(query) = query {
                 query
             } else {
-                let retrieve = match original.take() {
-                    Some(original) => original,
-                    None => self.copy_of(&retrieve)?,
+                let found = contained.iter().find(|&&(ty, _)| ty == alternative);
+                let (comparator, codes) = match (found, shared) {
+                    (Some(&(_, codes)), _) => codes,
+                    (None, Some((comparator, codes))) => {
+                        let codes = self.take_or_copy(&mut shared_codes, codes)?;
+                        (comparator, codes)
+                    }
+                    (None, None) => return None,
+                };
+                let context = match retrieve.context {
+                    Some(original) => Some(self.take_or_copy(&mut context, original)?),
+                    None => None,
+                };
+                let retrieve = RetrieveNode {
+                    code: Some((path.text.clone(), comparator)),
+                    codes: Some(codes),
+                    context,
+                    ..retrieve.clone()
                 };
                 let kind = NodeKind::Retrieve(Box::new(retrieve));
                 self.push_synthesized(kind, list, range)
@@ -296,6 +451,14 @@ impl Checker<'_> {
         // The caller pushes the last one.
         let root = self.nodes.pop().filter(|_| union.is_some())?;
         Some((root.kind, root.ty))
+    }
+
+    /// `original` the first time, which `unused` holds until then, and a copy of it after.
+    fn take_or_copy(&mut self, unused: &mut Option<NodeId>, original: NodeId) -> Option<NodeId> {
+        match unused.take() {
+            Some(node) => Some(node),
+            None => self.duplicate(original),
+        }
     }
 
     /// `retrieve`, with copies of the nodes it uses.
@@ -520,18 +683,13 @@ impl Checker<'_> {
         terminology: NodeId,
         strict: bool,
     ) -> Option<(CodeComparator, NodeId)> {
-        let is_vocabulary =
-            |checker: &Self, ty| checker.types.is_subtype(&SYSTEM, ty, TypeId::VOCABULARY);
-        if comparator.is_none() && is_vocabulary(self, path.ty) {
-            self.unsupported(
-                path.range,
-                "retrieves by a code path with a vocabulary type",
-            );
-            return None;
-        }
+        let comparator = match comparator {
+            None if self.is_vocabulary(path.ty) => Some(self.implicit_contains(path, terminology)?),
+            comparator => comparator,
+        };
         let ty = self.ty(terminology);
         let list = self.types.element(ty);
-        let whole = list.is_some() || is_vocabulary(self, ty);
+        let whole = list.is_some() || self.is_vocabulary(ty);
         let comparator = comparator.unwrap_or(if whole {
             CodeComparator::In
         } else {
@@ -565,27 +723,43 @@ impl Checker<'_> {
     /// The operator that `comparator` is for a code path of type `path` and a terminology of type
     /// `terminology`, when it resolves and the path converts to what it takes. The codes of a list
     /// compare one by one.
+    ///
+    /// `~in` is `in` by equivalence; against a value set or a code system both are the terminology
+    /// operator. `~contains` on a value set or code system path is the terminology operator of
+    /// that name, and on a list `EquivalentContains`. `contains` is list `Contains`, which has no
+    /// terminology form (04-logicalspecification#codecomparator).
     fn comparison(
         &mut self,
         path: TypeId,
         comparator: CodeComparator,
         terminology: TypeId,
     ) -> Option<Resolution> {
+        use CodeComparator::{Contains, Equal, Equivalent, EquivalentContains, EquivalentIn, In};
         let paths = self.types.element(path).is_some();
+        let terminologies = self.types.element(terminology).is_some();
         let mut right = terminology;
         let operator = match (comparator, terminology, paths) {
-            (CodeComparator::Equal, ..) => OperatorName::Equal,
-            (CodeComparator::Equivalent, ..) => OperatorName::Equivalent,
-            (CodeComparator::In, TypeId::VALUE_SET, false) => OperatorName::InValueSet,
-            (CodeComparator::In, TypeId::VALUE_SET, true) => OperatorName::AnyInValueSet,
-            (CodeComparator::In, TypeId::CODE_SYSTEM, false) => OperatorName::InCodeSystem,
-            (CodeComparator::In, TypeId::CODE_SYSTEM, true) => OperatorName::AnyInCodeSystem,
-            (CodeComparator::In, ..) => match self.types.element(terminology) {
+            (Equal, ..) => OperatorName::Equal,
+            (Equivalent, ..) => OperatorName::Equivalent,
+            (Contains, ..) => OperatorName::Contains,
+            (In | EquivalentIn, TypeId::VALUE_SET, false) => OperatorName::InValueSet,
+            (In | EquivalentIn, TypeId::VALUE_SET, true) => OperatorName::AnyInValueSet,
+            (In | EquivalentIn, TypeId::CODE_SYSTEM, false) => OperatorName::InCodeSystem,
+            (In | EquivalentIn, TypeId::CODE_SYSTEM, true) => OperatorName::AnyInCodeSystem,
+            (In | EquivalentIn, ..) => match self.types.element(terminology) {
                 Some(element @ (TypeId::CODE | TypeId::CONCEPT)) => {
                     right = element;
                     OperatorName::Equivalent
                 }
-                _ => OperatorName::In,
+                _ if comparator == In => OperatorName::In,
+                _ => OperatorName::EquivalentIn,
+            },
+            (EquivalentContains, ..) => match (path, terminologies) {
+                (TypeId::VALUE_SET, false) => OperatorName::ValueSetContains,
+                (TypeId::VALUE_SET, true) => OperatorName::ValueSetContainsAny,
+                (TypeId::CODE_SYSTEM, false) => OperatorName::CodeSystemContains,
+                (TypeId::CODE_SYSTEM, true) => OperatorName::CodeSystemContainsAny,
+                _ => OperatorName::EquivalentContains,
             },
         };
         let Outcome::Resolved(resolution) = resolve::resolve(self.env(), operator, &[path, right])
@@ -630,7 +804,13 @@ impl Checker<'_> {
         Some(match self.types.element(ty) {
             Some(TypeId::CONCEPT) => self.codes_of_concepts(codes),
             Some(_) => codes,
-            None if comparator == CodeComparator::In => codes,
+            None if matches!(
+                comparator,
+                CodeComparator::In | CodeComparator::EquivalentIn
+            ) =>
+            {
+                codes
+            }
             None if self.types.is_subtype(&SYSTEM, ty, TypeId::VOCABULARY) => codes,
             None if ty == TypeId::CONCEPT => {
                 let kind = NodeKind::Element {
