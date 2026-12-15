@@ -91,7 +91,7 @@ use crate::resolve::{self, Choice, Conversion, Env, Outcome};
 use crate::source::{SourceId, TextRange};
 use crate::syntax::ast::{
     self, Access, BinaryOp, DefinitionKind, Digits, Expr, LiteralKind, Offset, Precision,
-    TemporalKind, TestKind, UnaryOp,
+    SetModifier, TemporalKind, TestKind, UnaryOp,
 };
 use crate::syntax::{NESTING_LIMIT, Tag};
 
@@ -410,13 +410,15 @@ pub(crate) enum NodeKind {
     Extent {
         maximum: bool,
     },
-    /// A resolved System operator. `signature` holds the overload's parameter types, and
-    /// `precision` the date and time precision of an operator that takes one.
+    /// A resolved System operator. `signature` holds the overload's parameter types,
+    /// `precision` the date and time precision of an operator that takes one, and `modifier`
+    /// the duplicate and order behavior of a list `Union`, `Intersect`, or `Except` (CQL 2.0).
     Operator {
         name: OperatorName,
         operands: Vec<NodeId>,
         signature: Vec<TypeId>,
         precision: Option<Precision>,
+        modifier: Option<SetModifier>,
     },
     /// A conversion of `operand` to this node's type. An implicit one was inserted by
     /// resolution and takes the operand's range.
@@ -837,11 +839,13 @@ impl NodeKind {
                 operands,
                 signature,
                 precision,
+                modifier,
             } => Self::Operator {
                 name,
                 operands: operands.into_iter().map(&map).collect(),
                 signature,
                 precision,
+                modifier,
             },
             Self::Convert {
                 conversion,
@@ -1226,6 +1230,7 @@ fn with_precision(checked: (NodeKind, TypeId), precision: Option<Precision>) -> 
                 name,
                 operands,
                 signature,
+                modifier,
                 ..
             },
             ty,
@@ -1235,6 +1240,7 @@ fn with_precision(checked: (NodeKind, TypeId), precision: Option<Precision>) -> 
                 operands,
                 signature,
                 precision,
+                modifier,
             },
             ty,
         ),
@@ -2123,7 +2129,7 @@ impl Checker<'_> {
             binary.op,
             BinaryOp::Union | BinaryOp::Intersect | BinaryOp::Except
         ) {
-            return self.set_operator(name, [left, right], range);
+            return self.set_operator(name, [left, right], binary.modifier, range);
         }
         // The 2.0 grammar shares a precision clause across membership operators, but
         // equivalent membership (list or terminology) has no ELM precision.
@@ -2172,6 +2178,7 @@ impl Checker<'_> {
                     operands,
                     signature: Vec::new(),
                     precision: None,
+                    modifier: None,
                 },
                 TypeId::STRING,
             ),
@@ -2215,17 +2222,35 @@ impl Checker<'_> {
     /// `left <name> right`, for `union`, `intersect`, or `except`. The translator pairs the third and
     /// fourth operands of a chain of `union` or `intersect` rather than nest to the left, and so on:
     /// `(a union b) union c`, then `union d`, is `(a union b) union (c union d)`.
+    ///
+    /// With an `all` or `all ordered` modifier (CQL 2.0), operands keep their source order and
+    /// grouping, and no unmodified operand is paired into the node: the translator has no
+    /// modifiers to copy, and order is what `all ordered` means.
     #[inline(never)]
     fn set_operator(
         &mut self,
         name: OperatorName,
         [mut left, mut right]: [NodeId; 2],
+        modifier: Option<(SetModifier, TextRange)>,
         range: TextRange,
     ) -> (NodeKind, TypeId) {
+        if let Some((modifier, at)) = modifier {
+            // Only the list overloads take a modifier, so two untyped nulls are lists, where
+            // without one they would be intervals.
+            let operands = if self.ty(left) == TypeId::ANY && self.ty(right) == TypeId::ANY {
+                let list = self.types.list(TypeId::ANY);
+                [left, right].map(|operand| self.cast_to(operand, list))
+            } else {
+                self.lists_of_choice([left, right])
+            };
+            let checked = self.operator(name, operands.to_vec(), range);
+            return self.with_set_modifier(checked, modifier, at);
+        }
         let operands = |checker: &Self, id: NodeId| match &checker.nodes[id.index()].kind {
             NodeKind::Operator {
                 name: operator,
                 operands,
+                modifier: None,
                 ..
             } if *operator == name => <[NodeId; 2]>::try_from(operands.as_slice()).ok(),
             _ => None,
@@ -2244,6 +2269,38 @@ impl Checker<'_> {
         }
         let operands = self.lists_of_choice([left, right]);
         self.operator(name, operands.to_vec(), range)
+    }
+
+    /// `checked`, a resolved `Union`, `Intersect`, or `Except`, with `modifier` set. Only the
+    /// list overloads take one; the interval overloads report a mismatch at the modifier, `at`.
+    // spec: 04-logicalspecification#union, #intersect, #except
+    fn with_set_modifier(
+        &mut self,
+        checked: (NodeKind, TypeId),
+        modifier: SetModifier,
+        at: TextRange,
+    ) -> (NodeKind, TypeId) {
+        let (mut kind, ty) = checked;
+        if let NodeKind::Operator {
+            name,
+            modifier: slot,
+            ..
+        } = &mut kind
+        {
+            if self.types.element(ty).is_none() {
+                let name = name.as_str();
+                self.diagnostics.push(Diagnostic::error(
+                    Code::TypeMismatch,
+                    at.in_source(self.source),
+                    format!(
+                        "an interval `{name}` cannot take `all` or `all ordered`. Use list operands"
+                    ),
+                ));
+                return (NodeKind::Error, TypeId::ERROR);
+            }
+            *slot = Some(modifier);
+        }
+        (kind, ty)
     }
 
     /// The operands of `union`, `intersect`, or `except`: lists of different types are each cast to
@@ -2616,6 +2673,7 @@ impl Checker<'_> {
             operands: vec![point],
             signature: Vec::new(),
             precision: None,
+            modifier: None,
         };
         let condition = self.push_synthesized(condition, TypeId::BOOLEAN, range);
         let then = self.push_synthesized(NodeKind::Null, interval, range);
@@ -5093,6 +5151,7 @@ impl Checker<'_> {
                 operands,
                 signature: resolution.params,
                 precision: None,
+                modifier: None,
             },
             resolution.result,
         )
@@ -5115,6 +5174,7 @@ impl Checker<'_> {
                 operands,
                 signature: Vec::new(),
                 precision: None,
+                modifier: None,
             };
             checker.push_synthesized(kind, TypeId::STRING, range)
         };

@@ -407,6 +407,96 @@ fn quantity_operators_follow_the_cli_version_in_root_and_included_libraries() {
     assert_eq!(comparison["operand"][1]["unit"], "m");
 }
 
+#[test]
+fn set_operator_modifiers_follow_the_cli_version_in_root_and_included_libraries() {
+    let dir = corpus(&[
+        (
+            "Root.cql",
+            "library Root\ninclude Lists called L\n\
+             define X: L.Kept | all ordered { 3, 3 }\ndefine Y: { 1 }.combine(L.Kept, true)",
+        ),
+        (
+            "Lists.cql",
+            "library Lists\ndefine Kept: { 1, 1 } except all { 2 }",
+        ),
+    ]);
+    let mut args = vec![
+        "compile",
+        "Root.cql",
+        "--lib-path",
+        ".",
+        "--diagnostics",
+        "json",
+    ];
+    let default = elmforge(dir.path(), &args);
+    assert_eq!(default.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&default.stdout).unwrap();
+    let diagnostics = report["libraries"][0]["diagnostics"].as_array().unwrap();
+    let found: Vec<(&str, &Value)> = diagnostics
+        .iter()
+        .map(|diagnostic| {
+            assert_eq!(diagnostic["code"], "version/required", "{report}");
+            (
+                diagnostic["span"]["source"].as_str().unwrap(),
+                &diagnostic["span"]["startPosition"],
+            )
+        })
+        .collect();
+    let included = Path::new(".").join("Lists.cql");
+    assert_eq!(
+        found,
+        [
+            ("Root.cql", &json!({"line": 3, "column": 20})),
+            ("Root.cql", &json!({"line": 4, "column": 11})),
+            (
+                included.to_str().unwrap(),
+                &json!({"line": 2, "column": 30})
+            ),
+        ],
+        "{report}"
+    );
+    assert!(!dir.path().join("Root.json").exists());
+
+    args.extend([
+        "--language-version",
+        "2.0",
+        "--no-result-types",
+        "--no-signatures",
+        "--no-narrative",
+        "--no-locators",
+        "--no-local-ids",
+    ]);
+    let new = elmforge(dir.path(), &args);
+    assert!(
+        new.status.success(),
+        "{}",
+        String::from_utf8_lossy(&new.stdout)
+    );
+    let root = read_json(&dir.path().join("Root.json"));
+    let defs = &root["library"]["statements"]["def"];
+    for def in [&defs[0], &defs[1]] {
+        let union = &def["expression"];
+        assert_eq!(union["type"], "Union", "{union}");
+        assert_eq!(union["all"], true, "{union}");
+        assert_eq!(union["ordered"], true, "{union}");
+    }
+    assert_eq!(defs[0]["expression"]["operand"][0]["libraryName"], "L");
+    assert_eq!(defs[1]["expression"]["operand"][1]["name"], "Kept");
+
+    args[1] = "Lists.cql";
+    let lists = elmforge(dir.path(), &args);
+    assert!(
+        lists.status.success(),
+        "{}",
+        String::from_utf8_lossy(&lists.stdout)
+    );
+    let lists = read_json(&dir.path().join("Lists.json"));
+    let except = &lists["library"]["statements"]["def"][0]["expression"];
+    assert_eq!(except["type"], "Except");
+    assert_eq!(except["all"], true);
+    assert!(except.get("ordered").is_none(), "{except}");
+}
+
 /// A Model Info whose `NotDone` has the value set extent of an activity not done as its primary
 /// code path, and whose `Obs` has a list of Concepts.
 const NEGATION_MODEL: &str = "<modelInfo xmlns=\"urn:hl7-org:elm-modelinfo:r1\" \

@@ -20,13 +20,14 @@ use std::collections::HashSet;
 
 use super::query::THIS;
 use super::{Checker, NodeId, NodeKind, QueryNode, QueryScope, ReturnNode, StructureOperator};
+use crate::LanguageVersion;
 use crate::catalog::{Kind, OperatorName, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::model::ElementType;
 use crate::resolve;
 use crate::source::TextRange;
 use crate::syntax::NESTING_LIMIT;
-use crate::syntax::ast::{self, Expr, LiteralKind};
+use crate::syntax::ast::{self, Expr, LiteralKind, SetModifier};
 use crate::types::TypeId;
 
 /// The name of the `let` item of `select`, as the translator names it.
@@ -177,9 +178,11 @@ pub(super) fn operator_of(method: &str) -> Option<OperatorName> {
     })
 }
 
-/// How many arguments a method that is not only an operator takes.
-fn arity(method: &str) -> Option<std::ops::RangeInclusive<usize>> {
+/// How many arguments a method that is not only an operator takes, under `version`.
+fn arity(method: &str, version: LanguageVersion) -> Option<std::ops::RangeInclusive<usize>> {
     Some(match method {
+        // spec: 16-i-fhirpathtranslation#combine
+        "combine" if version >= LanguageVersion::V2_0 => 1..=2,
         "allFalse" | "anyFalse" | "children" | "descendants" | "descendents" | "empty"
         | "hasValue" | "sqrt" => 0..=0,
         "aggregate" | "iif" => 1..=2,
@@ -258,10 +261,20 @@ impl Checker<'_> {
         range: TextRange,
     ) -> (NodeKind, TypeId) {
         let error = (NodeKind::Error, TypeId::ERROR);
-        if let Some(takes) = arity(&name.value)
+        if let Some(takes) = arity(&name.value, self.version)
             && !takes.contains(&args.len())
         {
-            self.report_arity(name, &takes);
+            // Only 2.0 has the two-argument `combine`.
+            if name.value == "combine" && args.len() == 2 {
+                self.diagnostics.push(Diagnostic::version_required(
+                    range.in_source(self.source),
+                    "the two-argument `combine()` method",
+                    self.version,
+                    LanguageVersion::V2_0,
+                ));
+            } else {
+                self.report_arity(name, &takes);
+            }
             return error;
         }
         match (name.value.as_str(), args) {
@@ -275,6 +288,7 @@ impl Checker<'_> {
                 self.filter(receiver, name, argument, range)
             }
             ("repeat", [element]) => self.repeat(receiver, element),
+            ("combine", [other, ordered]) => self.combine_all(receiver, other, ordered, range),
             ("aggregate", [iteration, initial @ ..]) => {
                 self.aggregate_method(receiver, name, iteration, initial.first())
             }
@@ -289,6 +303,54 @@ impl Checker<'_> {
                 _ => error,
             },
         }
+    }
+
+    /// `X.combine(Y, true)`, which is `X union all ordered Y`, or `X.combine(Y, false)`, which is
+    /// `X union all Y` (CQL 2.0). The flag decides the ELM, so it must be a Boolean literal.
+    /// `X.combine(Y)` keeps the 1.5 translation, `Flatten({ X, Y })`.
+    // spec: 16-i-fhirpathtranslation#combine
+    #[inline(never)]
+    fn combine_all(
+        &mut self,
+        receiver: NodeId,
+        other: &Expr,
+        ordered: &Expr,
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
+        let error = (NodeKind::Error, TypeId::ERROR);
+        let other = self.expression(other);
+        if self.ty(other) == TypeId::ERROR || self.ty(receiver) == TypeId::ERROR {
+            return error;
+        }
+        let mut flag = ordered;
+        while let Expr::Paren(paren) = flag {
+            flag = &paren.inner;
+        }
+        let modifier = match flag {
+            Expr::Literal(ast::Literal {
+                kind: LiteralKind::Boolean(true),
+                ..
+            }) => SetModifier::AllOrdered,
+            Expr::Literal(ast::Literal {
+                kind: LiteralKind::Boolean(false),
+                ..
+            }) => SetModifier::All,
+            _ => {
+                self.diagnostics.push(Diagnostic::error(
+                    Code::TypeMismatch,
+                    ordered.range().in_source(self.source),
+                    "the second argument of `combine()` must be `true` or `false`, \
+                     which selects the translation at compile time",
+                ));
+                return error;
+            }
+        };
+        self.set_operator(
+            OperatorName::Union,
+            [receiver, other],
+            Some((modifier, ordered.range())),
+            range,
+        )
     }
 
     #[cold]

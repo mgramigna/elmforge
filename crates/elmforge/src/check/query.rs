@@ -576,6 +576,7 @@ impl Checker<'_> {
             operands: vec![query],
             signature: Vec::new(),
             precision: None,
+            modifier: None,
         };
         (kind, element)
     }
@@ -593,6 +594,7 @@ impl Checker<'_> {
             operands: vec![operand],
             signature: Vec::new(),
             precision: None,
+            modifier: None,
         };
         self.push_synthesized(kind, ty, range)
     }
