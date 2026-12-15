@@ -80,8 +80,10 @@ fn any_failing_library_fails_the_run_but_the_rest_still_compile() {
 fn cql_2_operators_require_opt_in_and_keep_their_operands_without_metadata() {
     let dir = corpus(&[(
         "Bounds.cql",
-        "library Bounds\ndefine X: Slice({1, 2}, -1)\ndefine Y: 'ab'.matchesFull('a|b')\n\
-         define A: 1 ~in {2.5}\ndefine B: {'A'} ~contains 'a'",
+        "library Bounds\nvalueset \"VS\": 'http://example.invalid/vs'\n\
+         define X: Slice({1, 2}, -1)\ndefine Y: 'ab'.matchesFull('a|b')\n\
+         define A: 1 ~in {2.5}\ndefine B: {'A'} ~contains 'a'\n\
+         define C: 'a' ~in \"VS\"\ndefine D: \"VS\" ~contains 'a'",
     )]);
     let old = elmforge(
         dir.path(),
@@ -90,8 +92,11 @@ fn cql_2_operators_require_opt_in_and_keep_their_operands_without_metadata() {
     assert_eq!(old.status.code(), Some(1));
     let document: Value = serde_json::from_slice(&old.stdout).unwrap();
     let diagnostics = document["libraries"][0]["diagnostics"].as_array().unwrap();
-    assert_eq!(diagnostics.len(), 4);
-    for (diagnostic, (line, column)) in diagnostics.iter().zip([(2, 11), (3, 11), (4, 13), (5, 17)])
+    assert_eq!(diagnostics.len(), 6);
+    for (diagnostic, (line, column)) in
+        diagnostics
+            .iter()
+            .zip([(3, 11), (4, 11), (5, 13), (6, 17), (7, 15), (8, 16)])
     {
         assert_eq!(diagnostic["code"], "version/required");
         assert_eq!(
@@ -148,6 +153,21 @@ fn cql_2_operators_require_opt_in_and_keep_their_operands_without_metadata() {
         assert_eq!(expression["signature"], json!([]));
         assert!(expression.get("resultTypeName").is_none());
         assert!(expression["operand"][0].get("localId").is_none());
+    }
+
+    let in_vs = &defs[4]["expression"];
+    assert_eq!(in_vs["type"], "InValueSet");
+    assert_eq!(in_vs["code"]["value"], "a");
+    assert_eq!(in_vs["valueset"]["name"], "VS");
+    let vs_contains = &defs[5]["expression"];
+    assert_eq!(vs_contains["type"], "ValueSetContains");
+    assert_eq!(vs_contains["valueset"]["name"], "VS");
+    assert_eq!(vs_contains["code"]["value"], "a");
+    for expression in [in_vs, vs_contains] {
+        assert_eq!(expression["signature"], json!([]));
+        assert!(expression.get("resultTypeName").is_none());
+        assert!(expression["valueset"].get("localId").is_none());
+        assert!(expression["code"].get("localId").is_none());
     }
 }
 

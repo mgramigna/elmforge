@@ -2072,24 +2072,21 @@ impl Checker<'_> {
         let left = self.expression(&binary.left);
         let before_right = self.diagnostics.len();
         let right = self.expression(&binary.right);
-        // The 1.5 reading of `xs ~contains (x)` is equivalence with a function call.
-        // Likewise `~contains x` can introduce a query and `~contains -1` a subtraction.
-        // Keep those readings unless the name itself failed to resolve (ADR 0010).
-        if let Some(operator) = binary.tilde_contains
-            && (self.ty(left) == TypeId::ANY || self.types.element(self.ty(left)).is_some())
-            && !matches!(&binary.right, Expr::Call(call) if call.args.len() != 1)
-            && let [error] = &mut self.diagnostics[before_right..]
-            && error.code == Code::UnresolvedName
-            && error.span.start == binary.right.range().start
-            && error.span.end == operator.end
-        {
-            *error = Diagnostic::version_required(
-                operator.in_source(self.source),
-                "the `~contains` operator",
-                self.version,
-                LanguageVersion::V2_0,
-            );
-        }
+        self.finish_binary(binary, left, right, before_right, range)
+    }
+
+    /// Resolves a binary operator after both operands have been checked. Kept out of
+    /// [`Self::binary`] so its locals do not sit on the recursive checking stack.
+    #[inline(never)]
+    fn finish_binary(
+        &mut self,
+        binary: &ast::Binary,
+        left: NodeId,
+        right: NodeId,
+        before_right: usize,
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
+        self.rewrite_tilde_contains_version(binary, left, before_right);
         if binary.op == BinaryOp::Concatenate {
             return self.concatenate(left, right, range);
         }
@@ -2128,14 +2125,8 @@ impl Checker<'_> {
         ) {
             return self.set_operator(name, [left, right], range);
         }
-        if binary.op == BinaryOp::In
-            && binary.precision.is_none()
-            && let Some(checked) = self.in_terminology(left, right, range)
-        {
-            return checked;
-        }
         // The 2.0 grammar shares a precision clause across membership operators, but
-        // EquivalentIn and EquivalentContains have only list signatures and no ELM precision.
+        // equivalent membership (list or terminology) has no ELM precision.
         // spec: 09-b-cqlreference#equivalentin, 04-logicalspecification#equivalentcontains
         if matches!(
             binary.op,
@@ -2145,9 +2136,20 @@ impl Checker<'_> {
             self.diagnostics.push(Diagnostic::error(
                 Code::TypeMismatch,
                 at.in_source(self.source),
-                "equivalent list membership does not take a date or time precision",
+                "equivalent membership does not take a date or time precision",
             ));
             return (NodeKind::Error, TypeId::ERROR);
+        }
+        if matches!(binary.op, BinaryOp::In | BinaryOp::EquivalentIn)
+            && binary.precision.is_none()
+            && let Some(checked) = self.in_terminology(left, right, range)
+        {
+            return checked;
+        }
+        if binary.op == BinaryOp::EquivalentContains
+            && let Some(checked) = self.terminology_contains(left, right, range)
+        {
+            return checked;
         }
         if let Some((Precision::Week, week)) = binary.precision {
             return self.week_precision(week);
@@ -2176,6 +2178,38 @@ impl Checker<'_> {
             other => other,
         };
         self.negated(compared, negated, range)
+    }
+
+    /// Rewrites an unresolved `contains` after `~` in 1.5 to a 2.0 version Diagnostic when the
+    /// left operand can take `~contains` (ADR 0010).
+    ///
+    /// The 1.5 reading of `xs ~contains (x)` is equivalence with a function call; likewise
+    /// `~contains x` can introduce a query and `~contains -1` a subtraction. Keep those readings
+    /// unless the name itself failed to resolve.
+    fn rewrite_tilde_contains_version(
+        &mut self,
+        binary: &ast::Binary,
+        left: NodeId,
+        before_right: usize,
+    ) {
+        if let Some(operator) = binary.tilde_contains
+            && (matches!(
+                self.ty(left),
+                TypeId::ANY | TypeId::VALUE_SET | TypeId::CODE_SYSTEM
+            ) || self.types.element(self.ty(left)).is_some())
+            && !matches!(&binary.right, Expr::Call(call) if call.args.len() != 1)
+            && let [error] = &mut self.diagnostics[before_right..]
+            && error.code == Code::UnresolvedName
+            && error.span.start == binary.right.range().start
+            && error.span.end == operator.end
+        {
+            *error = Diagnostic::version_required(
+                operator.in_source(self.source),
+                "the `~contains` operator",
+                self.version,
+                LanguageVersion::V2_0,
+            );
+        }
     }
 
     /// `left <name> right`, for `union`, `intersect`, or `except`. The translator pairs the third and
@@ -2247,9 +2281,9 @@ impl Checker<'_> {
         self.push_conversion(kind, to, operand)
     }
 
-    /// `left in right`, when `right` is a value set or a code system: `InValueSet` or
-    /// `InCodeSystem`, or `AnyInValueSet` or `AnyInCodeSystem` of a list. The translator's signature
-    /// leaves out a value set or code system named directly.
+    /// `left in right` or `left ~in right`, when `right` is a value set or a code system:
+    /// `InValueSet` or `InCodeSystem`, or `AnyInValueSet` or `AnyInCodeSystem` of a list. The
+    /// translator's signature leaves out a value set or code system named directly.
     #[inline(never)]
     fn in_terminology(
         &mut self,
@@ -2275,6 +2309,42 @@ impl Checker<'_> {
         let mut checked = self.operator(name, vec![left, right], range);
         if let (NodeKind::Operator { signature, .. }, true) = (&mut checked.0, named) {
             signature.truncate(1);
+        }
+        Some(checked)
+    }
+
+    /// `left ~contains right`, when `left` is a value set or a code system: `ValueSetContains` or
+    /// `CodeSystemContains`, or `ValueSetContainsAny` or `CodeSystemContainsAny` of a list. As
+    /// with [`Self::in_terminology`], the signature leaves out a value set or code system named
+    /// directly.
+    // spec: 09-b-cqlreference#equivalentcontains-valueset, 09-b-cqlreference#equivalentcontains-codesystem
+    #[inline(never)]
+    fn terminology_contains(
+        &mut self,
+        left: NodeId,
+        right: NodeId,
+        range: TextRange,
+    ) -> Option<(NodeKind, TypeId)> {
+        let list = self.types.element(self.ty(right)).is_some();
+        let name = match (self.ty(left), list) {
+            (TypeId::VALUE_SET, false) => OperatorName::ValueSetContains,
+            (TypeId::VALUE_SET, true) => OperatorName::ValueSetContainsAny,
+            (TypeId::CODE_SYSTEM, false) => OperatorName::CodeSystemContains,
+            (TypeId::CODE_SYSTEM, true) => OperatorName::CodeSystemContainsAny,
+            _ => return None,
+        };
+        let named = matches!(
+            self.nodes[left.index()].kind,
+            NodeKind::Ref {
+                kind: RefKind::ValueSet | RefKind::CodeSystem,
+                ..
+            }
+        );
+        let mut checked = self.operator(name, vec![left, right], range);
+        if let (NodeKind::Operator { signature, .. }, true) = (&mut checked.0, named)
+            && !signature.is_empty()
+        {
+            signature.remove(0);
         }
         Some(checked)
     }

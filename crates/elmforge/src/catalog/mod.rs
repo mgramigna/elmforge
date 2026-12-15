@@ -219,5 +219,14 @@ mod tests {
         assert_eq!(count(OperatorName::Comparable, LanguageVersion::V2_0), 1);
         assert_eq!(count(OperatorName::Round, LanguageVersion::V1_5), 2);
         assert_eq!(count(OperatorName::Round, LanguageVersion::V2_0), 4);
+        for op in [
+            OperatorName::ValueSetContains,
+            OperatorName::ValueSetContainsAny,
+            OperatorName::CodeSystemContains,
+            OperatorName::CodeSystemContainsAny,
+        ] {
+            assert_eq!(count(op, LanguageVersion::V1_5), 0);
+            assert_eq!(count(op, LanguageVersion::V2_0), 3);
+        }
     }
 }

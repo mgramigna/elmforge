@@ -404,6 +404,50 @@ fn strip_node<'a>(
                 pending.push(set);
             }
         }
+        Expression::ValueSetContains(node) => {
+            let node = node!(node);
+            strip_signature(&mut node.signature, options);
+            if let Some(value_set) = &mut node.valueset {
+                clause!(value_set);
+            }
+            if let Some(value_set) = &mut node.valueset_expression {
+                pending.push(value_set);
+            }
+            pending.push(&mut node.code);
+        }
+        Expression::ValueSetContainsAny(node) => {
+            let node = node!(node);
+            strip_signature(&mut node.signature, options);
+            if let Some(set) = &mut node.valueset {
+                clause!(set);
+            }
+            if let Some(set) = &mut node.valueset_expression {
+                pending.push(set);
+            }
+            pending.push(&mut node.codes);
+        }
+        Expression::CodeSystemContains(node) => {
+            let node = node!(node);
+            strip_signature(&mut node.signature, options);
+            if let Some(set) = &mut node.codesystem {
+                clause!(set);
+            }
+            if let Some(set) = &mut node.codesystem_expression {
+                pending.push(set);
+            }
+            pending.push(&mut node.code);
+        }
+        Expression::CodeSystemContainsAny(node) => {
+            let node = node!(node);
+            strip_signature(&mut node.signature, options);
+            if let Some(set) = &mut node.codesystem {
+                clause!(set);
+            }
+            if let Some(set) = &mut node.codesystem_expression {
+                pending.push(set);
+            }
+            pending.push(&mut node.codes);
+        }
         Expression::Retrieve(node) => {
             let node = node!(node);
             for operand in [&mut node.codes, &mut node.context].into_iter().flatten() {
