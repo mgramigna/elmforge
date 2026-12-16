@@ -10,7 +10,8 @@
 //! take `$this` implicitly (a Deviation).
 //!
 //! `all` is always true and `select` drops duplicates, as the 1.5.3 appendix writes them and the
-//! translator emits them. `repeat` is a list of the type of `select` applied twice.
+//! translator emits them; in CQL 2.0, `select` keeps them (`return all`). `repeat` and, in 2.0,
+//! `repeatAll`, which keeps duplicates, are lists of the type of `select` applied twice.
 //!
 //! An operator method added after 1.5 takes precedence only when its System overload is visible.
 //! In older versions, try user-defined functions first, then check for a version Diagnostic
@@ -115,6 +116,9 @@ const METHODS: &[&str] = &[
     "where",
 ];
 
+/// The methods CQL 2.0 adds that are not only a System operator.
+const METHODS_SINCE_2_0: &[&str] = &["repeatAll"];
+
 /// The System operator that a method is, with the receiver as its first operand, if it is only that.
 pub(super) fn operator_of(method: &str) -> Option<OperatorName> {
     Some(match method {
@@ -188,15 +192,16 @@ fn arity(method: &str, version: LanguageVersion) -> Option<std::ops::RangeInclus
         "aggregate" | "iif" => 1..=2,
         "exists" => 0..=1,
         "all" | "as" | "combine" | "contains" | "indexOf" | "is" | "lastIndexOf" | "ofType"
-        | "repeat" | "select" | "trace" | "where" => 1..=1,
+        | "repeat" | "repeatAll" | "select" | "trace" | "where" => 1..=1,
         _ => return None,
     })
 }
 
 impl Checker<'_> {
-    /// Methods added after 1.5 follow the version of their System operator.
+    /// Recognize methods available in the selected Language Version.
     pub(super) fn is_method(&self, name: &str) -> bool {
         METHODS.contains(&name)
+            || (self.version >= LanguageVersion::V2_0 && METHODS_SINCE_2_0.contains(&name))
             || operator_of(name)
                 .is_some_and(|op| SYSTEM.overloads_in(op, self.version).next().is_some())
     }
@@ -225,6 +230,10 @@ impl Checker<'_> {
             let this = self.this(item, name.range);
             return self.method(this, name, &call.args, call.range);
         }
+        let gated = self.is_gated_method(&name.value, call.args.len());
+        if gated && !self.has_method_candidate(&name.value) {
+            return self.method_version_error(name, call.range);
+        }
         let Some(args) = self.arguments(&call.args) else {
             return (NodeKind::Error, TypeId::ERROR);
         };
@@ -239,6 +248,9 @@ impl Checker<'_> {
         if let Some(resolved) = self.user_call(local, args.clone(), name, false) {
             return resolved;
         }
+        if gated {
+            return self.method_version_error(name, call.range);
+        }
         if let Some(operator) = operator_of(&name.value) {
             // The fluent call's synthetic receiver was discarded before trying the ordinary call.
             operands[0] = self.this(item, name.range);
@@ -249,6 +261,44 @@ impl Checker<'_> {
             self.nodes.truncate(before);
         }
         self.system_call(args, call)
+    }
+
+    /// A 2.0 iteration method in 1.5 can still be a user function (ADR 0010).
+    pub(super) fn is_gated_method(&self, name: &str, count: usize) -> bool {
+        self.version < LanguageVersion::V2_0
+            && METHODS_SINCE_2_0.contains(&name)
+            && arity(name, LanguageVersion::V2_0).is_some_and(|args| args.contains(&count))
+            && !self.bound.has_failed_function(name)
+            && !self
+                .includes
+                .iter()
+                .flatten()
+                .any(|lib| lib.has_failed_function(name))
+    }
+
+    /// Without a candidate, skip checking the projection as an ordinary argument.
+    /// Its element names and `$this` only have meaning in the method's scope.
+    pub(super) fn has_method_candidate(&self, name: &str) -> bool {
+        !self.bound.functions(name).is_empty()
+            || self.includes.iter().flatten().any(|lib| {
+                lib.functions(name)
+                    .iter()
+                    .any(|sig| sig.access == ast::Access::Public)
+            })
+    }
+
+    pub(super) fn method_version_error(
+        &mut self,
+        name: &ast::Text,
+        range: TextRange,
+    ) -> (NodeKind, TypeId) {
+        self.diagnostics.push(Diagnostic::version_required(
+            range.in_source(self.source),
+            &format!("the `{}()` method", name.value),
+            self.version,
+            LanguageVersion::V2_0,
+        ));
+        (NodeKind::Error, TypeId::ERROR)
     }
 
     /// `<receiver>.<name>(<args>)`, for a `FHIRPath` method.
@@ -280,14 +330,15 @@ impl Checker<'_> {
         match (name.value.as_str(), args) {
             // An argument that is evaluated for each item of a failed receiver cannot be checked.
             (
-                "where" | "select" | "all" | "exists" | "repeat" | "aggregate" | "as" | "is"
-                | "ofType" | "children" | "descendants" | "descendents",
+                "where" | "select" | "all" | "exists" | "repeat" | "repeatAll" | "aggregate" | "as"
+                | "is" | "ofType" | "children" | "descendants" | "descendents",
                 _,
             ) if self.ty(receiver) == TypeId::ERROR => error,
             ("where" | "select" | "all" | "exists", [argument]) => {
                 self.filter(receiver, name, argument, range)
             }
-            ("repeat", [element]) => self.repeat(receiver, element),
+            ("repeat", [element]) => self.repeat(receiver, element, false),
+            ("repeatAll", [element]) => self.repeat(receiver, element, true),
             ("combine", [other, ordered]) => self.combine_all(receiver, other, ordered, range),
             ("aggregate", [iteration, initial @ ..]) => {
                 self.aggregate_method(receiver, name, iteration, initial.first())
@@ -571,7 +622,8 @@ impl Checker<'_> {
     }
 
     /// `X $this let $a: <value> where $a is not null return $a`, flattened when both `X` and the
-    /// value are lists.
+    /// value are lists. CQL 2.0 returns `all $a`, keeping duplicates (FHIR-53904).
+    // spec: 16-i-fhirpathtranslation#select
     fn select(
         &mut self,
         mut query: QueryNode,
@@ -590,7 +642,7 @@ impl Checker<'_> {
         let (kind, not_null) = self.negation_of(OperatorName::IsNull, tested, range);
         query.r#where = Some(self.push_synthesized(kind, not_null, range));
         query.r#return = Some(ReturnNode {
-            distinct: None,
+            distinct: (self.version >= LanguageVersion::V2_0).then_some(false),
             value: selected(self),
             range: None,
         });
@@ -607,12 +659,13 @@ impl Checker<'_> {
         self.operator(OperatorName::Flatten, vec![query], range)
     }
 
-    /// `<receiver>.repeat(<element>)`, a list of the type of
-    /// `<receiver>.select(<element>).select(<element>)`. The second `select` is only checked for
-    /// its type, and not again inside another one, which would take time exponential in their
-    /// nesting.
+    /// `<receiver>.repeat(<element>)`, or with `all`, `<receiver>.repeatAll(<element>)`: a list of
+    /// the type of `<receiver>.select(<element>).select(<element>)`. The second `select` is only
+    /// checked for its type, and not again inside another one, which would take time exponential
+    /// in their nesting.
+    // spec: 16-i-fhirpathtranslation#repeat, #repeatall
     #[inline(never)]
-    fn repeat(&mut self, receiver: NodeId, argument: &Expr) -> (NodeKind, TypeId) {
+    fn repeat(&mut self, receiver: NodeId, argument: &Expr, all: bool) -> (NodeKind, TypeId) {
         let error = (NodeKind::Error, TypeId::ERROR);
         let ty = self.ty(receiver);
         let item = self.types.element(ty).unwrap_or(ty);
@@ -639,6 +692,7 @@ impl Checker<'_> {
             NodeKind::Repeat {
                 source: receiver,
                 element,
+                all,
             },
             self.types.list(selected),
         )

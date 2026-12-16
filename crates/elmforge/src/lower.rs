@@ -1365,11 +1365,16 @@ impl Lowerer<'_> {
                     result_type_specifier: meta.result_type_specifier,
                 })
             }
-            NodeKind::Repeat { source, element } => Expression::Repeat(Repeat {
+            // spec: 16-i-fhirpathtranslation#repeatall
+            NodeKind::Repeat {
+                source,
+                element,
+                all,
+            } => Expression::Repeat(Repeat {
                 source: Box::new(operand(*source)?),
                 element: Box::new(operand(*element)?),
                 scope: Some(THIS.to_owned()),
-                all: None,
+                all: all.then_some(true),
                 local_id: meta.local_id,
                 locator: meta.locator,
                 result_type_name: meta.result_type_name,

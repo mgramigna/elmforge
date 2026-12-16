@@ -497,6 +497,94 @@ fn set_operator_modifiers_follow_the_cli_version_in_root_and_included_libraries(
     assert!(except.get("ordered").is_none(), "{except}");
 }
 
+#[test]
+fn repeat_all_follows_the_cli_version_in_root_and_included_libraries() {
+    let dir = corpus(&[
+        (
+            "Root.cql",
+            "library Root\ninclude Trees called T\n\
+             define X: T.Nodes.repeatAll($this)\ndefine Y: { 1 }.repeatAll($this + 1)",
+        ),
+        (
+            "Trees.cql",
+            "library Trees\ndefine Nodes: { 3 }.repeatAll(if $this > 0 then $this - 1 else null)",
+        ),
+    ]);
+    let mut args = vec![
+        "compile",
+        "Root.cql",
+        "--lib-path",
+        ".",
+        "--diagnostics",
+        "json",
+    ];
+    let default = elmforge(dir.path(), &args);
+    assert_eq!(default.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&default.stdout).unwrap();
+    let diagnostics = report["libraries"][0]["diagnostics"].as_array().unwrap();
+    let found: Vec<(&str, &Value)> = diagnostics
+        .iter()
+        .map(|diagnostic| {
+            assert_eq!(diagnostic["code"], "version/required", "{report}");
+            (
+                diagnostic["span"]["source"].as_str().unwrap(),
+                &diagnostic["span"]["startPosition"],
+            )
+        })
+        .collect();
+    // The failed include leaves `T.Nodes` untyped, so `X` reports nothing more.
+    let included = Path::new(".").join("Trees.cql");
+    assert_eq!(
+        found,
+        [
+            ("Root.cql", &json!({"line": 4, "column": 11})),
+            (
+                included.to_str().unwrap(),
+                &json!({"line": 2, "column": 15})
+            ),
+        ],
+        "{report}"
+    );
+    assert!(!dir.path().join("Root.json").exists());
+
+    args.extend([
+        "--language-version",
+        "2.0",
+        "--no-result-types",
+        "--no-signatures",
+        "--no-narrative",
+        "--no-locators",
+        "--no-local-ids",
+    ]);
+    let new = elmforge(dir.path(), &args);
+    assert!(
+        new.status.success(),
+        "{}",
+        String::from_utf8_lossy(&new.stdout)
+    );
+    let root = read_json(&dir.path().join("Root.json"));
+    let defs = &root["library"]["statements"]["def"];
+    for def in [&defs[0], &defs[1]] {
+        let repeat = &def["expression"];
+        assert_eq!(repeat["type"], "Repeat", "{repeat}");
+        assert_eq!(repeat["all"], true, "{repeat}");
+        assert_eq!(repeat["scope"], "$this", "{repeat}");
+    }
+    assert_eq!(defs[0]["expression"]["source"]["libraryName"], "T");
+
+    args[1] = "Trees.cql";
+    let trees = elmforge(dir.path(), &args);
+    assert!(
+        trees.status.success(),
+        "{}",
+        String::from_utf8_lossy(&trees.stdout)
+    );
+    let trees = read_json(&dir.path().join("Trees.json"));
+    let repeat = &trees["library"]["statements"]["def"][0]["expression"];
+    assert_eq!(repeat["all"], true, "{repeat}");
+    assert_eq!(repeat["element"]["type"], "If", "{repeat}");
+}
+
 /// A Model Info whose `NotDone` has the value set extent of an activity not done as its primary
 /// code path, and whose `Obs` has a list of Concepts.
 const NEGATION_MODEL: &str = "<modelInfo xmlns=\"urn:hl7-org:elm-modelinfo:r1\" \
