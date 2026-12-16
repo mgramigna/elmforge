@@ -216,7 +216,11 @@ fn run_deps(file: &Path) -> io::Result<ExitCode> {
     let dependencies = scan_dependencies(&text);
     let mut stdout = io::stdout().lock();
     for using in &dependencies.usings {
-        write!(stdout, "using {}", using.name)?;
+        write!(stdout, "using ")?;
+        if let Some(namespace) = &using.namespace {
+            write!(stdout, "{namespace}.")?;
+        }
+        write!(stdout, "{}", using.name)?;
         if let Some(version) = &using.version {
             write!(stdout, " version '{version}'")?;
         }

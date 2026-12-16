@@ -13,6 +13,7 @@ use super::{CheckedKind, Checker, NodeId, NodeKind, RefKind};
 use crate::bind::Binding;
 use crate::catalog::OperatorName;
 use crate::diagnostic::{Code, Diagnostic};
+use crate::model::Loaded;
 use crate::resolve::{self, Choice};
 use crate::source::TextRange;
 use crate::syntax::ast::{self, DefinitionKind, PathStep, Precision};
@@ -127,15 +128,39 @@ impl Checker<'_> {
     /// reported.
     fn subject(&mut self, context: &ast::Context) -> TypeId {
         let name = &context.name.value;
-        let found: Vec<TypeId> = self
-            .models
-            .iter()
-            .filter(|model| {
-                let qualifier = context.model.as_ref();
-                qualifier.is_none_or(|wanted| wanted.value == model.name)
-            })
-            .filter_map(|model| model.context(name).map(|context| context.subject))
-            .collect();
+        let qualifier = context.model.as_ref();
+        // The qualifier is the local name of a model used: its alias, if it has one.
+        if self.version == crate::LanguageVersion::V2_0
+            && let Some(model) = qualifier
+            && model.value != "System"
+            && !self
+                .models_in_effect()
+                .any(|(using, _)| using.local_name().value == model.value)
+        {
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::UnresolvedName,
+                    model.range.in_source(self.source),
+                    format!("no model named `{}` is declared", model.value),
+                )
+                .with_note(format!("declare it with `using {}`", model.value)),
+            );
+            return TypeId::ERROR;
+        }
+        let mut found: Vec<TypeId> = Vec::new();
+        for (using, loaded) in self.models_in_effect() {
+            if qualifier.is_some_and(|wanted| wanted.value != using.local_name().value) {
+                continue;
+            }
+            let Loaded::Model(model) = loaded else {
+                continue;
+            };
+            if let Some(subject) = model.context(name).map(|context| context.subject)
+                && !found.contains(&subject)
+            {
+                found.push(subject);
+            }
+        }
         let diagnostic = match found.as_slice() {
             &[subject] => return subject,
             // The context may be one of a model that failed to load.

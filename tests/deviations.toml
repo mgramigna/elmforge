@@ -1320,3 +1320,16 @@ definition has used `In<Concept>`, and otherwise rejects the call, or a retrieve
 of codes, which makes it. Elmforge does not depend on the order of definitions (ADR 0008).\
 """
 expected = "accept"
+
+[[deviation]]
+id = "model-alias"
+kind = "accepts-invalid"
+departs_from = ["translator"]
+spec = "1.5.3 usingDefinition (https://github.com/HL7/cql/blob/9c8135ad96571ecd1a79da2b4dc30a361d007d96/input/images/cql/cql.g4)"
+reason = """
+The 1.5.3 grammar ends a using declaration after the model identifier and optional version. \
+The translator accepts a called clause when the local name repeats the model name. Elmforge \
+requires CQL 2.0 even in that case (ADR 0010).\
+"""
+expected = "reject"
+diagnostic = "version/required"

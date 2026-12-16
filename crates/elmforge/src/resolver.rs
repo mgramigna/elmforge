@@ -15,11 +15,18 @@ pub trait Resolver {
 }
 
 /// A request for a Model Info.
+///
+/// A `using` names the model by its actual name, with the namespace name that qualifies it in
+/// CQL 2.0, never by the local alias a `called` clause gives it. A `requiredModelInfo` names the
+/// model and, if it gives one, the model's namespace URL instead.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ModelInfoRequest<'a> {
-    /// The model name, such as `FHIR`.
+    /// The model name, such as `USCore` in `using hl7.fhir.us.core.USCore called USC`.
     pub name: &'a str,
-    /// The model's namespace URL, when known.
+    /// The namespace name that qualifies the model in a CQL 2.0 `using`, such as
+    /// `hl7.fhir.us.core`. Mapping it to a namespace URL is host policy, as it is for a Library's.
+    pub namespace: Option<&'a str>,
+    /// The model's namespace URL, when a `requiredModelInfo` gives one.
     pub url: Option<&'a str>,
     /// The exact version wanted, if any.
     pub version: Option<&'a str>,

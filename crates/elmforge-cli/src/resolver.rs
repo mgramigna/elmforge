@@ -13,6 +13,8 @@ use elmforge::{LibraryRequest, ModelInfoRequest, Resolver, Source, SourceId};
 
 /// Finds included Libraries in `--lib-path` directories and Model Infos in `--model-path`
 /// directories, and falls back to the bundled sources only when no directory has a matching file.
+/// Files are named by the actual model or Library name: a request's namespace does not pick a
+/// file, and a model's local alias never reaches the Resolver.
 /// Remembers every file it hands out so Diagnostics can quote them.
 #[derive(Debug, Default)]
 pub(crate) struct CliResolver {
@@ -148,6 +150,7 @@ mod tests {
     fn model(resolver: &CliResolver, name: &str, version: Option<&str>) -> Option<Source> {
         resolver.model_info(&ModelInfoRequest {
             name,
+            namespace: None,
             url: None,
             version,
         })

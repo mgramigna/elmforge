@@ -340,6 +340,25 @@ fn deps_prints_the_dependency_scan() {
 }
 
 #[test]
+fn deps_prints_the_model_a_qualified_or_aliased_using_requests() {
+    let dir = corpus(&[(
+        "Measure.cql",
+        "library Measure version '1'\n\
+         using hl7.fhir.us.core.USCore version '7.0.0'\n\
+         using FHIR version '4.0.1' called F\n\
+         using org.example.QualityModel version '2' called QM\n",
+    )]);
+    let output = elmforge(dir.path(), &["deps", "Measure.cql"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        "using hl7.fhir.us.core.USCore version '7.0.0'\n\
+         using FHIR version '4.0.1'\n\
+         using org.example.QualityModel version '2'\n"
+    );
+}
+
+#[test]
 fn deps_on_a_missing_file_fails() {
     let dir = corpus(&[]);
     let output = elmforge(dir.path(), &["deps", "Nope.cql"]);

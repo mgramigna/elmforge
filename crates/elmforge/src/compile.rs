@@ -8,8 +8,8 @@ use crate::check::CheckedLibrary;
 use crate::diagnostic::{Code, Diagnostic};
 use crate::interface::Interface;
 use crate::lower::Lowered;
-use crate::model::{Loaded, Loader, Model};
-use crate::options::{Cache, CachedLibrary, LibraryKey};
+use crate::model::{Loaded, Loader};
+use crate::options::{Cache, CachedLibrary, LibraryKey, ModelUse};
 use crate::resolver::{LibraryRequest, Resolver};
 use crate::source::{Source, SourceId, Span, TextRange};
 use crate::syntax::ast;
@@ -144,7 +144,7 @@ struct Unit {
     usings: Vec<Loaded>,
     /// The Models it and the Libraries it includes use, once it is checked, each with a `using`
     /// that loaded it.
-    models: Vec<(Arc<Model>, Span)>,
+    models: Vec<ModelUse>,
     interface: Option<Arc<Interface>>,
     /// Whether its result may go in the cache: everything it uses and includes resolved, and
     /// everything it includes is cached or cacheable too.
@@ -267,8 +267,11 @@ impl Graph<'_> {
             return Target::Failed;
         }
         if let Some(cached) = self.cache.library(&key) {
-            for (model, span) in &cached.models {
-                if let Err(diagnostic) = self.loader.adopt(model, span) {
+            for usage in &cached.models {
+                if let Err(diagnostic) =
+                    self.loader
+                        .adopt(&usage.model, usage.namespace.as_deref(), &usage.span)
+                {
                     self.uncacheable = true;
                     self.units[unit].diagnostics.push(*diagnostic);
                 }
@@ -439,16 +442,18 @@ impl Graph<'_> {
     }
 
     /// The Models a unit and everything it includes use, its own first.
-    fn models(&self, index: usize) -> Vec<(Arc<Model>, Span)> {
+    fn models(&self, index: usize) -> Vec<ModelUse> {
         let unit = &self.units[index];
         let own = unit
             .usings
             .iter()
             .zip(&unit.parsed.library.usings)
             .filter_map(|(loaded, using)| match loaded {
-                Loaded::Model(model) => {
-                    Some((model.clone(), using.range.in_source(&unit.source.id)))
-                }
+                Loaded::Model(model) => Some(ModelUse {
+                    model: model.clone(),
+                    namespace: using.namespace.clone(),
+                    span: using.range.in_source(&unit.source.id),
+                }),
                 Loaded::System | Loaded::Failed => None,
             });
         let included = unit.includes.iter().flat_map(|target| match target {
@@ -456,10 +461,12 @@ impl Graph<'_> {
             Target::Cached(_, cached) => cached.models.as_slice(),
             Target::Failed => &[],
         });
-        let mut models: Vec<(Arc<Model>, Span)> = Vec::new();
-        for (model, span) in own.chain(included.cloned()) {
-            if !models.iter().any(|(other, _)| Arc::ptr_eq(other, &model)) {
-                models.push((model, span));
+        let mut models: Vec<ModelUse> = Vec::new();
+        for usage in own.chain(included.cloned()) {
+            if !models.iter().any(|other| {
+                other.namespace == usage.namespace && Arc::ptr_eq(&other.model, &usage.model)
+            }) {
+                models.push(usage);
             }
         }
         models

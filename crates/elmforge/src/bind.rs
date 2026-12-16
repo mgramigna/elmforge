@@ -38,6 +38,9 @@ pub(crate) struct Bound<'a> {
     failed_functions: HashSet<&'a str>,
     /// For each definition, the definitions its body might refer to, in source order.
     pub(crate) references: Vec<Vec<usize>>,
+    /// For each `using`, whether its local name refers to its model: not when an earlier
+    /// declaration of a different model took the name.
+    usings: Vec<bool>,
 }
 
 impl Bound<'_> {
@@ -54,6 +57,12 @@ impl Bound<'_> {
     pub(crate) fn has_failed_function(&self, name: &str) -> bool {
         self.failed_functions.contains(name)
     }
+
+    /// Whether the `using` at this index of [`ast::Library::usings`] is in effect: its local name
+    /// was not already taken by a different model.
+    pub(crate) fn in_effect(&self, using: usize) -> bool {
+        self.usings.get(using).copied().unwrap_or(false)
+    }
 }
 
 pub(crate) fn bind<'a>(
@@ -64,12 +73,32 @@ pub(crate) fn bind<'a>(
     // Where each name is declared: the System model's own is nowhere.
     let mut names: HashMap<&str, (Binding, Option<&ast::Text>)> = HashMap::new();
     names.insert("System", (Binding::Model, None));
+    let mut models: HashMap<&str, &ast::Using> = HashMap::new();
+    let mut usings = Vec::with_capacity(library.usings.len());
     for using in &library.usings {
-        let model = &using.model;
-        // The same model may be declared again; the loader rejects another version of it.
+        let local = using.local_name();
+        // Repeating a plain 1.5 declaration is allowed. The loader checks its version.
+        let taken = match models.get(local.value.as_str()) {
+            Some(first) => {
+                first.model.value != using.model.value
+                    || first.namespace != using.namespace
+                    || first.alias.is_some()
+                    || using.alias.is_some()
+            }
+            None => local.value == "System" && using.model.value != "System",
+        };
+        usings.push(!taken);
+        if taken {
+            let first = models
+                .get(local.value.as_str())
+                .map(|first| first.local_name());
+            diagnostics.push(duplicate(local, first, source));
+            continue;
+        }
+        models.entry(&local.value).or_insert(using);
         names
-            .entry(&model.value)
-            .or_insert((Binding::Model, Some(model)));
+            .entry(&local.value)
+            .or_insert((Binding::Model, Some(local)));
     }
     let mut functions: HashMap<&str, Vec<usize>> = HashMap::new();
     let mut failed_functions = HashSet::new();
@@ -133,6 +162,7 @@ pub(crate) fn bind<'a>(
         functions,
         failed_functions,
         references,
+        usings,
     }
 }
 

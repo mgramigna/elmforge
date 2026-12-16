@@ -7,16 +7,20 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use elmforge::{
-    Cache, Code, Compilation, LibraryRequest, ModelInfoRequest, Resolver, Severity, Source,
-    compile, to_json,
+    Cache, Code, Compilation, LanguageVersion, LibraryRequest, ModelInfoRequest, Options, Resolver,
+    Severity, Source, compile, to_json,
 };
 
-/// Serves sources by `<name>-<version>`, then `<name>`, and counts Model Info lookups.
+/// A Model Info request as the Resolver saw it: name, namespace, URL and version.
+type Request = (String, Option<String>, Option<String>, Option<String>);
+
+/// Serves sources by `<name>-<version>`, then `<name>`, each prefixed with `<namespace>.` when the
+/// request has one, and records every Model Info request.
 #[derive(Default)]
 struct Sources {
     models: HashMap<String, String>,
     libraries: HashMap<String, String>,
-    lookups: RefCell<u32>,
+    requests: RefCell<Vec<Request>>,
 }
 
 impl Sources {
@@ -33,11 +37,20 @@ impl Sources {
 
 impl Resolver for Sources {
     fn model_info(&self, request: &ModelInfoRequest<'_>) -> Option<Source> {
-        *self.lookups.borrow_mut() += 1;
-        let versioned = format!("{}-{}", request.name, request.version.unwrap_or_default());
-        [versioned.as_str(), request.name]
+        self.requests.borrow_mut().push(model_request(
+            request.name,
+            request.namespace,
+            request.url,
+            request.version,
+        ));
+        let name = match request.namespace {
+            Some(namespace) => format!("{namespace}.{}", request.name),
+            None => request.name.to_owned(),
+        };
+        let versioned = format!("{name}-{}", request.version.unwrap_or_default());
+        [versioned, name]
             .into_iter()
-            .find_map(|key| Some(Source::new(format!("{key}.xml"), self.models.get(key)?)))
+            .find_map(|key| Some(Source::new(format!("{key}.xml"), self.models.get(&key)?)))
     }
 
     fn library(&self, request: &LibraryRequest<'_>) -> Option<Source> {
@@ -96,10 +109,20 @@ fn found(compilation: &Compilation, text: &str) -> Vec<(Code, String, Vec<String
 /// labelled in `labels`.
 #[track_caller]
 fn rejects(sources: &Sources, text: &str, code: Code, at: &str, labels: &[&str]) {
-    let compilation = run(sources, &Cache::default(), text);
+    assert_rejection(
+        &run(sources, &Cache::default(), text),
+        text,
+        code,
+        at,
+        labels,
+    );
+}
+
+#[track_caller]
+fn assert_rejection(compilation: &Compilation, text: &str, code: Code, at: &str, labels: &[&str]) {
     assert!(compilation.elm.is_none());
     assert_eq!(
-        found(&compilation, text),
+        found(compilation, text),
         [(
             code,
             at.to_owned(),
@@ -947,7 +970,7 @@ fn a_model_is_read_once_per_cache() {
         );
     }
     // Once for each request: versioned, and not.
-    assert_eq!(*sources.lookups.borrow(), 2);
+    assert_eq!(sources.requests.borrow().len(), 2);
 }
 
 #[test]
@@ -1035,4 +1058,267 @@ fn a_deeply_nested_model_info_does_not_overflow() {
             }
         });
     thread.unwrap().join().unwrap();
+}
+
+/// A request for `name`, with `namespace`, the URL of a `requiredModelInfo`, and `version`.
+fn model_request(
+    name: &str,
+    namespace: Option<&str>,
+    url: Option<&str>,
+    version: Option<&str>,
+) -> Request {
+    let owned = |text: Option<&str>| text.map(str::to_owned);
+    (
+        name.to_owned(),
+        owned(namespace),
+        owned(url),
+        owned(version),
+    )
+}
+
+/// A cache for CQL 2.0 compiles.
+fn v2() -> Cache {
+    let mut options = Options::default();
+    options.language_version = LanguageVersion::V2_0;
+    Cache::new(options)
+}
+
+/// Compiles `text` as CQL 2.0 and checks that it gets exactly one Diagnostic, an error with
+/// `code` on `at`, labelled in `labels`.
+#[track_caller]
+fn rejects_v2(sources: &Sources, text: &str, code: Code, at: &str, labels: &[&str]) {
+    assert_rejection(&run(sources, &v2(), text), text, code, at, labels);
+}
+
+/// Checks that `compilation` succeeded without a Diagnostic.
+#[track_caller]
+fn accepts(compilation: &Compilation) {
+    assert!(
+        compilation.diagnostics.is_empty(),
+        "{:#?}",
+        compilation.diagnostics
+    );
+    assert!(compilation.elm.is_some());
+}
+
+#[test]
+fn a_qualified_using_asks_for_the_model_in_its_namespace() {
+    let sources = Sources::default()
+        .model("ns.M", info("M", "1", &class("T")))
+        .model(
+            "M",
+            info("M", "1", &format!("{}{}", class("T"), class("Other"))),
+        );
+    accepts(&run(
+        &sources,
+        &v2(),
+        "using ns.M version '1'\ndefine A: null as M.T",
+    ));
+    // The namespaced model, not the one with only the same name, was loaded.
+    rejects_v2(
+        &sources,
+        "using ns.M\ndefine A: null as M.Other",
+        Code::UnresolvedName,
+        "M.Other",
+        &[],
+    );
+    assert_eq!(
+        sources.requests.borrow()[0],
+        model_request("M", Some("ns"), None, Some("1"))
+    );
+}
+
+#[test]
+fn an_aliased_using_asks_for_the_actual_model_name() {
+    let sources = Sources::default().model("M", info("M", "1", &class("T")));
+    let compilation = run(
+        &sources,
+        &v2(),
+        "using M version '1' called X\ndefine A: null as X.T",
+    );
+    accepts(&compilation);
+    assert_eq!(
+        *sources.requests.borrow(),
+        [model_request("M", None, None, Some("1"))]
+    );
+}
+
+#[test]
+fn a_qualified_and_aliased_using_asks_for_the_actual_name_and_namespace() {
+    let sources = Sources::default()
+        .model(
+            "ns.M",
+            info("M", "1", &format!("{}{}", class("T"), requires("N", "2"))),
+        )
+        .model("N-2", info("N", "2", &class("U")));
+    let compilation = run(
+        &sources,
+        &v2(),
+        "using ns.M version '1' called X\nusing N version '2'\ndefine A: null as X.T\n\
+         define B: null as N.U",
+    );
+    accepts(&compilation);
+    // A `requiredModelInfo` asks by name, URL and version, never by the namespace of the `using`
+    // that led to it, so `using N version '2'` is the same request and is answered from the cache.
+    assert_eq!(
+        *sources.requests.borrow(),
+        [
+            model_request("M", Some("ns"), None, Some("1")),
+            model_request("N", None, None, Some("2")),
+        ]
+    );
+}
+
+#[test]
+fn a_required_model_is_asked_for_by_its_url() {
+    let required = "<requiredModelInfo name=\"N\" url=\"urn:N\" version=\"2\"/>";
+    let sources = Sources::default()
+        .model("ns.M", info("M", "1", required))
+        .model("N", info("N", "2", ""));
+    accepts(&run(&sources, &v2(), "using ns.M called X"));
+    assert_eq!(
+        *sources.requests.borrow(),
+        [
+            model_request("M", Some("ns"), None, None),
+            model_request("N", None, Some("urn:N"), Some("2")),
+        ]
+    );
+}
+
+#[test]
+fn each_namespace_is_its_own_cached_request() {
+    let sources = Sources::default()
+        .model("ns.M", info("M", "1", &class("T")))
+        .model("M", info("M", "1", &class("T")))
+        .library(
+            "Lib",
+            "library Lib\nusing ns.M version '1' called X\ndefine public N: null as X.T",
+        );
+    let cache = v2();
+    for _ in 0..3 {
+        // Both requests find the model with one identity, so its types are one, and one in use.
+        accepts(&run(
+            &sources,
+            &cache,
+            "using M\ninclude Lib\ndefine function F(t M.T): 1\ndefine A: F(Lib.N)",
+        ));
+    }
+    // Once for each request: by namespace, and not.
+    assert_eq!(
+        *sources.requests.borrow(),
+        [
+            model_request("M", None, None, None),
+            model_request("M", Some("ns"), None, Some("1")),
+        ]
+    );
+}
+
+#[test]
+fn aliases_distinguish_models_with_the_same_name_in_different_namespaces() {
+    let sources = Sources::default()
+        .model("a.M", info("M", "1", &class("T")))
+        .model(
+            "b.M",
+            info("M", "1", &class("T")).replace("urn:M", "urn:other"),
+        )
+        .library(
+            "Lib",
+            "library Lib\nusing b.M called B\ndefine Value: null as B.T",
+        );
+    let text = "using a.M called A\nusing b.M called B\nparameter X A.T\nparameter Y B.T";
+    let cache = v2();
+    let compilation = run(&sources, &cache, text);
+    accepts(&compilation);
+    let json: serde_json::Value =
+        serde_json::from_str(&to_json(compilation.elm.as_ref().unwrap())).unwrap();
+    let parameters = &json["library"]["parameters"]["def"];
+    assert_eq!(parameters[0]["parameterTypeSpecifier"]["name"], "{urn:M}T");
+    assert_eq!(
+        parameters[1]["parameterTypeSpecifier"]["name"],
+        "{urn:other}T"
+    );
+    for _ in 0..2 {
+        accepts(&run(
+            &sources,
+            &cache,
+            "using a.M called A\ninclude Lib\ndefine X: Lib.Value",
+        ));
+    }
+}
+
+#[test]
+fn version_conflicts_survive_cached_includes_and_changes_of_model_url() {
+    let sources = Sources::default()
+        .model("ns.M-1", info("M", "1", ""))
+        .model("ns.M-2", info("M", "2", "").replace("urn:M", "urn:other"))
+        .library("Lib", "library Lib\nusing ns.M version '2' called B");
+    let cache = v2();
+    accepts(&run(&sources, &cache, "include Lib"));
+    let compilation = run(
+        &sources,
+        &cache,
+        "using ns.M version '1' called A\ninclude Lib",
+    );
+    assert!(compilation.elm.is_none());
+    assert_eq!(codes(&compilation), [Code::ModelVersionConflict]);
+}
+
+#[test]
+fn a_missing_qualified_model_is_reported_by_its_qualified_name() {
+    rejects_v2(
+        &Sources::default().model("M", info("M", "1", "")),
+        "using ns.M version '1' called X\ndefine A: null as X.T",
+        Code::ModelNotFound,
+        "using ns.M version '1' called X",
+        &[],
+    );
+    let compilation = run(&Sources::default(), &v2(), "using ns.M called X");
+    let message = &compilation.diagnostics[0].message;
+    assert!(message.contains("`ns.M`"), "{message}");
+    // System is built in, and in no namespace.
+    rejects_v2(
+        &Sources::default(),
+        "using ns.System called S",
+        Code::ModelNotFound,
+        "using ns.System called S",
+        &[],
+    );
+}
+
+#[test]
+fn a_qualified_model_must_match_its_name_and_version() {
+    let sources = Sources::default()
+        .model("ns.M", info("M", "1", &class("T")))
+        .model("ns.N", info("M", "1", ""));
+    let using = "using ns.M version '2' called X";
+    rejects_v2(
+        &sources,
+        using,
+        Code::ModelVersionMismatch,
+        using,
+        &["ns.M.xml"],
+    );
+    let message = &run(&sources, &v2(), using).diagnostics[0].message;
+    assert!(message.contains("`ns.M` version '2'"), "{message}");
+    rejects_v2(
+        &sources,
+        "using ns.N called X",
+        Code::ModelNameMismatch,
+        "using ns.N called X",
+        &["ns.N.xml"],
+    );
+}
+
+#[test]
+fn a_cql_1_5_using_asks_without_a_namespace() {
+    let sources = Sources::default().model("M", info("M", "1", &class("T")));
+    accepts(&run(
+        &sources,
+        &Cache::default(),
+        "using M version '1'\ndefine A: null as M.T",
+    ));
+    assert_eq!(
+        *sources.requests.borrow(),
+        [model_request("M", None, None, Some("1"))]
+    );
 }
