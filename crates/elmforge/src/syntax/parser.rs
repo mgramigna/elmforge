@@ -33,9 +33,9 @@
 use super::ast::{
     Access, AggregateClause, AliasedSource, AsType, Between, Binary, BinaryOp, Call, Case,
     CaseItem, CodeComparator, CodeDef, CodePath, CodeSystemDef, Component, ComponentFrom,
-    ConceptDef, Context, Convert, ConvertTarget, Definition, DefinitionKind, Digits,
-    DurationBetween, DurationOf, ElementSelector, Expr, ExpressionDef, FunctionDef, If, Include,
-    Indexed, InstanceSelector, IntervalSelector, IsType, LetItem, Library, LibraryHeader,
+    ConceptDef, ConceptSelector, Context, Convert, ConvertTarget, Definition, DefinitionKind,
+    Digits, DurationBetween, DurationOf, ElementSelector, Expr, ExpressionDef, FunctionDef, If,
+    Include, Indexed, InstanceSelector, IntervalSelector, IsType, LetItem, Library, LibraryHeader,
     ListSelector, Literal, LiteralKind, Member, Offset, OffsetQualifier, OperandDef, ParameterDef,
     Paren, PathStep, Per, PhraseBound, Precision, QualifiedName, QuantityLiteral, QuantityOffset,
     Query, QueryResult, Relation, Relationship, Retrieve, ReturnClause, SameRelation, SetAggregate,
@@ -191,6 +191,7 @@ fn is_term(expr: &Expr) -> bool {
         | Expr::Extent(_)
         | Expr::Tuple(_)
         | Expr::Instance(_)
+        | Expr::Concept(_)
         | Expr::Special(..) => true,
         Expr::Binary(binary) => matches!(
             binary.op,
@@ -710,11 +711,18 @@ impl Parser<'_> {
         }))
     }
 
-    /// `: { <code>, … } [display '<display>']` after `concept <name>`.
+    /// `: { <code>, … } [display '<display>']` after `concept <name>`, or CQL 2.0's `: { }`.
+    // spec: 02-authorsguide#concept
     fn concept(&mut self, access: Access, start: TextRange) -> Result<DefinitionKind, Reported> {
         self.expect(Punct::Colon, "`:`")?;
+        let open = self.current().map_or(self.eof, |t| t.range);
         self.expect(Punct::LBrace, "`{`")?;
-        let codes = self.terminology_names(Punct::RBrace, "`,` or `}`")?;
+        let codes = if self.at_punct(Punct::RBrace) {
+            self.empty_braces(open, "an empty concept declaration")?;
+            Vec::new()
+        } else {
+            self.terminology_names(Punct::RBrace, "`,` or `}`")?
+        };
         let display = self.display()?;
         Ok(DefinitionKind::Concept(ConceptDef {
             access,
@@ -722,6 +730,17 @@ impl Parser<'_> {
             display,
             range: self.since(start),
         }))
+    }
+
+    /// The `}` that follows the `{` at `open`, consumed, closing the empty `what` that CQL 2.0
+    /// allows: its range. Before 2.0 the brace pair gets a version Diagnostic instead (ADR 0010).
+    fn empty_braces(&mut self, open: TextRange, what: &str) -> Result<TextRange, Reported> {
+        let close = self.current().map_or(self.eof, |t| t.range);
+        if self.version == LanguageVersion::V1_5 {
+            return Err(self.language_version_required(open.cover(close), what));
+        }
+        self.pos += 1;
+        Ok(close)
     }
 
     /// `[display '<display>']`.
@@ -826,7 +845,12 @@ impl Parser<'_> {
                 range,
             }) => {
                 self.pos += 1;
+                let open = self.current().map_or(self.eof, |t| t.range);
                 self.expect(Punct::LBrace, "`{`")?;
+                if self.at_punct(Punct::RBrace) {
+                    let close = self.empty_braces(open, "an empty tuple type")?;
+                    return Ok(TypeSpec::Tuple(Vec::new(), range.cover(close)));
+                }
                 self.depth += 1;
                 let elements = self.tuple_types();
                 self.depth -= 1;
@@ -2423,14 +2447,19 @@ impl Parser<'_> {
     }
 
     /// A term starting with `keyword`, at `token`, that no identifier-like term starts with: a
-    /// query at `from`, `Tuple { … }`, or an instance selector whose type name is a keyword
-    /// (`Code { … }` or `Concept { … }`).
+    /// query at `from`, `Tuple { … }`, the empty Concept selector `Concept { }`, or an instance
+    /// selector whose type name is a keyword (`Code { … }` or `Concept { … }`).
     #[inline(never)]
     fn keyword_term(&mut self, keyword: Keyword, token: Token) -> Result<(Expr, u32), Reported> {
         let brace = self.peek_kind(1) == Some(TokenKind::Punct(Punct::LBrace));
         match keyword {
             Keyword::From if self.queries_allowed => self.query(None),
             Keyword::Tuple if brace => self.tuple_selector(),
+            Keyword::Concept
+                if brace && self.peek_kind(2) == Some(TokenKind::Punct(Punct::RBrace)) =>
+            {
+                self.empty_concept(token.range)
+            }
             Keyword::Code | Keyword::Concept if brace => self.name(),
             _ => Err(self.unsupported(token.range, "this expression")),
         }
@@ -2672,6 +2701,24 @@ impl Parser<'_> {
         Ok((Expr::Tuple(Box::new(node)), height + 1))
     }
 
+    /// `Concept { } [display '<display>']`, at `Concept`, whose range is `start` (CQL 2.0). The
+    /// grammar's `conceptSelector` takes no element names, so `Concept { : }` stays an instance
+    /// selector.
+    // spec: 02-authorsguide#concept
+    #[inline(never)]
+    fn empty_concept(&mut self, start: TextRange) -> Result<(Expr, u32), Reported> {
+        self.pos += 1;
+        let open = self.bump_range();
+        let close = self.empty_braces(open, "an empty Concept selector")?;
+        let display = self.display()?;
+        let end = display.as_ref().map_or(close, |display| display.range);
+        let node = ConceptSelector {
+            display,
+            range: start.cover(end),
+        };
+        Ok((Expr::Concept(Box::new(node)), 1))
+    }
+
     /// `<type> { <name>: <value>, … }`, after the type name.
     #[inline(never)]
     fn instance_selector(&mut self, name: Text) -> Result<(Expr, u32), Reported> {
@@ -2705,6 +2752,9 @@ impl Parser<'_> {
         self.expect(Punct::LBrace, "`{`")?;
         let mut elements = Vec::new();
         let mut height = 0;
+        if self.at_punct(Punct::RBrace) {
+            return Err(self.empty_selector());
+        }
         if self.at_punct(Punct::Colon) {
             self.pos += 1;
             if !self.at_punct(Punct::RBrace) {
@@ -2726,6 +2776,26 @@ impl Parser<'_> {
                 return Err(self.after_expression("`,` or `}`"));
             }
         }
+    }
+
+    /// A tuple or instance selector's `}` right after its `{`: the grammar spells an empty one
+    /// `{ : }`, and only a list selector or the empty Concept selector closes at once.
+    #[cold]
+    #[inline(never)]
+    fn empty_selector(&mut self) -> Reported {
+        let reported = self.unexpected("`:` or an element name");
+        if let Some(close) = self.current()
+            && let Some(diagnostic) = self.diagnostics.last_mut()
+        {
+            diagnostic
+                .notes
+                .push("a selector with no elements is written `{ : }`".to_owned());
+            diagnostic.suggestions.push(Suggestion {
+                span: close.range.in_source(self.source),
+                replacement: ":}".to_owned(),
+            });
+        }
+        reported
     }
 
     /// A query: after its first source when that has been read, else at `from`. Multiple
@@ -3019,7 +3089,10 @@ impl Parser<'_> {
                             | TokenKind::DateTime
                             | TokenKind::Time
                             | TokenKind::Keyword(
-                                Keyword::Returns | Keyword::External | Keyword::Choice
+                                Keyword::Returns
+                                    | Keyword::External
+                                    | Keyword::Choice
+                                    | Keyword::Display
                             )
                     ) =>
             {
@@ -3828,6 +3901,10 @@ mod tests {
                 Expr::Instance(node) => {
                     format!("{}{}", node.type_name.name.value, elements(&node.elements))
                 }
+                Expr::Concept(node) => node.display.as_ref().map_or_else(
+                    || "Concept{}".to_owned(),
+                    |display| format!("Concept{{}} display {:?}", display.value),
+                ),
                 Expr::Special(special, _) => format!("{special:?}"),
                 Expr::Query(query) => query_shape(query, write),
                 Expr::Retrieve(node) => {

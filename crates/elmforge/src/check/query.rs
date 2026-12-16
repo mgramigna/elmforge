@@ -63,13 +63,19 @@ struct UnresolvedElement {
 }
 
 impl Checker<'_> {
-    /// A tuple or instance selector, a query, a retrieve, or `$this`, `$index`, or `$total`. Out of line,
+    /// A tuple, instance, or Concept selector, a query, a retrieve, or `$this`, `$index`, or `$total`. Out of line,
     /// so these add nothing to the frame of every level of expression nesting (ADR 0009).
     #[inline(never)]
     pub(super) fn structured(&mut self, expr: &Expr, range: TextRange) -> NodeId {
         let (kind, ty) = match expr {
             Expr::Tuple(node) => self.tuple(node),
             Expr::Instance(node) => self.instance(node),
+            Expr::Concept(node) => (
+                NodeKind::Concept {
+                    display: node.display.as_ref().map(|display| display.value.clone()),
+                },
+                TypeId::CONCEPT,
+            ),
             Expr::Query(node) => self.query(node),
             Expr::Retrieve(node) => self.retrieve(node),
             Expr::Special(special, at) => self.special(*special, *at),

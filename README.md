@@ -106,6 +106,8 @@ Appendix I defines `repeatAll` only as a method. In 2.0 it takes precedence over
 
 Appendix I also changes [`select`](https://cql.hl7.org/16-i-fhirpathtranslation.html#select) to `return all` in 2.0 (FHIR-53904). Its return clause carries `distinct: false` only in 2.0. The pinned `@cqframework/cql` 5.7.0 engine kept both values in `{ 2, 2 }.select($this)` but could not resolve `$this` in a countdown projection with either `repeat` or `repeatAll`. Duplicate retention for `repeatAll` is verified in ELM only.
 
+CQL 2.0 also accepts `concept K: {}` and `Concept {}` with zero codes, and `Tuple {}` in a type position such as `parameter P Tuple {}`. In either version, write `{:}` for an empty tuple value and `{}` for an empty list. See [ADR 0010](docs/adr/0010-host-chosen-language-version-gate.md#empty-braces) and the [compiler tests](crates/elmforge/tests/empty_forms.rs).
+
 ## Source Narrative
 
 By default, each declaration includes an `Annotation` carrying its Source Narrative (`Annotation.s`): nested text chunks mapped to ELM node `localId`s so tools can highlight measure logic. Chunk boundaries and `localId`s follow Elmforge's syntax tree and differ from the Reference Translator by design ([ADR 0004](docs/adr/0004-one-semantic-profile-superset-metadata.md)).
