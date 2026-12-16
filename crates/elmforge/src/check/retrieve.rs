@@ -443,7 +443,8 @@ impl Checker<'_> {
             union = Some(match union {
                 None => next,
                 Some(union) => {
-                    let (kind, ty) = self.set_operator(OperatorName::Union, [union, next], range);
+                    let (kind, ty) =
+                        self.set_operator(OperatorName::Union, [union, next], None, range);
                     self.push_synthesized(kind, ty, range)
                 }
             });

@@ -39,9 +39,9 @@ use super::ast::{
     ListSelector, Literal, LiteralKind, Member, Offset, OffsetQualifier, OperandDef, ParameterDef,
     Paren, PathStep, Per, PhraseBound, Precision, QualifiedName, QuantityLiteral, QuantityOffset,
     Query, QueryResult, Relation, Relationship, Retrieve, ReturnClause, SameRelation, SetAggregate,
-    Side, Sort, SortBy, SortDirection, SortItem, Special, TemporalKind, TemporalLiteral,
-    TerminologyFilter, Test, TestKind, Text, Timing, TimingPhrase, TupleSelector, TypeExtent,
-    TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef, dotted_names,
+    SetModifier, Side, Sort, SortBy, SortDirection, SortItem, Special, TemporalKind,
+    TemporalLiteral, TerminologyFilter, Test, TestKind, Text, Timing, TimingPhrase, TupleSelector,
+    TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef, dotted_names,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -1404,6 +1404,12 @@ impl Parser<'_> {
             } else {
                 None
             };
+            let modifier = if matches!(op, BinaryOp::Union | BinaryOp::Intersect | BinaryOp::Except)
+            {
+                self.set_modifier(token)?
+            } else {
+                None
+            };
             let (right, right_height) = self.nested(right_power)?;
             let range = left.range().cover(right.range());
             let binary = Expr::Binary(Box::new(Binary {
@@ -1412,12 +1418,88 @@ impl Parser<'_> {
                 left,
                 right,
                 precision,
+                modifier,
                 range,
             }));
             Ok(Step::Applied(binary, right_height))
         } else {
             Ok(Step::Stop(left))
         }
+    }
+
+    /// The `all` or `all ordered` after the set operator `operator`, consumed (CQL 2.0).
+    ///
+    /// `all` and `ordered` are reserved words, which an unqualified call cannot name either, so
+    /// neither can start the right operand. Before 2.0, `all` here is a version Diagnostic. An
+    /// `ordered` before `all`, or a second modifier, is misplaced.
+    // spec: 09-b-cqlreference#union-1, 04-logicalspecification#union
+    #[inline(never)]
+    fn set_modifier(
+        &mut self,
+        operator: Token,
+    ) -> Result<Option<(SetModifier, TextRange)>, Reported> {
+        let Some(first) = self.current() else {
+            return Ok(None);
+        };
+        let is_all = first.kind == TokenKind::Keyword(Keyword::All);
+        if self.version == LanguageVersion::V1_5 {
+            // `ordered` is a plain identifier before 2.0, but no 1.5 expression continues
+            // `ordered all`.
+            let ordered = |token: &Token| {
+                token.kind == TokenKind::Identifier && token.range.slice(self.text) == "ordered"
+            };
+            let next = self.tokens.get(self.pos + 1).copied();
+            if ordered(&first)
+                && next.is_some_and(|next| next.kind == TokenKind::Keyword(Keyword::All))
+            {
+                return Err(self.misplaced_set_modifier(operator, false));
+            }
+            if !is_all {
+                return Ok(None);
+            }
+            let range = match next {
+                Some(next) if ordered(&next) => first.range.cover(next.range),
+                _ => first.range,
+            };
+            return Err(self.language_version_required(range, "the `all` set operator modifier"));
+        }
+        let modifier = if is_all {
+            self.pos += 1;
+            let modifier = match self.current() {
+                Some(ordered) if ordered.kind == TokenKind::Keyword(Keyword::Ordered) => {
+                    self.pos += 1;
+                    (SetModifier::AllOrdered, first.range.cover(ordered.range))
+                }
+                _ => (SetModifier::All, first.range),
+            };
+            Some(modifier)
+        } else {
+            None
+        };
+        if self.at(Keyword::All) || self.at(Keyword::Ordered) {
+            return Err(self.misplaced_set_modifier(operator, modifier.is_some()));
+        }
+        Ok(modifier)
+    }
+
+    /// Reports a set operator modifier out of order (`ordered all`, `ordered` alone) or
+    /// repeated (`all all`), at the misplaced word.
+    #[cold]
+    #[inline(never)]
+    fn misplaced_set_modifier(&mut self, operator: Token, after_modifier: bool) -> Reported {
+        let range = self.current().map_or(self.eof, |token| token.range);
+        let operator = operator.range.slice(self.text);
+        let message = if after_modifier {
+            format!("`{operator}` takes `all` at most once, optionally followed by `ordered`")
+        } else {
+            format!("`ordered` must follow `all`: write `{operator} all ordered`")
+        };
+        self.diagnostics.push(Diagnostic::error(
+            Code::UnexpectedToken,
+            range.in_source(self.source),
+            message,
+        ));
+        Reported
     }
 
     /// In 1.5 `in` cannot be a reference. `contains` can be, so let the ordinary

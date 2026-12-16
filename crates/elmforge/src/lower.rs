@@ -1114,6 +1114,7 @@ impl Lowerer<'_> {
                 operands,
                 signature,
                 precision,
+                modifier,
             } => {
                 let operands = operands
                     .iter()
@@ -1126,7 +1127,7 @@ impl Lowerer<'_> {
                     operands,
                     precision: precision.map(elm_precision),
                 };
-                match self.list_call(*name, call, node.range)? {
+                let mut expression = match self.list_call(*name, call, node.range)? {
                     Ok(expression) => expression,
                     Err(call) => match self.interval_call(*name, call, node.range)? {
                         Ok(expression) => expression,
@@ -1135,7 +1136,11 @@ impl Lowerer<'_> {
                             Err(call) => self.call(*name, call, node.range)?,
                         },
                     },
+                };
+                if let Some(modifier) = modifier {
+                    self.set_modifier(&mut expression, *modifier, node.range)?;
                 }
+                expression
             }
             NodeKind::Convert {
                 conversion: ConvertKind::As,
@@ -2145,6 +2150,31 @@ impl Lowerer<'_> {
                 ));
             }
         })
+    }
+
+    /// Sets `all`, and `ordered` for `all ordered`, on a list `Union`, `Intersect`, or `Except`.
+    /// Without a modifier both stay absent, as in 1.5.
+    // spec: 04-logicalspecification#union, #intersect, #except
+    fn set_modifier(
+        &self,
+        expression: &mut Expression,
+        modifier: ast::SetModifier,
+        range: TextRange,
+    ) -> Result<(), Box<Diagnostic>> {
+        let (all, ordered) = match expression {
+            Expression::Union(node) => (&mut node.all, &mut node.ordered),
+            Expression::Intersect(node) => (&mut node.all, &mut node.ordered),
+            Expression::Except(node) => (&mut node.all, &mut node.ordered),
+            _ => {
+                return Err(Box::new(self.internal(
+                    range,
+                    "a set operator modifier on an operator that takes none",
+                )));
+            }
+        };
+        *all = Some(true);
+        *ordered = (modifier == ast::SetModifier::AllOrdered).then_some(true);
+        Ok(())
     }
 
     /// Builds the ELM node for a list or aggregate operator, or gives `call` back for any other.

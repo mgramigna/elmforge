@@ -589,7 +589,20 @@ pub(crate) struct Binary {
     pub(crate) right: Expr,
     /// The `<precision> of` after `in`, `contains`, `~in`, or `~contains`.
     pub(crate) precision: Option<(Precision, TextRange)>,
+    /// The `all` or `all ordered` after `union`, `|`, `intersect`, or `except` (CQL 2.0).
+    pub(crate) modifier: Option<(SetModifier, TextRange)>,
     pub(crate) range: TextRange,
+}
+
+/// How a set operator treats duplicates and order (the 2.0 grammar's `('all' 'ordered'?)?`).
+/// Without one, the operator eliminates duplicates and need not keep order.
+// spec: 04-logicalspecification#union, 09-b-cqlreference#union-1
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SetModifier {
+    /// `all`: keeps duplicates, in no particular order.
+    All,
+    /// `all ordered`: keeps duplicates, the left operand's elements in order first.
+    AllOrdered,
 }
 
 /// `<name>(<args>)`, an unqualified function call.
