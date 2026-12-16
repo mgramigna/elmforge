@@ -106,6 +106,31 @@ fn header_using_and_include_carry_narrative_from_their_header_comments() {
 }
 
 #[test]
+fn qualified_using_keeps_the_alias_in_its_source_narrative() {
+    let mut options = Options::default();
+    options.language_version = elmforge::LanguageVersion::V2_0;
+    let declaration = "using org.example.M version '1' called Local";
+    let text = format!("library Foo\n{declaration}");
+    let full = library(options.clone(), &text);
+    let using = &full["usings"]["def"][1];
+    assert_eq!(
+        using["annotation"][0]["s"],
+        json!({"r": using["localId"], "value": [declaration]})
+    );
+    assert_eq!(using["locator"], format!("2:1-2:{}", declaration.len()));
+
+    options.narrative = false;
+    options.locators = false;
+    options.local_ids = false;
+    let bare = library(options, &text);
+    assert_eq!(
+        bare["usings"]["def"][1],
+        json!({"name": "org.example.M", "localIdentifier": "Local", "version": "1",
+               "uri": "urn:M", "annotation": []})
+    );
+}
+
+#[test]
 fn the_implicit_system_using_carries_no_narrative() {
     let library = library(Options::default(), "library Foo version '1'");
     assert_eq!(library["usings"]["def"][0]["localIdentifier"], "System");

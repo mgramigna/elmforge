@@ -71,12 +71,25 @@ pub(crate) struct LibraryKey {
     pub(crate) version: Option<String>,
 }
 
-/// A request for a Model, or a Model's own identity: an unversioned request is its own key.
+/// A request for a Model, or a Model's own identity: an unversioned request is its own key, and so
+/// is each namespace a `using` qualifies the name with. An identity has the URL its Model Info
+/// declares and no namespace name, so requests that find the same Model share it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct ModelKey {
     pub(crate) name: String,
+    /// The namespace name a CQL 2.0 `using` qualifies the model with.
+    pub(crate) namespace: Option<String>,
     pub(crate) url: Option<String>,
     pub(crate) version: Option<String>,
+}
+
+/// A model and the declaration that brought it into the compilation. Keep the namespace
+/// across cache hits so version checks see the same qualified name on every compile.
+#[derive(Debug, Clone)]
+pub(crate) struct ModelUse {
+    pub(crate) model: Arc<Model>,
+    pub(crate) namespace: Option<String>,
+    pub(crate) span: Span,
 }
 
 /// A checked included Library: what includers see, and what to report on every compile that
@@ -89,7 +102,7 @@ pub(crate) struct CachedLibrary {
     /// The Libraries it includes, each also in the cache.
     pub(crate) includes: Vec<LibraryKey>,
     /// The Models it and the Libraries it includes use, each with a `using` that loaded it.
-    pub(crate) models: Vec<(Arc<Model>, Span)>,
+    pub(crate) models: Vec<ModelUse>,
 }
 
 impl Cache {

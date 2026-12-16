@@ -116,7 +116,7 @@ pub(crate) use self::retrieve::RetrieveNode;
 use crate::interface::{FunctionSig, Interface, Member};
 use crate::model::{Loaded, Model, ModelConversion};
 use crate::options::Cache;
-use crate::types::{TypeId, Types};
+use crate::types::{SYSTEM_URI, TypeId, Types};
 
 /// A checked Library: everything lowering needs, with every decision made.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -125,7 +125,7 @@ pub(crate) struct CheckedLibrary {
     pub(crate) version: Option<String>,
     /// The `using System` declaration, if there is one.
     pub(crate) system: Option<TextRange>,
-    /// Each model used, other than System, in source order.
+    /// Each model used, apart from the built-in System entry, in source order.
     pub(crate) usings: Vec<CheckedUsing>,
     /// Each `include`, in source order.
     pub(crate) includes: Vec<CheckedInclude>,
@@ -139,11 +139,16 @@ pub(crate) struct CheckedLibrary {
     pub(crate) definitions: Vec<CheckedDef>,
 }
 
-/// One model used, as the ELM `UsingDef` names it. A model declared more than once has the version
-/// its first `using` asks for and the range of its last, as the translator has it.
+/// One model used, as the ELM `UsingDef` names it. A model declared more than once under the same
+/// local name has the version its first `using` asks for and the range of its last, as the
+/// translator has it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CheckedUsing {
-    pub(crate) name: String,
+    /// The name the Library refers to the model by: its alias, else its unqualified name.
+    pub(crate) local_name: String,
+    /// The model's fully qualified name, when it is qualified or aliased.
+    pub(crate) name: Option<String>,
+    /// The Model Info's URL.
     pub(crate) url: String,
     /// The version the `using` asks for, if any.
     pub(crate) version: Option<String>,
@@ -1024,7 +1029,7 @@ pub(crate) fn check(
     };
 
     let models = used_models(usings);
-    report_conflicts(library, &models, source, diagnostics);
+    report_conflicts(library, usings, &models, source, diagnostics);
     let mut checker = Checker {
         library,
         contexts: Vec::new(),
@@ -1068,7 +1073,7 @@ pub(crate) fn check(
         };
     };
     Checked {
-        library: Some(assemble(library, header, usings, checked, states)),
+        library: Some(assemble(library, bound, header, usings, checked, states)),
         interface,
     }
 }
@@ -1089,6 +1094,7 @@ fn used_models(usings: &[Loaded]) -> Vec<Arc<Model>> {
 /// Reports two Models that convert between the same types by different functions (#16, Q7).
 fn report_conflicts(
     library: &ast::Library,
+    loaded: &[Loaded],
     models: &[Arc<Model>],
     source: &SourceId,
     diagnostics: &mut Vec<Diagnostic>,
@@ -1104,7 +1110,9 @@ fn report_conflicts(
             let using = library
                 .usings
                 .iter()
-                .find(|using| using.model.value == model.name);
+                .zip(loaded)
+                .find(|(_, loaded)| matches!(loaded, Loaded::Model(m) if Arc::ptr_eq(m, model)))
+                .map(|(using, _)| using);
             if let (Some(conversion), Some(using)) = (conflict, using) {
                 diagnostics.push(Diagnostic::error(
                     Code::AmbiguousConversion,
@@ -1123,6 +1131,7 @@ fn report_conflicts(
 /// The Checked Library of a Library that checked without errors.
 fn assemble(
     library: &ast::Library,
+    bound: &Bound<'_>,
     header: &ast::LibraryHeader,
     loaded: &[Loaded],
     checked: Vec<Option<CheckedKind>>,
@@ -1169,16 +1178,33 @@ fn assemble(
         .collect();
     let mut system = None;
     let mut usings: Vec<CheckedUsing> = Vec::new();
-    for (using, loaded) in library.usings.iter().zip(loaded) {
-        let Loaded::Model(model) = loaded else {
-            system = Some(using.range);
-            continue;
+    let in_effect = library
+        .usings
+        .iter()
+        .zip(loaded)
+        .enumerate()
+        .filter(|&(index, _)| bound.in_effect(index));
+    for (_, (using, loaded)) in in_effect {
+        let local_name = &using.local_name().value;
+        let url = match loaded {
+            Loaded::Failed => continue,
+            Loaded::System if local_name == "System" => {
+                system = Some(using.range);
+                continue;
+            }
+            // A local alias is a separate declaration alongside the implicit System model.
+            Loaded::System => SYSTEM_URI,
+            Loaded::Model(model) => &model.url,
         };
-        match usings.iter_mut().find(|other| other.name == model.name) {
+        match usings
+            .iter_mut()
+            .find(|other| &other.local_name == local_name)
+        {
             Some(first) => first.range = using.range,
             None => usings.push(CheckedUsing {
-                name: model.name.clone(),
-                url: model.url.clone(),
+                local_name: local_name.clone(),
+                name: qualified_model_name(using),
+                url: url.to_owned(),
                 version: using.version.as_ref().map(|v| v.value.clone()),
                 range: using.range,
             }),
@@ -1195,6 +1221,18 @@ fn assemble(
         tags: library.tags.clone(),
         definitions,
     }
+}
+
+/// The fully qualified name of the model a `using` names, when it differs from the local name or
+/// has a qualifier, as the ELM `UsingDef` has it (04-logicalspecification#usingdef).
+fn qualified_model_name(using: &ast::Using) -> Option<String> {
+    if using.namespace.is_none() && using.alias.is_none() {
+        return None;
+    }
+    Some(match &using.namespace {
+        Some(namespace) => format!("{namespace}.{}", using.model.value),
+        None => using.model.value.clone(),
+    })
 }
 
 /// The types `minimum` and `maximum` are defined for that the catalog has (09-b#minimum).
@@ -3629,10 +3667,8 @@ impl Checker<'_> {
                 let candidates = if model.value == "System" {
                     SYSTEM.type_named(&own).into_iter().collect()
                 } else if self
-                    .library
-                    .usings
-                    .iter()
-                    .any(|u| u.model.value == model.value)
+                    .models_in_effect()
+                    .any(|(u, _)| u.local_name().value == model.value)
                 {
                     self.declared_types(Some(&model.value), &own)
                 } else {
@@ -3675,11 +3711,23 @@ impl Checker<'_> {
         None
     }
 
-    /// The types called `name` in the declared models, or in `model` alone.
+    /// Each `using` in effect, with what it loaded.
+    fn models_in_effect(&self) -> impl Iterator<Item = (&ast::Using, &Loaded)> {
+        let bound = self.bound;
+        self.library
+            .usings
+            .iter()
+            .zip(self.usings)
+            .enumerate()
+            .filter(move |&(index, _)| bound.in_effect(index))
+            .map(|(_, pair)| pair)
+    }
+
+    /// The types called `name` in the declared models, or in the one whose local name is `model`.
     fn declared_types(&self, model: Option<&str>, name: &str) -> Vec<TypeId> {
         let mut found: Vec<TypeId> = Vec::new();
-        for (using, loaded) in self.library.usings.iter().zip(self.usings) {
-            if model.is_some_and(|model| model != using.model.value) {
+        for (using, loaded) in self.models_in_effect() {
+            if model.is_some_and(|model| model != using.local_name().value) {
                 continue;
             }
             let types = match loaded {
@@ -3696,16 +3744,12 @@ impl Checker<'_> {
         found
     }
 
-    /// Whether a `using`, of `model` if one is given, failed.
+    /// Whether a `using`, of the model whose local name is `model` if one is given, failed.
     fn failed_using(&self, model: Option<&ast::Text>) -> bool {
-        self.library
-            .usings
-            .iter()
-            .zip(self.usings)
-            .any(|(using, loaded)| {
-                matches!(loaded, Loaded::Failed)
-                    && model.is_none_or(|model| model.value == using.model.value)
-            })
+        self.models_in_effect().any(|(using, loaded)| {
+            matches!(loaded, Loaded::Failed)
+                && model.is_none_or(|model| model.value == using.local_name().value)
+        })
     }
 
     fn unsupported(&mut self, range: TextRange, what: &str) -> (NodeKind, TypeId) {

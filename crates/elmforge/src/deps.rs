@@ -11,10 +11,16 @@ pub struct Dependencies {
     pub includes: Vec<LibraryDependency>,
 }
 
-/// One `using` declaration.
+/// One `using` declaration: the model it asks the host for, whatever local name the Library gives
+/// it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModelDependency {
-    /// The model name, such as `FHIR`.
+    /// The namespace name as written, such as `hl7.fhir.us.core` in
+    /// `using hl7.fhir.us.core.USCore`. Only CQL 2.0 allows one.
+    ///
+    /// This is a name, not a URI. Mapping it to a namespace URI is up to the host.
+    pub namespace: Option<String>,
+    /// The model's own name, such as `USCore`, never its `called` alias.
     pub name: String,
     /// The declared version, if any.
     pub version: Option<String>,
@@ -36,8 +42,8 @@ pub struct LibraryDependency {
 /// Lists the dependencies a Library declares, so an async host can prefetch them.
 ///
 /// This reads only declarations and reports no Diagnostics: a declaration with a syntax error is
-/// left out, and `compile` reports it. Declarations read the same under every Language Version,
-/// so the source is read as CQL 1.5.
+/// left out, and `compile` reports it. The scan uses the CQL 1.5 keyword set to keep older
+/// identifiers valid. It also reads model namespaces and aliases regardless of Language Version.
 pub fn scan_dependencies(source: &str) -> Dependencies {
     if u32::try_from(source.len()).is_err() {
         return Dependencies::default();
@@ -49,6 +55,7 @@ pub fn scan_dependencies(source: &str) -> Dependencies {
             .usings
             .iter()
             .map(|using| ModelDependency {
+                namespace: using.namespace.clone(),
                 name: text(&using.model),
                 version: using.version.as_ref().map(text),
             })
@@ -57,15 +64,7 @@ pub fn scan_dependencies(source: &str) -> Dependencies {
             .includes
             .iter()
             .map(|include| LibraryDependency {
-                namespace: (!include.library.qualifiers.is_empty()).then(|| {
-                    include
-                        .library
-                        .qualifiers
-                        .iter()
-                        .map(text)
-                        .collect::<Vec<_>>()
-                        .join(".")
-                }),
+                namespace: include.library.namespace(),
                 name: text(&include.library.name),
                 version: include.version.as_ref().map(text),
             })

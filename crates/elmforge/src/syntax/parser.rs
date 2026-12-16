@@ -519,14 +519,35 @@ impl Parser<'_> {
         })
     }
 
+    /// `using [<namespace>.]<model> [version '<version>'] [called <alias>]`. Before 2.0, a
+    /// namespace or an alias gets a version Diagnostic, but the declaration is still read, so that
+    /// the dependency scan and later references see the model the author meant (ADR 0010).
     fn using(&mut self) -> Result<Using, Reported> {
         let start = self.bump_range();
-        let model = self.identifier("a model name")?;
+        let name = self.qualified_name_of("a model name")?;
+        if self.version == LanguageVersion::V1_5 && !name.qualifiers.is_empty() {
+            self.language_version_required(name.range, "a model namespace");
+        }
         let version = self.version()?;
-        let end = version.as_ref().map_or(model.range, |v| v.range);
+        let alias = if self.at(Keyword::Called) {
+            let called = self.bump_range();
+            let alias = self.identifier("a local name")?;
+            if self.version == LanguageVersion::V1_5 {
+                self.language_version_required(called.cover(alias.range), "a model alias");
+            }
+            Some(alias)
+        } else {
+            None
+        };
+        let end = alias
+            .as_ref()
+            .or(version.as_ref())
+            .map_or(name.range, |text| text.range);
         Ok(Using {
-            model,
+            namespace: name.namespace(),
+            model: name.name,
             version,
+            alias,
             range: start.cover(end),
         })
     }
@@ -3128,10 +3149,15 @@ impl Parser<'_> {
     }
 
     fn qualified_name(&mut self) -> Result<QualifiedName, Reported> {
-        let mut parts = vec![self.identifier("a name")?];
+        self.qualified_name_of("a name")
+    }
+
+    /// `(qualifier '.')* identifier`, where `expected` describes each part.
+    fn qualified_name_of(&mut self, expected: &str) -> Result<QualifiedName, Reported> {
+        let mut parts = vec![self.identifier(expected)?];
         while self.at_punct(Punct::Dot) {
             self.pos += 1;
-            parts.push(self.identifier("a name")?);
+            parts.push(self.identifier(expected)?);
         }
         let range = parts[0].range.cover(parts[parts.len() - 1].range);
         let name = parts.pop().ok_or_else(|| self.internal())?;

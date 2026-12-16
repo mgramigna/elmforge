@@ -23,6 +23,6 @@ The selector rules for tuples, instances and lists are unchanged. In an expressi
 
 ## Consequences
 
-- Rejecting `using … called` under 1.5 is a [Deviation](0001-divergence-from-reference-translator.md), because the translator accepts that 2.0 syntax at 1.5.
+- Rejecting `using … called` under 1.5 is a [Deviation](0001-divergence-from-reference-translator.md), because the translator accepts that 2.0 syntax at 1.5 when the alias repeats the model name (see [the differential case](../../tests/corpus/handwritten/model-alias/ModelAlias.cql)).
 - Mixing Language Versions in one compile isn't possible. A host that needs both makes two calls.
 - The decisions are recorded on [Language-version gate](https://github.com/mgramigna/elmforge/issues/30).

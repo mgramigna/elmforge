@@ -3,8 +3,8 @@
 use std::fmt::Write as _;
 
 use elmforge::{
-    Cache, Code, Compilation, EmptyResolver, LibraryDependency, ModelDependency, Options, Severity,
-    Source, compile, scan_dependencies, to_json,
+    Cache, Code, Compilation, EmptyResolver, LanguageVersion, LibraryDependency, ModelDependency,
+    Options, Severity, Source, compile, scan_dependencies, to_json,
 };
 
 fn compile_with(options: Options, text: &str) -> Compilation {
@@ -92,6 +92,7 @@ fn scans_using_and_include_declarations() {
     assert_eq!(
         dependencies.usings,
         [ModelDependency {
+            namespace: None,
             name: "FHIR".to_owned(),
             version: Some("4.0.1".to_owned()),
         }]
@@ -111,6 +112,78 @@ fn scans_using_and_include_declarations() {
             },
         ]
     );
+}
+
+/// A `using` dependency, for comparing scans.
+fn model(namespace: Option<&str>, name: &str, version: Option<&str>) -> ModelDependency {
+    ModelDependency {
+        namespace: namespace.map(str::to_owned),
+        name: name.to_owned(),
+        version: version.map(str::to_owned),
+    }
+}
+
+#[test]
+fn scans_qualified_and_aliased_using_declarations_by_the_model_they_request() {
+    let dependencies = scan_dependencies(
+        "library Measure\n\
+         using hl7.fhir.us.core.USCore version '7.0.0'\n\
+         using FHIR version '4.0.1' called F\n\
+         using org.example.\"Quality Model\" version '2' called QM\n\
+         using QDM called QDM",
+    );
+    assert_eq!(
+        dependencies.usings,
+        [
+            model(Some("hl7.fhir.us.core"), "USCore", Some("7.0.0")),
+            model(None, "FHIR", Some("4.0.1")),
+            model(Some("org.example"), "Quality Model", Some("2")),
+            model(None, "QDM", None),
+        ]
+    );
+    assert!(dependencies.includes.is_empty());
+}
+
+#[test]
+fn scan_leaves_out_malformed_qualified_or_aliased_usings() {
+    let dependencies = scan_dependencies(
+        "library Measure\n\
+         using hl7. version '1'\n\
+         using FHIR called\n\
+         using Good.Model called G\n\
+         include Lib",
+    );
+    assert_eq!(dependencies.usings, [model(Some("Good"), "Model", None)]);
+    assert_eq!(dependencies.includes.len(), 1);
+}
+
+#[test]
+fn model_namespaces_and_aliases_require_cql_2_0_at_their_own_text() {
+    let text = "library Measure\n\
+         using hl7.fhir.us.core.USCore version '7.0.0' called Core\n\
+         using FHIR version '4.0.1' called FHIR\n\
+         using Plain.Model";
+    let compilation = compile_with(Options::default(), text);
+    assert!(compilation.elm.is_none());
+    let expected: Vec<_> = [
+        "hl7.fhir.us.core.USCore",
+        "called Core",
+        "called FHIR",
+        "Plain.Model",
+    ]
+    .into_iter()
+    .map(|part| {
+        let (start, end) = at(text, part, 0);
+        (Code::LanguageVersionRequired, start, end)
+    })
+    .collect();
+    assert_eq!(found(&compilation), expected);
+    assert!(
+        compilation.diagnostics[0]
+            .message
+            .contains("model namespace")
+    );
+    assert!(compilation.diagnostics[1].message.contains("model alias"));
 }
 
 #[cfg(test)]
@@ -492,7 +565,7 @@ fn language_version_two_reserves_its_soft_keywords() {
     let text = "library Foo\ndefine type: 1";
     assert!(compile_with(Options::default(), text).elm.is_some());
     let mut options = Options::default();
-    options.language_version = elmforge::LanguageVersion::V2_0;
+    options.language_version = LanguageVersion::V2_0;
     let compilation = compile_with(options, text);
     let (start, end) = at(text, "type", 0);
     assert_eq!(found(&compilation), [(Code::UnexpectedToken, start, end)]);
@@ -1628,7 +1701,7 @@ fn equivalent_membership_converts_the_element_or_the_list_in_either_direction() 
     let text = "library Foo\ndefine A: 1 ~in { 2.5 }\ndefine B: { 2.5 } ~contains 1\n\
                 define C: 2.5 ~in { 1 }\ndefine D: { 1 } ~contains 2.5";
     let mut options = Options::default();
-    options.language_version = elmforge::LanguageVersion::V2_0;
+    options.language_version = LanguageVersion::V2_0;
     let defs = &json(&compile_with(options, text))["library"]["statements"]["def"];
     let decimal = "{urn:hl7-org:elm-types:r1}Decimal";
     for (kind, point, list, scalar_conversion, list_conversion) in [
@@ -1664,7 +1737,7 @@ fn equivalent_membership_converts_the_element_or_the_list_in_either_direction() 
 #[test]
 fn equivalent_membership_rejects_invalid_operands_and_precision() {
     let mut options = Options::default();
-    options.language_version = elmforge::LanguageVersion::V2_0;
+    options.language_version = LanguageVersion::V2_0;
     for expr in [
         "1 ~in 2",
         "1 ~contains 2",

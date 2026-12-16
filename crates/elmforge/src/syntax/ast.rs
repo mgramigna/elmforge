@@ -83,12 +83,26 @@ pub(crate) struct LibraryHeader {
     pub(crate) range: TextRange,
 }
 
-/// `using <model> [version '<version>']`.
+/// `using [<namespace>.]<model> [version '<version>'] [called <alias>]`. CQL 2.0 added the
+/// namespace and the alias.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Using {
+    /// The model's own name: the last part of a qualified name.
     pub(crate) model: Text,
+    /// The namespace name, the qualifiers before the model name joined by `.`, such as
+    /// `hl7.fhir.us.core`.
+    pub(crate) namespace: Option<String>,
     pub(crate) version: Option<Text>,
+    /// The `called` local name.
+    pub(crate) alias: Option<Text>,
     pub(crate) range: TextRange,
+}
+
+impl Using {
+    /// The name the Library uses for the model: the `called` alias, else the model's own name.
+    pub(crate) fn local_name(&self) -> &Text {
+        self.alias.as_ref().unwrap_or(&self.model)
+    }
 }
 
 /// `include <library> [version '<version>'] [called <alias>]`.
@@ -1184,6 +1198,19 @@ pub(crate) struct QualifiedName {
     pub(crate) qualifiers: Vec<Text>,
     pub(crate) name: Text,
     pub(crate) range: TextRange,
+}
+
+impl QualifiedName {
+    /// The namespace name a host sees for a qualified model or Library.
+    pub(crate) fn namespace(&self) -> Option<String> {
+        (!self.qualifiers.is_empty()).then(|| {
+            self.qualifiers
+                .iter()
+                .map(|part| part.value.as_str())
+                .collect::<Vec<_>>()
+                .join(".")
+        })
+    }
 }
 
 /// An identifier or string, with quotes removed and escapes applied.
