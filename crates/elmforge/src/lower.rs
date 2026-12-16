@@ -21,8 +21,8 @@ use elmforge_elm::{
     AnyInValueSet, AnyTrue, As, Avg, Before, ByColumn, ByDirection, ByExpression, CalculateAge,
     CalculateAgeAt, CanConvertQuantity, Case, CaseItem, Ceiling, Children, ChoiceTypeSpecifier,
     Coalesce, CodeDef, CodeRef, CodeSystemContains, CodeSystemContainsAny, CodeSystemDef,
-    CodeSystemRef, Collapse, Combine, Comparable, Concatenate, ConceptDef, ConceptRef, Contains,
-    ContextDef, ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime,
+    CodeSystemRef, Collapse, Combine, Comparable, Concatenate, Concept, ConceptDef, ConceptRef,
+    Contains, ContextDef, ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime,
     ConvertsToDecimal, ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio,
     ConvertsToString, ConvertsToTime, Count, CqlToElmBase, Date, DateFrom, DateTime,
     DateTimeComponentFrom, DateTimePrecision, Decimal, Descendants, Descendents, DifferenceBetween,
@@ -1309,6 +1309,15 @@ impl Lowerer<'_> {
                 result_type_name: meta.result_type_name,
                 annotation: Vec::new(),
                 result_type_specifier: meta.result_type_specifier,
+            }),
+            NodeKind::Concept { display } => Expression::Concept(Concept {
+                local_id: meta.local_id,
+                locator: meta.locator,
+                result_type_name: meta.result_type_name,
+                display: display.clone(),
+                annotation: Vec::new(),
+                result_type_specifier: meta.result_type_specifier,
+                code: Vec::new(),
             }),
             NodeKind::Instance(elements) => Expression::Instance(Instance {
                 element: elements

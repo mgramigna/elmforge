@@ -588,6 +588,13 @@ fn strip_node<'a>(
             let node = node!(node);
             pending.extend(node.element.iter_mut().map(|element| &mut *element.value));
         }
+        Expression::Concept(node) => {
+            let node = node!(node);
+            for code in &mut node.code {
+                metadata!(code).strip(options);
+                metadata!(code.system).strip(options);
+            }
+        }
         Expression::Query(node) => {
             let node = node!(node);
             for source in &mut node.source {

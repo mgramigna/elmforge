@@ -465,6 +465,10 @@ pub(crate) enum NodeKind {
     Tuple(Vec<(String, NodeId)>),
     /// An instance selector of this node's class type.
     Instance(Vec<(String, NodeId)>),
+    /// A Concept selector with no codes (CQL 2.0), and its display.
+    Concept {
+        display: Option<String>,
+    },
     /// An element of a tuple or an instance: of `source`, or, as `scope`, of a query alias.
     Element {
         source: ElementOf,
@@ -760,6 +764,7 @@ impl NodeKind {
             | Self::Total
             | Self::Literal(_)
             | Self::Null
+            | Self::Concept { .. }
             | Self::Temporal { .. }
             | Self::Quantity { .. }
             | Self::Ratio(_)
@@ -939,6 +944,7 @@ impl NodeKind {
             | Self::Total
             | Self::Literal(_)
             | Self::Null
+            | Self::Concept { .. }
             | Self::Temporal { .. }
             | Self::Quantity { .. }
             | Self::Ratio(_)
@@ -2004,6 +2010,7 @@ impl Checker<'_> {
             inner,
             Expr::Tuple(_)
                 | Expr::Instance(_)
+                | Expr::Concept(_)
                 | Expr::Query(_)
                 | Expr::Retrieve(_)
                 | Expr::Special(..)
@@ -2046,6 +2053,7 @@ impl Checker<'_> {
             | Expr::Convert(_)
             | Expr::Tuple(_)
             | Expr::Instance(_)
+            | Expr::Concept(_)
             | Expr::Query(_)
             | Expr::Retrieve(_)
             | Expr::Special(..) => (NodeKind::Error, TypeId::ERROR),

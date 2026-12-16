@@ -4,7 +4,7 @@
 //! calls, member and indexer suffixes, list and interval selectors, `if` and `case`, the logical, nullological,
 //! comparison, arithmetic, and concatenation operators, `between`, `predecessor of` and `successor of`, `start of`,
 //! `end of`, `width of`, `point from`, `expand` and `collapse`, timing phrases, `minimum` and `maximum`, `is`, `as`,
-//! `cast`, and `convert`, tuple and instance selectors, queries, and `$this`, `$index`, and
+//! `cast`, and `convert`, tuple and instance selectors, the empty Concept selector, queries, and `$this`, `$index`, and
 //! `$total`.
 
 use std::collections::HashMap;
@@ -126,7 +126,8 @@ pub(crate) enum DefinitionKind {
     ValueSet(ValueSetDef),
     /// `[access] code <name>: '<id>' from <codesystem> [display '<display>']`.
     Code(CodeDef),
-    /// `[access] concept <name>: { <code>, … } [display '<display>']`.
+    /// `[access] concept <name>: { <code>, … } [display '<display>']`; CQL 2.0 also allows
+    /// `{ }`, with no codes.
     Concept(ConceptDef),
     /// `define [access] [fluent] function <name>(<operands>) [returns <type>]: <body>`. Its
     /// name joins its overload set, not the Library's namespace.
@@ -221,7 +222,7 @@ pub(crate) struct CodeDef {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ConceptDef {
     pub(crate) access: Access,
-    /// The codes, each optionally qualified by a Library alias.
+    /// The codes, each optionally qualified by a Library alias; none for CQL 2.0's `{ }`.
     pub(crate) codes: Vec<QualifiedName>,
     pub(crate) display: Option<Text>,
     pub(crate) range: TextRange,
@@ -252,7 +253,7 @@ pub(crate) enum TypeSpec {
     Named(QualifiedName),
     List(Box<TypeSpec>, TextRange),
     Interval(Box<TypeSpec>, TextRange),
-    /// Each element's name and type.
+    /// Each element's name and type; none for CQL 2.0's `Tuple { }`.
     Tuple(Vec<(Text, TypeSpec)>, TextRange),
     Choice(Vec<TypeSpec>, TextRange),
 }
@@ -315,6 +316,8 @@ pub(crate) enum Expr {
     Tuple(Box<TupleSelector>),
     /// `<type> { <name>: <value>, … }`.
     Instance(Box<InstanceSelector>),
+    /// `Concept { } [display '<display>']`, with no codes (CQL 2.0).
+    Concept(Box<ConceptSelector>),
     /// A query over one or more aliased sources.
     Query(Box<Query>),
     /// `[<type>]` or `[<type>: <terminology>]`.
@@ -351,6 +354,7 @@ impl Expr {
             Self::Timing(node) => node.range,
             Self::Tuple(node) => node.range,
             Self::Instance(node) => node.range,
+            Self::Concept(node) => node.range,
             Self::Query(node) => node.range,
             Self::Retrieve(node) => node.range,
             Self::Special(_, range) => *range,
@@ -360,7 +364,11 @@ impl Expr {
     /// The expressions directly inside this one, in source order.
     pub(crate) fn children(&self) -> Vec<&Expr> {
         match self {
-            Self::Literal(_) | Self::Name(_) | Self::Extent(_) | Self::Special(..) => Vec::new(),
+            Self::Literal(_)
+            | Self::Name(_)
+            | Self::Extent(_)
+            | Self::Concept(_)
+            | Self::Special(..) => Vec::new(),
             Self::Tuple(node) => node.elements.iter().map(|e| &e.value).collect(),
             Self::Instance(node) => node.elements.iter().map(|e| &e.value).collect(),
             Self::Query(node) => node.children(),
@@ -918,6 +926,14 @@ pub(crate) struct TupleSelector {
 pub(crate) struct InstanceSelector {
     pub(crate) type_name: QualifiedName,
     pub(crate) elements: Vec<ElementSelector>,
+    pub(crate) range: TextRange,
+}
+
+/// `Concept { } [display '<display>']`: a Concept selector with no codes (CQL 2.0). A Concept
+/// selector with codes is not parsed yet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ConceptSelector {
+    pub(crate) display: Option<Text>,
     pub(crate) range: TextRange,
 }
 
