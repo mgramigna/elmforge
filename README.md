@@ -63,7 +63,7 @@ See [`tools/bench/`](tools/bench/README.md) to run the suite and [the full M3 Ma
 
 Elmforge is in beta (0.x): the Rust API, CLI flags, and emitted ELM may change between releases.
 
-- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` enables partial 2.0 support, including [`Slice`](https://cql.hl7.org/09-b-cqlreference.html#slice) with one, two or three arguments and [`MatchesFull`](https://cql.hl7.org/09-b-cqlreference.html#matchesfull) as a function or receiver method. Local functions still take precedence over System functions in both versions.
+- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` enables partial 2.0 support, including [`Slice`](https://cql.hl7.org/09-b-cqlreference.html#slice) with one, two or three arguments, [`MatchesFull`](https://cql.hl7.org/09-b-cqlreference.html#matchesfull) as a function or receiver method, and the [`repeatAll`](https://cql.hl7.org/16-i-fhirpathtranslation.html#repeatall) method. Local functions still take precedence over System functions in both versions.
 - **Models:** Tested against System and FHIR 4.0.1. Other Model Infos (such as QI-Core) can be loaded with `--model-path`, though no corpus covers them yet.
 - **Deviations:** Intentional differences from the Reference Translator are listed in [`tests/deviations.toml`](tests/deviations.toml). Check it before filing a discrepancy.
 
@@ -99,6 +99,12 @@ With 2.0 enabled, [`union`, `|`, `intersect` and `except`](https://cql.hl7.org/0
 - In the Appendix B `Union` examples, `UnionAll` and `UnionAllOrdered` are written with plain `union` but expect different results. Elmforge follows the grammar and treats them as `union all` and `union all ordered`. The signature names `unionAll` and `unionAllOrdered` (and the matching `intersect` and `except` names) appear in no grammar rule, so Elmforge does not add them as functions.
 - Appendix I maps `X.combine(Y)` to both `Flatten({ X, Y })` and `X union all Y`. Elmforge keeps the 1.5 `Flatten` translation under both versions. The two-argument example covers only `true`. Elmforge maps `X.combine(Y, false)` to `X union all Y`. The flag must be a Boolean literal because it determines the ELM attributes at compile time.
 - Two untyped nulls resolve to the interval overloads without a modifier, as in 1.5. With a modifier, only the list overloads apply, so they become `List<Any>`.
+
+With 2.0 enabled, [`q.item.repeatAll(item)`](https://cql.hl7.org/16-i-fhirpathtranslation.html#repeatall) emits [`Repeat`](https://cql.hl7.org/04-logicalspecification.html#repeat) with `all: true` to request duplicate results. Ordinary `repeat` omits `all` in both versions. Both methods bind `$this` to each item and `$index` to its position. An item's elements take precedence over outer names. The compiler infers the result type by applying the projection twice, so a String-valued `linkId` makes `q.item.repeatAll(linkId)` invalid on the second projection. See [compiler tests](crates/elmforge/tests/repeat_all.rs) and the existing `fhirpath-repeat-element-missing` [Deviation](tests/deviations.toml).
+
+Appendix I defines `repeatAll` only as a method. In 2.0 it takes precedence over same-named fluent functions. In 1.5 a matching user function keeps its meaning. Otherwise a call such as `q.item.repeatAll(item)` produces a Language Version Diagnostic.
+
+Appendix I also changes [`select`](https://cql.hl7.org/16-i-fhirpathtranslation.html#select) to `return all` in 2.0 (FHIR-53904). Its return clause carries `distinct: false` only in 2.0. The pinned `@cqframework/cql` 5.7.0 engine kept both values in `{ 2, 2 }.select($this)` but could not resolve `$this` in a countdown projection with either `repeat` or `repeatAll`. Duplicate retention for `repeatAll` is verified in ELM only.
 
 ## Source Narrative
 

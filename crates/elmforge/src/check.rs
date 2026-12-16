@@ -485,10 +485,12 @@ pub(crate) enum NodeKind {
         operand: NodeId,
         ty: TypeId,
     },
-    /// `.repeat(<element>)`, with the alias `$this` for the item.
+    /// `.repeat(<element>)`, with the alias `$this` for the item, or `.repeatAll(<element>)`
+    /// (CQL 2.0), which keeps duplicates.
     Repeat {
         source: NodeId,
         element: NodeId,
+        all: bool,
     },
     /// `.aggregate(<iteration>, <initial>)`, with the alias `$this` for the item.
     Aggregate {
@@ -708,7 +710,10 @@ impl NodeKind {
             Self::Operator { operands, .. } | Self::FunctionRef { operands, .. } => {
                 operands.clone()
             }
-            Self::ListConvert { source, element } | Self::Repeat { source, element } => {
+            Self::ListConvert { source, element }
+            | Self::Repeat {
+                source, element, ..
+            } => {
                 vec![*source, *element]
             }
             Self::Aggregate {
@@ -821,9 +826,14 @@ impl NodeKind {
                 operand: map(operand),
                 ty,
             },
-            Self::Repeat { source, element } => Self::Repeat {
+            Self::Repeat {
+                source,
+                element,
+                all,
+            } => Self::Repeat {
                 source: map(source),
                 element: map(element),
+                all,
             },
             Self::Aggregate {
                 source,
@@ -3802,11 +3812,22 @@ impl Checker<'_> {
             let receiver = self.expression(&member.receiver);
             return self.method(receiver, name, args, member.range);
         }
+        let gated = self.is_gated_method(&name.value, args.len());
+        if gated && !self.has_method_candidate(&name.value) {
+            let receiver = self.expression(&member.receiver);
+            if self.ty(receiver) == TypeId::ERROR {
+                return (NodeKind::Error, TypeId::ERROR);
+            }
+            return self.method_version_error(name, member.range);
+        }
         let Some(operands) = self.arguments(std::iter::once(&member.receiver).chain(args)) else {
             return (NodeKind::Error, TypeId::ERROR);
         };
         if let Some(resolved) = self.fluent_call(&operands, name, false) {
             return resolved;
+        }
+        if gated {
+            return self.method_version_error(name, member.range);
         }
         let local = self.bound.functions(&name.value);
         let failed = self.bound.has_failed_function(&name.value)
