@@ -226,6 +226,25 @@ impl Keyword {
         })
     }
 
+    /// Whether this keyword can be the first token of a declaration, the Library's included.
+    pub(crate) fn is_declaration(self) -> bool {
+        matches!(
+            self,
+            Self::Library
+                | Self::Using
+                | Self::Include
+                | Self::Codesystem
+                | Self::Valueset
+                | Self::CodeLower
+                | Self::ConceptLower
+                | Self::Parameter
+                | Self::Private
+                | Self::Public
+                | Self::Context
+                | Self::Define
+        )
+    }
+
     /// Whether this keyword may name something the grammar reaches through a
     /// `referentialIdentifier`: a definition reference, a member, or an element name.
     pub(crate) fn is_referential(self) -> bool {

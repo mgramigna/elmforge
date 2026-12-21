@@ -54,10 +54,16 @@ impl Checker<'_> {
             return;
         }
         let header = library.header.iter().map(|header| header.range);
+        let directives = library.directives.iter().map(|directive| directive.range);
         let usings = library.usings.iter().map(|using| using.range);
         let includes = library.includes.iter().map(|include| include.range);
         let contexts = library.contexts.iter().map(|context| context.range);
-        for range in header.chain(usings).chain(includes).chain(contexts) {
+        for range in directives
+            .chain(header)
+            .chain(usings)
+            .chain(includes)
+            .chain(contexts)
+        {
             self.declaration_tags(range, range, false);
         }
         for definition in &library.definitions {

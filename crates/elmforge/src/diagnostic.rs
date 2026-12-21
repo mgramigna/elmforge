@@ -228,6 +228,12 @@ pub enum Code {
     /// A warning: a `@message` or `@constraintScope` tag on a declaration with no `@constraint`
     /// under CQL 2.0. It stays an ordinary tag.
     ConstraintTagIgnored,
+    /// A `#DefaultComparisonPrecision` directive with no precision or one that dates and times
+    /// cannot be compared at, or a second one in the same Library.
+    DirectiveInvalid,
+    /// A warning: a CQL 2.0 directive Elmforge does not know. It stays in the ELM and has no
+    /// effect.
+    DirectiveIgnored,
     /// `$this`, `$index`, or `$total` where nothing defines it.
     AccessorOutOfScope,
     /// An access to an element that a tuple or class type does not have.
@@ -308,6 +314,8 @@ impl Code {
             Self::ConstraintInvalid => "constraint/invalid",
             Self::ConstraintOutOfScope => "constraint/out-of-scope",
             Self::ConstraintTagIgnored => "constraint/tag-ignored",
+            Self::DirectiveInvalid => "directive/invalid",
+            Self::DirectiveIgnored => "directive/ignored",
             Self::AccessorOutOfScope => "name/accessor-out-of-scope",
             Self::UnknownElement => "type/unknown-element",
             Self::ProhibitedElement => "type/prohibited-element",
