@@ -213,6 +213,10 @@ pub enum Code {
     /// A parameter default that refers to something not computable at compile time, such as an
     /// expression or another parameter.
     NonConstantDefault,
+    /// A value in an include's `bind` clause that uses something other than the including
+    /// Library's parameters, such as an expression, a function, an included Library, or a
+    /// retrieve.
+    BindOutOfScope,
     /// `$this`, `$index`, or `$total` where nothing defines it.
     AccessorOutOfScope,
     /// An access to an element that a tuple or class type does not have.
@@ -289,6 +293,7 @@ impl Code {
             Self::ShadowsSystem => "name/shadows-system",
             Self::MissingType => "type/missing",
             Self::NonConstantDefault => "parameter/non-constant-default",
+            Self::BindOutOfScope => "parameter/bind-out-of-scope",
             Self::AccessorOutOfScope => "name/accessor-out-of-scope",
             Self::UnknownElement => "type/unknown-element",
             Self::ProhibitedElement => "type/prohibited-element",

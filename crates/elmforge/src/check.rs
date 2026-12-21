@@ -161,6 +161,9 @@ pub(crate) struct CheckedInclude {
     pub(crate) local_name: String,
     pub(crate) path: String,
     pub(crate) version: Option<String>,
+    /// The `bind` clause: a tuple with a value for each parameter it names, converted to the
+    /// parameter's type.
+    pub(crate) bind: Option<Tree>,
     pub(crate) range: TextRange,
 }
 
@@ -1047,7 +1050,7 @@ pub(crate) fn check(
         nodes: Vec::new(),
         in_progress: Vec::new(),
         on_demand_depth: 0,
-        constant: false,
+        constant: None,
         headers: vec![None; library.definitions.len()],
         operands: Vec::new(),
         scopes: Vec::new(),
@@ -1060,6 +1063,7 @@ pub(crate) fn check(
             checker.check_definition(index, None);
         }
     }
+    let binds = checker.bind_clauses();
     let interface = checker.interface();
     let Checker {
         checked, states, ..
@@ -1073,7 +1077,9 @@ pub(crate) fn check(
         };
     };
     Checked {
-        library: Some(assemble(library, bound, header, usings, checked, states)),
+        library: Some(assemble(
+            library, bound, header, usings, checked, states, binds,
+        )),
         interface,
     }
 }
@@ -1136,6 +1142,7 @@ fn assemble(
     loaded: &[Loaded],
     checked: Vec<Option<CheckedKind>>,
     states: Vec<State>,
+    binds: Vec<Option<Tree>>,
 ) -> CheckedLibrary {
     let definitions = library
         .definitions
@@ -1169,10 +1176,12 @@ fn assemble(
     let includes = library
         .includes
         .iter()
-        .map(|include| CheckedInclude {
+        .zip(binds)
+        .map(|(include, bind)| CheckedInclude {
             local_name: include.local_name().value.clone(),
             path: include.library.name.value.clone(),
             version: include.version.as_ref().map(|v| v.value.clone()),
+            bind,
             range: include.range,
         })
         .collect();
@@ -1381,9 +1390,8 @@ struct Checker<'a> {
     /// on demand.
     in_progress: Vec<(usize, Option<TextRange>)>,
     on_demand_depth: u32,
-    /// Whether the expression being checked is a parameter default, which must be computable at
-    /// compile time.
-    constant: bool,
+    /// The restricted position of the expression being checked, if it is in one.
+    constant: Option<Constant>,
     /// Each function's signature; `None` for other declarations and for a function whose
     /// signature failed or duplicates an earlier one.
     headers: Vec<Option<Header>>,
@@ -1394,6 +1402,42 @@ struct Checker<'a> {
     scopes: Vec<QueryScope>,
     /// Whether a `repeat` is checking its argument a second time, to find its type.
     repeating: bool,
+}
+
+/// A position whose expression may not use the Library's data or logic.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Constant {
+    /// A parameter default, which must be computable at compile time.
+    Default,
+    /// A value in an include's `bind` clause, which is evaluated like a parameter value: it may
+    /// refer to the including Library's parameters.
+    // spec: 03-developersguide#parameter-binding
+    Bind,
+}
+
+impl Constant {
+    /// The position with its article, for Diagnostics.
+    fn subject(self) -> &'static str {
+        match self {
+            Self::Default => "a parameter default",
+            Self::Bind => "a bind expression",
+        }
+    }
+
+    fn code(self) -> Code {
+        match self {
+            Self::Default => Code::NonConstantDefault,
+            Self::Bind => Code::BindOutOfScope,
+        }
+    }
+
+    /// What the position allows, to follow "and" in a note.
+    fn rule(self) -> &'static str {
+        match self {
+            Self::Default => "a parameter default must be computable when the Library compiles",
+            Self::Bind => "a bind expression may refer only to this Library's parameters",
+        }
+    }
 }
 
 /// The names one query brings into scope.
@@ -1769,6 +1813,82 @@ impl Checker<'_> {
         self.push(NodeKind::Error, TypeId::ERROR, range)
     }
 
+    /// Checks each include's `bind` clause, in source order; `None` for an include without one, or
+    /// with one that has errors.
+    fn bind_clauses(&mut self) -> Vec<Option<Tree>> {
+        let library = self.library;
+        let mut binds = Vec::with_capacity(library.includes.len());
+        for (index, include) in library.includes.iter().enumerate() {
+            let bind = include.bind.as_ref();
+            binds.push(bind.and_then(|bind| self.bind_clause(index, include, bind)));
+        }
+        binds
+    }
+
+    /// The tuple of an include's `bind` clause: each element names a public parameter of the
+    /// included Library, once, and its value converts implicitly to that parameter's type. The
+    /// values may refer to this Library's parameters, and not to its other declarations, its
+    /// includes, or data. `None` once anything in it is reported.
+    // spec: 03-developersguide#parameter-binding
+    fn bind_clause(
+        &mut self,
+        index: usize,
+        include: &ast::Include,
+        bind: &ast::TupleSelector,
+    ) -> Option<Tree> {
+        let alias = &include.local_name().value;
+        // An include that failed, or whose local name an earlier declaration took, has been
+        // reported; its values are still checked.
+        let interface = match self.bound.lookup(alias) {
+            Some(Binding::Library(named)) if named == index => {
+                self.includes.get(index).cloned().flatten()
+            }
+            _ => None,
+        };
+        let outer = std::mem::take(&mut self.nodes);
+        self.constant = Some(Constant::Bind);
+        let mut failed = interface.is_none();
+        let mut bound: Vec<&ast::Text> = Vec::with_capacity(bind.elements.len());
+        let mut elements = Vec::with_capacity(bind.elements.len());
+        let mut types = Vec::with_capacity(bind.elements.len());
+        for element in &bind.elements {
+            let name = &element.name;
+            let value = self.expression(&element.value);
+            if let Some(first) = bound.iter().find(|first| first.value == name.value) {
+                self.diagnostics.push(
+                    Diagnostic::error(
+                        Code::DuplicateName,
+                        name.range.in_source(self.source),
+                        format!("`{}` is already bound in this `bind` clause", name.value),
+                    )
+                    .with_label(first.range.in_source(self.source), "first bound here"),
+                );
+                failed = true;
+                continue;
+            }
+            bound.push(name);
+            let Some(interface) = &interface else {
+                continue;
+            };
+            let expected = Some((RefKind::Parameter, "parameter"));
+            let target = self.qualified_member(alias, interface, name, expected);
+            let Some(target) = target.filter(|&ty| ty != TypeId::ERROR) else {
+                failed = true;
+                continue;
+            };
+            let what = format!("the value bound to `{}`", name.value);
+            let value = self.converted(value, target, &what);
+            failed |= self.ty(value) == TypeId::ERROR;
+            types.push((name.value.clone(), target));
+            elements.push((name.value.clone(), value));
+        }
+        self.constant = None;
+        let ty = self.types.tuple(types);
+        let root = self.push(NodeKind::Tuple(elements), ty, bind.range);
+        let nodes = std::mem::replace(&mut self.nodes, outer);
+        (!failed).then_some(Tree { nodes, root })
+    }
+
     /// A parameter: its declared type, else the type of its default, which must be computable
     /// at compile time.
     fn parameter(&mut self, def: &ast::ParameterDef) -> (TypeId, Option<CheckedKind>) {
@@ -1779,9 +1899,9 @@ impl Checker<'_> {
             None => None,
         };
         let default = def.default.as_ref().map(|default| {
-            self.constant = true;
+            self.constant = Some(Constant::Default);
             let tree = self.tree(default, declared.map(|ty| (ty, "the parameter's default")));
-            self.constant = false;
+            self.constant = None;
             tree
         });
         let ty = match (declared, &default) {
@@ -3963,11 +4083,11 @@ impl Checker<'_> {
             return error;
         };
         let name = &member.name;
-        if self.constant {
+        if let Some(constant) = self.constant {
             self.diagnostics.push(Diagnostic::error(
-                Code::NonConstantDefault,
+                constant.code(),
                 member.range.in_source(self.source),
-                "a parameter default cannot refer to an included Library",
+                format!("{} cannot refer to an included Library", constant.subject()),
             ));
             return error;
         }
@@ -4159,12 +4279,13 @@ impl Checker<'_> {
             }
         };
         let overload = &overloads[chosen.index];
-        if self.constant {
+        if let Some(constant) = self.constant {
             self.diagnostics.push(Diagnostic::error(
-                Code::NonConstantDefault,
+                constant.code(),
                 name.range.in_source(self.source),
                 format!(
-                    "a parameter default cannot call the function `{}`",
+                    "{} cannot call the function `{}`",
+                    constant.subject(),
                     name.value
                 ),
             ));
@@ -4304,12 +4425,13 @@ impl Checker<'_> {
         };
         let (target, header) = &headers[chosen.index];
         let target = *target;
-        if self.constant {
+        if let Some(constant) = self.constant {
             self.diagnostics.push(Diagnostic::error(
-                Code::NonConstantDefault,
+                constant.code(),
                 name.range.in_source(self.source),
                 format!(
-                    "a parameter default cannot call the function `{}`",
+                    "{} cannot call the function `{}`",
+                    constant.subject(),
                     name.value
                 ),
             ));
@@ -4825,12 +4947,13 @@ impl Checker<'_> {
         };
         let alias = self.library.includes[include].local_name().value.clone();
         let interface = self.includes.get(include)?.clone()?;
-        if self.constant {
+        if let Some(constant) = self.constant {
             self.diagnostics.push(Diagnostic::error(
-                Code::NonConstantDefault,
+                constant.code(),
                 range.in_source(self.source),
                 format!(
-                    "a parameter default cannot call the function `{}`",
+                    "{} cannot call the function `{}`",
+                    constant.subject(),
                     conversion.function
                 ),
             ));
@@ -5344,8 +5467,11 @@ impl Checker<'_> {
         let Some(kind) = self.ref_kind(target) else {
             return error;
         };
-        if self.constant {
-            self.report_non_constant(name, kind);
+        // A bind expression may refer to this Library's parameters, and to nothing else.
+        if let Some(constant) = self.constant
+            && !(constant == Constant::Bind && kind == RefKind::Parameter)
+        {
+            self.report_non_constant(constant, name, kind);
             return error;
         }
         let mut ty = self.definition_type(target, name.range);
@@ -5393,18 +5519,18 @@ impl Checker<'_> {
 
     #[cold]
     #[inline(never)]
-    fn report_non_constant(&mut self, name: &ast::Text, kind: RefKind) {
+    fn report_non_constant(&mut self, constant: Constant, name: &ast::Text, kind: RefKind) {
         self.diagnostics.push(
             Diagnostic::error(
-                Code::NonConstantDefault,
+                constant.code(),
                 name.range.in_source(self.source),
-                format!("a parameter default cannot refer to `{}`", name.value),
+                format!("{} cannot refer to `{}`", constant.subject(), name.value),
             )
             .with_note(format!(
-                "`{}` is {}, and a parameter default must be computable when the Library \
-                 compiles",
+                "`{}` is {}, and {}",
                 name.value,
-                kind.describe()
+                kind.describe(),
+                constant.rule()
             )),
         );
     }
@@ -5436,7 +5562,7 @@ impl Checker<'_> {
                 self.on_demand_depth += 1;
                 // A definition checked on demand is never in a constant context of its own, and
                 // sees none of the caller's operands.
-                let constant = std::mem::replace(&mut self.constant, false);
+                let constant = self.constant.take();
                 let operands = std::mem::take(&mut self.operands);
                 let ty = self.check_definition(target, Some(range));
                 self.operands = operands;

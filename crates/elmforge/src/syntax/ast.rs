@@ -105,12 +105,16 @@ impl Using {
     }
 }
 
-/// `include <library> [version '<version>'] [called <alias>]`.
+/// `include <library> [version '<version>'] [called <alias>] [bind <tuple>]`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Include {
     pub(crate) library: QualifiedName,
     pub(crate) version: Option<Text>,
     pub(crate) alias: Option<Text>,
+    /// The `bind` clause's tuple selector: a value for each named parameter of the included
+    /// Library (CQL 2.0).
+    pub(crate) bind: Option<TupleSelector>,
+    /// The whole declaration, the `bind` clause included.
     pub(crate) range: TextRange,
 }
 

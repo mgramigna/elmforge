@@ -85,12 +85,12 @@ impl Checker<'_> {
     #[inline(never)]
     pub(super) fn retrieve(&mut self, node: &ast::Retrieve) -> (NodeKind, TypeId) {
         let context = match &node.context {
-            Some(context) if !self.constant => Some(self.expression(context)),
+            Some(context) if self.constant.is_none() => Some(self.expression(context)),
             _ => None,
         };
         let before = self.diagnostics.len();
         let terminology = match &node.filter {
-            Some(filter) if !self.constant => Some(self.expression(&filter.terminology)),
+            Some(filter) if self.constant.is_none() => Some(self.expression(&filter.terminology)),
             _ => None,
         };
         self.finish_retrieve(node, context, terminology, before)
@@ -107,11 +107,11 @@ impl Checker<'_> {
         before: usize,
     ) -> (NodeKind, TypeId) {
         let error = (NodeKind::Error, TypeId::ERROR);
-        if self.constant {
+        if let Some(constant) = self.constant {
             self.diagnostics.push(Diagnostic::error(
-                Code::NonConstantDefault,
+                constant.code(),
                 node.range.in_source(self.source),
-                "a parameter default cannot retrieve data",
+                format!("{} cannot retrieve data", constant.subject()),
             ));
             return error;
         }

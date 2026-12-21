@@ -359,6 +359,27 @@ fn deps_prints_the_model_a_qualified_or_aliased_using_requests() {
 }
 
 #[test]
+fn deps_reads_past_bind_clauses_whatever_they_hold() {
+    let dir = corpus(&[(
+        "Measure.cql",
+        "library Measure version '1'\n\
+         include Shared version '2' called S\n  \
+         bind { Rate: if 1 ~in { 1 } then 1.0 else 0.0, AsOf: end of Period }\n\
+         include Other bind { Limit: Count({ 1 } union all ordered { 2 }) }\n\
+         include Last\n\
+         parameter Period Interval<DateTime>\n",
+    )]);
+    let output = elmforge(dir.path(), &["deps", "Measure.cql"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        "include Shared version '2'\n\
+         include Other\n\
+         include Last\n"
+    );
+}
+
+#[test]
 fn deps_on_a_missing_file_fails() {
     let dir = corpus(&[]);
     let output = elmforge(dir.path(), &["deps", "Nope.cql"]);
