@@ -83,9 +83,30 @@ pub(crate) struct Directive {
     pub(crate) name: Text,
     /// The string's value, or the bare word of a `DefaultComparisonPrecision`.
     pub(crate) value: Option<Text>,
-    /// The `default`, `override`, or `check included libraries` after the value.
-    pub(crate) inclusion: Option<TextRange>,
+    /// The `default`, `override`, or `check included libraries` after the value, and where it is.
+    pub(crate) inclusion: Option<(Inclusion, TextRange)>,
     pub(crate) range: TextRange,
+}
+
+/// How a `DefaultComparisonPrecision` applies to included Libraries: the first word of its
+/// `<inclusion behavior>`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub(crate) enum Inclusion {
+    Default,
+    Override,
+    Check,
+}
+
+impl Inclusion {
+    /// The behavior that `word` starts, before `included libraries`.
+    pub(crate) fn named(word: &str) -> Option<Self> {
+        Some(match word {
+            "default" => Self::Default,
+            "override" => Self::Override,
+            "check" => Self::Check,
+            _ => return None,
+        })
+    }
 }
 
 impl Directive {
@@ -671,7 +692,7 @@ pub(crate) struct Member {
 }
 
 /// A date and time precision (the grammar's `dateTimePrecision`), singular or plural.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) enum Precision {
     Year,
     Month,
@@ -681,6 +702,22 @@ pub(crate) enum Precision {
     Minute,
     Second,
     Millisecond,
+}
+
+impl Precision {
+    /// The singular keyword.
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            Self::Year => "year",
+            Self::Month => "month",
+            Self::Week => "week",
+            Self::Day => "day",
+            Self::Hour => "hour",
+            Self::Minute => "minute",
+            Self::Second => "second",
+            Self::Millisecond => "millisecond",
+        }
+    }
 }
 
 /// What `<component> from` extracts (the grammar's `dateTimeComponent`).

@@ -1,8 +1,8 @@
 //! The `elmforge` command-line tool.
 //!
 //! `elmforge compile` compiles many Libraries with one shared cache and writes
-//! `<Name>-<version>.json` for each; `elmforge deps` prints the declared dependencies of a
-//! Library. FHIR 4.0.1 is bundled (ADR 0013); `--lib-path` and `--model-path` supply anything else.
+//! `<Name>-<version>.json` for each, and for each included Library whose ELM depends on a
+//! CQL 2.0 directive in one; `elmforge deps` prints the declared dependencies of a Library. FHIR 4.0.1 is bundled (ADR 0013); `--lib-path` and `--model-path` supply anything else.
 
 mod bundled;
 mod report;
@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand, ValueEnum};
+use elmforge::elm::{Library, VersionedIdentifier};
 use elmforge::{Cache, LanguageVersion, Options, Source, SourceId, compile, scan_dependencies};
 
 use crate::report::{Failure, Outcome};
@@ -30,6 +31,9 @@ struct Cli {
 #[derive(Debug, Subcommand)]
 enum Command {
     /// Compile Libraries to ELM JSON, writing `<Name>-<version>.json` for each.
+    ///
+    /// With CQL 2.0, an included Library whose ELM depends on a `#DefaultComparisonPrecision`
+    /// directive of a Library that includes it is written too, compiled for that Library.
     Compile(CompileArgs),
     /// Print the `using` and `include` declarations of a Library.
     Deps {
@@ -120,41 +124,35 @@ fn run_compile(args: &CompileArgs) -> io::Result<ExitCode> {
     let resolver = CliResolver::new(args.lib_paths.clone(), args.model_paths.clone());
 
     let mut roots: HashMap<SourceId, String> = HashMap::new();
-    let mut written: HashMap<PathBuf, String> = HashMap::new();
+    let mut outputs = Outputs {
+        dir: &args.out_dir,
+        input: String::new(),
+        uses: HashMap::new(),
+    };
     let mut outcomes = Vec::new();
     for file in &args.files {
         let input = file.display().to_string();
         let mut outcome = Outcome::new(input.clone());
+        outputs.input.clone_from(&input);
         match fs::read_to_string(file) {
             Ok(text) => {
                 let source = Source::new(input.as_str(), text);
                 let compilation = compile(&source, &resolver, &cache);
                 outcome.diagnostics = compilation.diagnostics;
                 if let Some(elm) = compilation.elm {
-                    let name = elm.identifier.id.clone().unwrap_or_else(|| file_stem(file));
-                    let version = elm.identifier.version.clone();
-                    let path = args.out_dir.join(output_name(&name, version.as_deref()));
-                    if let Some(earlier) = written.get(&path) {
-                        outcome.failures.push(Failure {
-                            code: "cli/duplicate-output",
-                            message: format!(
-                                "{input} compiles to {}, which {earlier} already wrote",
-                                path.display()
-                            ),
-                        });
-                    } else {
-                        match write_elm(&path, &elmforge::to_json(&elm)) {
-                            Ok(()) => {
-                                written.insert(path.clone(), input.clone());
-                                outcome.output = Some(path);
-                            }
-                            Err(error) => outcome.failures.push(Failure {
-                                code: "cli/write-failed",
-                                message: format!("cannot write {}: {error}", path.display()),
-                            }),
-                        }
-                    }
-                    outcome.library = Some((name, version));
+                    let mut library = elm.identifier.clone();
+                    library.id.get_or_insert_with(|| file_stem(file));
+                    outcome.output =
+                        outputs.write(&library, &elm, Use::Root, &mut outcome.failures);
+                    outcome.library = library.id.map(|name| (name, library.version));
+                }
+                for elm in &compilation.included {
+                    let failures = &mut outcome.failures;
+                    let output = outputs.write(&elm.identifier, elm, Use::Included, failures);
+                    outcome.included.extend(output);
+                }
+                for library in &compilation.unchanged {
+                    outcome.failures.extend(outputs.rely(library));
                 }
                 roots.insert(source.id, source.text);
             }
@@ -182,6 +180,110 @@ fn run_compile(args: &CompileArgs) -> io::Result<ExitCode> {
     } else {
         ExitCode::SUCCESS
     })
+}
+
+/// The ELM JSON files of one run.
+struct Outputs<'a> {
+    dir: &'a Path,
+    /// The input file being compiled.
+    input: String,
+    /// The first use of each file, and the input that has it.
+    uses: HashMap<PathBuf, (String, Use)>,
+}
+
+/// What an input uses an ELM JSON file for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Use {
+    /// It holds the input's own Library.
+    Root,
+    /// It holds a Library the input includes, as compiled for that input.
+    Included,
+    /// It is not written for the input, which needs it to hold what compiling an included Library
+    /// as an input gives.
+    Unchanged,
+}
+
+impl Outputs<'_> {
+    fn path(&self, library: &VersionedIdentifier) -> PathBuf {
+        let name = library.id.as_deref().unwrap_or("Library");
+        self.dir.join(output_name(name, library.version.as_deref()))
+    }
+
+    /// Writes `elm`, the input's own Library or one it includes, and returns the path. Two inputs
+    /// may include the same Library with the same ELM, but a file cannot hold two versions of it.
+    fn write(
+        &mut self,
+        library: &VersionedIdentifier,
+        elm: &Library,
+        wanted: Use,
+        failures: &mut Vec<Failure>,
+    ) -> Option<PathBuf> {
+        let path = self.path(library);
+        let json = elmforge::to_json(elm);
+        match (wanted, self.uses.get(&path)) {
+            (_, None) | (Use::Root, Some((_, Use::Unchanged))) => {}
+            (Use::Root, Some((earlier, Use::Root))) => {
+                failures.push(Failure {
+                    code: "cli/duplicate-output",
+                    message: format!(
+                        "{} compiles to {}, which {earlier} already wrote",
+                        self.input,
+                        path.display()
+                    ),
+                });
+                return None;
+            }
+            (_, Some((_, Use::Root | Use::Included)))
+                if fs::read_to_string(&path).is_ok_and(|written| written == json) =>
+            {
+                return Some(path);
+            }
+            (_, Some((earlier, _))) => {
+                failures.push(self.incompatible(earlier, library, &path));
+                return None;
+            }
+        }
+        match write_elm(&path, &json) {
+            Ok(()) => {
+                self.uses.insert(path.clone(), (self.input.clone(), wanted));
+                Some(path)
+            }
+            Err(error) => {
+                failures.push(Failure {
+                    code: "cli/write-failed",
+                    message: format!("cannot write {}: {error}", path.display()),
+                });
+                None
+            }
+        }
+    }
+
+    /// Records that the input needs `library`, one it includes, as compiling that as an input
+    /// gives it, and returns the failure if the file has the ELM another input's directive gives.
+    fn rely(&mut self, library: &VersionedIdentifier) -> Option<Failure> {
+        let path = self.path(library);
+        if let Some((earlier, Use::Included)) = self.uses.get(&path) {
+            return Some(self.incompatible(earlier, library, &path));
+        }
+        self.uses
+            .entry(path)
+            .or_insert_with(|| (self.input.clone(), Use::Unchanged));
+        None
+    }
+
+    fn incompatible(&self, earlier: &str, library: &VersionedIdentifier, path: &Path) -> Failure {
+        Failure {
+            code: "cli/duplicate-output",
+            message: format!(
+                "{} and {earlier} need different ELM in {}, because a \
+                 `#DefaultComparisonPrecision` directive changes `{}` for the Libraries that \
+                 include it; compile them with separate `--out-dir`s",
+                self.input,
+                path.display(),
+                library.id.as_deref().unwrap_or("Library"),
+            ),
+        }
+    }
 }
 
 /// `<Name>-<version>.json`, or `<Name>.json` for an unversioned Library.

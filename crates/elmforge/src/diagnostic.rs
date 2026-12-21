@@ -234,6 +234,9 @@ pub enum Code {
     /// A warning: a CQL 2.0 directive Elmforge does not know. It stays in the ELM and has no
     /// effect.
     DirectiveIgnored,
+    /// An included Library whose default comparison precision a `check included libraries` policy
+    /// does not allow, or one that the policies on different paths to it give different defaults.
+    DirectivePrecisionConflict,
     /// `$this`, `$index`, or `$total` where nothing defines it.
     AccessorOutOfScope,
     /// An access to an element that a tuple or class type does not have.
@@ -316,6 +319,7 @@ impl Code {
             Self::ConstraintTagIgnored => "constraint/tag-ignored",
             Self::DirectiveInvalid => "directive/invalid",
             Self::DirectiveIgnored => "directive/ignored",
+            Self::DirectivePrecisionConflict => "directive/precision-conflict",
             Self::AccessorOutOfScope => "name/accessor-out-of-scope",
             Self::UnknownElement => "type/unknown-element",
             Self::ProhibitedElement => "type/prohibited-element",

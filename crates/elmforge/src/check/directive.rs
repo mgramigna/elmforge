@@ -2,13 +2,16 @@
 //! (03-developersguide#directives).
 //!
 //! `#DefaultComparisonPrecision: '<precision>'` gives a precision to each date and time
-//! comparison in this Library that names none. It is decided here, at compile time: the ELM of
-//! such a comparison has the `precision` it would have if the author had written it. The
-//! default belongs to one Library's [`Checker`], so it never reaches an included or including
-//! Library.
+//! comparison in this Library that names none. It is a compile-time setting: the ELM of such a
+//! comparison has the `precision` it would have if the author had written it.
+//!
+//! The Libraries that include this one can replace its default ([`crate::policy`]), so checking
+//! only reports what the Library asks for and which defaults would change it, a
+//! [`PrecisionUse`]. Nothing else it finds, neither a type nor a Diagnostic, depends on the
+//! default. [`CheckedLibrary::set_default_precision`] applies the effective one before lowering.
 //!
 //! It applies to every comparison that takes a precision, over dates and times that have that
-//! precision ([`Checker::default_precision_of`]). The rest keep their meaning:
+//! precision ([`takes_default`]). The rest keep their meaning:
 //!
 //! - `=`, `~`, `<`, `<=`, `>`, `>=`, and `between` take no precision in CQL or in ELM.
 //! - Durations, differences, and components always name theirs; it is a unit, not a comparison.
@@ -19,18 +22,48 @@
 //! Any other directive stays in the ELM and has no effect, with a warning, since a misspelled
 //! `DefaultComparisonPrecision` would silently change what the Library means.
 
-use super::Checker;
+use super::{CheckedKind, CheckedLibrary, Checker, NodeKind, Tree};
 use crate::catalog::OperatorName;
 use crate::diagnostic::{Code, Diagnostic, Suggestion};
 use crate::source::TextRange;
-use crate::syntax::ast::{Directive, Precision};
-use crate::types::TypeId;
+use crate::syntax::ast::{Directive, Inclusion, Precision};
+use crate::types::{TypeId, Types};
 
-const INCLUSIONS: [&str; 3] = [
-    "default included libraries",
-    "override included libraries",
-    "check included libraries",
-];
+/// What a valid `DefaultComparisonPrecision` directive gives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct DefaultPrecision {
+    pub(crate) precision: Precision,
+    /// How it applies to included Libraries; `None` when it is local.
+    pub(crate) inclusion: Option<Inclusion>,
+    pub(crate) range: TextRange,
+}
+
+/// What a default comparison precision means to one Library, whatever includes it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct PrecisionUse {
+    /// Its own directive.
+    pub(crate) own: Option<DefaultPrecision>,
+    /// The defaults that would change its ELM: those that a comparison without a precision takes.
+    pub(crate) takes: PrecisionSet,
+}
+
+/// A set of precisions.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct PrecisionSet(u8);
+
+impl PrecisionSet {
+    fn insert(&mut self, precision: Precision) {
+        self.0 |= 1 << precision as u8;
+    }
+
+    pub(crate) fn contains(self, precision: Precision) -> bool {
+        self.0 & (1 << precision as u8) != 0
+    }
+
+    pub(crate) fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+}
 
 /// The precision `word` names, singular or plural.
 fn precision_named(word: &str) -> Option<Precision> {
@@ -75,6 +108,17 @@ fn takes_precision(name: OperatorName) -> bool {
     )
 }
 
+/// The precisions dates and times can be compared at.
+const COMPARISON_PRECISIONS: [Precision; 7] = [
+    Precision::Year,
+    Precision::Month,
+    Precision::Day,
+    Precision::Hour,
+    Precision::Minute,
+    Precision::Second,
+    Precision::Millisecond,
+];
+
 /// Whether values of `point` have the component `precision`.
 fn has_component(point: TypeId, precision: Precision) -> bool {
     match precision {
@@ -88,11 +132,78 @@ fn has_component(point: TypeId, precision: Precision) -> bool {
     }
 }
 
+/// Whether `kind` is a comparison of dates or times, or intervals of them, that names no
+/// precision and whose values have the component `precision`.
+fn takes_default(kind: &NodeKind, precision: Precision, types: &Types) -> bool {
+    matches!(
+        kind,
+        NodeKind::Operator { name, signature, precision: None, .. }
+            if takes_precision(*name)
+                && !signature.is_empty()
+                && signature
+                    .iter()
+                    .all(|&ty| has_component(types.point(ty).unwrap_or(ty), precision))
+    )
+}
+
+impl CheckedLibrary {
+    /// Every Checked Tree: the bodies, the parameter defaults, and the `bind` values.
+    fn trees_mut(&mut self) -> impl Iterator<Item = &mut Tree> {
+        let binds = self
+            .includes
+            .iter_mut()
+            .filter_map(|include| include.bind.as_mut());
+        let definitions =
+            self.definitions
+                .iter_mut()
+                .filter_map(|definition| match &mut definition.kind {
+                    CheckedKind::Expression(tree) => Some(tree),
+                    CheckedKind::Parameter { default: tree, .. }
+                    | CheckedKind::Function { body: tree, .. } => tree.as_mut(),
+                    CheckedKind::CodeSystem { .. }
+                    | CheckedKind::ValueSet { .. }
+                    | CheckedKind::Code { .. }
+                    | CheckedKind::Concept { .. }
+                    | CheckedKind::Context { .. } => None,
+                });
+        binds.chain(definitions)
+    }
+
+    /// The defaults that would give some comparison a precision.
+    pub(super) fn takes_precisions(&mut self, types: &Types) -> PrecisionSet {
+        let mut takes = PrecisionSet::default();
+        for tree in self.trees_mut() {
+            for node in &tree.nodes {
+                for precision in COMPARISON_PRECISIONS {
+                    if takes_default(&node.kind, precision, types) {
+                        takes.insert(precision);
+                    }
+                }
+            }
+        }
+        takes
+    }
+
+    /// Gives each comparison without a precision `default`, if its values have that component.
+    pub(crate) fn set_default_precision(&mut self, default: Precision, types: &Types) {
+        for tree in self.trees_mut() {
+            for node in &mut tree.nodes {
+                if takes_default(&node.kind, default, types)
+                    && let NodeKind::Operator { precision, .. } = &mut node.kind
+                {
+                    *precision = Some(default);
+                }
+            }
+        }
+    }
+}
+
 impl Checker<'_> {
-    /// Checks the Library's directives and sets its default comparison precision, if one gives
-    /// it.
-    pub(super) fn directives(&mut self) {
+    /// Checks the Library's directives and returns its own default comparison precision, if a
+    /// valid one gives it.
+    pub(super) fn directives(&mut self) -> Option<DefaultPrecision> {
         let library = self.library;
+        let mut own = None;
         let mut first: Option<&Directive> = None;
         for directive in &library.directives {
             if !directive.is_default_precision() {
@@ -108,13 +219,14 @@ impl Checker<'_> {
                 );
             } else {
                 first = Some(directive);
-                self.default_precision = self.default_precision_directive(directive);
+                own = self.default_precision_directive(directive);
             }
         }
+        own
     }
 
     /// The precision `directive`, a `DefaultComparisonPrecision`, gives; `None` once reported.
-    fn default_precision_directive(&mut self, directive: &Directive) -> Option<Precision> {
+    fn default_precision_directive(&mut self, directive: &Directive) -> Option<DefaultPrecision> {
         let Some(value) = &directive.value else {
             self.invalid_directive(
                 directive.range,
@@ -123,9 +235,24 @@ impl Checker<'_> {
             return None;
         };
         // The published grammar takes one string, so a string may hold the whole value.
-        let (word, inclusion) = match value.value.split_once(' ') {
-            Some((word, rest)) if INCLUSIONS.contains(&rest) => (word, Some(value.range)),
-            _ => (value.value.as_str(), directive.inclusion),
+        let clause = value.value.split_once(' ').and_then(|(word, rest)| {
+            let inclusion = Inclusion::named(rest.strip_suffix(" included libraries")?)?;
+            Some((word, inclusion))
+        });
+        let (word, inclusion) = match (clause, directive.inclusion) {
+            (Some(_), Some((_, second))) => {
+                self.diagnostics.push(
+                    Diagnostic::error(
+                        Code::DirectiveInvalid,
+                        second.in_source(self.source),
+                        "`#DefaultComparisonPrecision` has only one `included libraries` clause",
+                    )
+                    .with_label(value.range.in_source(self.source), "first given here"),
+                );
+                return None;
+            }
+            (Some((word, inclusion)), None) => (word, Some(inclusion)),
+            (None, after) => (value.value.as_str(), after.map(|(inclusion, _)| inclusion)),
         };
         let precision = match precision_named(word) {
             Some(Precision::Week) => {
@@ -141,18 +268,11 @@ impl Checker<'_> {
                 return None;
             }
         };
-        if let Some(inclusion) = inclusion {
-            self.diagnostics.push(
-                Diagnostic::error(
-                    Code::Unsupported,
-                    inclusion.in_source(self.source),
-                    "Elmforge cannot apply a default comparison precision to included Libraries \
-                     yet",
-                )
-                .with_note("without this clause, the default applies to this Library only"),
-            );
-        }
-        Some(precision)
+        Some(DefaultPrecision {
+            precision,
+            inclusion,
+            range: directive.range,
+        })
     }
 
     fn invalid_directive(&mut self, at: TextRange, message: &str) {
@@ -188,20 +308,5 @@ impl Checker<'_> {
             });
         }
         self.diagnostics.push(diagnostic);
-    }
-
-    /// The Library's default precision, if a call to `name` resolved with `params` takes it: a
-    /// comparison of dates or times, or intervals of them, that have that precision.
-    pub(super) fn default_precision_of(
-        &self,
-        name: OperatorName,
-        params: &[TypeId],
-    ) -> Option<Precision> {
-        let precision = self.default_precision?;
-        let applies = takes_precision(name)
-            && params
-                .iter()
-                .all(|&ty| has_component(self.types.point(ty).unwrap_or(ty), precision));
-        applies.then_some(precision)
     }
 }

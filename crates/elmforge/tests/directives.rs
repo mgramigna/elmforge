@@ -543,15 +543,38 @@ fn a_library_has_one_default() {
 }
 
 #[test]
-fn an_inclusion_behavior_is_not_silently_ignored() {
+fn an_inclusion_behavior_also_applies_the_default_locally() {
+    // What it does to included Libraries is in `precision_policies.rs`.
     for behavior in ["default", "override", "check"] {
         let clause = format!("{behavior} included libraries");
-        for value in ["minutes", "'minutes'"] {
-            let text = format!("#DefaultComparisonPrecision: {value} {clause}\nlibrary Root");
-            rejects(&text, Code::Unsupported, &clause);
+        for value in [
+            format!("minutes {clause}"),
+            format!("'minutes' {clause}"),
+            format!("'minutes {clause}'"),
+        ] {
+            let elm = clean(&format!(
+                "#DefaultComparisonPrecision: {value}\nlibrary Root\ndefine X: Now() before Now()"
+            ));
+            assert_eq!(statement(&elm, "X")["precision"], "Minute", "{value}");
         }
-        let text = format!("#DefaultComparisonPrecision: 'minutes {clause}'\nlibrary Root");
-        rejects(&text, Code::Unsupported, &format!("'minutes {clause}'"));
+    }
+}
+
+#[test]
+fn a_directive_has_one_inclusion_behavior() {
+    for (inside, after) in [
+        ("override", "check"),
+        ("check", "default"),
+        // Two that agree are still two.
+        ("override", "override"),
+    ] {
+        let second = format!("{after} included libraries");
+        let text = format!(
+            "#DefaultComparisonPrecision: 'minute {inside} included libraries' {second}\n\
+             library Root\ndefine X: Now() before Now()"
+        );
+        let occurrence = usize::from(inside == after);
+        rejects_at(&text, Code::DirectiveInvalid, &second, occurrence);
     }
 }
 

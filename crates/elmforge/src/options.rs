@@ -1,12 +1,14 @@
 use std::collections::HashMap;
 use std::sync::{Arc, PoisonError, RwLock};
 
-use crate::LanguageVersion;
+use crate::check::PrecisionUse;
 use crate::diagnostic::Diagnostic;
 use crate::interface::Interface;
 use crate::model::Model;
-use crate::source::Span;
+use crate::source::{Source, Span, TextRange};
+use crate::syntax::ast::Precision;
 use crate::types::Types;
+use crate::{LanguageVersion, elm};
 
 /// The option set a [`Cache`] is bound to.
 ///
@@ -54,14 +56,21 @@ impl Default for Options {
 /// A cache is bound to its option set when it is created, so everything it holds was built under
 /// those options. It holds the interned types, every Model built so far, and every included Library checked so
 /// far, with its Diagnostics, so a batch that includes one Library many times checks it once
-/// (ADR 0009). It only grows, and it is safe to share between threads.
+/// (ADR 0009). None of that depends on what includes the Library. The ELM of an included Library
+/// under a default comparison precision policy does, so there is one for each effective
+/// precision. The cache only grows, and it is safe to share between threads.
 #[derive(Debug)]
 pub struct Cache {
     options: Options,
     types: Types,
     libraries: RwLock<HashMap<LibraryKey, Arc<CachedLibrary>>>,
     models: RwLock<HashMap<ModelKey, Arc<Model>>>,
+    included: RwLock<HashMap<IncludedKey, Arc<elm::Library>>>,
 }
+
+/// An included Library and the default comparison precision a policy gives it: all that its ELM
+/// depends on under one option set.
+pub(crate) type IncludedKey = (LibraryKey, Option<Precision>);
 
 /// An `include`'s request: the Library name and the version asked for, if any. An unversioned
 /// request is its own key.
@@ -96,11 +105,15 @@ pub(crate) struct ModelUse {
 /// uses it.
 #[derive(Debug)]
 pub(crate) struct CachedLibrary {
+    pub(crate) source: Arc<Source>,
+    /// The version it declares, which an `include` may leave out.
+    pub(crate) version: Option<String>,
     pub(crate) interface: Arc<Interface>,
+    pub(crate) precision: PrecisionUse,
     /// Its own Diagnostics, in its own source.
     pub(crate) diagnostics: Vec<Diagnostic>,
-    /// The Libraries it includes, each also in the cache.
-    pub(crate) includes: Vec<LibraryKey>,
+    /// Each of its `include`s, in source order, with the Library it finds, also in the cache.
+    pub(crate) includes: Vec<(TextRange, LibraryKey)>,
     /// The Models it and the Libraries it includes use, each with a `using` that loaded it.
     pub(crate) models: Vec<ModelUse>,
 }
@@ -113,6 +126,7 @@ impl Cache {
             types: Types::default(),
             libraries: RwLock::default(),
             models: RwLock::default(),
+            included: RwLock::default(),
         }
     }
 
@@ -149,6 +163,23 @@ impl Cache {
             .entry(key)
             .or_insert(model)
             .clone()
+    }
+
+    pub(crate) fn included(&self, key: &IncludedKey) -> Option<Arc<elm::Library>> {
+        self.included
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(key)
+            .cloned()
+    }
+
+    /// Adds the ELM of an included Library under a policy, unless another compile already has.
+    pub(crate) fn insert_included(&self, key: IncludedKey, library: elm::Library) {
+        self.included
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .entry(key)
+            .or_insert_with(|| Arc::new(library));
     }
 
     /// Adds a checked Library, unless another compile already has.

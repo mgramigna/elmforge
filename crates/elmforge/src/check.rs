@@ -114,13 +114,16 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 pub(crate) use self::context::SpecificContext;
+pub(crate) use self::directive::{DefaultPrecision, PrecisionSet, PrecisionUse};
 pub(crate) use self::retrieve::RetrieveNode;
 use crate::interface::{FunctionSig, Interface, Member};
 use crate::model::{Loaded, Model, ModelConversion};
 use crate::options::Cache;
 use crate::types::{SYSTEM_URI, TypeId, Types};
 
-/// A checked Library: everything lowering needs, with every decision made.
+/// A checked Library: everything lowering needs, with every decision made but the default
+/// comparison precision, which the Libraries that include it can change
+/// ([`Self::set_default_precision`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CheckedLibrary {
     pub(crate) name: String,
@@ -177,6 +180,7 @@ pub(crate) struct CheckedInclude {
 pub(crate) struct Checked {
     pub(crate) library: Option<CheckedLibrary>,
     pub(crate) interface: Interface,
+    pub(crate) precision: PrecisionUse,
 }
 
 /// One checked Library-level declaration.
@@ -1059,9 +1063,8 @@ pub(crate) fn check(
         operands: Vec::new(),
         scopes: Vec::new(),
         repeating: false,
-        default_precision: None,
     };
-    checker.directives();
+    let own = checker.directives();
     checker.resolve_contexts();
     checker.headers();
     for index in post_order(&bound.references) {
@@ -1081,13 +1084,21 @@ pub(crate) fn check(
         return Checked {
             library: None,
             interface,
+            precision: PrecisionUse {
+                own,
+                ..PrecisionUse::default()
+            },
         };
     };
+    let mut library = assemble(library, bound, header, usings, checked, states, binds);
+    let takes = match cache.options().language_version {
+        LanguageVersion::V1_5 => PrecisionSet::default(),
+        LanguageVersion::V2_0 => library.takes_precisions(cache.types()),
+    };
     Checked {
-        library: Some(assemble(
-            library, bound, header, usings, checked, states, binds,
-        )),
+        library: Some(library),
         interface,
+        precision: PrecisionUse { own, takes },
     }
 }
 
@@ -1293,8 +1304,7 @@ fn calendar_ucum(unit: &str) -> Option<&'static str> {
         .map(|&(_, ucum)| ucum)
 }
 
-/// `checked`, an operator node, with `precision` set if there is one. Without one, it keeps the
-/// Library's default comparison precision, if it took that.
+/// `checked`, an operator node, with `precision` set if there is one.
 fn with_precision(checked: (NodeKind, TypeId), precision: Option<Precision>) -> (NodeKind, TypeId) {
     if precision.is_none() {
         return checked;
@@ -1414,8 +1424,6 @@ struct Checker<'a> {
     scopes: Vec<QueryScope>,
     /// Whether a `repeat` is checking its argument a second time, to find its type.
     repeating: bool,
-    /// The precision this Library's `DefaultComparisonPrecision` directive gives (CQL 2.0).
-    default_precision: Option<Precision>,
 }
 
 /// A position whose expression may not use the Library's data or logic.
@@ -5340,7 +5348,7 @@ impl Checker<'_> {
     }
 
     /// The node for a call to `name` resolved as `resolution`, with each operand wrapped in the
-    /// conversion it needs, and the Library's default comparison precision if the call takes it.
+    /// conversion it needs.
     fn apply(
         &mut self,
         name: OperatorName,
@@ -5377,8 +5385,8 @@ impl Checker<'_> {
             NodeKind::Operator {
                 name,
                 operands,
-                precision: self.default_precision_of(name, &resolution.params),
                 signature: resolution.params,
+                precision: None,
                 modifier: None,
             },
             resolution.result,

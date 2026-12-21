@@ -18,6 +18,8 @@ pub(crate) struct Outcome {
     pub(crate) library: Option<(String, Option<String>)>,
     /// The ELM JSON file written, if any.
     pub(crate) output: Option<PathBuf>,
+    /// The ELM JSON files written for the Libraries it includes.
+    pub(crate) included: Vec<PathBuf>,
     /// The compiler's Diagnostics.
     pub(crate) diagnostics: Vec<Diagnostic>,
     /// Failures of the CLI itself, such as an unreadable file.
@@ -30,6 +32,7 @@ impl Outcome {
             input,
             library: None,
             output: None,
+            included: Vec::new(),
             diagnostics: Vec::new(),
             failures: Vec::new(),
         }
@@ -160,6 +163,11 @@ pub(crate) fn json(outcomes: &[Outcome], texts: &Texts<'_>) -> String {
                     .output
                     .as_ref()
                     .map(|path| path.display().to_string()),
+                included: outcome
+                    .included
+                    .iter()
+                    .map(|path| path.display().to_string())
+                    .collect(),
                 success: !outcome.failed(),
                 diagnostics: outcome
                     .failures
@@ -252,6 +260,10 @@ struct JsonOutcome<'a> {
     input: &'a str,
     library: Option<JsonLibrary<'a>>,
     output: Option<String>,
+    /// Left out when empty, which it is unless the ELM of an included Library depends on a
+    /// CQL 2.0 directive of one that includes it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    included: Vec<String>,
     success: bool,
     diagnostics: Vec<JsonDiagnostic<'a>>,
 }

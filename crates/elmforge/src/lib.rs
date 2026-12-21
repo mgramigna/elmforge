@@ -27,6 +27,7 @@ mod lower;
 mod model;
 mod narrative;
 mod options;
+mod policy;
 mod resolve;
 mod resolver;
 mod source;

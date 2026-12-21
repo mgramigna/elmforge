@@ -1,10 +1,11 @@
 //! The compile driver (ADR 0009): resolve the whole include graph, then check its Libraries from
-//! the leaves up, so nothing recurses across Libraries, and lower only the root.
+//! the leaves up, so nothing recurses across Libraries, and lower only the root and any included
+//! Library whose ELM depends on a default comparison precision policy from above it.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-use crate::check::CheckedLibrary;
+use crate::check::{Checked, CheckedLibrary, PrecisionUse};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::interface::Interface;
 use crate::lower::Lowered;
@@ -12,14 +13,30 @@ use crate::model::{Loaded, Loader};
 use crate::options::{Cache, CachedLibrary, LibraryKey, ModelUse};
 use crate::resolver::{LibraryRequest, Resolver};
 use crate::source::{Source, SourceId, Span, TextRange};
-use crate::syntax::ast;
-use crate::{bind, check, elm, lower, narrative, strip, syntax};
+use crate::syntax::ast::{self, Precision};
+use crate::{bind, check, elm, lower, narrative, policy, strip, syntax};
 
 /// The result of compiling one Library.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Compilation {
     /// The ELM Library, present exactly when no Diagnostic is an error.
     pub elm: Option<elm::Library>,
+    /// The ELM of each included Library, at any depth, that [`compile`] does not give for it as a
+    /// root, sorted by name and version. As a root, a Library has only its own
+    /// `#DefaultComparisonPrecision` directive (CQL 2.0) and those of the Libraries it includes. So
+    /// a Library is here when a directive of one that includes it
+    ///
+    /// - changes its ELM, or
+    /// - resolves a [`Code::DirectivePrecisionConflict`] that it has as a root.
+    ///
+    /// Use these with [`Self::elm`]. Every other included Library is in [`Self::unchanged`]. Empty
+    /// when there are errors.
+    pub included: Vec<elm::Library>,
+    /// The name and version of every other included Library, at any depth, sorted. [`Self::elm`]
+    /// needs the ELM that [`compile`] gives for each of these as a root, so it cannot be used with
+    /// another Compilation that has the same Library in [`Self::included`]. Empty when there are
+    /// errors.
+    pub unchanged: Vec<elm::VersionedIdentifier>,
     /// Every error and warning: the root Library's in source order, then each included
     /// Library's, grouped by source.
     pub diagnostics: Vec<Diagnostic>,
@@ -35,7 +52,8 @@ impl Compilation {
 /// Compiles one root Library to ELM.
 ///
 /// Runs parse, bind, and check over the root and every Library it includes, then, only when
-/// there are no errors anywhere, lowers the root, builds its narrative, and strips it. The
+/// there are no errors anywhere, lowers the root, builds its narrative, and strips it. It does the
+/// same for an included Library only if [`Compilation::included`] has it. The
 /// `resolver` supplies Model Infos and included Libraries, and `cache` holds loaded ones to share
 /// with other compiles under the same options. An error in an included Library fails the root.
 /// Invalid CQL is reported as Diagnostics, never as a panic. Call [`to_json`](crate::to_json) to serialize the result.
@@ -43,6 +61,8 @@ pub fn compile(source: &Source, resolver: &dyn Resolver, cache: &Cache) -> Compi
     let Some(root) = Unit::parse(source.clone(), None, cache) else {
         return Compilation {
             elm: None,
+            included: Vec::new(),
+            unchanged: Vec::new(),
             diagnostics: vec![too_large(&source.id)],
         };
     };
@@ -62,22 +82,51 @@ pub fn compile(source: &Source, resolver: &dyn Resolver, cache: &Cache) -> Compi
             root_library = Some(library);
         }
     }
-    let mut diagnostics = graph.diagnostics();
-    let root = &graph.units[0];
-    let elm = match root_library {
-        Some(checked) if !diagnostics.iter().any(Diagnostic::is_error) => {
-            lower_root(&checked, root, cache, &mut diagnostics)
+    let reached = graph.reached();
+    let mut diagnostics: Vec<Diagnostic> = reached
+        .iter()
+        .flat_map(|reached| graph.facts(&reached.library).diagnostics)
+        .cloned()
+        .collect();
+    let decided = graph.decide(&reached);
+    diagnostics.extend(decided.diagnostics);
+    let mut elm = None;
+    let mut included = Vec::new();
+    let mut unchanged = Vec::new();
+    if let Some(checked) = root_library
+        && !diagnostics.iter().any(Diagnostic::is_error)
+    {
+        let with_policy = decided
+            .included
+            .iter()
+            .map(|&(index, precision)| graph.included(&reached[index].library, precision))
+            .collect::<Result<Vec<_>, _>>();
+        let root = &graph.units[0];
+        let own = root.precision.own.map(|own| own.precision);
+        let lowered =
+            with_policy.and_then(|included| Ok((lower(checked, own, root, cache)?, included)));
+        match lowered {
+            Ok((root, with_policy)) => {
+                elm = Some(root);
+                included = with_policy;
+                unchanged = graph.unchanged(&reached, &decided.included);
+            }
+            Err(internal) => diagnostics.push(*internal),
         }
-        _ => None,
-    };
-    let root_id = root.source.id.clone();
+    }
+    let root_id = graph.units[0].source.id.clone();
     diagnostics.sort_by(|a, b| {
         let key = |d: &Diagnostic| (d.span.source != root_id, d.span.source.clone());
         key(a)
             .cmp(&key(b))
             .then((a.span.start, a.span.end).cmp(&(b.span.start, b.span.end)))
     });
-    Compilation { elm, diagnostics }
+    Compilation {
+        elm,
+        included,
+        unchanged,
+        diagnostics,
+    }
 }
 
 fn too_large(source: &SourceId) -> Diagnostic {
@@ -92,60 +141,69 @@ fn too_large(source: &SourceId) -> Diagnostic {
     )
 }
 
-fn lower_root(
-    checked: &CheckedLibrary,
-    root: &Unit,
+/// The ELM of a checked Library whose default comparison precision is `default`.
+fn lower(
+    mut checked: CheckedLibrary,
+    default: Option<Precision>,
+    unit: &Unit,
     cache: &Cache,
-    diagnostics: &mut Vec<Diagnostic>,
-) -> Option<elm::Library> {
+) -> Result<elm::Library, Box<Diagnostic>> {
     let options = cache.options();
-    let text = &root.source.text;
-    let locator = syntax::Locator::new(text, &root.parsed.tokens);
-    let lowered = lower::lower(checked, cache.types(), &locator, &root.source.id, options);
+    let source = &unit.source;
+    if let Some(precision) = default {
+        checked.set_default_precision(precision, cache.types());
+    }
+    let locator = syntax::Locator::new(&source.text, &unit.parsed.tokens);
     let Lowered {
         mut library,
         declarations,
-    } = match lowered {
-        Ok(lowered) => lowered,
-        Err(internal) => {
-            diagnostics.push(*internal);
-            return None;
-        }
-    };
+    } = lower::lower(&checked, cache.types(), &locator, &source.id, options)?;
     if options.narrative {
-        let header_comments = syntax::header_comments(&root.parsed.library, text);
-        narrative::Sources::new(text, declarations, &header_comments, options.local_ids)
-            .attach(&mut library, checked.range);
+        let header_comments = syntax::header_comments(&unit.parsed.library, &source.text);
+        narrative::Sources::new(
+            &source.text,
+            declarations,
+            &header_comments,
+            options.local_ids,
+        )
+        .attach(&mut library, checked.range);
     }
     match strip::strip(&mut library, options) {
-        Ok(()) => Some(library),
+        Ok(()) => Ok(library),
         Err(kind) => {
-            diagnostics.push(Diagnostic::error(
-                Code::Internal,
-                TextRange::default().in_source(&root.source.id),
-                format!("the strip pass does not know {kind}; please report this"),
-            ));
-            None
+            let message = format!("the strip pass does not know {kind}");
+            Err(Box::new(internal(&source.id, &message)))
         }
     }
+}
+
+/// A broken invariant in Elmforge, with no better place than the start of `source`.
+fn internal(source: &SourceId, message: &str) -> Diagnostic {
+    Diagnostic::error(
+        Code::Internal,
+        TextRange::default().in_source(source),
+        format!("{message}; please report this"),
+    )
 }
 
 /// One Library compiled in this run: the root, or an included Library not yet in the cache.
 struct Unit {
     /// The `include` request that found it; `None` for the root.
     key: Option<LibraryKey>,
-    source: Source,
+    source: Arc<Source>,
     parsed: syntax::Parse,
     /// Its own Diagnostics, in its own source.
     diagnostics: Vec<Diagnostic>,
-    /// What each of its `include`s resolved to.
-    includes: Vec<Target>,
+    /// What each of its `include`s resolved to; `None` when reported there.
+    includes: Vec<Option<Found>>,
     /// What each of its `using`s loaded.
     usings: Vec<Loaded>,
     /// The Models it and the Libraries it includes use, once it is checked, each with a `using`
     /// that loaded it.
     models: Vec<ModelUse>,
     interface: Option<Arc<Interface>>,
+    /// What a default comparison precision means to it, once it is checked.
+    precision: PrecisionUse,
     /// Whether its result may go in the cache: everything it uses and includes resolved, and
     /// everything it includes is cached or cacheable too.
     cacheable: bool,
@@ -153,7 +211,12 @@ struct Unit {
 
 impl Unit {
     /// Parses `source`; `None` when it is too large for spans to address.
-    fn parse(source: Source, key: Option<LibraryKey>, cache: &Cache) -> Option<Self> {
+    fn parse(
+        source: impl Into<Arc<Source>>,
+        key: Option<LibraryKey>,
+        cache: &Cache,
+    ) -> Option<Self> {
+        let source = source.into();
         u32::try_from(source.text.len()).ok()?;
         let parsed = syntax::parse(&source.text, &source.id, cache.options().language_version);
         let diagnostics = parsed.diagnostics.clone();
@@ -166,17 +229,44 @@ impl Unit {
             usings: Vec::new(),
             models: Vec::new(),
             interface: None,
+            precision: PrecisionUse::default(),
             cacheable: false,
         })
     }
+
+    /// The name and version it declares.
+    fn identity(&self) -> (Option<&str>, Option<&str>) {
+        let header = self.parsed.library.header.as_ref();
+        (
+            header.map(|header| header.name.name.value.as_str()),
+            header.and_then(|header| Some(header.version.as_ref()?.value.as_str())),
+        )
+    }
 }
 
+/// An included Library.
 #[derive(Clone)]
-enum Target {
+enum Found {
     Unit(usize),
     Cached(LibraryKey, Arc<CachedLibrary>),
-    /// Reported at the `include`.
-    Failed,
+}
+
+/// One Library that the root includes, directly or not, or the root itself.
+struct Reached {
+    /// A unit or a cached Library.
+    library: Found,
+    /// Each `include` that resolved: where it is, and the position of its Library among those
+    /// reached.
+    includes: Vec<(TextRange, usize)>,
+}
+
+/// What a unit and a cached Library both know, once checked.
+struct Facts<'a> {
+    name: &'a str,
+    version: Option<&'a str>,
+    source: &'a SourceId,
+    precision: &'a PrecisionUse,
+    diagnostics: &'a [Diagnostic],
 }
 
 struct Graph<'a> {
@@ -226,7 +316,7 @@ impl Graph<'_> {
             }
             let path: Vec<usize> = stack.iter().map(|&(unit, _)| unit).collect();
             let target = self.include(unit, &include, &path, &on_path);
-            if let Target::Unit(new) = target
+            if let Some(Found::Unit(new)) = target
                 && new == self.units.len() - 1
                 && on_path.len() < self.units.len()
             {
@@ -245,10 +335,10 @@ impl Graph<'_> {
         include: &ast::Include,
         path: &[usize],
         on_path: &[bool],
-    ) -> Target {
+    ) -> Option<Found> {
         // A namespace-qualified include is reported as not compiled yet by the checker.
         if !include.library.qualifiers.is_empty() {
-            return Target::Failed;
+            return None;
         }
         let key = LibraryKey {
             name: include.library.name.value.clone(),
@@ -264,7 +354,7 @@ impl Graph<'_> {
             .map(|header| header.name.name.value.as_str());
         if root_name == Some(key.name.as_str()) {
             self.report_cycle(unit, include, 0, path);
-            return Target::Failed;
+            return None;
         }
         if let Some(cached) = self.cache.library(&key) {
             for usage in &cached.models {
@@ -276,14 +366,14 @@ impl Graph<'_> {
                     self.units[unit].diagnostics.push(*diagnostic);
                 }
             }
-            return Target::Cached(key, cached);
+            return Some(Found::Cached(key, cached));
         }
         if let Some(&existing) = self.keys.get(&key) {
             if on_path.get(existing).copied().unwrap_or(false) {
                 self.report_cycle(unit, include, existing, path);
-                return Target::Failed;
+                return None;
             }
-            return Target::Unit(existing);
+            return Some(Found::Unit(existing));
         }
         let span = include.range.in_source(&self.units[unit].source.id);
         let request = LibraryRequest {
@@ -304,22 +394,22 @@ impl Graph<'_> {
                     key.name
                 ),
             ));
-            return Target::Failed;
+            return None;
         };
         let id = source.id.clone();
         let Some(included) = Unit::parse(source, Some(key.clone()), self.cache) else {
             self.units[unit].diagnostics.push(too_large(&id));
-            return Target::Failed;
+            return None;
         };
         if let Some(problem) = mismatch(&key, &included, span) {
             self.units[unit].diagnostics.push(problem);
-            return Target::Failed;
+            return None;
         }
         self.units.push(included);
         let index = self.units.len() - 1;
         self.keys.insert(key, index);
         self.usings(index);
-        Target::Unit(index)
+        Some(Found::Unit(index))
     }
 
     fn report_cycle(&mut self, unit: usize, include: &ast::Include, target: usize, path: &[usize]) {
@@ -367,23 +457,37 @@ impl Graph<'_> {
         let position = unit
             .includes
             .iter()
-            .position(|target| matches!(target, Target::Unit(t) if *t == to))?;
+            .position(|target| matches!(target, Some(Found::Unit(t)) if *t == to))?;
         let include = unit.parsed.library.includes.get(position)?;
         Some(include.range.in_source(&unit.source.id))
     }
 
-    /// Binds and checks one unit against its includes' interfaces, caches it when it can, and
-    /// returns the Checked Library of the root.
-    fn check(&mut self, index: usize) -> Option<CheckedLibrary> {
-        let interfaces: Vec<Option<Arc<Interface>>> = self.units[index]
+    /// Binds and checks one unit against its includes' interfaces.
+    fn check_unit(&self, index: usize, diagnostics: &mut Vec<Diagnostic>) -> Checked {
+        let unit = &self.units[index];
+        let interfaces: Vec<Option<Arc<Interface>>> = unit
             .includes
             .iter()
             .map(|target| match target {
-                Target::Unit(unit) => self.units[*unit].interface.clone(),
-                Target::Cached(_, cached) => Some(cached.interface.clone()),
-                Target::Failed => None,
+                Some(Found::Unit(unit)) => self.units[*unit].interface.clone(),
+                Some(Found::Cached(_, cached)) => Some(cached.interface.clone()),
+                None => None,
             })
             .collect();
+        let bound = bind::bind(&unit.parsed.library, &unit.source.id, diagnostics);
+        check::check(
+            &unit.parsed.library,
+            &bound,
+            &unit.source.id,
+            self.cache,
+            &unit.usings,
+            &interfaces,
+            diagnostics,
+        )
+    }
+
+    /// Checks one unit, caches it when it can, and returns the Checked Library of the root.
+    fn check(&mut self, index: usize) -> Option<CheckedLibrary> {
         let cacheable = !self.uncacheable
             && !self.units[index]
                 .usings
@@ -393,48 +497,46 @@ impl Graph<'_> {
                 .includes
                 .iter()
                 .all(|target| match target {
-                    Target::Unit(unit) => self.units[*unit].cacheable,
-                    Target::Cached(..) => true,
-                    Target::Failed => false,
+                    Some(Found::Unit(unit)) => self.units[*unit].cacheable,
+                    Some(Found::Cached(..)) => true,
+                    None => false,
                 });
         let models = self.models(index);
+        let mut diagnostics = std::mem::take(&mut self.units[index].diagnostics);
+        let checked = self.check_unit(index, &mut diagnostics);
+        let interface = Arc::new(checked.interface);
         let unit = &mut self.units[index];
         unit.models = models;
-        let mut diagnostics = std::mem::take(&mut unit.diagnostics);
-        let bound = bind::bind(&unit.parsed.library, &unit.source.id, &mut diagnostics);
-        let checked = check::check(
-            &unit.parsed.library,
-            &bound,
-            &unit.source.id,
-            self.cache,
-            &unit.usings,
-            &interfaces,
-            &mut diagnostics,
-        );
         unit.diagnostics = diagnostics;
-        let interface = Arc::new(checked.interface);
         unit.interface = Some(interface.clone());
+        unit.precision = checked.precision;
         unit.cacheable = cacheable;
         let Some(key) = unit.key.clone() else {
             return checked.library;
         };
         if cacheable {
-            let includes = self.units[index]
+            let unit = &self.units[index];
+            let includes = unit
+                .parsed
+                .library
                 .includes
                 .iter()
-                .filter_map(|target| match target {
-                    Target::Unit(unit) => self.units[*unit].key.clone(),
-                    Target::Cached(key, _) => Some(key.clone()),
-                    Target::Failed => None,
+                .zip(&unit.includes)
+                .filter_map(|(include, found)| {
+                    let key = self.key(found.as_ref()?)?;
+                    Some((include.range, key.clone()))
                 })
                 .collect();
             self.cache.insert(
                 key,
                 CachedLibrary {
+                    source: unit.source.clone(),
+                    version: unit.identity().1.map(str::to_owned),
                     interface,
-                    diagnostics: self.units[index].diagnostics.clone(),
+                    precision: unit.precision,
+                    diagnostics: unit.diagnostics.clone(),
                     includes,
-                    models: self.units[index].models.clone(),
+                    models: unit.models.clone(),
                 },
             );
         }
@@ -457,9 +559,9 @@ impl Graph<'_> {
                 Loaded::System | Loaded::Failed => None,
             });
         let included = unit.includes.iter().flat_map(|target| match target {
-            Target::Unit(unit) => self.units[*unit].models.as_slice(),
-            Target::Cached(_, cached) => cached.models.as_slice(),
-            Target::Failed => &[],
+            Some(Found::Unit(unit)) => self.units[*unit].models.as_slice(),
+            Some(Found::Cached(_, cached)) => cached.models.as_slice(),
+            None => &[],
         });
         let mut models: Vec<ModelUse> = Vec::new();
         for usage in own.chain(included.cloned()) {
@@ -472,41 +574,171 @@ impl Graph<'_> {
         models
     }
 
-    /// The root's Diagnostics and those of every Library it includes, directly or not, each
-    /// Library once.
-    fn diagnostics(&self) -> Vec<Diagnostic> {
-        let mut diagnostics = Vec::new();
-        let mut seen_units = HashSet::new();
-        let mut seen_keys = HashSet::new();
-        let mut units = vec![0];
-        let mut cached: Vec<(LibraryKey, Arc<CachedLibrary>)> = Vec::new();
-        while let Some(index) = units.pop() {
-            if !seen_units.insert(index) {
-                continue;
-            }
-            let unit = &self.units[index];
-            diagnostics.extend(unit.diagnostics.iter().cloned());
-            for target in &unit.includes {
-                match target {
-                    Target::Unit(next) => units.push(*next),
-                    Target::Cached(key, library) => cached.push((key.clone(), library.clone())),
-                    Target::Failed => {}
+    /// The root, first, and every Library it includes, directly or not, each once. Another compile
+    /// may cache a Library while this one runs, so one can be both a unit and cached here.
+    fn reached(&self) -> Vec<Reached> {
+        let mut reached = vec![Reached {
+            library: Found::Unit(0),
+            includes: Vec::new(),
+        }];
+        let mut positions: HashMap<LibraryKey, usize> = HashMap::new();
+        let mut next = 0;
+        while let Some(Reached { library, .. }) = reached.get(next) {
+            let includes: Vec<(TextRange, Found)> = match library {
+                Found::Unit(index) => {
+                    let unit = &self.units[*index];
+                    let includes = unit.parsed.library.includes.iter();
+                    includes
+                        .zip(&unit.includes)
+                        .filter_map(|(include, found)| Some((include.range, found.clone()?)))
+                        .collect()
                 }
-            }
-        }
-        while let Some((key, library)) = cached.pop() {
-            if !seen_keys.insert(key) {
-                continue;
-            }
-            diagnostics.extend(library.diagnostics.iter().cloned());
-            cached.extend(
-                library
+                Found::Cached(_, library) => library
                     .includes
                     .iter()
-                    .filter_map(|key| Some((key.clone(), self.cache.library(key)?))),
-            );
+                    .filter_map(|(range, key)| {
+                        let library = self.cache.library(key)?;
+                        Some((*range, Found::Cached(key.clone(), library)))
+                    })
+                    .collect(),
+            };
+            for (range, library) in includes {
+                let Some(key) = self.key(&library) else {
+                    continue;
+                };
+                let position = *positions.entry(key.clone()).or_insert_with(|| {
+                    reached.push(Reached {
+                        library,
+                        includes: Vec::new(),
+                    });
+                    reached.len() - 1
+                });
+                reached[next].includes.push((range, position));
+            }
+            next += 1;
         }
-        diagnostics
+        reached
+    }
+
+    /// The request that found a Library; `None` for the root.
+    fn key<'b>(&'b self, library: &'b Found) -> Option<&'b LibraryKey> {
+        match library {
+            Found::Unit(index) => self.units[*index].key.as_ref(),
+            Found::Cached(key, _) => Some(key),
+        }
+    }
+
+    fn facts<'b>(&'b self, library: &'b Found) -> Facts<'b> {
+        match library {
+            Found::Unit(index) => {
+                let unit = &self.units[*index];
+                let (name, version) = unit.identity();
+                let asked = unit.key.as_ref().map(|key| key.name.as_str());
+                Facts {
+                    name: name.or(asked).unwrap_or_default(),
+                    version,
+                    source: &unit.source.id,
+                    precision: &unit.precision,
+                    diagnostics: &unit.diagnostics,
+                }
+            }
+            Found::Cached(key, library) => Facts {
+                name: &key.name,
+                version: library.version.as_deref(),
+                source: &library.source.id,
+                precision: &library.precision,
+                diagnostics: &library.diagnostics,
+            },
+        }
+    }
+
+    /// Resolves the default comparison precision policies of the root and everything it includes.
+    fn decide(&self, reached: &[Reached]) -> policy::Decided {
+        let nodes: Vec<policy::Node<'_>> = reached
+            .iter()
+            .map(|reached| {
+                let facts = self.facts(&reached.library);
+                policy::Node {
+                    name: facts.name,
+                    version: facts.version,
+                    source: facts.source,
+                    precision: facts.precision,
+                    includes: &reached.includes,
+                }
+            })
+            .collect();
+        policy::decide(&nodes)
+    }
+
+    /// The name and version of each included Library that is not in `included`, sorted and each
+    /// once, whether or not an `include` asks for the version.
+    fn unchanged(
+        &self,
+        reached: &[Reached],
+        included: &[(usize, Option<Precision>)],
+    ) -> Vec<elm::VersionedIdentifier> {
+        let identity = |reached: &Reached| {
+            let facts = self.facts(&reached.library);
+            (facts.name.to_owned(), facts.version.map(str::to_owned))
+        };
+        let mut unchanged: BTreeSet<_> = reached.iter().skip(1).map(identity).collect();
+        for &(index, _) in included {
+            unchanged.remove(&identity(&reached[index]));
+        }
+        unchanged
+            .into_iter()
+            .map(|(name, version)| elm::VersionedIdentifier {
+                id: Some(name),
+                system: None,
+                version,
+            })
+            .collect()
+    }
+
+    /// The ELM of an included Library with the default comparison precision the policies give it,
+    /// from the cache or by checking it again: the Checked Tree of an included Library is not
+    /// kept (ADR 0009).
+    fn included(
+        &mut self,
+        library: &Found,
+        precision: Option<Precision>,
+    ) -> Result<elm::Library, Box<Diagnostic>> {
+        let source = self.facts(library).source.clone();
+        let broken = || {
+            let message = "an included Library did not check a second time";
+            Box::new(internal(&source, message))
+        };
+        let key = (self.key(library).ok_or_else(broken)?.clone(), precision);
+        if let Some(library) = self.cache.included(&key) {
+            return Ok((*library).clone());
+        }
+        let index = match library {
+            Found::Unit(index) => *index,
+            Found::Cached(key, library) => self.reopen(key, library).ok_or_else(broken)?,
+        };
+        let checked = self.check_unit(index, &mut Vec::new());
+        let checked = checked.library.ok_or_else(broken)?;
+        let unit = &self.units[index];
+        let library = lower(checked, precision, unit, self.cache)?;
+        if unit.cacheable {
+            self.cache.insert_included(key, library.clone());
+        }
+        Ok(library)
+    }
+
+    /// Makes a cached Library a unit again.
+    fn reopen(&mut self, key: &LibraryKey, library: &CachedLibrary) -> Option<usize> {
+        let mut unit = Unit::parse(library.source.clone(), Some(key.clone()), self.cache)?;
+        for (_, key) in &library.includes {
+            let included = self.cache.library(key)?;
+            unit.includes
+                .push(Some(Found::Cached(key.clone(), included)));
+        }
+        unit.cacheable = true;
+        self.units.push(unit);
+        let index = self.units.len() - 1;
+        self.usings(index);
+        Some(index)
     }
 }
 
