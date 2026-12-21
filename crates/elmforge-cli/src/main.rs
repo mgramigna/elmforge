@@ -60,7 +60,7 @@ struct CompileArgs {
     /// A directory to search for Model Infos, named `<Name>[-<version>].xml`.
     #[arg(long = "model-path", value_name = "DIR")]
     model_paths: Vec<PathBuf>,
-    /// The edition of CQL to read every Library as.
+    /// The edition of CQL to read every Library as. Support for 2.0 is experimental.
     #[arg(long, value_enum, default_value_t = Version::V1_5)]
     language_version: Version,
     /// Leave out `resultTypeName` and `resultTypeSpecifier`.
