@@ -15,13 +15,42 @@ use crate::types::TypeId;
 
 #[derive(Debug, Default)]
 pub(crate) struct Interface {
+    pub(crate) library: LibraryIdentity,
     members: HashMap<String, Member>,
     functions: HashMap<String, Vec<FunctionSig>>,
     failed_functions: HashSet<String>,
     /// The class types and contexts it declares (CQL 2.0).
     pub(crate) types: DeclaredTypes,
+    /// The conversions it declares (CQL 2.0), in source order.
+    pub(crate) conversions: Vec<ConversionSig>,
     /// Whether every function may be called with fluent syntax, even one not declared `fluent`.
     pub(crate) allow_fluent: bool,
+}
+
+/// The name and version that a Library declares.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct LibraryIdentity {
+    pub(crate) name: String,
+    pub(crate) version: Option<String>,
+}
+
+/// A function that a conversion names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FunctionId {
+    pub(crate) library: LibraryIdentity,
+    pub(crate) name: String,
+    pub(crate) params: Vec<TypeId>,
+}
+
+/// One conversion declaration.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ConversionSig {
+    pub(crate) from: TypeId,
+    pub(crate) to: TypeId,
+    pub(crate) implicit: bool,
+    pub(crate) access: Access,
+    /// `None` when the declaration failed.
+    pub(crate) function: Option<FunctionId>,
 }
 
 /// One named declaration other than a function.
@@ -111,8 +140,9 @@ pub(crate) struct FunctionSig {
 }
 
 impl Interface {
-    pub(crate) fn new(allow_fluent: bool) -> Self {
+    pub(crate) fn new(library: LibraryIdentity, allow_fluent: bool) -> Self {
         Self {
+            library,
             allow_fluent,
             ..Self::default()
         }

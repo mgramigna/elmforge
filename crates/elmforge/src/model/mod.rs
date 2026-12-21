@@ -106,6 +106,97 @@ pub(crate) struct ModelConversion {
     pub(crate) to: TypeId,
     pub(crate) library: String,
     pub(crate) function: String,
+    /// Its position in the Model Info.
+    position: usize,
+}
+
+impl ModelConversion {
+    /// Whether `other` converts by the same function.
+    pub(crate) fn same_function(&self, other: &Self) -> bool {
+        (&self.library, &self.function) == (&other.library, &other.function)
+    }
+}
+
+/// A conversion that a Library declares (CQL 2.0), as the Library that uses it sees it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DeclaredConversion {
+    pub(crate) from: TypeId,
+    pub(crate) to: TypeId,
+    /// Whether it applies without a `convert`.
+    pub(crate) implicit: bool,
+    pub(crate) function: ConversionFunction,
+}
+
+/// The declared conversions in effect in a Library, by the type they convert.
+#[derive(Debug, Default)]
+pub(crate) struct DeclaredConversions {
+    /// In the order of their declarations, the Library's own first.
+    all: Vec<DeclaredConversion>,
+    /// The positions of those from a named type.
+    named: HashMap<TypeId, Vec<usize>>,
+    /// The positions of the others.
+    structured: Vec<usize>,
+}
+
+impl DeclaredConversions {
+    /// Returns its position.
+    pub(crate) fn push(&mut self, conversion: DeclaredConversion) -> usize {
+        let position = self.all.len();
+        if conversion.from.is_named() {
+            self.named
+                .entry(conversion.from)
+                .or_default()
+                .push(position);
+        } else {
+            self.structured.push(position);
+        }
+        self.all.push(conversion);
+        position
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.all.is_empty()
+    }
+
+    pub(crate) fn all(&self) -> &[DeclaredConversion] {
+        &self.all
+    }
+
+    pub(crate) fn get_mut(&mut self, position: usize) -> Option<&mut DeclaredConversion> {
+        self.all.get_mut(position)
+    }
+
+    /// Those from exactly the named type `from`, or every one from a structured type if it is one,
+    /// with their positions.
+    pub(crate) fn like(
+        &self,
+        from: TypeId,
+    ) -> impl Iterator<Item = (usize, &DeclaredConversion)> + use<'_> {
+        let positions = if from.is_named() {
+            self.named.get(&from).map_or(&[][..], Vec::as_slice)
+        } else {
+            &self.structured
+        };
+        let conversions = positions.iter();
+        conversions.filter_map(|&position| Some((position, self.all.get(position)?)))
+    }
+}
+
+/// The function of a [`DeclaredConversion`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ConversionFunction {
+    /// The Library's own, by its definition's index.
+    Own(usize),
+    /// An included Library's, by the index of the `include`.
+    Included {
+        include: usize,
+        name: String,
+        params: Vec<TypeId>,
+    },
+    /// One of a Library that only an included Library includes.
+    NotIncluded { library: String, name: String },
+    /// One that failed, or that cannot convert these types, which has been reported.
+    Failed,
 }
 
 /// An element of a class, with its type resolved.
@@ -276,8 +367,8 @@ impl Model {
             });
         }
         model.check_bases(&ranges)?;
-        for conversion in info.conversions {
-            model.add_conversion(types, conversion)?;
+        for (position, conversion) in info.conversions.into_iter().enumerate() {
+            model.add_conversion(types, conversion, position)?;
         }
         let mut contexts = HashMap::with_capacity(info.contexts.len());
         for context in info.contexts {
@@ -318,7 +409,12 @@ impl Model {
 
     /// Indexes a conversion. A second one between the same types would make every use of either
     /// ambiguous.
-    fn add_conversion(&mut self, types: &Types, info: info::ConversionInfo) -> Result<(), Problem> {
+    fn add_conversion(
+        &mut self,
+        types: &Types,
+        info: info::ConversionInfo,
+        position: usize,
+    ) -> Result<(), Problem> {
         let from = self.declared(types, &info.from, info.range)?;
         let to = self.declared(types, &info.to, info.range)?;
         let conversions = self.conversions.entry(from).or_default();
@@ -333,6 +429,7 @@ impl Model {
             to,
             library: info.library,
             function: info.function,
+            position,
         });
         Ok(())
     }
@@ -342,9 +439,11 @@ impl Model {
         self.conversions.get(&from).map_or(&[], Vec::as_slice)
     }
 
-    /// Every implicit conversion it declares.
-    pub(crate) fn all_conversions(&self) -> impl Iterator<Item = &ModelConversion> {
-        self.conversions.values().flatten()
+    /// Every implicit conversion it declares, in source order.
+    pub(crate) fn all_conversions(&self) -> Vec<&ModelConversion> {
+        let mut conversions: Vec<_> = self.conversions.values().flatten().collect();
+        conversions.sort_unstable_by_key(|conversion| conversion.position);
+        conversions
     }
 
     /// Every context it declares, by name, in no order.

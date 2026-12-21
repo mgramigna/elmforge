@@ -39,6 +39,11 @@ impl TypeId {
         (self.0 < MODEL_BASE).then_some(self.0 as usize)
     }
 
+    /// Whether this is a named type, of System or a Model.
+    pub(crate) fn is_named(self) -> bool {
+        self.0 < COMPOSITE_BASE
+    }
+
     /// Whether this is a named type of a Model other than System.
     pub(crate) fn is_model(self) -> bool {
         (MODEL_BASE..COMPOSITE_BASE).contains(&self.0)

@@ -155,8 +155,8 @@ pub enum Code {
     UnitArbitrary,
     /// A name that refers to nothing in scope.
     UnresolvedName,
-    /// A definition that refers to itself, or a declared type that extends itself, directly or
-    /// through others.
+    /// A definition that refers to itself, also by a conversion it needs, or a declared type that
+    /// extends itself, directly or through others.
     CircularReference,
     /// A call that no overload accepts, even with implicit conversions.
     NoMatchingOverload,
@@ -184,11 +184,17 @@ pub enum Code {
     ModelNameMismatch,
     /// A Model Info whose version differs from the one asked for, or that declares none.
     ModelVersionMismatch,
-    /// Two models used that convert between the same types by different functions.
+    /// Two conversions between the same types by different functions: of two models used, or of a CQL
+    /// 2.0 declaration in the Library or one it includes and any other, System's included. Or a value
+    /// that declared conversions convert to several alternatives of a Choice equally well.
     AmbiguousConversion,
     /// An implicit conversion whose function is not available: its Library is not included, or has
     /// no such function.
     ConversionUnavailable,
+    /// A CQL 2.0 conversion declaration from a type to itself, a supertype, or another type that its
+    /// values are cast to, or that a used model converts a supertype of it to, which would never
+    /// apply.
+    ConversionRedundant,
     /// A warning: a conditional whose branches have no common type, so its result is a Choice.
     ConditionalChoice,
     /// A second version of a model the compilation already uses.
@@ -320,6 +326,7 @@ impl Code {
             Self::ModelVersionMismatch => "model/version-mismatch",
             Self::AmbiguousConversion => "model/ambiguous-conversion",
             Self::ConversionUnavailable => "type/conversion-unavailable",
+            Self::ConversionRedundant => "type/conversion-redundant",
             Self::ConditionalChoice => "type/conditional-choice",
             Self::ModelVersionConflict => "model/version-conflict",
             Self::ModelInfoMalformed => "model/malformed",

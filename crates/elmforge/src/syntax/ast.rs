@@ -34,6 +34,8 @@ pub(crate) struct Library {
     /// The names of the context declarations that failed, already reported. References to them fail
     /// silently.
     pub(crate) failed_contexts: Vec<Text>,
+    /// The conversions it declares (CQL 2.0), in source order. A conversion has no name.
+    pub(crate) conversions: Vec<ConversionDef>,
     /// Each declaration's comment tags, by where it starts.
     pub(crate) tags: HashMap<u32, Vec<Tag>>,
 }
@@ -329,6 +331,21 @@ pub(crate) struct ContextTypeDef {
     /// The path of each key element from the subject.
     pub(crate) keys: Vec<CodePath>,
     /// From `define` to the `}`.
+    pub(crate) range: TextRange,
+}
+
+/// `define [access] (implicit | explicit) conversion from <type> to <type> using <function>`
+/// (CQL 2.0).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ConversionDef {
+    pub(crate) access: Access,
+    /// Whether it applies without a `convert`.
+    pub(crate) implicit: bool,
+    pub(crate) from: TypeSpec,
+    pub(crate) to: TypeSpec,
+    /// The function that converts, which an include's local name may qualify.
+    pub(crate) function: QualifiedName,
+    /// From `define` to the function's name.
     pub(crate) range: TextRange,
 }
 

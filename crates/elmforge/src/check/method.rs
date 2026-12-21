@@ -20,7 +20,9 @@
 use std::collections::HashSet;
 
 use super::query::THIS;
-use super::{Checker, NodeId, NodeKind, QueryNode, QueryScope, ReturnNode, StructureOperator};
+use super::{
+    Checker, NodeId, NodeKind, Phase, QueryNode, QueryScope, ReturnNode, StructureOperator,
+};
 use crate::LanguageVersion;
 use crate::catalog::{Kind, OperatorName, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
@@ -240,12 +242,14 @@ impl Checker<'_> {
         let before = self.nodes.len();
         let mut operands = vec![self.this(item, name.range)];
         operands.extend(&args);
-        if let Some(resolved) = self.fluent_call(&operands, name, true) {
+        let local = self.bound.functions(&name.value);
+        // An ordinary call that needs no declared conversion is before a fluent one that does.
+        let phase = Phase::before(self.system_takes(name, &args) || self.local_takes(local, &args));
+        if let Some(resolved) = self.fluent_call(&operands, name, (true, phase)) {
             return resolved;
         }
         self.nodes.truncate(before);
-        let local = self.bound.functions(&name.value);
-        if let Some(resolved) = self.user_call(local, args.clone(), name, false) {
+        if let Some(resolved) = self.user_call(local, args.clone(), name, (false, None)) {
             return resolved;
         }
         if gated {
@@ -467,7 +471,7 @@ impl Checker<'_> {
             ("combine", &[other]) => {
                 let mut operands = vec![receiver, other];
                 let types = [self.ty(receiver), self.ty(other)];
-                if resolve::common_type(self.env(), &types, false).is_none() {
+                if resolve::common_type(self.env().undeclared(), &types, false).is_none() {
                     operands = self.lists_of_choice([receiver, other]).to_vec();
                 }
                 let (lists, ty) = self.unify_or_choice(operands);

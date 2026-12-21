@@ -26,6 +26,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use super::declared_context::{CheckedContext, CheckedRelationship};
+use super::declared_conversion::CheckedConversion;
 use super::{CheckedTypeSpec, Checker};
 use crate::bind::Binding;
 use crate::catalog::{Kind, SYSTEM};
@@ -74,6 +75,9 @@ pub(super) struct OwnTypes<'a> {
     pub(super) types: DeclaredTypes,
     /// By position in the Model: the declarations.
     defs: Vec<&'a TypeDef>,
+    /// The position in the Model of each type declaration, in source order; `None` for one that lost
+    /// its name to another.
+    positions: Vec<Option<usize>>,
 }
 
 /// What a name means among the types of the included Libraries.
@@ -151,16 +155,21 @@ pub(super) struct LibraryTags {
 pub(crate) struct CheckedModel {
     pub(crate) types: Vec<CheckedType>,
     pub(crate) contexts: Vec<CheckedContext>,
+    pub(crate) conversions: Vec<CheckedConversion>,
 }
 
 impl Checker<'_> {
     /// Resolves the types and the contexts that the Library declares. Contexts come after every
-    /// type, and the relationships of the types after every context, so that each may be declared
-    /// in any order.
+    /// type, and the relationships of the types, which may take a conversion, after every
+    /// conversion ([`Self::type_relationships`]), so that each may be declared in any order.
     pub(super) fn declared_model(&mut self, source: &Source, cache: &Cache) -> CheckedModel {
         let library = self.library;
         let has_types = !(library.types.is_empty() && library.failed_types.is_empty());
         if !has_types && library.context_defs.is_empty() && library.failed_contexts.is_empty() {
+            if !library.conversions.is_empty() {
+                // It is a model without types, so its tags can only be unsupported or invalid.
+                self.model_tags();
+            }
             return CheckedModel::default();
         }
         let tags = self.model_tags();
@@ -227,6 +236,7 @@ impl Checker<'_> {
                     .collect(),
             },
             defs: kept.clone(),
+            positions: positions.clone(),
         });
         let Some(model) = model else {
             return CheckedModel::default();
@@ -236,20 +246,36 @@ impl Checker<'_> {
             .zip(&metadata)
             .filter_map(|(position, metadata)| position.map(|_| metadata.code_path.clone()))
             .collect();
-        let mut types = self.type_bodies(&model, &kept, &positions, metadata, &prohibited);
+        let types = self.type_bodies(&model, &kept, &positions, metadata, &prohibited);
         self.code_paths(&model, &paths);
         let contexts = self.declared_contexts(&model, &tags);
-        let found: Vec<_> = library
-            .types
-            .iter()
-            .zip(&positions)
-            .map(|(def, position)| (self.relationships(&model, def, *position), position))
-            .filter_map(|(relationships, position)| position.map(|_| relationships))
-            .collect();
-        for (ty, relationships) in types.iter_mut().zip(found) {
+        CheckedModel {
+            types,
+            contexts,
+            conversions: Vec::new(),
+        }
+    }
+
+    /// Resolves the relationships of the types that the Library declares, once its contexts and
+    /// conversions are, and gives them to `checked`.
+    pub(super) fn type_relationships(&mut self, checked: &mut CheckedModel) {
+        let own = self.own.as_ref();
+        let Some((model, positions)) =
+            own.and_then(|own| Some((own.types.model.clone()?, own.positions.clone())))
+        else {
+            return;
+        };
+        let mut found = Vec::with_capacity(checked.types.len());
+        for (def, position) in self.library.types.iter().zip(positions) {
+            // Checked even for a declaration that lost its name, for its Diagnostics.
+            let relationships = self.relationships(&model, def, position);
+            if position.is_some() {
+                found.push(relationships);
+            }
+        }
+        for (ty, relationships) in checked.types.iter_mut().zip(found) {
             ty.relationships = relationships;
         }
-        CheckedModel { types, contexts }
     }
 
     /// Everything that the Model of the types `kept` and of the Library's contexts depends on.
@@ -398,7 +424,7 @@ impl Checker<'_> {
                         })
                     })
                     .collect(),
-                // They need the contexts, which come later.
+                // They need the contexts and conversions, which come later.
                 relationships: Vec::new(),
                 range: ty.range,
             });

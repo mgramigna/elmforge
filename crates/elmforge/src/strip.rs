@@ -702,7 +702,13 @@ fn strip_headers(library: &mut Library, options: &Options) -> Result<(), &'stati
                 strip_named(&mut def.context_type, options);
                 continue;
             }
-            _ => return Err("a model information definition other than a class or a context"),
+            AnyInfoDef::ConversionInfoDef(def) => {
+                metadata!(def).strip(options);
+                strip_specifier(&mut def.from_type_specifier, options);
+                strip_specifier(&mut def.to_type_specifier, options);
+                continue;
+            }
+            _ => return Err("a definition of another kind of type"),
         };
         metadata!(def).strip(options);
         strip_specifier(&mut def.base_type_specifier, options);

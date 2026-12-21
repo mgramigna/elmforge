@@ -85,7 +85,7 @@ impl AgeFunction {
     }
 
     /// Its overloads. Ages in hours and smaller units need a `DateTime`.
-    fn signatures(self) -> Vec<Vec<TypeId>> {
+    pub(super) fn signatures(self) -> Vec<Vec<TypeId>> {
         let operands = usize::from(self.calculate) + usize::from(self.at);
         if operands == 0 {
             return vec![Vec::new()];

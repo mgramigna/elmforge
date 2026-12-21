@@ -23,40 +23,41 @@ use elmforge_elm::{
     ChoiceTypeSpecifier, ClassInfoDef, ClassInfoDefElement, Coalesce, CodeDef, CodeRef,
     CodeSystemContains, CodeSystemContainsAny, CodeSystemDef, CodeSystemRef, Collapse, Combine,
     Comparable, Concatenate, Concept, ConceptDef, ConceptRef, Contains, ContextDef, ContextInfoDef,
-    ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime, ConvertsToDecimal,
-    ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio, ConvertsToString,
-    ConvertsToTime, Count, CqlToElmBase, Date, DateFrom, DateTime, DateTimeComponentFrom,
-    DateTimePrecision, Decimal, Descendants, Descendents, DifferenceBetween, DirectiveDef,
-    Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal, Equivalent, EquivalentContains,
-    EquivalentIn, Except, Exists, Exp, Expand, Expression, ExpressionDef, ExpressionRef, First,
-    Flatten, Floor, FunctionDef, FunctionRef, GeometricMean, Greater, GreaterOrEqual, HighBoundary,
-    IdentifierRef, If, Implies, In, InCodeSystem, InValueSet, IncludeDef, IncludedIn, Includes,
-    IndexOf, Indexer, Instance, InstanceElement, Intersect, Interval, IntervalTypeSpecifier, Is,
-    IsFalse, IsNull, IsTrue, Iteration, Last, LastPositionOf, Length, Less, LessOrEqual, LetClause,
-    Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryContexts, LibraryDirectives,
-    LibraryIncludes, LibraryInfoDefs, LibraryParameters, LibraryStatements, LibraryUsings,
-    LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log, LowBoundary, Lower, Matches, Max,
-    MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message, Min, MinValue, Mode, Modulo,
-    Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef, OperandRef, Or, Overlaps,
-    OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom, PopulationStdDev,
-    PopulationVariance, PositionOf, Power, Precision, Predecessor, Product, ProperContains,
-    ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query, QueryLetRef,
-    Ratio, RelationshipClause, RelationshipInfoDef, Repeat, ReplaceMatches, Retrieve, ReturnClause,
-    Round, SameAs, SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause,
-    SortDirection, Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, SubsumedBy,
-    Subsumes, Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean,
-    ToChars, ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger, ToList, ToLong, ToQuantity,
-    ToRatio, ToString, ToTime, Today, Total, Truncate, TruncatedDivide, Tuple, TupleElement,
-    TupleElementDefinition, TupleTypeSpecifier, TypeSpecifier, Union, Upper, UsingDef,
-    ValueSetContains, ValueSetContainsAny, ValueSetDef, ValueSetRef, Variance, VersionedIdentifier,
-    Width, With, Without, Xor,
+    ConversionInfoDef, ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime,
+    ConvertsToDecimal, ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio,
+    ConvertsToString, ConvertsToTime, Count, CqlToElmBase, Date, DateFrom, DateTime,
+    DateTimeComponentFrom, DateTimePrecision, Decimal, Descendants, Descendents, DifferenceBetween,
+    DirectiveDef, Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal, Equivalent,
+    EquivalentContains, EquivalentIn, Except, Exists, Exp, Expand, Expression, ExpressionDef,
+    ExpressionRef, First, Flatten, Floor, FunctionDef, FunctionRef, GeometricMean, Greater,
+    GreaterOrEqual, HighBoundary, IdentifierRef, If, Implies, In, InCodeSystem, InValueSet,
+    IncludeDef, IncludedIn, Includes, IndexOf, Indexer, Instance, InstanceElement, Intersect,
+    Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull, IsTrue, Iteration, Last, LastPositionOf,
+    Length, Less, LessOrEqual, LetClause, Library, LibraryCodeSystems, LibraryCodes,
+    LibraryConcepts, LibraryContexts, LibraryDirectives, LibraryIncludes, LibraryInfoDefs,
+    LibraryParameters, LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier,
+    Literal, Ln, Log, LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter,
+    MeetsBefore, Message, Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not,
+    Now, Null, OperandDef, OperandRef, Or, Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef,
+    ParameterRef, PointFrom, PopulationStdDev, PopulationVariance, PositionOf, Power, Precision,
+    Predecessor, Product, ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property,
+    QName, Quantity, Query, QueryLetRef, Ratio, RelationshipClause, RelationshipInfoDef, Repeat,
+    ReplaceMatches, Retrieve, ReturnClause, Round, SameAs, SameOrAfter, SameOrBefore,
+    SingletonFrom, Size, Slice, SortByItem, SortClause, SortDirection, Split, SplitOnMatches,
+    Start, Starts, StartsWith, StdDev, Substring, SubsumedBy, Subsumes, Subtract, Successor, Sum,
+    Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept, ToDate,
+    ToDateTime, ToDecimal, ToInteger, ToList, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today,
+    Total, Truncate, TruncatedDivide, Tuple, TupleElement, TupleElementDefinition,
+    TupleTypeSpecifier, TypeSpecifier, Union, Upper, UsingDef, ValueSetContains,
+    ValueSetContainsAny, ValueSetDef, ValueSetRef, Variance, VersionedIdentifier, Width, With,
+    Without, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
 use crate::check::{
-    CheckedContext, CheckedDef, CheckedInclude, CheckedKind, CheckedLibrary, CheckedOperand,
-    CheckedRelationship, CheckedType, CheckedTypeSpec, CheckedUsing, Closed, ConvertKind,
-    ElementOf, Node, NodeId, NodeKind, Origin, QueryNode, RatioTerm, RefKind, SortKey,
+    CheckedContext, CheckedConversion, CheckedDef, CheckedInclude, CheckedKind, CheckedLibrary,
+    CheckedOperand, CheckedRelationship, CheckedType, CheckedTypeSpec, CheckedUsing, Closed,
+    ConvertKind, ElementOf, Node, NodeId, NodeKind, Origin, QueryNode, RatioTerm, RefKind, SortKey,
     StructureOperator, TermRef, Tree,
 };
 use crate::diagnostic::{Code, Diagnostic};
@@ -94,6 +95,13 @@ struct Sections {
     codes: Vec<CodeDef>,
     concepts: Vec<ConceptDef>,
     statements: Vec<AnyExpressionDef>,
+}
+
+/// One part of the model that a Library declares.
+enum Info<'a> {
+    Type(&'a CheckedType),
+    Context(&'a CheckedContext),
+    Conversion(&'a CheckedConversion),
 }
 
 /// The ELM depth of the root of a Checked Tree, and of the nodes numbered outside one, inside
@@ -415,23 +423,48 @@ impl Lowerer<'_> {
         (!def.is_empty()).then_some(LibraryContexts { def })
     }
 
-    /// The class types and the contexts the Library declares, in source order. The namespace of each
-    /// type is the name of its model, which is the Library's (03-developersguide#model-metadata).
-    /// `InfoDef` has no access level.
+    /// The class types, contexts and conversions the Library declares, in source order. The
+    /// namespace of each type is the name of its model, which is the Library's
+    /// (03-developersguide#model-metadata). `InfoDef` has no access level.
     fn info_defs(&mut self, library: &CheckedLibrary) -> Result<Vec<AnyInfoDef>, Box<Diagnostic>> {
         let model = &library.model;
-        let mut defs = Vec::with_capacity(model.types.len() + model.contexts.len());
-        let mut contexts = model.contexts.iter().peekable();
-        for ty in &model.types {
-            while let Some(context) = contexts.next_if(|c| c.range.start < ty.range.start) {
-                defs.push(self.context_info(context)?);
-            }
-            defs.push(self.class_info(ty, &library.name)?);
-        }
-        for context in contexts {
-            defs.push(self.context_info(context)?);
+        let types = model.types.iter();
+        let contexts = model.contexts.iter();
+        let conversions = model.conversions.iter();
+        let mut declared: Vec<(u32, Info)> = types
+            .map(|ty| (ty.range.start, Info::Type(ty)))
+            .chain(contexts.map(|context| (context.range.start, Info::Context(context))))
+            .chain(conversions.map(|c| (c.range.start, Info::Conversion(c))))
+            .collect();
+        declared.sort_by_key(|&(start, _)| start);
+        let mut defs = Vec::with_capacity(declared.len());
+        for (_, info) in declared {
+            defs.push(match info {
+                Info::Type(ty) => self.class_info(ty, &library.name)?,
+                Info::Context(context) => self.context_info(context)?,
+                Info::Conversion(conversion) => self.conversion_info(conversion)?,
+            });
         }
         Ok(defs)
+    }
+
+    /// The schema has no field for whether the conversion is implicit, nor for its access level.
+    // spec: 04-logicalspecification#conversioninfodef
+    fn conversion_info(
+        &mut self,
+        conversion: &CheckedConversion,
+    ) -> Result<AnyInfoDef, Box<Diagnostic>> {
+        let (local_id, locator) = self.number_declaration(conversion.range);
+        Ok(AnyInfoDef::ConversionInfoDef(ConversionInfoDef {
+            local_id,
+            locator,
+            result_type_name: None,
+            function_name: Some(conversion.function.clone()),
+            annotation: self.annotation(conversion.range),
+            result_type_specifier: None,
+            from_type_specifier: self.declared_type(&conversion.from)?,
+            to_type_specifier: self.declared_type(&conversion.to)?,
+        }))
     }
 
     // spec: 04-logicalspecification#contextinfodef
