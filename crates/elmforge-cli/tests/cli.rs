@@ -548,6 +548,68 @@ fn a_model_library_on_the_path_gives_its_contexts_to_a_consumer() {
     assert_eq!(written[0], written[1]);
 }
 
+/// A model over the bundled FHIR Model Info, shared logic over it, and a measure that uses both.
+const MEASURE_LIBRARIES: [(&str, &str); 3] = [
+    (
+        "ClinicModel.cql",
+        "library ClinicModel version '1'\nusing FHIR version '4.0.1'\n\
+         define context Patient of type FHIR.Patient with key { id }\n\
+         define type Dose extends FHIR.Element { amount Decimal }\n\
+         define type Visit { subject FHIR.Reference, reason Concept, dose Dose, at DateTime }\n\
+         retrievable primary code path reason related to Patient by { subject }\n\
+         define implicit conversion from Dose to System.Quantity using ToMg\n\
+         define function ToMg(dose Dose): System.Quantity { value: dose.amount, unit: 'mg' }\n",
+    ),
+    (
+        "Shared.cql",
+        "library Shared version '2'\ninclude ClinicModel version '1' called C\n\
+         parameter Cutoff DateTime\n\
+         define function Early(visit C.Visit): visit.at before Cutoff\n",
+    ),
+    (
+        "Measure.cql",
+        "#DefaultComparisonPrecision: 'minute' override included libraries\n\
+         library Measure version '3'\ninclude ClinicModel version '1' called C\n\
+         include Shared version '2' called S bind { Cutoff: end of Period }\n\
+         valueset Reasons: 'http://example.org/reasons'\n\
+         parameter Period Interval<DateTime>\ncontext C.Patient\n\
+         define Large: [C.Visit: Reasons] V where S.Early(V) and V.dose > 5 'mg'\n",
+    ),
+];
+
+#[test]
+fn a_measure_over_a_model_library_comes_with_the_library_its_policy_changes() {
+    let dir = corpus(&MEASURE_LIBRARIES);
+    let (report, out) = compile_v2(dir.path(), &["Measure.cql"]);
+    assert_eq!(codes(&report), [[""; 0]]);
+    let included = report["libraries"][0]["included"].as_array().unwrap();
+    assert_eq!(included.len(), 1);
+    assert!(included[0].as_str().unwrap().ends_with("Shared-2.json"));
+    // The model does not depend on the policy, so it is not written.
+    assert!(!out.path().join("ClinicModel-1.json").exists());
+    let shared = read_json(&out.path().join("Shared-2.json"));
+    let function = &shared["library"]["statements"]["def"][0];
+    assert_eq!(function["expression"]["precision"], "Minute");
+    let measure = read_json(&out.path().join("Measure-3.json"));
+    let include = &measure["library"]["includes"]["def"][1];
+    assert_eq!(include["bind"]["element"][0]["name"], "Cutoff");
+    let defs = measure["library"]["statements"]["def"].as_array().unwrap();
+    let large = defs.iter().find(|def| def["name"] == "Large").unwrap();
+    let query = &large["expression"];
+    assert_eq!(
+        query["source"][0]["expression"]["dataType"],
+        "{ClinicModel}Visit"
+    );
+    let conversion = &query["where"]["operand"][1]["operand"][0];
+    assert_eq!(conversion["type"], "FunctionRef");
+    assert_eq!(conversion["libraryName"], "C");
+    assert_eq!(conversion["name"], "ToMg");
+
+    // The policy and its `Shared` do not fit a run that writes `Shared` as a root too.
+    let (report, _) = compile_v2(dir.path(), &["Shared.cql", "Measure.cql"]);
+    assert_eq!(codes(&report), [vec![], vec!["cli/duplicate-output"]]);
+}
+
 #[test]
 fn a_consumer_gets_the_code_of_a_context_it_cannot_use() {
     let mut files = CONTEXT_LIBRARIES.to_vec();

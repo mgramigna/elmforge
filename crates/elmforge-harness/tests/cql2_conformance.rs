@@ -573,6 +573,44 @@ fn equivalent_membership_cases_compile_to_binary_expressions_at_two() {
     }
 }
 
+/// The bounds are the compiler's too: at 1.5 each tagged case that uses something new is one version
+/// Diagnostic and no ELM (ADR 0007), and the precision cases, which do not, compile.
+#[test]
+fn one_five_rejects_the_tagged_cases_that_need_two() {
+    let one_five = cache(LanguageVersion::V1_5);
+    let mut rejected = 0;
+    for (case, ..) in suite().iter().filter(|(_, one, two)| !one && *two) {
+        let (_, compilation) = compile_case(case, &one_five).unwrap();
+        let codes: Vec<Code> = compilation.diagnostics.iter().map(|d| d.code).collect();
+        if PRECISION
+            .iter()
+            .any(|(test, ..)| case.name == format!("{ARITHMETIC_TESTS}/{test}"))
+        {
+            assert_eq!(codes, [], "{}", case.name);
+            continue;
+        }
+        assert_eq!(codes, [Code::LanguageVersionRequired], "{}", case.name);
+        assert!(compilation.elm.is_none(), "{}", case.name);
+        rejected += 1;
+    }
+    assert_eq!(rejected, 22);
+}
+
+/// A 1.5 Library keeps its meaning under 2.0 (ADR 0010): each case that applies to both versions
+/// has the same Diagnostics and ELM.
+#[test]
+fn shared_cases_compile_the_same_under_both_versions() {
+    let (one_five, two) = (cache(LanguageVersion::V1_5), cache(LanguageVersion::V2_0));
+    let mut differ = Vec::new();
+    for (case, ..) in suite().iter().filter(|(_, one, two)| *one && *two) {
+        let [old, new] = [&one_five, &two].map(|cache| compile_case(case, cache).unwrap().1);
+        if old != new {
+            differ.push(case.name.as_str());
+        }
+    }
+    assert_eq!(differ, [""; 0]);
+}
+
 /// The new functions reuse ELM nodes already emitted in 1.5.
 #[test]
 fn existing_slice_and_matches_expressions_compile_the_same_under_both_versions() {

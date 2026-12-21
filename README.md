@@ -63,7 +63,7 @@ See [`tools/bench/`](tools/bench/README.md) to run the suite and [the full M3 Ma
 
 Elmforge is in beta (0.x): the Rust API, CLI flags, and emitted ELM may change between releases.
 
-- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` enables partial 2.0 support, including [`Slice`](https://cql.hl7.org/09-b-cqlreference.html#slice) with one, two or three arguments, [`MatchesFull`](https://cql.hl7.org/09-b-cqlreference.html#matchesfull) as a function or receiver method, the [`repeatAll`](https://cql.hl7.org/16-i-fhirpathtranslation.html#repeatall) method, and [class types](#declared-types), [contexts](#declared-contexts-and-retrievable-types) and [conversions](#declared-conversions) declared in a Library, which [Libraries that include it](#types-of-included-libraries) can use. Local functions still take precedence over System functions in both versions.
+- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` opts in to the [supported parts of CQL 2.0](#cql-20-conformance). In both versions, a call finds a local function before a System function of that name, and a System method such as `x.matches(p)` comes before a fluent function of its name.
 - **Models:** Tested against System and FHIR 4.0.1. Other Model Infos (such as QI-Core) can be loaded with `--model-path`, though no corpus covers them yet.
 - **Deviations:** Intentional differences from the Reference Translator are listed in [`tests/deviations.toml`](tests/deviations.toml). Check it before filing a discrepancy.
 
@@ -71,7 +71,34 @@ If a Library fails to compile, differs unexpectedly from the Reference Translato
 
 ### CQL 2.0 conformance
 
-All 27 cases introduced in 2.0 in the [pinned suite](tools/spec/sources.json) compile and have ELM checks. The Reference Translator has no 2.0 mode, so the [2.0 tests](crates/elmforge-harness/tests/cql2_conformance.rs) use independently written expectations alongside the existing 1.5 Oracles.
+CQL 2.0 support is opt-in. This section keeps four things apart: what compiles and is tested, how Elmforge fills gaps in the publication, what it does not support, and what has run on an engine.
+
+**Compiled and tested.** Each feature has ELM and Diagnostic checks under 2.0, and version checks under 1.5. [Cross-feature tests](crates/elmforge/tests/cross_feature.rs) combine a model Library, a shared Library with a `bind`, and a precision policy, on clean and shared caches.
+
+| Feature | Tests |
+| --- | --- |
+| [Operators and methods](#operators-and-methods): `Slice`, `MatchesFull`, Quantity `Round`, `Comparable`, `repeatAll`, `select` | [language_version](crates/elmforge/tests/language_version.rs), [quantity_operators](crates/elmforge/tests/quantity_operators.rs), [repeat_all](crates/elmforge/tests/repeat_all.rs) |
+| [`~in`, `~contains` and Retrieve comparators](#equivalent-membership-and-retrieves) | [terminology_membership](crates/elmforge/tests/terminology_membership.rs), [retrieve_comparators](crates/elmforge/tests/retrieve_comparators.rs) |
+| [`union`, `intersect` and `except` with `all` or `all ordered`](#set-operators) | [set_operators](crates/elmforge/tests/set_operators.rs) |
+| [Empty Concepts and Tuple types](#empty-forms) | [empty_forms](crates/elmforge/tests/empty_forms.rs) |
+| [Qualified and aliased models](#model-references) | [model_aliases](crates/elmforge/tests/model_aliases.rs) |
+| [Parameter binding](#parameter-binding) and [constraints](#parameter-constraints) | [parameter_binding](crates/elmforge/tests/parameter_binding.rs), [parameter_constraints](crates/elmforge/tests/parameter_constraints.rs) |
+| [Directives](#directives) and [precision policies across includes](#included-libraries) | [directives](crates/elmforge/tests/directives.rs), [precision_policies](crates/elmforge/tests/precision_policies.rs) |
+| Declared [types](#declared-types), [through includes](#types-of-included-libraries), [contexts](#declared-contexts-and-retrievable-types) and [conversions](#declared-conversions) | [declared_types](crates/elmforge/tests/declared_types.rs), [included_types](crates/elmforge/tests/included_types.rs), [declared_contexts](crates/elmforge/tests/declared_contexts.rs), [declared_conversions](crates/elmforge/tests/declared_conversions.rs) |
+
+**Publication gaps.** Where the grammar, guides, schemas and examples disagree or say nothing, the section of each feature gives Elmforge's reading and what it conflicts with. These are Elmforge's choices, not HL7's rulings.
+
+**Unsupported.** These get an `unsupported` Diagnostic and no ELM:
+
+- Only in 2.0: a declared type's `@primaryValueSetPath`; an element's `@oneBased`, `@target`, `@min`, `@max` and `@binding`; a model Library's `@targetUrl`, `@targetVersion`, `@targetQualifier`, `@defaultContext` and `@patientClassIdentifier`; a context key or relationship by a function; and a conversion by a System function.
+- In both versions: a namespace-qualified Library name, a Library without a `library` declaration, an external constant such as `%name`, a Retrieve that compares a value set or code system code path with another, `$index` in a query inside a method's argument, and a type written as a String, as in `ofType('Choice<Integer>')`, other than a name, `List` or `Interval`.
+- In a Model Info, in both versions: `targetUrl`, a type with a `target`, generic types, and a conversion of a choice type.
+
+**Execution.** Only the cases below have a repeatable run, by `node tools/e2e/run.ts --cql-2`: 8 of 27 match on `@cqframework/cql` 5.7.0. The sections note single checks of Quantity operators, `repeatAll` and `select` on that engine. Everything else in 2.0 is verified as ELM only.
+
+#### Conformance Suite cases
+
+All 27 cases introduced in 2.0 in the [pinned suite](tools/spec/sources.json) compile and have ELM checks. The Reference Translator has no 2.0 mode, so the [2.0 tests](crates/elmforge-harness/tests/cql2_conformance.rs) use independently written expectations alongside the existing 1.5 Oracles. They also apply the suite's version bounds. Of its 2,043 cases, these 27 need 2.0, and 22 of them get a version Diagnostic under 1.5. The other five test the precision of predecessors and successors, and replace five that end at 1.5.3. One ends at 1.3 and never runs. The remaining 2,010 give the same ELM and Diagnostics under both versions.
 
 | Cases | Compiler checks | Runtime matches on `@cqframework/cql` 5.7.0 |
 | --- | --- | --- |
@@ -79,6 +106,8 @@ All 27 cases introduced in 2.0 in the [pinned suite](tools/spec/sources.json) co
 | `MatchesFull` | All 3 emit Boolean `Matches` with a full-string pattern and preserve null propagation. | 3 of 3. |
 | `~in` and `~contains` | All 9 emit Boolean `EquivalentIn` or `EquivalentContains` with operands in source order and typed nulls. | 0 of 9. The engine cannot load either ELM node. |
 | `Predecessor` and `Successor` | All 5 preserve the input precision of Decimal and Quantity literals. | 0 of 5. The engine uses a fixed step of 0.00000001. |
+
+#### Equivalent membership and Retrieves
 
 For list membership by equivalence, write [`'a' ~in { 'A' }`](https://cql.hl7.org/09-b-cqlreference.html#equivalentin) or [`{ 'A' } ~contains 'a'`](https://cql.hl7.org/09-b-cqlreference.html#equivalentcontains). Against a `ValueSet` or `CodeSystem` (named or expression-valued), [`~in`](https://cql.hl7.org/09-b-cqlreference.html#equivalentin-valueset) emits `InValueSet` / `AnyInValueSet` / `InCodeSystem` / `AnyInCodeSystem` and [`~contains`](https://cql.hl7.org/09-b-cqlreference.html#equivalentcontains-valueset) emits `ValueSetContains` / `ValueSetContainsAny` / `CodeSystemContains` / `CodeSystemContainsAny` ([compiler tests](crates/elmforge/tests/terminology_membership.rs)). Elmforge requires a word boundary after each operator to preserve expressions such as `x ~inside`, where `inside` is a name. The 2.0 grammar allows a date or time precision after any membership operator. The [ELM definitions](https://cql.hl7.org/04-logicalspecification.html#equivalentin) for equivalent membership have no precision field, so Elmforge reports a Diagnostic at an explicit precision.
 
@@ -88,17 +117,13 @@ In a Retrieve, 2.0 adds the [`contains`, `~in` and `~contains` code comparators]
 - The [Author's Guide](https://cql.hl7.org/02-authorsguide.html#filtering-with-terminology) still infers `in` for a value set or code system and `~` otherwise. The change summary's implicit example needs `~contains`. Elmforge infers it only for a value set or code system path with a terminology that is neither, where the older rules never resolve. That includes lists, which the specification does not address.
 - A value set or code system terminology against such a path stays unsupported under both versions. The pinned translator has no 2.0 grammar, and at 1.5 rejects the inferred `contains` as unsupported, so these expectations are written from the specification.
 
+#### Operators and methods
+
 The 1.5 ELM schema already contains `Slice` for `Skip`, `Take` and `Tail`. Only calling `Slice` directly as a System function requires 2.0.
 
 Both `MatchesFull(x, p)` and `x.matchesFull(p)` compile to `Matches(x, '^(?:' + p + ')$')`. The [Appendix I mapping](https://cql.hl7.org/16-i-fhirpathtranslation.html#matchesfull) shows bare anchors. Elmforge adds a noncapturing group so both anchors apply to every alternative in patterns like `a|b` without renumbering captures. Ordinary `Matches` passes the pattern through unchanged.
 
 With 2.0 enabled, [`Round`](https://cql.hl7.org/09-b-cqlreference.html#round) accepts a Quantity and optional Integer precision. [`Comparable`](https://cql.hl7.org/04-logicalspecification.html#comparable) tests whether two Quantities have compatible units. Both work as methods, as in `(2.54 'cm').round(1).comparable(1 'm')`. The [compiler tests](crates/elmforge/tests/quantity_operators.rs) check the emitted ELM. The pinned `@cqframework/cql` 5.7.0 engine rejects Quantity rounding and cannot load `Comparable`.
-
-With 2.0 enabled, [`union`, `|`, `intersect` and `except`](https://cql.hl7.org/09-b-cqlreference.html#union-1) take `all` to keep duplicates or `all ordered` to keep duplicates and input order, as in `{ 1, 2 } union all ordered { 2 }`. The list `Union`, `Intersect` or `Except` then carries [`all` and, when requested, `ordered`](https://cql.hl7.org/04-logicalspecification.html#union). Without a modifier, both attributes are omitted and the ELM is unchanged from 1.5. A modified chain stays nested as written. Unmodified chains keep the Reference Translator's pairing. [`X.combine(Y, true)`](https://cql.hl7.org/16-i-fhirpathtranslation.html#combine) emits `X union all ordered Y` ([compiler tests](crates/elmforge/tests/set_operators.rs)). Under 1.5, a set modifier produces a Language Version Diagnostic. A modifier on interval operands, `ordered` before `all`, or a repeated modifier is an error. The following choices address gaps in the publication.
-
-- In the Appendix B `Union` examples, `UnionAll` and `UnionAllOrdered` are written with plain `union` but expect different results. Elmforge follows the grammar and treats them as `union all` and `union all ordered`. The signature names `unionAll` and `unionAllOrdered` (and the matching `intersect` and `except` names) appear in no grammar rule, so Elmforge does not add them as functions.
-- Appendix I maps `X.combine(Y)` to both `Flatten({ X, Y })` and `X union all Y`. Elmforge keeps the 1.5 `Flatten` translation under both versions. The two-argument example covers only `true`. Elmforge maps `X.combine(Y, false)` to `X union all Y`. The flag must be a Boolean literal because it determines the ELM attributes at compile time.
-- Two untyped nulls resolve to the interval overloads without a modifier, as in 1.5. With a modifier, only the list overloads apply, so they become `List<Any>`.
 
 With 2.0 enabled, [`q.item.repeatAll(item)`](https://cql.hl7.org/16-i-fhirpathtranslation.html#repeatall) emits [`Repeat`](https://cql.hl7.org/04-logicalspecification.html#repeat) with `all: true` to request duplicate results. Ordinary `repeat` omits `all` in both versions. Both methods bind `$this` to each item and `$index` to its position. An item's elements take precedence over outer names. The compiler infers the result type by applying the projection twice, so a String-valued `linkId` makes `q.item.repeatAll(linkId)` invalid on the second projection. See [compiler tests](crates/elmforge/tests/repeat_all.rs) and the existing `fhirpath-repeat-element-missing` [Deviation](tests/deviations.toml).
 
@@ -106,13 +131,31 @@ Appendix I defines `repeatAll` only as a method. In 2.0 it takes precedence over
 
 Appendix I also changes [`select`](https://cql.hl7.org/16-i-fhirpathtranslation.html#select) to `return all` in 2.0 (FHIR-53904). Its return clause carries `distinct: false` only in 2.0. The pinned `@cqframework/cql` 5.7.0 engine kept both values in `{ 2, 2 }.select($this)` but could not resolve `$this` in a countdown projection with either `repeat` or `repeatAll`. Duplicate retention for `repeatAll` is verified in ELM only.
 
+#### Set operators
+
+With 2.0 enabled, [`union`, `|`, `intersect` and `except`](https://cql.hl7.org/09-b-cqlreference.html#union-1) take `all` to keep duplicates or `all ordered` to keep duplicates and input order, as in `{ 1, 2 } union all ordered { 2 }`. The list `Union`, `Intersect` or `Except` then carries [`all` and, when requested, `ordered`](https://cql.hl7.org/04-logicalspecification.html#union). Without a modifier, both attributes are omitted and the ELM is unchanged from 1.5. A modified chain stays nested as written. Unmodified chains keep the Reference Translator's pairing. [`X.combine(Y, true)`](https://cql.hl7.org/16-i-fhirpathtranslation.html#combine) emits `X union all ordered Y` ([compiler tests](crates/elmforge/tests/set_operators.rs)). Under 1.5, a set modifier produces a Language Version Diagnostic. A modifier on interval operands, `ordered` before `all`, or a repeated modifier is an error. The following choices address gaps in the publication.
+
+- In the Appendix B `Union` examples, `UnionAll` and `UnionAllOrdered` are written with plain `union` but expect different results. Elmforge follows the grammar and treats them as `union all` and `union all ordered`. The signature names `unionAll` and `unionAllOrdered` (and the matching `intersect` and `except` names) appear in no grammar rule, so Elmforge does not add them as functions.
+- Appendix I maps `X.combine(Y)` to both `Flatten({ X, Y })` and `X union all Y`. Elmforge keeps the 1.5 `Flatten` translation under both versions. The two-argument example covers only `true`. Elmforge maps `X.combine(Y, false)` to `X union all Y`. The flag must be a Boolean literal because it determines the ELM attributes at compile time.
+- Two untyped nulls resolve to the interval overloads without a modifier, as in 1.5. With a modifier, only the list overloads apply, so they become `List<Any>`.
+
+#### Empty forms
+
 CQL 2.0 also accepts `concept K: {}` and `Concept {}` with zero codes, and `Tuple {}` in a type position such as `parameter P Tuple {}`. In either version, write `{:}` for an empty tuple value and `{}` for an empty list. See [ADR 0010](docs/adr/0010-host-chosen-language-version-gate.md#empty-braces) and the [compiler tests](crates/elmforge/tests/empty_forms.rs).
+
+#### Model references
 
 With CQL 2.0, a [model reference](https://cql.hl7.org/03-developersguide.html#data-models-1) can have a namespace, a local alias, or both. For example, `using hl7.fhir.us.core.USCore version '7.0.0' called Core` lets the Library write `context Core.Patient` and `[Core.Encounter]`. The dependency scan and Resolver identify `USCore` in namespace `hl7.fhir.us.core` at version `7.0.0`. The host maps that namespace name to Model Info. The CLI prints the qualified dependency with `elmforge deps` and looks up XML files by the unqualified model name and version. ELM keeps `Core` as the local identifier and uses the Model Info URL in qualified type names ([compiler tests](crates/elmforge/tests/model_aliases.rs)).
 
+#### Parameter binding
+
 With CQL 2.0, an include can [bind the included Library's parameters](https://cql.hl7.org/03-developersguide.html#parameter-binding), as in `include Shared called S bind { AsOf: end of "Measurement Period" }`. The ELM `IncludeDef` carries the values as its `bind` Tuple, and an include without the clause is unchanged ([compiler tests](crates/elmforge/tests/parameter_binding.rs)). A bound value may use the including Library's parameters and System operators. A reference to an expression, a function, a terminology declaration or an included Library, or a Retrieve, is a `parameter/bind-out-of-scope` Diagnostic. Under 1.5 the clause is a Language Version Diagnostic and `bind` stays an ordinary identifier. The publication does not say how a binding is typed, so Elmforge treats each one as an assignment: the name must be a public parameter of the included Library, bound once, and the value must convert implicitly to that parameter's type. The Tuple holds the converted values.
 
+#### Parameter constraints
+
 With CQL 2.0, an expression definition tagged `@constraint: error` or `@constraint: warning` is a [parameter constraint](https://cql.hl7.org/03-developersguide.html#parameter-constraints). The optional `@message` gives the text to report and the optional `@constraintScope` must be `parameter`. The definition keeps all three as tags in its `Annotation`, with or without Source Narrative, and the engine evaluates it: Elmforge never evaluates a constraint, so one that is always `false` or `null` compiles ([compiler tests](crates/elmforge/tests/parameter_constraints.rs)). The body must be Boolean and may use the Library's own parameters and System operators. A Retrieve, or a reference to an expression, a function, a terminology declaration, the context's subject or an included Library, is a `constraint/out-of-scope` Diagnostic at that Retrieve or reference, so data cannot be reached through another definition either. A wrong severity, a `@message` with no text, another scope, a repeated tag, or a `@constraint` on any other declaration is a `constraint/invalid` error at the tag. A `@message` or `@constraintScope` without `@constraint` is a `constraint/tag-ignored` warning and stays an ordinary tag. Under 1.5 all three are ordinary tags. Because these tags carry meaning, Elmforge reads the [comment tags](https://cql.hl7.org/03-developersguide.html#tags) of a declaration with a `@constraint` as published under 2.0: a value runs to the next tag or the end of its comment. Every other declaration keeps the Reference Translator's reading in both versions, which cuts a value at a quotation mark. The 2.0 ELM schema has no element for a constraint and the publication does not say whether a constraint may use other data-free definitions, so Elmforge reads "only has access to local parameters" as it does for a `bind` value.
+
+#### Directives
 
 With CQL 2.0, [directives](https://cql.hl7.org/03-developersguide.html#directives) can come before the `library` declaration, and each stays in the ELM `Library.directives` as written. [`#DefaultComparisonPrecision: 'minute'`](https://cql.hl7.org/03-developersguide.html#defaultcomparisonprecision) gives a precision to every date and time comparison in that Library that names none, in definitions, functions, parameter defaults and `bind` values ([compiler tests](crates/elmforge/tests/directives.rs)). `T before U` then compiles to the same ELM as `T before minute of U`. An explicit precision takes precedence. The default is local to its Library unless an [inclusion behavior](#included-libraries) follows it. Under 1.5 a directive is a Language Version Diagnostic. The publication leaves gaps that Elmforge fills as follows:
 
@@ -141,7 +184,7 @@ The Library is the model of its types, named by its unqualified name. A referenc
 
 A missing base type is `name/unresolved`, a type that extends itself is one `name/circular-reference` for the whole cycle, a second type or element of one name is `name/duplicate`, as is a second value for one element in an instance selector of any class type, and an element that a base type already has is `type/element-redeclared`, even with the same type. A base that is not a class, such as `System.String`, is `type/mismatch`. Under 1.5 a type declaration is one Language Version Diagnostic, and `type`, `extends`, `label` and the other new keywords stay ordinary identifiers.
 
-Elmforge reports these parts as unsupported: the type tag `@primaryValueSetPath`, the [Library tags](#declared-contexts-and-retrievable-types) that map a model onto another, and the element tags listed below. The publication leaves gaps that Elmforge fills as follows:
+Elmforge reports these parts as unsupported: the type tag `@primaryValueSetPath`, some [Library tags](#declared-contexts-and-retrievable-types), and the element tags listed below. The publication leaves gaps that Elmforge fills as follows:
 
 - It does not say how a Library's types rank against other models. Elmforge treats the Library as one more model in use. An unqualified name finds its type before a System type of that name, and is `name/ambiguous-type` if a used model has the name too. Write `Shared.Patient` or `FHIR.Patient` to choose.
 - The declared name may be qualified. The Library's own name is dropped, so `define type Shared.Dose` declares `Dose`. Any other qualifier is part of the name, as in `define type Patient.Contact`.
@@ -230,7 +273,7 @@ The publication leaves gaps that Elmforge fills as follows:
 - The types may be any type specifier, such as `List<Dose>`, an `Interval`, a `Tuple` or a `Choice`. The grammar has no `System.Interval<...>`, though the change summary uses it. Write `Interval<...>`.
 - It does not say how to choose from functions of one name. Elmforge takes the one for exactly the source type, else resolves a call without any conversion. `fluent` and `external` functions work.
 - The grammar allows any function name, but a System function, such as `ToString`, belongs to no Library that `functionName` could name. It is `unsupported`, as is a namespace-qualified Library name. Define a function that calls it.
-- A conversion is a call of a Library's function, so it cannot be in a parameter default, a `bind` value or a constraint tag. The Diagnostic there names the function. A value that a function returns is not converted to its `returns` type, as with System's conversions.
+- A conversion is a call of a Library's function, so it cannot be in a parameter default, a `bind` value or a parameter constraint. The Diagnostic there names the function. A value that a function returns is not converted to its `returns` type, as with System's conversions.
 
 ## Source Narrative
 

@@ -555,6 +555,18 @@ impl Checker<'_> {
             .any(|(_, context)| self.types.is_subtype(&SYSTEM, ty, context.subject))
     }
 
+    /// Whether a context may be missing as its declaration, or the `include` of its Library, failed,
+    /// which has been reported.
+    pub(super) fn has_failed_context(&self) -> bool {
+        let own = self.own.as_ref().map(|own| Some(&own.types));
+        let included = self
+            .includes_in_effect()
+            .map(|(_, interface)| interface.map(|interface| &interface.types));
+        own.into_iter()
+            .chain(included)
+            .any(|types| types.is_none_or(|types| !types.failed_contexts.is_empty()))
+    }
+
     /// The name of the Library that declares `ty`, or a base type of it, and a context of that,
     /// for a `ty` that is not [`Self::is_subject`] as the Library is not included directly.
     pub(super) fn missing_include(&self, ty: TypeId) -> Option<String> {

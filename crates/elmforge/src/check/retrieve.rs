@@ -331,6 +331,8 @@ impl Checker<'_> {
         if !valid {
             let message = if self.types.element(ty).is_some() {
                 format!("a related context is one value, not {}", self.display(ty))
+            } else if self.has_failed_context() {
+                return false;
             } else {
                 format!("no model used declares a context for {}", self.display(ty))
             };
