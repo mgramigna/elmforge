@@ -17,9 +17,9 @@ The selector rules for tuples, instances and lists are unchanged. In an expressi
 
 ## Testing
 
-- Each gated construct gets an Elmforge-owned fixture pair: at 1.5 it must produce the version-gate code at the expected span, and at 2.0 it must get past the gate. Until 2.0 features are built, no 2.0 ELM shape is asserted.
+- Each gated construct gets an Elmforge-owned fixture pair: at 1.5 it must produce the version-gate code at the expected span, and at 2.0 it must get past the gate. The pinned translator has no 2.0 grammar, so 2.0 ELM is checked against expectations written from the specification.
 - The 1.5.3 side of the keyword-breaking cases (`let path:`, `[Obs] type`, `X.ordered`) is Differential-Tested against the translator like any other 1.5.3 Library.
-- The Conformance Suite tags each group and test with the version it was introduced in. The harness runs a test only when that tag is at or below the compile's Language Version, so the 2.0-tagged tests and groups stay out of the 1.5 run and out of the ratchet, without being counted as expected failures.
+- The Conformance Suite tags each group and test with the version it was introduced in. The harness runs a test only when that tag is at or below the compile's Language Version, so the 2.0-tagged tests and groups stay out of the 1.5 run and out of the ratchet, without being counted as expected failures. A separate test runs them at 2.0 and checks both bounds.
 
 ## Consequences
 

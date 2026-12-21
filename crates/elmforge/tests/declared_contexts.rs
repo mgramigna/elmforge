@@ -643,6 +643,31 @@ fn a_related_context_needs_a_direct_include() {
 }
 
 #[test]
+fn a_related_context_whose_declaration_failed_is_reported_once() {
+    let model = "define type Person { id String } retrievable\n\
+                 define context Person of type Nothing with key { id }\n\
+                 define type Visit { who String } retrievable\n";
+    let unresolved = &[(Code::UnresolvedName, "Nothing")];
+    let own = "context Unfiltered define P: First([Person]) define X: [P -> Visit]";
+    rejects(&format!("library Clinic {model}{own}"), unresolved);
+    // Including the Library, only its own error is reported.
+    let clinic = format!("library Clinic {model}");
+    let text = format!("library Main include Clinic {own}");
+    let compilation = run(&[("Clinic", &clinic)], &text);
+    let [diagnostic] = &compilation.diagnostics[..] else {
+        unreachable!("{:#?}", compilation.diagnostics)
+    };
+    assert_eq!(diagnostic.code, Code::UnresolvedName);
+    assert_eq!(diagnostic.span.source.to_string(), "Clinic.cql");
+    // A list is no context, whatever failed.
+    let list = "context Unfiltered define P: [Person] define X: [P -> Visit]";
+    rejects(
+        &format!("library Clinic {model}{list}"),
+        &[unresolved[0], (Code::InvalidRelatedContext, "P")],
+    );
+}
+
+#[test]
 fn a_context_name_is_ambiguous_only_between_types() {
     let mine = "library Mine define type Patient { id String } retrievable\n\
                 define context Patient of type Patient with key { id }";
