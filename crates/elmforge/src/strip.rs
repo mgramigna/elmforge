@@ -47,7 +47,7 @@ macro_rules! metadata {
 /// Strips `library` in place. `Err` names an ELM node kind this pass does not know.
 pub(crate) fn strip(library: &mut Library, options: &Options) -> Result<(), &'static str> {
     metadata!(library).strip(options);
-    strip_headers(library, options);
+    strip_headers(library, options)?;
     for parameter in library
         .parameters
         .iter_mut()
@@ -659,8 +659,8 @@ fn strip_node<'a>(
     Ok(())
 }
 
-/// Strips the `using`, `include`, and `context` declarations.
-fn strip_headers(library: &mut Library, options: &Options) {
+/// Strips the `using`, `include`, and `context` declarations, and each include's bound values.
+fn strip_headers(library: &mut Library, options: &Options) -> Result<(), &'static str> {
     for using in library.usings.iter_mut().flat_map(|usings| &mut usings.def) {
         metadata!(using).strip(options);
     }
@@ -670,6 +670,15 @@ fn strip_headers(library: &mut Library, options: &Options) {
         .flat_map(|includes| &mut includes.def)
     {
         metadata!(include).strip(options);
+        if let Some(bind) = &mut include.bind {
+            metadata!(bind).strip(options);
+            if let Some(specifier) = &mut bind.result_type_specifier {
+                strip_specifier(specifier, options);
+            }
+            for element in &mut bind.element {
+                strip_expression(&mut element.value, options)?;
+            }
+        }
     }
     for context in library
         .contexts
@@ -678,6 +687,7 @@ fn strip_headers(library: &mut Library, options: &Options) {
     {
         metadata!(context).strip(options);
     }
+    Ok(())
 }
 
 /// Drops an invocation's signature, or strips the metadata of its type specifiers.

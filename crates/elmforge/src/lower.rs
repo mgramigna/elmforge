@@ -216,7 +216,7 @@ pub(crate) fn lower(
         .includes
         .iter()
         .map(|include| lowerer.include(include))
-        .collect();
+        .collect::<Result<_, _>>()?;
     let contexts = lowerer.contexts(&library.contexts);
     let mut sections = Sections::default();
     for def in &library.definitions {
@@ -343,9 +343,22 @@ impl Lowerer<'_> {
         }
     }
 
-    fn include(&mut self, include: &CheckedInclude) -> IncludeDef {
+    fn include(&mut self, include: &CheckedInclude) -> Result<IncludeDef, Box<Diagnostic>> {
         let (local_id, locator) = self.number_declaration(include.range);
-        IncludeDef {
+        let bind = match &include.bind {
+            Some(tree) => {
+                if let Expression::Tuple(tuple) = self.tree(tree)? {
+                    Some(tuple)
+                } else {
+                    let range = tree.root().range;
+                    return Err(Box::new(
+                        self.internal(range, "a `bind` clause not a tuple"),
+                    ));
+                }
+            }
+            None => None,
+        };
+        Ok(IncludeDef {
             local_id,
             locator,
             result_type_name: None,
@@ -355,8 +368,8 @@ impl Lowerer<'_> {
             version: include.version.clone(),
             annotation: self.annotation(include.range),
             result_type_specifier: None,
-            bind: None,
-        }
+            bind,
+        })
     }
 
     /// The `context` declarations, each as it is named.

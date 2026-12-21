@@ -552,6 +552,10 @@ impl Parser<'_> {
         })
     }
 
+    /// `include <library> [version '<version>'] [called <alias>] [bind <tuple>]`. Before 2.0, a
+    /// `bind` clause gets a version Diagnostic and is dropped, but it is still read, so that the
+    /// declarations after it parse (ADR 0010).
+    // spec: 03-developersguide#parameter-binding
     fn include(&mut self) -> Result<Include, Reported> {
         let start = self.bump_range();
         let library = self.qualified_name()?;
@@ -562,16 +566,50 @@ impl Parser<'_> {
         } else {
             None
         };
-        let end = alias
+        let mut end = alias
             .as_ref()
             .or(version.as_ref())
             .map_or(library.range, |text| text.range);
+        let bind = match self.at_bind() {
+            Some(keyword) => {
+                self.pos += 1;
+                if !self.at(Keyword::Tuple) && !self.at_punct(Punct::LBrace) {
+                    return Err(self.unexpected("`{`"));
+                }
+                let (Expr::Tuple(tuple), _) = self.tuple_selector()? else {
+                    return Err(Reported);
+                };
+                if self.version == LanguageVersion::V1_5 {
+                    self.language_version_required(keyword.cover(tuple.range), "a `bind` clause");
+                    None
+                } else {
+                    end = tuple.range;
+                    Some(*tuple)
+                }
+            }
+            None => None,
+        };
         Ok(Include {
             library,
             version,
             alias,
+            bind,
             range: start.cover(end),
         })
+    }
+
+    /// The range of the `bind` that starts an include's bind clause, if one is here. Before 2.0
+    /// `bind` is a plain identifier, which no 1.5.3 declaration can start with.
+    fn at_bind(&self) -> Option<TextRange> {
+        let token = self.current()?;
+        let bind = match token.kind {
+            TokenKind::Keyword(Keyword::Bind) => true,
+            TokenKind::Identifier => {
+                self.version == LanguageVersion::V1_5 && token.range.slice(self.text) == "bind"
+            }
+            _ => false,
+        };
+        bind.then_some(token.range)
     }
 
     /// `[access] (parameter | codesystem | valueset | code | concept) <name> …`. A declaration

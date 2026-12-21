@@ -353,8 +353,8 @@ impl Checker<'_> {
             value: context.name.to_string(),
             range,
         };
-        if self.constant {
-            self.report_non_constant(&name, RefKind::Expression);
+        if let Some(constant) = self.constant {
+            self.report_non_constant(constant, &name, RefKind::Expression);
             return None;
         }
         let ty = self.path_type(context.subject, &path_steps(&path, range))?;
