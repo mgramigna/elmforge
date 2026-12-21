@@ -1158,6 +1158,72 @@ fn an_include_cycle_is_reported_at_the_include_that_closes_it() {
 }
 
 #[test]
+fn an_include_is_a_cycle_only_when_it_finds_the_version_of_the_root() {
+    let libraries = Libraries::new(&[
+        ("M", "library M version '1'\ndefine X: 1"),
+        ("M-1", "library M version '1'\ndefine X: 1"),
+        // The host's copy of a root that has since gained an `include`.
+        ("M-2", "library M version '2'\ndefine X: 2"),
+        ("One", "library One\ninclude M version '1'\ndefine X: M.X"),
+        ("Two", "library Two\ninclude M version '2'\ndefine X: M.X"),
+        ("Any", "library Any\ninclude M\ndefine X: M.X"),
+        ("Far", "library Far\ninclude Two\ndefine X: Two.X"),
+    ]);
+    // Each root, and the source of the `include` that closes a cycle, if one does.
+    let cases = [
+        ("library M version '2'\ninclude One", None),
+        ("library M version '2'\ninclude Any", None),
+        (
+            "library M version '2'\ninclude M version '1' called Old",
+            None,
+        ),
+        ("library M version '2'\ninclude Two", Some("Two.cql")),
+        (
+            "library M version '2'\ninclude Far\ninclude One",
+            Some("Two.cql"),
+        ),
+        (
+            "library M version '2'\ninclude M version '2'",
+            Some("Root.cql"),
+        ),
+        ("library M version '1'\ninclude One", Some("One.cql")),
+        ("library M version '1'\ninclude Any", Some("Any.cql")),
+        ("library M version '1'\ninclude Far", None),
+        // Without a version, it is neither of those the host has.
+        ("library M\ninclude One", None),
+        ("library M\ninclude Any", None),
+    ];
+    let clean: Vec<Compilation> = cases
+        .iter()
+        .map(|(text, closing)| {
+            let compilation = compile_root(text, &libraries, &Cache::default());
+            let found: Vec<_> = found_in(&compilation)
+                .iter()
+                .map(|&(source, code, ..)| (source, code))
+                .collect();
+            let expected: Vec<_> = closing
+                .map(|s| (s, Code::IncludeCycle))
+                .into_iter()
+                .collect();
+            assert_eq!(found, expected, "{text}");
+            assert_eq!(compilation.elm.is_some(), closing.is_none(), "{text}");
+            compilation
+        })
+        .collect();
+    // The cache does not change any of them, whichever comes first.
+    let all = "library W\ninclude One\ninclude Two\ninclude Any\ninclude Far";
+    let warm = Cache::default();
+    assert_eq!(found_in(&compile_root(all, &libraries, &warm)), []);
+    let unprimed = Cache::default();
+    for cache in [&warm, &unprimed] {
+        for index in (0..cases.len()).chain((0..cases.len()).rev()) {
+            let compilation = compile_root(cases[index].0, &libraries, cache);
+            assert_eq!(compilation, clean[index], "{}", cases[index].0);
+        }
+    }
+}
+
+#[test]
 fn an_included_librarys_errors_fail_the_root_and_are_reported_again_from_the_cache() {
     let broken = "library Broken\ndefine Bad: 1 + 'a'\ndefine Good: 2";
     let libraries = Libraries::new(&[("Broken", broken)]);

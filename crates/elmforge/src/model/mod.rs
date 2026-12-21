@@ -13,7 +13,7 @@ mod load;
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
-pub(crate) use load::{Loaded, Loader};
+pub(crate) use load::{Loaded, Loader, described};
 
 use self::info::{ElementInfo, Problem, Specifier};
 use crate::catalog::{Kind, SYSTEM};
@@ -378,10 +378,20 @@ impl Model {
     /// Both match exactly, whatever `caseSensitive` says: CQL is case-sensitive, and the
     /// attribute can only ask for that.
     pub(crate) fn lookup(&self, name: &str) -> Vec<TypeId> {
-        match self.labels.get(name) {
-            Some(types) => types.clone(),
-            None => self.names.get(name).copied().into_iter().collect(),
+        match self.labelled(name) {
+            [] => self.named(name).into_iter().collect(),
+            types => types.to_vec(),
         }
+    }
+
+    /// The types with the label `label`.
+    pub(crate) fn labelled(&self, label: &str) -> &[TypeId] {
+        self.labels.get(label).map_or(&[], Vec::as_slice)
+    }
+
+    /// The type with the name `name`, whatever its label.
+    pub(crate) fn named(&self, name: &str) -> Option<TypeId> {
+        self.names.get(name).copied()
     }
 
     /// The type a name in the Model Info means: one of this Model's, qualified or not, or a

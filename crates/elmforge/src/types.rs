@@ -191,9 +191,33 @@ impl Types {
         if let [(_, only)] = flat.as_slice() {
             return Some(*only);
         }
-        flat.sort_unstable();
+        // Two models of one name are told apart by their namespaces, not by which came first.
+        flat.sort_unstable_by(|a, b| {
+            let namespaces = || self.namespaces(a.1).cmp(&self.namespaces(b.1));
+            a.0.cmp(&b.0).then_with(namespaces).then(a.1.cmp(&b.1))
+        });
         let members: Arc<[TypeId]> = flat.into_iter().map(|(_, ty)| ty).collect();
         (!members.is_empty()).then(|| self.intern(Shape::Choice(members)))
+    }
+
+    /// The namespace of each Model type in `ty`, in the order that [`Self::sort_key`] names them.
+    fn namespaces(&self, ty: TypeId) -> Vec<String> {
+        match self.shape(ty) {
+            Some(Shape::Named(named)) => {
+                let model = self.model(named);
+                model.map(|model| model.url.clone()).into_iter().collect()
+            }
+            Some(Shape::List(inner) | Shape::Interval(inner)) => self.namespaces(inner),
+            Some(Shape::Tuple(elements)) => {
+                let types = elements.iter().map(|&(_, ty)| ty);
+                types.flat_map(|ty| self.namespaces(ty)).collect()
+            }
+            Some(Shape::Choice(members)) => {
+                let types = members.iter().copied();
+                types.flat_map(|ty| self.namespaces(ty)).collect()
+            }
+            None => Vec::new(),
+        }
     }
 
     /// The translator's spelling of a type, which it orders a choice's alternatives by.

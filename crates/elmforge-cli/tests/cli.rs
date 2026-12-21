@@ -396,6 +396,94 @@ fn codes(report: &Value) -> Vec<Vec<&str>> {
         .collect()
 }
 
+/// A Library that declares types over FHIR, one that uses them, and one of the same type name.
+const MODEL_LIBRARIES: [(&str, &str); 3] = [
+    (
+        "Doses.cql",
+        "library Doses version '1'\nusing FHIR version '4.0.1'\n\
+         define type Dose extends FHIR.Element { amount Decimal }\n\
+         define private type Note\n",
+    ),
+    (
+        "Other.cql",
+        "library Other version '2'\ndefine type Dose { amount Integer }\n",
+    ),
+    (
+        "Use.cql",
+        "library Use version '3'\ninclude Doses version '1' called D\ninclude Other\n\
+         parameter P D.Dose\nparameter Q Other.Dose\n\
+         define Extensions: P.extension\ndefine Sum: P.amount + Q.amount\n",
+    ),
+];
+
+#[test]
+fn a_model_library_on_the_path_gives_its_types_to_a_consumer() {
+    let dir = corpus(&MODEL_LIBRARIES);
+    // In one batch the inputs share a cache, in any order.
+    let mut written = Vec::new();
+    for files in [
+        ["Use.cql", "Doses.cql", "Other.cql"],
+        ["Other.cql", "Doses.cql", "Use.cql"],
+    ] {
+        let (report, out) = compile_v2(dir.path(), &files);
+        assert_eq!(codes(&report), [[""; 0], [""; 0], [""; 0]]);
+        let consumer = read_json(&out.path().join("Use-3.json"));
+        let model = read_json(&out.path().join("Doses-1.json"));
+        let parameters = &consumer["library"]["parameters"]["def"];
+        assert_eq!(parameters[0]["resultTypeName"], "{Doses}Dose");
+        assert_eq!(parameters[1]["resultTypeName"], "{Other}Dose");
+        assert_eq!(consumer["library"].get("infoDefs"), None);
+        assert_eq!(
+            model["library"]["infoDefs"]["def"][0]["baseTypeSpecifier"]["name"],
+            "{http://hl7.org/fhir}Element"
+        );
+        written.push([consumer, model]);
+    }
+    assert_eq!(written[0], written[1]);
+
+    // The scan of each has what a host supplies for both.
+    for (file, expected) in [
+        ("Use.cql", "include Doses version '1'\ninclude Other\n"),
+        ("Doses.cql", "using FHIR version '4.0.1'\n"),
+    ] {
+        let output = elmforge(dir.path(), &["deps", file]);
+        assert!(output.status.success(), "{}", stderr(&output));
+        assert_eq!(String::from_utf8(output.stdout).unwrap(), expected);
+    }
+
+    // The default version reports the declarations, and nothing at their use.
+    let output = elmforge(
+        dir.path(),
+        &[
+            "compile",
+            "Use.cql",
+            "--lib-path",
+            ".",
+            "--diagnostics",
+            "json",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(codes(&report), [["version/required"; 3]]);
+}
+
+#[test]
+fn a_consumer_gets_the_code_of_a_private_or_ambiguous_type() {
+    let mut files = MODEL_LIBRARIES.to_vec();
+    files.push((
+        "Private.cql",
+        "library Private\ninclude Doses\nparameter P Doses.Note\n",
+    ));
+    files.push((
+        "Ambiguous.cql",
+        "library Ambiguous\ninclude Doses\ninclude Other\nparameter P Dose\n",
+    ));
+    let dir = corpus(&files);
+    let (report, _out) = compile_v2(dir.path(), &["Private.cql", "Ambiguous.cql"]);
+    assert_eq!(codes(&report), [["name/private"], ["name/ambiguous-type"]]);
+}
+
 #[test]
 fn inputs_that_rely_on_different_elm_for_an_included_library_fail() {
     let dir = corpus(&[

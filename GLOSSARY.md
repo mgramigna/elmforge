@@ -47,7 +47,7 @@ A Model Info whose profile types derive from the types of another Model Info it 
 _Avoid_: new-style Model Info, chained model
 
 **Declared Type**:
-A class type that a Library defines in CQL source, making that Library the model the type belongs to.
+A class type that a Library defines in CQL source, making that Library the model the type belongs to, for itself and for each Library that includes it.
 _Avoid_: inline model class, inline type, custom type
 
 **Target Mapping**:

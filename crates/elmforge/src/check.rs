@@ -1615,7 +1615,7 @@ impl Checker<'_> {
     /// The Library's interface, once every declaration is checked.
     fn interface(&self) -> Interface {
         let mut interface = Interface::new(self.library.allows_fluent());
-        self.export_types(&mut interface);
+        interface.types = self.exported_types();
         for (index, definition) in self.library.definitions.iter().enumerate() {
             let name = definition.name.value.as_str();
             let ty = match self.states[index] {
@@ -3820,15 +3820,22 @@ impl Checker<'_> {
     /// The first qualifier names a declared model, or System, and the rest is the type's own
     /// name, which may have dots (`FHIR.Account.Coverage`). An unqualified name is looked up in
     /// every declared model, and then in System, which makes a name ambiguous only when a `using`
-    /// declares it too (ADR 0008). The types the Library declares itself are those of one more
-    /// model, which goes by the Library's name ([`declared`]).
+    /// declares it too (ADR 0008). The types the Library declares itself, and those that each
+    /// included Library declares, are the types of one more model each, which goes by the Library's
+    /// name or local name ([`declared`]).
     fn named_type(&mut self, name: &ast::QualifiedName) -> Option<TypeId> {
         let own = name.name.value.as_str();
         let own_types = self.own_types(name)?;
+        let mut included = self.included_types(name);
+        // Under 1.5 a type declaration only fails, and hides nothing that 1.5 finds.
+        if included.failed && self.version >= LanguageVersion::V2_0 {
+            return None;
+        }
         let (candidates, what) = match name.qualifiers.as_slice() {
             [] => {
                 let mut candidates = own_types;
                 candidates.extend(self.types_in_effect(None, own));
+                candidates.append(&mut included.types);
                 if candidates.is_empty() {
                     candidates.extend(SYSTEM.type_named(own));
                 }
@@ -3844,9 +3851,13 @@ impl Checker<'_> {
                     .any(|(u, _)| u.local_name().value == model.value)
                 {
                     self.types_in_effect(Some(&model.value), &own)
+                } else if self.version >= LanguageVersion::V2_0
+                    && matches!(self.bound.lookup(&model.value), Some(Binding::Library(_)))
+                {
+                    std::mem::take(&mut included.types)
                 } else if !candidates.is_empty() || self.is_own_qualifier(name) {
                     Vec::new()
-                } else if self.included_type(name) {
+                } else if included.failed {
                     return None;
                 } else {
                     self.diagnostics.push(
@@ -3865,7 +3876,9 @@ impl Checker<'_> {
         match candidates.as_slice() {
             &[ty] => return Some(ty),
             // The type may be in a model that failed to load.
-            [] if self.failed_using(name.qualifiers.first()) => {}
+            [] if self.failed_using(name.qualifiers.first()) || included.failed => {}
+            [] if let Some(library) = &included.private => self.report_private(library, &name.name),
+            [] if included.unknown && self.version >= LanguageVersion::V2_0 => {}
             [] => self.diagnostics.push(Diagnostic::error(
                 Code::UnresolvedName,
                 name.range.in_source(self.source),
@@ -3878,9 +3891,8 @@ impl Checker<'_> {
                     format!("the type name `{what}` is ambiguous"),
                 );
                 for &ty in &candidates {
-                    let model = if ty.is_model() { "" } else { "System." };
                     diagnostic =
-                        diagnostic.with_note(format!("it may be `{model}{}`", self.display(ty)));
+                        diagnostic.with_note(format!("it may be `{}`", self.qualified_display(ty)));
                 }
                 self.diagnostics.push(diagnostic);
             }

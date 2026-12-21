@@ -11,6 +11,10 @@
 //! qualified, by the Library's name for its own. A declared name may have dots, and is looked up
 //! by the whole of it too.
 //!
+//! The types of an included Library are those of one more model too, which goes by the Library's
+//! local name (03-developersguide#multiple-data-models). Its [`Interface`] has the Model itself, so
+//! they are the same types in every Library that includes it.
+//!
 //! A type whose base is missing, or whose bases lead back to it, has no ELM and no hierarchy to
 //! check against. References to it, and types that extend it, fail silently once that is
 //! reported (ADR 0007).
@@ -19,16 +23,15 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use super::{CheckedTypeSpec, Checker};
-use crate::LanguageVersion;
 use crate::bind::Binding;
 use crate::catalog::{Kind, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
-use crate::interface::{DeclaredClass, Interface};
+use crate::interface::{DeclaredTypes, IncludedTypes, Interface};
 use crate::model::{DeclaredType, Element, ElementType, Loaded, Model};
-use crate::options::{Cache, DeclaredKey, UsedTypes};
+use crate::options::{Cache, DeclaredKey, IncludedModel, UsedTypes};
 use crate::source::{Source, Span, TextRange};
 use crate::syntax::Tag;
-use crate::syntax::ast::{self, Access, TypeDef};
+use crate::syntax::ast::{self, TypeDef};
 use crate::types::TypeId;
 
 /// The tags of an element that change what it means.
@@ -61,14 +64,22 @@ pub(crate) struct CheckedElement {
 pub(super) struct OwnTypes<'a> {
     /// The Library's name, which qualifies them.
     library: String,
-    /// `None` when every declaration failed.
-    model: Option<Arc<Model>>,
-    /// By position in the Model: the access level, or `None` once the type's base failed.
-    access: Vec<Option<Access>>,
+    types: DeclaredTypes,
     /// By position in the Model: the declarations.
     defs: Vec<&'a TypeDef>,
-    /// The names of declarations with a syntax error.
-    failed: BTreeSet<String>,
+}
+
+/// What a name means among the types of the included Libraries.
+#[derive(Debug, Default)]
+pub(super) struct Included {
+    /// The public types it may mean, each once.
+    pub(super) types: Vec<TypeId>,
+    /// The local name of a Library that has it as a private type.
+    pub(super) private: Option<String>,
+    /// Whether a Library declares it as a type that failed, which has been reported.
+    pub(super) failed: bool,
+    /// Whether it may be a type of a Library whose `include` failed, which has been reported.
+    pub(super) unknown: bool,
 }
 
 /// The Library's own types with some name.
@@ -81,26 +92,27 @@ enum Own {
 impl OwnTypes<'_> {
     fn lookup(&self, name: &str) -> Own {
         let types = self
+            .types
             .model
             .as_ref()
             .map_or_else(Vec::new, |model| model.lookup(name));
-        if types.iter().any(|&ty| self.is_failed(ty)) || self.failed.contains(name) {
+        if types.iter().any(|&ty| self.is_failed(ty)) || self.types.failed.contains(name) {
             return Own::Failed;
         }
         Own::Types(types)
     }
 
     fn index(&self, ty: TypeId) -> Option<usize> {
-        self.model.as_ref()?.index_of(ty)
+        self.types.model.as_ref()?.index_of(ty)
     }
 
     fn is_failed(&self, ty: TypeId) -> bool {
         self.index(ty)
-            .is_some_and(|index| self.access.get(index).copied().flatten().is_none())
+            .is_some_and(|index| self.types.access.get(index).copied().flatten().is_none())
     }
 
     fn fail(&mut self, index: usize) {
-        if let Some(access) = self.access.get_mut(index) {
+        if let Some(access) = self.types.access.get_mut(index) {
             *access = None;
         }
     }
@@ -163,10 +175,12 @@ impl Checker<'_> {
             (!kept.is_empty()).then(|| self.own_model(source, cache, &kept, &failed, declared));
         self.own = Some(OwnTypes {
             library: name.to_owned(),
-            model: model.clone(),
-            access: kept.iter().map(|ty| Some(ty.access)).collect(),
+            types: DeclaredTypes {
+                model: model.clone(),
+                access: kept.iter().map(|ty| Some(ty.access)).collect(),
+                failed,
+            },
             defs: kept.clone(),
-            failed,
         });
         let Some(model) = model else {
             return Vec::new();
@@ -211,10 +225,24 @@ impl Checker<'_> {
                     (using.local_name().value.clone(), types)
                 })
                 .collect(),
+            includes: self.included_models(),
         };
         cache.declared_model(key, |first| {
             Model::declared_by(name, version, declared, first)
         })
+    }
+
+    /// The types that each `include` in effect brings, for those that bring any.
+    fn included_models(&self) -> Vec<(String, IncludedModel)> {
+        self.includes_in_effect()
+            .filter_map(|(local, interface)| {
+                let types = &interface?.types;
+                let model = types.model.as_ref();
+                let ids = model.map(|model| (model.first(), model.end()));
+                (ids.is_some() || !types.failed.is_empty())
+                    .then(|| (local.to_owned(), (ids, types.failed.clone())))
+            })
+            .collect()
     }
 
     /// Resolves the base and the elements of every type and gives them to `model`. `positions` has
@@ -327,7 +355,7 @@ impl Checker<'_> {
             let end = at.or(path.last().copied());
             let failed = round.is_some()
                 || end.is_some_and(|end| {
-                    let access = self.own.as_ref().and_then(|own| own.access.get(end));
+                    let access = self.own.as_ref().and_then(|own| own.types.access.get(end));
                     access.is_some_and(Option::is_none)
                 });
             if failed {
@@ -684,52 +712,69 @@ impl Checker<'_> {
             .is_some_and(|(qualifier, own)| qualifier.value == own.library)
     }
 
-    /// Reports a type name qualified by an included Library that declares the type; `false` when
-    /// it is not one.
-    pub(super) fn included_type(&mut self, name: &ast::QualifiedName) -> bool {
-        let Some(library) = name.qualifiers.first() else {
-            return false;
-        };
-        let Some(Binding::Library(index)) = self.bound.lookup(&library.value) else {
-            return false;
-        };
-        if self.version < LanguageVersion::V2_0 {
-            return false;
-        }
-        let Some(interface) = self.includes.get(index).cloned().flatten() else {
-            // The include has been reported.
-            return true;
-        };
-        match interface.class_type(&name.dotted_after(1)) {
-            None => return false,
-            Some(DeclaredClass::Failed) => {}
-            Some(DeclaredClass::Checked(Access::Private)) => {
-                self.report_private(&library.value, &name.name);
-            }
-            Some(DeclaredClass::Checked(Access::Public)) => {
-                self.unsupported(name.range, "a type declared by an included Library");
-            }
-        }
-        true
+    /// Each `include` in effect, one whose local name is its own, with that name and the interface
+    /// of its Library; `None` for one that failed.
+    pub(super) fn includes_in_effect(&self) -> impl Iterator<Item = (&str, Option<&Interface>)> {
+        let includes = self.library.includes.iter().zip(self.includes).enumerate();
+        includes.filter_map(|(index, (include, interface))| {
+            let local = include.local_name().value.as_str();
+            (self.bound.lookup(local) == Some(Binding::Library(index)))
+                .then_some((local, interface.as_deref()))
+        })
     }
 
-    /// Records the Library's own types in its interface.
-    pub(super) fn export_types(&self, interface: &mut Interface) {
-        let Some(own) = &self.own else {
-            return;
-        };
-        for name in &own.failed {
-            interface.declare_type(name.clone(), DeclaredClass::Failed);
-        }
-        let Some(model) = &own.model else {
-            return;
-        };
-        for (position, access) in own.access.iter().enumerate() {
-            if let Some(ty) = model.type_at(model.first().offset(position)) {
-                let class = access.map_or(DeclaredClass::Failed, DeclaredClass::Checked);
-                interface.declare_type(ty.name.clone(), class);
+    /// What `name` means in the included Libraries: in the one that its first qualifier names, or,
+    /// without a qualifier, in every one, since each that declares types is a model in use.
+    // spec: 03-developersguide#multiple-data-models
+    pub(super) fn included_types(&self, name: &ast::QualifiedName) -> Included {
+        let mut included = Included::default();
+        let library = name.qualifiers.first().map(|text| text.value.as_str());
+        let own = library.map_or_else(|| name.name.value.clone(), |_| name.dotted_after(1));
+        for (local, interface) in self.includes_in_effect() {
+            if library.is_some_and(|library| library != local) {
+                continue;
+            }
+            let Some(interface) = interface else {
+                included.unknown = true;
+                continue;
+            };
+            match interface.types.lookup(&own) {
+                IncludedTypes::Public(types) => {
+                    for ty in types {
+                        // A Library may be included by two local names.
+                        if !included.types.contains(&ty) {
+                            included.types.push(ty);
+                        }
+                    }
+                }
+                IncludedTypes::Private => {
+                    included.private.get_or_insert_with(|| local.to_owned());
+                }
+                IncludedTypes::Failed => included.failed = true,
+                IncludedTypes::Missing => {}
             }
         }
+        included
+    }
+
+    /// `ty` as this Library can write it, for Diagnostics: a type of an included Library goes by
+    /// the Library's local name.
+    pub(super) fn qualified_display(&self, ty: TypeId) -> String {
+        for (local, interface) in self.includes_in_effect() {
+            let model = interface.and_then(|interface| interface.types.model.as_ref());
+            if let Some(ty) = model.and_then(|model| model.type_at(ty)) {
+                return format!("{local}.{}", ty.name);
+            }
+        }
+        let system = if ty.is_model() { "" } else { "System." };
+        format!("{system}{}", self.display(ty))
+    }
+
+    /// The types the Library declares, for its interface.
+    pub(super) fn exported_types(&self) -> DeclaredTypes {
+        self.own
+            .as_ref()
+            .map_or_else(DeclaredTypes::default, |own| own.types.clone())
     }
 }
 

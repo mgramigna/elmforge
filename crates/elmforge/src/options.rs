@@ -59,6 +59,11 @@ impl Default for Options {
 /// (ADR 0009). None of that depends on what includes the Library. The ELM of an included Library
 /// under a default comparison precision policy does, so there is one for each effective
 /// precision. The cache only grows, and it is safe to share between threads.
+///
+/// Share a cache only between compiles whose [`Resolver`](crate::Resolver) gives the same source
+/// for the same request. An entry is found by its request and never checked against the source
+/// again, so a compile does not see a source that changed since: when a Library or Model Info
+/// source changes, create a new cache. A root Library's own source is not cached and may change.
 #[derive(Debug)]
 pub struct Cache {
     options: Options,
@@ -97,8 +102,7 @@ pub(crate) struct ModelKey {
 /// finds the same Model, so its types keep their ids and the type table does not grow.
 ///
 /// A Model outlives the compile that resolved it, so whatever a type name in a declaration may
-/// find, or fail to find, has to be here. The rest of what a compile may look a type name up in,
-/// its included Libraries, never gives a type: such a reference fails with or without them.
+/// find, or fail to find, has to be here.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct DeclaredKey {
     pub(crate) library: String,
@@ -109,7 +113,14 @@ pub(crate) struct DeclaredKey {
     pub(crate) failed: BTreeSet<String>,
     /// The local name of each `using` in effect, and what it loaded.
     pub(crate) usings: Vec<(String, UsedTypes)>,
+    /// The local name of each `include` in effect whose Library declares types, with those types.
+    /// The key of their Model has their access levels, and which of them failed.
+    pub(crate) includes: Vec<(String, IncludedModel)>,
 }
+
+/// The types an included Library declares: its Model's, if it has one, from its first to before its
+/// end, and the names of the declarations with a syntax error.
+pub(crate) type IncludedModel = (Option<(TypeId, TypeId)>, BTreeSet<String>);
 
 /// The types that a `using` brings.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -145,6 +156,8 @@ pub(crate) struct CachedLibrary {
     pub(crate) includes: Vec<(TextRange, LibraryKey)>,
     /// The Models it and the Libraries it includes use, each with a `using` that loaded it.
     pub(crate) models: Vec<ModelUse>,
+    /// The Model of the types that it, and each Library it includes, directly or not, declares.
+    pub(crate) declared: Vec<Arc<Model>>,
 }
 
 impl Cache {

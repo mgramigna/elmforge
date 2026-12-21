@@ -6,6 +6,10 @@ use crate::source::Source;
 /// no such source. Version policy belongs to the host: a request with a version wants exactly that
 /// version, and a request without one accepts whatever the host returns. The System Model Info is
 /// built in and never requested.
+///
+/// The same request must give the same source for as long as a [`Cache`](crate::Cache) is in use:
+/// what a compile built from it is reused without asking again. When a source changes, create a new
+/// `Cache`.
 pub trait Resolver {
     /// The Model Info XML for a `using` declaration.
     fn model_info(&self, request: &ModelInfoRequest<'_>) -> Option<Source>;
