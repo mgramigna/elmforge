@@ -484,6 +484,108 @@ fn a_consumer_gets_the_code_of_a_private_or_ambiguous_type() {
     assert_eq!(codes(&report), [["name/private"], ["name/ambiguous-type"]]);
 }
 
+/// Libraries that declare contexts over FHIR, one with retrievable types, and one that uses both.
+const CONTEXT_LIBRARIES: [(&str, &str); 3] = [
+    (
+        "Clinic.cql",
+        "library Clinic version '1'\nusing FHIR version '4.0.1'\n\
+         define context Patient of type FHIR.Patient with key { id }\n\
+         define type Visit { subject FHIR.Reference, reason Concept }\n  \
+         retrievable primary code path reason\n  related to Patient by { subject }\n",
+    ),
+    (
+        "Staff.cql",
+        "library Staff\nusing FHIR version '4.0.1'\n\
+         define context Nurse of type FHIR.Practitioner with key { id.value }\n",
+    ),
+    (
+        "Report.cql",
+        "library Report version '2'\nusing FHIR version '4.0.1'\n\
+         include Clinic version '1' called C\ninclude Staff\n\
+         valueset \"Reasons\": 'http://example.org/vs'\n\
+         context C.Patient\ndefine Visits: [Visit: \"Reasons\"]\n\
+         define Adult: AgeInYears() >= 18\n\
+         context Nurse\ndefine Mine: [C.Visit]\ndefine Encounters: [Encounter]\n",
+    ),
+];
+
+#[test]
+fn a_model_library_on_the_path_gives_its_contexts_to_a_consumer() {
+    let dir = corpus(&CONTEXT_LIBRARIES);
+    let mut written = Vec::new();
+    for files in [
+        ["Report.cql", "Clinic.cql", "Staff.cql"],
+        ["Staff.cql", "Clinic.cql", "Report.cql"],
+    ] {
+        let (report, out) = compile_v2(dir.path(), &files);
+        assert_eq!(codes(&report), [[""; 0], [""; 0], [""; 0]]);
+        let report = read_json(&out.path().join("Report-2.json"));
+        let clinic = read_json(&out.path().join("Clinic-1.json"));
+        let context = &clinic["library"]["infoDefs"]["def"][0];
+        assert_eq!(context["type"], "ContextInfoDef");
+        assert_eq!(
+            context["contextType"]["name"],
+            "{http://hl7.org/fhir}Patient"
+        );
+        let statement = |name: &str| {
+            let mut defs = report["library"]["statements"]["def"]
+                .as_array()
+                .unwrap()
+                .iter();
+            defs.find(|def| def["name"] == name).unwrap().clone()
+        };
+        let visits = statement("Visits");
+        assert_eq!(visits["context"], "C.Patient");
+        assert_eq!(visits["expression"]["dataType"], "{Clinic}Visit");
+        assert_eq!(visits["expression"]["codeProperty"], "reason");
+        let nurse = statement("Nurse");
+        assert_eq!(
+            nurse["expression"]["operand"]["dataType"],
+            "{http://hl7.org/fhir}Practitioner"
+        );
+        written.push([report, clinic]);
+    }
+    assert_eq!(written[0], written[1]);
+}
+
+#[test]
+fn a_consumer_gets_the_code_of_a_context_it_cannot_use() {
+    let mut files = CONTEXT_LIBRARIES.to_vec();
+    files.push((
+        "Again.cql",
+        "library Again\nusing FHIR version '4.0.1'\n\
+         define context Person of type FHIR.Patient with key { id }\n",
+    ));
+    files.push((
+        "Conflict.cql",
+        "library Conflict\ninclude Clinic\ninclude Again\ncontext Patient\ndefine X: 1\n",
+    ));
+    files.push((
+        "Unknown.cql",
+        "library Unknown\ninclude Clinic\ncontext Nurse\ndefine X: 1\n",
+    ));
+    let dir = corpus(&files);
+    let (report, _out) = compile_v2(dir.path(), &["Conflict.cql", "Unknown.cql"]);
+    assert_eq!(
+        codes(&report),
+        [["context/duplicate-type"], ["name/unresolved"]]
+    );
+    // The default version reports the declarations, and nothing at their use.
+    let output = elmforge(
+        dir.path(),
+        &[
+            "compile",
+            "Report.cql",
+            "--lib-path",
+            ".",
+            "--diagnostics",
+            "json",
+        ],
+    );
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(codes(&report), [["version/required"; 3]]);
+}
+
 #[test]
 fn inputs_that_rely_on_different_elm_for_an_included_library_fail() {
     let dir = corpus(&[

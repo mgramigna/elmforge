@@ -67,6 +67,8 @@ pub(super) struct ConversionInfo {
 pub(super) struct ContextInfo {
     pub(super) name: String,
     pub(super) ty: Specifier,
+    /// The path of each key element, if the context declares any.
+    pub(super) keys: Vec<String>,
     /// The path of the subject's birth date, if the context declares one.
     pub(super) birth_date: Option<String>,
     pub(super) range: TextRange,
@@ -277,6 +279,11 @@ fn context_info(node: Node<'_, '_>, model: &str) -> Result<ContextInfo, Problem>
     Ok(ContextInfo {
         name: required(node, "name")?.to_owned(),
         ty: Specifier::Named(format!("{}.{name}", qualifier.unwrap_or(model))),
+        keys: attribute(node, "keyElement")
+            .into_iter()
+            .flat_map(|keys| keys.split(';'))
+            .map(|key| key.trim().to_owned())
+            .collect(),
         birth_date: attribute(node, "birthDateElement").map(str::to_owned),
         range,
     })

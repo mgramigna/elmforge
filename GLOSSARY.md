@@ -50,6 +50,10 @@ _Avoid_: new-style Model Info, chained model
 A class type that a Library defines in CQL source, making that Library the model the type belongs to, for itself and for each Library that includes it.
 _Avoid_: inline model class, inline type, custom type
 
+**Context Relationship**:
+What a Declared Type says of a Context: which of its elements identify the subject it belongs to.
+_Avoid_: context link, foreign key
+
 **Target Mapping**:
 A note on a Profile-informed Model Info element that says how an access to that element is expressed against the base model in ELM.
 _Avoid_: target map, target note, expansion rule
@@ -59,7 +63,7 @@ An expression that asks for the instances of one Model Info type, optionally fil
 _Avoid_: query, fetch, data request
 
 **Context**:
-The scope a definition is evaluated in, either one a Model Info declares, such as Patient, or `Unfiltered`.
+The scope a definition is evaluated in, either one that a Model Info or a Library declares, such as Patient, or `Unfiltered`.
 _Avoid_: scope, subject
 
 **Resolver**:

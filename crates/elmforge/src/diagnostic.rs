@@ -134,8 +134,9 @@ pub enum Code {
     NestingTooDeep,
     /// An expression whose compiled form would be too large, such as deeply nested `between`.
     ExpressionTooLarge,
-    /// Two Library-level declarations with the same name, or, under CQL 2.0, two types a Library
-    /// declares, two elements of one of them, or two values for one element of an instance.
+    /// Two Library-level declarations with the same name, or, under CQL 2.0, two types or two
+    /// contexts a Library declares, two elements of a type, two of a context's key, or two values
+    /// for one element of an instance.
     DuplicateName,
     /// A literal whose value its type cannot represent, such as an Integer above 2147483647.
     LiteralOutOfRange,
@@ -198,7 +199,8 @@ pub enum Code {
     ModelInfoCycle,
     /// A warning: an element whose type its Model Info does not declare, read as `System.Any`.
     ModelElementUnresolved,
-    /// A type name that several declared models have, a Library's own types (CQL 2.0) being one.
+    /// A type or context name that several declared models have, a Library's own types and contexts
+    /// (CQL 2.0) being one.
     AmbiguousTypeName,
     /// Two overloads of one function with the same operand types.
     DuplicateSignature,
@@ -242,10 +244,18 @@ pub enum Code {
     /// An element that a CQL 2.0 type declaration declares again although its base type, or a base
     /// type of that, already has it.
     ElementRedeclared,
-    /// The label or identifier of a CQL 2.0 type declaration given more than once, by a clause and
-    /// a tag or by two tags, or a tag for one with no value; or a `@prohibited` of an element that
-    /// is repeated, or neither `true` nor `false`; or an element's tag after the last element.
+    /// Metadata of a CQL 2.0 type declaration, such as its label or primary code path, given more
+    /// than once, by a clause and a tag or by two tags, or a tag for it with no value or one of the
+    /// wrong form; or a `@prohibited` of an element that is repeated, or neither `true` nor
+    /// `false`; or an element's tag after the last element; or such a tag of the model on the
+    /// Library.
     TypeMetadataInvalid,
+    /// A CQL 2.0 context whose type another context, of the same Library or an included one, already
+    /// has.
+    DuplicateContextType,
+    /// A context relationship of a CQL 2.0 type declaration that has more or fewer elements than
+    /// the key of the context.
+    RelationshipInvalid,
     /// `$this`, `$index`, or `$total` where nothing defines it.
     AccessorOutOfScope,
     /// An access to an element that a tuple or class type does not have.
@@ -331,6 +341,8 @@ impl Code {
             Self::DirectivePrecisionConflict => "directive/precision-conflict",
             Self::ElementRedeclared => "type/element-redeclared",
             Self::TypeMetadataInvalid => "type/metadata-invalid",
+            Self::DuplicateContextType => "context/duplicate-type",
+            Self::RelationshipInvalid => "context/relationship-invalid",
             Self::AccessorOutOfScope => "name/accessor-out-of-scope",
             Self::UnknownElement => "type/unknown-element",
             Self::ProhibitedElement => "type/prohibited-element",

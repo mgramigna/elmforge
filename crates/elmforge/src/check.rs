@@ -83,6 +83,7 @@
 mod constraint;
 mod context;
 mod declared;
+mod declared_context;
 mod directive;
 mod method;
 mod query;
@@ -117,7 +118,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 pub(crate) use self::context::SpecificContext;
-pub(crate) use self::declared::CheckedType;
+pub(crate) use self::declared::{CheckedModel, CheckedType};
+pub(crate) use self::declared_context::{CheckedContext, CheckedRelationship};
 pub(crate) use self::directive::{DefaultPrecision, PrecisionSet, PrecisionUse};
 pub(crate) use self::retrieve::RetrieveNode;
 use crate::interface::{FunctionSig, Interface, Member};
@@ -148,8 +150,8 @@ pub(crate) struct CheckedLibrary {
     pub(crate) tags: HashMap<u32, Vec<Tag>>,
     /// Every declaration that checked, in source order.
     pub(crate) definitions: Vec<CheckedDef>,
-    /// Each class type the Library declares (CQL 2.0), in source order.
-    pub(crate) types: Vec<CheckedType>,
+    /// The class types and contexts the Library declares (CQL 2.0).
+    pub(crate) model: CheckedModel,
 }
 
 /// One model used, as the ELM `UsingDef` names it. A model declared more than once under the same
@@ -1073,7 +1075,8 @@ pub(crate) fn check(
         own: None,
     };
     let own = checker.directives();
-    let types = checker.declared_types(text, cache);
+    let model = checker.declared_model(text, cache);
+    checker.conflicting_contexts();
     checker.resolve_contexts();
     checker.headers();
     for index in post_order(&bound.references) {
@@ -1100,7 +1103,7 @@ pub(crate) fn check(
         };
     };
     let mut library = assemble(library, bound, header, usings, checked, states, binds);
-    library.types = types;
+    library.model = model;
     let takes = match cache.options().language_version {
         LanguageVersion::V1_5 => PrecisionSet::default(),
         LanguageVersion::V2_0 => library.takes_precisions(cache.types()),
@@ -1258,7 +1261,7 @@ fn assemble(
         range: header.range,
         tags: library.tags.clone(),
         definitions,
-        types: Vec::new(),
+        model: CheckedModel::default(),
     }
 }
 
@@ -1399,7 +1402,7 @@ enum State {
 struct Checker<'a> {
     library: &'a ast::Library,
     /// What each `context` declaration names; `None` for Unfiltered.
-    contexts: Vec<Option<SpecificContext>>,
+    contexts: Vec<Option<context::ContextUse>>,
     bound: &'a Bound<'a>,
     source: &'a SourceId,
     diagnostics: &'a mut Vec<Diagnostic>,
@@ -1435,7 +1438,7 @@ struct Checker<'a> {
     scopes: Vec<QueryScope>,
     /// Whether a `repeat` is checking its argument a second time, to find its type.
     repeating: bool,
-    /// The types the Library declares, if it declares any.
+    /// The types and contexts the Library declares, if it declares any.
     own: Option<declared::OwnTypes<'a>>,
 }
 

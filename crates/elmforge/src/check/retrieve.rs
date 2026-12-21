@@ -32,7 +32,7 @@ use crate::catalog::{Kind, OperatorName, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::resolve::{self, Conversion, Outcome, Resolution};
 use crate::source::TextRange;
-use crate::syntax::ast::{self, CodeComparator, PathStep};
+use crate::syntax::ast::{self, CodeComparator, CodePath, PathStep};
 use crate::types::TypeId;
 
 /// A checked retrieve.
@@ -134,11 +134,15 @@ impl Checker<'_> {
         let class = model.as_ref().and_then(|model| model.type_at(ty));
         let class = class.filter(|class| class.kind == Kind::Class && class.retrievable);
         let (Some(model), Some(class)) = (&model, class) else {
-            self.diagnostics.push(Diagnostic::error(
+            let mut diagnostic = Diagnostic::error(
                 Code::NotRetrievable,
                 node.type_name.range.in_source(self.source),
                 format!("{} cannot be retrieved", self.display(ty)),
-            ));
+            );
+            if model.is_some_and(|model| model.source.is_none()) {
+                diagnostic = diagnostic.with_note("its declaration does not say `retrievable`");
+            }
+            self.diagnostics.push(diagnostic);
             return error;
         };
         let mut retrieve = RetrieveNode {
@@ -148,9 +152,18 @@ impl Checker<'_> {
         };
         if let (Some(filter), Some(terminology)) = (filter, terminology) {
             let comparator = filter.path.as_ref().map(|&(_, comparator)| comparator);
-            let Some(path) = self.code_path(node, filter, ty, class.code_path.as_deref()) else {
+            // The Library that declares a type has reported what is wrong with its primary path.
+            let declared = model.source.is_none() && filter.path.is_none();
+            let before = self.diagnostics.len();
+            let Some(path) = self.code_path(node, filter, ty, class.code_path.as_ref()) else {
+                if declared && class.code_path.is_some() {
+                    self.diagnostics.truncate(before);
+                }
                 return error;
             };
+            if declared && !self.may_have_codes(path.ty) {
+                return error;
+            }
             if self.ty(terminology) == TypeId::ERROR {
                 return error;
             }
@@ -276,7 +289,7 @@ impl Checker<'_> {
         node: &ast::Retrieve,
         filter: &ast::TerminologyFilter,
         ty: TypeId,
-        primary: Option<&str>,
+        primary: Option<&CodePath>,
     ) -> Option<Path> {
         if let Some((path, _)) = &filter.path {
             return Some(Path {
@@ -298,24 +311,23 @@ impl Checker<'_> {
             return None;
         };
         Some(Path {
-            text: primary.to_owned(),
-            ty: self.path_type(ty, &super::context::path_steps(primary, range))?,
+            text: primary.text(),
+            ty: self.path_type(ty, &primary.clone().at(range).steps)?,
             range,
         })
     }
 
     /// Whether `context`, a related context, is one value, of a primitive type or of a class that a
-    /// Model Info declares a context for (03-developersguide#related-context-retrieves). Reported when
-    /// it is not.
+    /// model in use declares a context for (03-developersguide#related-context-retrieves). Reported
+    /// when it is not.
     fn related_context(&mut self, context: NodeId) -> bool {
         let ty = self.ty(context);
         if ty == TypeId::ERROR {
             return false;
         }
-        let valid = match self.types.alternatives(ty) {
-            Some(alternatives) => alternatives.iter().any(|&ty| self.has_context_id(ty)),
-            None => self.has_context_id(ty),
-        };
+        let alternatives = self.types.alternatives(ty);
+        let alternatives = alternatives.as_deref().unwrap_or(std::slice::from_ref(&ty));
+        let valid = alternatives.iter().any(|&ty| self.has_context_id(ty));
         if !valid {
             let message = if self.types.element(ty).is_some() {
                 format!("a related context is one value, not {}", self.display(ty))
@@ -323,11 +335,14 @@ impl Checker<'_> {
                 format!("no model used declares a context for {}", self.display(ty))
             };
             let range = self.nodes[context.index()].range;
-            self.diagnostics.push(Diagnostic::error(
-                Code::InvalidRelatedContext,
-                range.in_source(self.source),
-                message,
-            ));
+            let at = range.in_source(self.source);
+            let mut diagnostic = Diagnostic::error(Code::InvalidRelatedContext, at, message);
+            if let Some(library) = alternatives.iter().find_map(|&ty| self.missing_include(ty)) {
+                diagnostic = diagnostic.with_note(format!(
+                    "the Library `{library}` declares one, and must be included directly to use it"
+                ));
+            }
+            self.diagnostics.push(diagnostic);
         }
         valid
     }
@@ -339,13 +354,7 @@ impl Checker<'_> {
         }
         match self.types.kind(&SYSTEM, ty) {
             Some(Kind::Simple) => true,
-            Some(Kind::Class) => {
-                let own = self.types.model(ty);
-                let models = self.models.iter().chain(&own);
-                models
-                    .flat_map(|model| model.contexts())
-                    .any(|context| self.types.is_subtype(&SYSTEM, ty, context.subject))
-            }
+            Some(Kind::Class) => self.is_subject(ty),
             None => false,
         }
     }
@@ -497,8 +506,8 @@ impl Checker<'_> {
         let before = (self.nodes.len(), self.diagnostics.len());
         let text = format!("{}.reference", path.text);
         let mut element = |ty, path: &str| {
-            let steps = super::context::path_steps(path, TextRange::default());
-            self.path_type(ty, &steps)
+            let path = CodePath::dotted(path, TextRange::default());
+            self.path_type(ty, &path.steps)
         };
         let found = (
             element(class, &text),

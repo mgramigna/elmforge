@@ -15,6 +15,9 @@
 //! local name (03-developersguide#multiple-data-models). Its [`Interface`] has the Model itself, so
 //! they are the same types in every Library that includes it.
 //!
+//! The contexts a Library declares, and how its types relate to contexts, are in
+//! [`super::declared_context`].
+//!
 //! A type whose base is missing, or whose bases lead back to it, has no ELM and no hierarchy to
 //! check against. References to it, and types that extend it, fail silently once that is
 //! reported (ADR 0007).
@@ -22,16 +25,17 @@
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
+use super::declared_context::{CheckedContext, CheckedRelationship};
 use super::{CheckedTypeSpec, Checker};
 use crate::bind::Binding;
 use crate::catalog::{Kind, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::interface::{DeclaredTypes, IncludedTypes, Interface};
 use crate::model::{DeclaredType, Element, ElementType, Loaded, Model};
-use crate::options::{Cache, DeclaredKey, IncludedModel, UsedTypes};
+use crate::options::{Cache, DeclaredKey, DeclaredTypeKey, IncludedModel, ModelTags, UsedTypes};
 use crate::source::{Source, Span, TextRange};
-use crate::syntax::Tag;
-use crate::syntax::ast::{self, TypeDef};
+use crate::syntax::ast::{self, CodePath, TypeDef};
+use crate::syntax::{Tag, tag_path};
 use crate::types::TypeId;
 
 /// The tags of an element that change what it means.
@@ -44,9 +48,12 @@ pub(crate) struct CheckedType {
     pub(crate) name: String,
     pub(crate) label: Option<String>,
     pub(crate) identifier: Option<String>,
+    pub(crate) retrievable: bool,
+    pub(crate) code_path: Option<String>,
     /// The `extends` type; `System.Any` without one.
     pub(crate) base: Option<CheckedTypeSpec>,
     pub(crate) elements: Vec<CheckedElement>,
+    pub(crate) relationships: Vec<CheckedRelationship>,
     pub(crate) range: TextRange,
 }
 
@@ -63,8 +70,8 @@ pub(crate) struct CheckedElement {
 #[derive(Debug)]
 pub(super) struct OwnTypes<'a> {
     /// The Library's name, which qualifies them.
-    library: String,
-    types: DeclaredTypes,
+    pub(super) library: String,
+    pub(super) types: DeclaredTypes,
     /// By position in the Model: the declarations.
     defs: Vec<&'a TypeDef>,
 }
@@ -106,7 +113,7 @@ impl OwnTypes<'_> {
         self.types.model.as_ref()?.index_of(ty)
     }
 
-    fn is_failed(&self, ty: TypeId) -> bool {
+    pub(super) fn is_failed(&self, ty: TypeId) -> bool {
         self.index(ty)
             .is_some_and(|index| self.types.access.get(index).copied().flatten().is_none())
     }
@@ -118,22 +125,45 @@ impl OwnTypes<'_> {
     }
 }
 
-/// The label and the identifier of a type, from its clauses or its tags.
-#[derive(Default)]
+/// The metadata of a type, from its clauses or its tags.
 struct Metadata {
     label: Option<String>,
     identifier: Option<String>,
+    retrievable: bool,
+    /// The primary code path, and as it is written: a path can be written in more than one way.
+    code_path: Option<CodePath>,
+    written_code_path: Option<String>,
+}
+
+/// The tags of the Library that say something of its model, each with where it is.
+#[derive(Default)]
+pub(super) struct LibraryTags {
+    strict_retrieves: bool,
+    /// `@patientClassName`.
+    pub(super) patient_class: Option<ast::Text>,
+    /// `@patientBirthDatePropertyName`.
+    pub(super) birth_date: Option<ast::Text>,
+}
+
+/// The model that a Library declares, as its ELM `infoDefs` has it: what has no errors of its own,
+/// each kind in source order.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct CheckedModel {
+    pub(crate) types: Vec<CheckedType>,
+    pub(crate) contexts: Vec<CheckedContext>,
 }
 
 impl Checker<'_> {
-    /// Resolves the types the Library declares, and returns those with no errors of their own, in
-    /// source order.
-    pub(super) fn declared_types(&mut self, source: &Source, cache: &Cache) -> Vec<CheckedType> {
+    /// Resolves the types and the contexts that the Library declares. Contexts come after every
+    /// type, and the relationships of the types after every context, so that each may be declared
+    /// in any order.
+    pub(super) fn declared_model(&mut self, source: &Source, cache: &Cache) -> CheckedModel {
         let library = self.library;
-        if library.types.is_empty() && library.failed_types.is_empty() {
-            return Vec::new();
+        let has_types = !(library.types.is_empty() && library.failed_types.is_empty());
+        if !has_types && library.context_defs.is_empty() && library.failed_contexts.is_empty() {
+            return CheckedModel::default();
         }
-        self.unsupported_library_tags();
+        let tags = self.model_tags();
         let metadata: Vec<Metadata> = library.types.iter().map(|ty| self.metadata(ty)).collect();
         let prohibited: Vec<_> = library.types.iter().map(|ty| self.prohibited(ty)).collect();
         let header = library.header.as_ref();
@@ -147,6 +177,7 @@ impl Checker<'_> {
         let mut kept = Vec::with_capacity(library.types.len());
         let mut positions: Vec<Option<usize>> = Vec::with_capacity(library.types.len());
         let mut declared = Vec::with_capacity(library.types.len());
+        let mut written = Vec::with_capacity(library.types.len());
         let mut names: HashMap<String, TextRange> = HashMap::new();
         for (ty, metadata) in library.types.iter().zip(&metadata) {
             let own = own_name(&ty.name, name);
@@ -169,50 +200,101 @@ impl Checker<'_> {
                 name: own,
                 label: metadata.label.clone(),
                 identifier: metadata.identifier.clone(),
+                retrievable: metadata.retrievable,
+                code_path: metadata.code_path.clone(),
             });
+            written.push(metadata.written_code_path.clone());
         }
-        let model =
-            (!kept.is_empty()).then(|| self.own_model(source, cache, &kept, &failed, declared));
+        let has_model = !(kept.is_empty() && library.context_defs.is_empty());
+        let key = has_model.then(|| self.key(source, &kept, &declared, written, &failed, &tags));
+        let model = key.map(|key| {
+            let (name, version) = (key.library.clone(), key.version.clone());
+            let strict = tags.strict_retrieves;
+            cache.declared_model(key, |first| {
+                Model::declared_by(&name, version.as_deref(), declared, strict, first)
+            })
+        });
         self.own = Some(OwnTypes {
             library: name.to_owned(),
             types: DeclaredTypes {
                 model: model.clone(),
                 access: kept.iter().map(|ty| Some(ty.access)).collect(),
                 failed,
+                failed_contexts: library
+                    .failed_contexts
+                    .iter()
+                    .map(|name| name.value.clone())
+                    .collect(),
             },
             defs: kept.clone(),
         });
         let Some(model) = model else {
-            return Vec::new();
+            return CheckedModel::default();
         };
-        self.type_bodies(&model, &kept, &positions, metadata, &prohibited)
+        let paths: Vec<_> = positions
+            .iter()
+            .zip(&metadata)
+            .filter_map(|(position, metadata)| position.map(|_| metadata.code_path.clone()))
+            .collect();
+        let mut types = self.type_bodies(&model, &kept, &positions, metadata, &prohibited);
+        self.code_paths(&model, &paths);
+        let contexts = self.declared_contexts(&model, &tags);
+        let found: Vec<_> = library
+            .types
+            .iter()
+            .zip(&positions)
+            .map(|(def, position)| (self.relationships(&model, def, *position), position))
+            .filter_map(|(relationships, position)| position.map(|_| relationships))
+            .collect();
+        for (ty, relationships) in types.iter_mut().zip(found) {
+            ty.relationships = relationships;
+        }
+        CheckedModel { types, contexts }
     }
 
-    /// The Model of the types `kept`, which has their names only. Checking the same types against
-    /// the same models gives the same Model, so a host that recompiles a Library adds no types.
-    fn own_model(
+    /// Everything that the Model of the types `kept` and of the Library's contexts depends on.
+    /// Checking the same declarations against the same models gives the same Model, so a host that
+    /// recompiles a Library adds no types. `written` has the primary code path of each type.
+    fn key(
         &self,
         source: &Source,
-        cache: &Cache,
         kept: &[&TypeDef],
+        declared: &[DeclaredType],
+        written: Vec<Option<String>>,
         failed: &BTreeSet<String>,
-        declared: Vec<DeclaredType>,
-    ) -> Arc<Model> {
+        tags: &LibraryTags,
+    ) -> DeclaredKey {
         let header = self.library.header.as_ref();
         let name = header.map_or("", |header| header.name.name.value.as_str());
         let version = header.and_then(|header| header.version.as_ref());
         let version = version.map(|version| version.value.as_str());
-        let key = DeclaredKey {
+        let value = |tag: &Option<ast::Text>| tag.as_ref().map(|tag| tag.value.clone());
+        DeclaredKey {
             library: name.to_owned(),
             version: version.map(str::to_owned),
             types: kept
                 .iter()
-                .zip(&declared)
-                .map(|(ty, declared)| {
-                    let text = ty.range.slice(&source.text).to_owned();
-                    (text, declared.label.clone(), declared.identifier.clone())
+                .zip(declared)
+                .zip(written)
+                .map(|((ty, declared), code_path)| DeclaredTypeKey {
+                    text: ty.range.slice(&source.text).to_owned(),
+                    label: declared.label.clone(),
+                    identifier: declared.identifier.clone(),
+                    retrievable: declared.retrievable,
+                    code_path,
                 })
                 .collect(),
+            contexts: self
+                .library
+                .context_defs
+                .iter()
+                .map(|context| context.range.slice(&source.text).to_owned())
+                .collect(),
+            tags: ModelTags {
+                strict_retrieves: tags.strict_retrieves,
+                patient_class: value(&tags.patient_class),
+                birth_date: value(&tags.birth_date),
+            },
             failed: failed.clone(),
             usings: self
                 .models_in_effect()
@@ -226,10 +308,7 @@ impl Checker<'_> {
                 })
                 .collect(),
             includes: self.included_models(),
-        };
-        cache.declared_model(key, |first| {
-            Model::declared_by(name, version, declared, first)
-        })
+        }
     }
 
     /// The types that each `include` in effect brings, for those that bring any.
@@ -301,6 +380,8 @@ impl Checker<'_> {
                 name: own.name.clone(),
                 label: metadata.label,
                 identifier: metadata.identifier,
+                retrievable: metadata.retrievable,
+                code_path: metadata.code_path.as_ref().map(CodePath::text),
                 base,
                 elements: ty
                     .elements
@@ -317,6 +398,8 @@ impl Checker<'_> {
                         })
                     })
                     .collect(),
+                // They need the contexts, which come later.
+                relationships: Vec::new(),
                 range: ty.range,
             });
         }
@@ -539,7 +622,7 @@ impl Checker<'_> {
                 let range = tag.range.unwrap_or(name.range);
                 let what = match tag.name.as_str() {
                     "prohibited" => {
-                        given = Some(self.prohibited_tag(tag, range, given));
+                        given = Some(self.boolean_tag(tag, range, given, "this element"));
                         continue;
                     }
                     "oneBased" if tag.value.as_deref() != Some("false") => "a one-based element",
@@ -571,72 +654,103 @@ impl Checker<'_> {
         all
     }
 
-    /// What the `@prohibited` at `range` says, after the one before it, if any. Without a value it
-    /// is `true`.
-    fn prohibited_tag(
+    /// What the tag at `range`, which says yes or no of `what`, says after `first`, the clause or
+    /// the tag before it, if any. Without a value it is `true`.
+    fn boolean_tag(
         &mut self,
         tag: &Tag,
         range: TextRange,
         first: Option<(bool, TextRange)>,
+        what: &str,
     ) -> (bool, TextRange) {
-        let invalid = |message: &str| {
+        let name = &tag.name;
+        let invalid = |message: String| {
             let at = range.in_source(self.source);
             Diagnostic::error(Code::TypeMetadataInvalid, at, message)
         };
         if let Some(first) = first {
             let given = first.1.in_source(self.source);
-            let diagnostic = invalid("`@prohibited` is given more than once for this element");
+            let diagnostic = invalid(format!("`@{name}` is given more than once for {what}"));
             self.diagnostics
                 .push(diagnostic.with_label(given, "also given here"));
             return first;
         }
-        let prohibited = match tag.value.as_deref() {
+        let says = match tag.value.as_deref() {
             None | Some("true") => true,
             Some("false") => false,
             Some(_) => {
-                let diagnostic = invalid("`@prohibited` must be `true` or `false`");
+                let diagnostic = invalid(format!("`@{name}` must be `true` or `false`"));
                 self.diagnostics.push(diagnostic);
                 false
             }
         };
-        (prohibited, range)
+        (says, range)
     }
 
-    /// The label and identifier of a type, each from its clause or from its tag, once. The other
-    /// tags the Developer's Guide gives a type are about Retrieves.
+    /// The metadata of a type, each part from its clause or from its tag, once.
     fn metadata(&mut self, def: &TypeDef) -> Metadata {
         let library = self.library;
         let tags = library.tags.get(&def.range.start);
         let tags = tags.map_or(&[][..], Vec::as_slice);
+        let fallback = def.name.range;
+        let mut retrievable = def.retrievable.map(|range| (true, range));
         for tag in tags {
-            let what = match tag.name.as_str() {
-                "retrievable" if tag.value.as_deref() != Some("false") => "a retrievable type",
-                "primaryCodePath" => "the primary code path of a type",
-                "primaryValueSetPath" => "the primary value set path of a type",
-                _ => continue,
-            };
-            self.unsupported(tag.range.unwrap_or(def.name.range), what);
+            let range = tag.range.unwrap_or(fallback);
+            match tag.name.as_str() {
+                "retrievable" => {
+                    retrievable = Some(self.boolean_tag(tag, range, retrievable, "this type"));
+                }
+                "primaryValueSetPath" => {
+                    self.unsupported(range, "the primary value set path of a type");
+                }
+                _ => {}
+            }
         }
+        let clause = def.code_path.as_ref().map(|path| ast::Text {
+            value: path.text(),
+            range: path.range,
+        });
+        let mut once = |name, clause| self.given_once(name, clause, tags, fallback, "this type");
+        let label = once("label", def.label.as_ref());
+        let identifier = once("identifier", def.identifier.as_ref());
+        let written = once("primaryCodePath", clause.as_ref());
+        let code_path = match (&def.code_path, &written) {
+            (None, Some(tag)) => self.path_tag(tag, "primaryCodePath"),
+            (path, _) => path.clone(),
+        };
         Metadata {
-            label: self.given_once("label", def.label.as_ref(), tags, def.name.range),
-            identifier: self.given_once(
-                "identifier",
-                def.identifier.as_ref(),
-                tags,
-                def.name.range,
-            ),
+            label: label.map(|label| label.value),
+            identifier: identifier.map(|identifier| identifier.value),
+            retrievable: retrievable.is_some_and(|(retrievable, _)| retrievable),
+            written_code_path: written.map(|written| written.value),
+            code_path,
         }
     }
 
-    /// The value of `clause`, or of the tag `name`. More than one is an error, even if they agree.
+    /// The path that the value of the tag `name` is; `None` once reported.
+    fn path_tag(&mut self, tag: &ast::Text, name: &str) -> Option<CodePath> {
+        let path = tag_path(&tag.value, tag.range, self.version);
+        if path.is_none() {
+            self.diagnostics.push(Diagnostic::error(
+                Code::TypeMetadataInvalid,
+                tag.range.in_source(self.source),
+                format!("the value of `@{name}` is not a path of elements"),
+            ));
+        }
+        path
+    }
+
+    /// The value of `clause`, or of the tag `name`, of `what`, and where it is. More than one is an
+    /// error, even if they agree.
     fn given_once(
         &mut self,
         name: &str,
         clause: Option<&ast::Text>,
         tags: &[Tag],
         fallback: TextRange,
-    ) -> Option<String> {
-        let mut first = clause.map(|clause| (clause.value.clone(), clause.range));
+        what: &str,
+    ) -> Option<ast::Text> {
+        let mut first = clause.cloned();
         for tag in tags.iter().filter(|tag| tag.name == name) {
             let range = tag.range.unwrap_or(fallback);
             let invalid = |message| {
@@ -647,36 +761,111 @@ impl Checker<'_> {
                 )
             };
             match (&first, &tag.value) {
-                (Some((_, given)), _) => {
-                    let message = format!("the {name} of this type is given more than once");
-                    let given = given.in_source(self.source);
+                (Some(given), _) => {
+                    let message = format!("the {name} of {what} is given more than once");
+                    let given = given.range.in_source(self.source);
                     self.diagnostics
                         .push(invalid(message).with_label(given, "also given here"));
                 }
                 (None, None) => self
                     .diagnostics
                     .push(invalid(format!("`@{name}` has no value"))),
-                (None, Some(value)) => first = Some((value.clone(), range)),
+                (None, Some(value)) => {
+                    first = Some(ast::Text {
+                        value: value.clone(),
+                        range,
+                    });
+                }
             }
         }
-        first.map(|(value, _)| value)
+        first
     }
 
-    /// Reports the Library's tags that would map its types onto another model, as a Model Info's
-    /// `targetUrl` does.
-    // spec: 03-developersguide#model-metadata
-    fn unsupported_library_tags(&mut self) {
+    /// The Library's tags that say something of its model, which are named for the attributes of a
+    /// Model Info. What Elmforge does not follow yet is unsupported: it would map the types onto
+    /// another model, as `targetUrl` does, or change what a Library without a `context` means.
+    // spec: 03-developersguide#model-metadata, and `ModelInfo` in the Model Info schema.
+    fn model_tags(&mut self) -> LibraryTags {
         let library = self.library;
         let Some(header) = &library.header else {
-            return;
+            return LibraryTags::default();
         };
         let tags = library.tags.get(&header.range.start);
-        for tag in tags.into_iter().flatten() {
-            if matches!(tag.name.as_str(), "targetUrl" | "targetQualifier") {
-                let what = format!("a model with a `@{}`", tag.name);
-                self.unsupported(tag.range.unwrap_or(header.range), &what);
+        let tags = tags.map_or(&[][..], Vec::as_slice);
+        let mut strict = None;
+        for tag in tags {
+            let range = tag.range.unwrap_or(header.range);
+            match tag.name.as_str() {
+                "strictRetrieveTyping" => {
+                    strict = Some(self.boolean_tag(tag, range, strict, "this Library"));
+                }
+                "targetUrl"
+                | "targetVersion"
+                | "targetQualifier"
+                | "defaultContext"
+                | "patientClassIdentifier" => {
+                    self.unsupported(range, &format!("a model with a `@{}`", tag.name));
+                }
+                _ => {}
             }
         }
+        let mut once = |name| self.given_once(name, None, tags, header.range, "this Library");
+        LibraryTags {
+            strict_retrieves: strict.is_some_and(|(strict, _)| strict),
+            patient_class: once("patientClassName"),
+            birth_date: once("patientBirthDatePropertyName"),
+        }
+    }
+
+    /// Checks that the primary code path of each type leads to something that a terminology may be
+    /// compared with. A Retrieve that uses one that does not fails silently.
+    // spec: 04-logicalspecification#classinfodef
+    fn code_paths(&mut self, model: &Model, paths: &[Option<CodePath>]) {
+        for (position, path) in paths.iter().enumerate() {
+            let ty = model.first().offset(position);
+            if self.own.as_ref().is_some_and(|own| own.is_failed(ty)) {
+                continue;
+            }
+            let Some(path) = path else {
+                continue;
+            };
+            let Some(found) = self.path_type(ty, &path.steps) else {
+                continue;
+            };
+            if !self.may_have_codes(found) {
+                self.diagnostics.push(
+                    Diagnostic::error(
+                        Code::TypeMismatch,
+                        path.range.in_source(self.source),
+                        format!(
+                            "the primary code path `{}` is {}, which no terminology can filter",
+                            path.text(),
+                            self.display(found)
+                        ),
+                    )
+                    .with_note(
+                        "it must be a Code, a Concept, a String, a value set, a code system, a \
+                         type of a model, or a list or choice of these",
+                    ),
+                );
+            }
+        }
+    }
+
+    /// Whether a code path of type `ty` may have codes: the comparison is up to each Retrieve, so
+    /// this leaves out only what no comparison takes. What a type of a model converts to depends on
+    /// the Library that has the Retrieve.
+    pub(super) fn may_have_codes(&self, ty: TypeId) -> bool {
+        let ty = self.types.element(ty).unwrap_or(ty);
+        if let Some(alternatives) = self.types.alternatives(ty) {
+            return alternatives.iter().any(|&ty| self.may_have_codes(ty));
+        }
+        ty.is_model()
+            || matches!(
+                ty,
+                TypeId::ANY | TypeId::STRING | TypeId::CODE | TypeId::CONCEPT
+            )
+            || self.types.is_subtype(&SYSTEM, ty, TypeId::VOCABULARY)
     }
 
     /// The Library's own types that `name` may mean: with its whole name, or with the rest of it
@@ -768,6 +957,15 @@ impl Checker<'_> {
         }
         let system = if ty.is_model() { "" } else { "System." };
         format!("{system}{}", self.display(ty))
+    }
+
+    /// The Model of the Library's own declarations, and that of each included Library in effect.
+    pub(super) fn library_models(&self) -> impl Iterator<Item = &Arc<Model>> {
+        let own = self.own.as_ref().and_then(|own| own.types.model.as_ref());
+        let included = self
+            .includes_in_effect()
+            .filter_map(|(_, interface)| interface?.types.model.as_ref());
+        own.into_iter().chain(included)
     }
 
     /// The types the Library declares, for its interface.

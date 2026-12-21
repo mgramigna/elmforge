@@ -58,11 +58,13 @@ impl Checker<'_> {
         let usings = library.usings.iter().map(|using| using.range);
         let includes = library.includes.iter().map(|include| include.range);
         let contexts = library.contexts.iter().map(|context| context.range);
+        let context_defs = library.context_defs.iter().map(|context| context.range);
         for range in directives
             .chain(header)
             .chain(usings)
             .chain(includes)
             .chain(contexts)
+            .chain(context_defs)
         {
             self.declaration_tags(range, range, false);
         }

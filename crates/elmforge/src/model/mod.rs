@@ -5,7 +5,8 @@
 //!
 //! The class types a Library declares (CQL 2.0) make a Model too, so everything that works on a
 //! Model Info's types works on them. The checker resolves their bases and elements, since they
-//! are named as the Library names types, and [`Model::define`]s them once every type has an id.
+//! are named as the Library names types, and gives them to the Model once every type has an id. So
+//! it does with the contexts that the Library declares.
 
 mod info;
 mod load;
@@ -18,6 +19,7 @@ pub(crate) use load::{Loaded, Loader, described};
 use self::info::{ElementInfo, Problem, Specifier};
 use crate::catalog::{Kind, SYSTEM};
 use crate::source::{SourceId, TextRange};
+use crate::syntax::ast::CodePath;
 use crate::types::{TypeId, Types};
 
 /// The version of the built-in System Model Info.
@@ -41,7 +43,8 @@ pub(crate) struct Model {
     labels: HashMap<String, Vec<TypeId>>,
     /// Its implicit conversions, by the type each converts from.
     conversions: HashMap<TypeId, Vec<ModelConversion>>,
-    contexts: HashMap<String, ModelContext>,
+    /// Empty only for the contexts a Library declares before the checker has resolved them.
+    contexts: OnceLock<HashMap<String, ModelContext>>,
     /// Whether a retrieve's terminology must be comparable with its code path.
     pub(crate) strict_retrieves: bool,
     /// The Models it requires, other than System, which every Model is linked to.
@@ -61,7 +64,7 @@ pub(crate) struct ModelType {
     /// Whether a retrieve may name it.
     pub(crate) retrievable: bool,
     /// The path that a retrieve's terminology filters by when it names none.
-    pub(crate) code_path: Option<String>,
+    pub(crate) code_path: Option<CodePath>,
     infos: Vec<ElementInfo>,
     elements: OnceLock<Vec<Element>>,
 }
@@ -73,6 +76,8 @@ pub(crate) struct DeclaredType {
     pub(crate) name: String,
     pub(crate) label: Option<String>,
     pub(crate) identifier: Option<String>,
+    pub(crate) retrievable: bool,
+    pub(crate) code_path: Option<CodePath>,
 }
 
 impl ModelType {
@@ -87,6 +92,9 @@ impl ModelType {
 pub(crate) struct ModelContext {
     /// The type of its subject.
     pub(crate) subject: TypeId,
+    /// The path of each element of its key from the subject, as element names. Empty when a Model
+    /// Info does not say.
+    pub(crate) keys: Vec<Vec<String>>,
     /// The path of the subject's birth date.
     pub(crate) birth_date: Option<String>,
 }
@@ -136,6 +144,7 @@ impl Model {
         library: &str,
         version: Option<&str>,
         declared: Vec<DeclaredType>,
+        strict_retrieves: bool,
         first: TypeId,
     ) -> Self {
         let mut model = Self {
@@ -148,8 +157,8 @@ impl Model {
             names: HashMap::with_capacity(declared.len()),
             labels: HashMap::new(),
             conversions: HashMap::new(),
-            contexts: HashMap::new(),
-            strict_retrieves: false,
+            contexts: OnceLock::new(),
+            strict_retrieves,
             required: Vec::new(),
         };
         for (index, ty) in declared.into_iter().enumerate() {
@@ -163,8 +172,9 @@ impl Model {
                 kind: Kind::Class,
                 base: OnceLock::new(),
                 identifier: ty.identifier,
-                retrievable: false,
-                code_path: None,
+                retrievable: ty.retrievable,
+                // Compiles of different texts share the Model, so it says nothing of the source.
+                code_path: ty.code_path.map(|path| path.at(TextRange::default())),
                 infos: Vec::new(),
                 elements: OnceLock::new(),
             });
@@ -188,6 +198,13 @@ impl Model {
             let kept = ty.elements.get_or_init(|| elements.to_vec());
             debug_assert_eq!(kept, elements, "the elements of `{}`", ty.name);
         }
+    }
+
+    /// Gives a Model of [`Self::declared_by`] its contexts, as [`Self::define_base`] a type its
+    /// base.
+    pub(crate) fn define_contexts(&self, contexts: &HashMap<String, ModelContext>) {
+        let kept = self.contexts.get_or_init(|| contexts.clone());
+        debug_assert_eq!(kept, contexts, "the contexts of `{}`", self.name);
     }
 
     /// The id of its first type; of a Model without types, that of the next Model.
@@ -215,7 +232,7 @@ impl Model {
             names: HashMap::with_capacity(info.types.len()),
             labels: HashMap::new(),
             conversions: HashMap::new(),
-            contexts: HashMap::new(),
+            contexts: OnceLock::new(),
             strict_retrieves: info.strict_retrieves,
             required,
         };
@@ -251,7 +268,9 @@ impl Model {
                 base: OnceLock::from(base),
                 identifier: ty.identifier,
                 retrievable: ty.retrievable,
-                code_path: ty.code_path,
+                code_path: ty
+                    .code_path
+                    .map(|path| CodePath::dotted(&path, TextRange::default())),
                 infos: ty.elements,
                 elements: OnceLock::new(),
             });
@@ -260,13 +279,19 @@ impl Model {
         for conversion in info.conversions {
             model.add_conversion(types, conversion)?;
         }
+        let mut contexts = HashMap::with_capacity(info.contexts.len());
         for context in info.contexts {
             let subject = model.declared(types, &context.ty, context.range)?;
-            model.contexts.entry(context.name).or_insert(ModelContext {
+            let keys = context.keys.iter();
+            contexts.entry(context.name).or_insert(ModelContext {
                 subject,
+                keys: keys
+                    .map(|key| key.split('.').map(str::to_owned).collect())
+                    .collect(),
                 birth_date: context.birth_date,
             });
         }
+        model.contexts = OnceLock::from(contexts);
         Ok(model)
     }
 
@@ -322,14 +347,14 @@ impl Model {
         self.conversions.values().flatten()
     }
 
-    /// Every context it declares.
-    pub(crate) fn contexts(&self) -> impl Iterator<Item = &ModelContext> {
-        self.contexts.values()
+    /// Every context it declares, by name, in no order.
+    pub(crate) fn contexts(&self) -> impl Iterator<Item = (&String, &ModelContext)> {
+        self.contexts.get().into_iter().flatten()
     }
 
     /// The context it declares as `name`.
     pub(crate) fn context(&self, name: &str) -> Option<&ModelContext> {
-        self.contexts.get(name)
+        self.contexts.get()?.get(name)
     }
 
     /// Reports a type whose base types lead back to it.

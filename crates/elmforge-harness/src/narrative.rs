@@ -39,6 +39,7 @@ pub enum CarrierKind {
     Definition,
     /// A `define type`.
     Type,
+    ContextType,
 }
 
 /// The ELM sections that hold carriers, with the kind each holds.
@@ -77,6 +78,7 @@ impl fmt::Display for Carrier {
             CarrierKind::Context => "context",
             CarrierKind::Definition => "define",
             CarrierKind::Type => "define type",
+            CarrierKind::ContextType => "define context",
         };
         write!(f, "{keyword} {:?}", self.name)
     }
@@ -139,6 +141,13 @@ pub fn check(source: &str, document: &Json) -> Vec<Problem> {
                 .find_map(|key| def.get(key).and_then(Json::as_str))
                 .unwrap_or_default()
                 .to_owned();
+            // `infoDefs` has both.
+            let is_context = def.get("type").and_then(Json::as_str) == Some("ContextInfoDef");
+            let kind = if is_context {
+                CarrierKind::ContextType
+            } else {
+                kind
+            };
             let carrier = Carrier { kind, name };
             let extent = text
                 .span(locator)
@@ -785,13 +794,20 @@ include Lib version '2' called L
     #[test]
     fn declared_type_narrative_keeps_the_contract() {
         let text = "library Foo\n// a dose\ndefine type Dose extends Base { a List<Integer>, b Code }\n\
-                    define type Base label \"The Base\" identifier 'urn:base'\ndefine X: Dose { a: { 1 } }";
+                    define type Base label \"The Base\" identifier 'urn:base'\ndefine X: Dose { a: { 1 } }\n\
+                    define type Given { who Dose, code Code } retrievable primary code path code\n  \
+                    related to Doses by { who, code }\n\
+                    // one dose\ndefine context Doses of type Dose with key { a, b }\n";
         let mut options = Options::default();
         options.language_version = elmforge::LanguageVersion::V2_0;
         let mut document = compiled(options, text);
         assert_eq!(check(text, &document), []);
-        items(narrative(def(&mut document, "infoDefs"))).pop();
-        assert!(!check(text, &document).is_empty());
+        let infos = document.get_mut("library").unwrap().get_mut("infoDefs");
+        let defs = infos.unwrap().get_mut("def").and_then(list).unwrap();
+        items(narrative(defs.last_mut().unwrap())).pop();
+        let problems = check(text, &document);
+        let shown = problems.iter().map(ToString::to_string);
+        assert_one(&shown.collect::<Vec<_>>(), "define context \"Doses\"");
     }
 
     #[test]

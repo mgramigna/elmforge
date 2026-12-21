@@ -22,7 +22,7 @@ use elmforge_elm::{
     CalculateAge, CalculateAgeAt, CanConvertQuantity, Case, CaseItem, Ceiling, Children,
     ChoiceTypeSpecifier, ClassInfoDef, ClassInfoDefElement, Coalesce, CodeDef, CodeRef,
     CodeSystemContains, CodeSystemContainsAny, CodeSystemDef, CodeSystemRef, Collapse, Combine,
-    Comparable, Concatenate, Concept, ConceptDef, ConceptRef, Contains, ContextDef,
+    Comparable, Concatenate, Concept, ConceptDef, ConceptRef, Contains, ContextDef, ContextInfoDef,
     ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime, ConvertsToDecimal,
     ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio, ConvertsToString,
     ConvertsToTime, Count, CqlToElmBase, Date, DateFrom, DateTime, DateTimeComponentFrom,
@@ -41,12 +41,12 @@ use elmforge_elm::{
     OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom, PopulationStdDev,
     PopulationVariance, PositionOf, Power, Precision, Predecessor, Product, ProperContains,
     ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query, QueryLetRef,
-    Ratio, RelationshipClause, Repeat, ReplaceMatches, Retrieve, ReturnClause, Round, SameAs,
-    SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause, SortDirection,
-    Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, SubsumedBy, Subsumes,
-    Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars,
-    ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger, ToList, ToLong, ToQuantity, ToRatio,
-    ToString, ToTime, Today, Total, Truncate, TruncatedDivide, Tuple, TupleElement,
+    Ratio, RelationshipClause, RelationshipInfoDef, Repeat, ReplaceMatches, Retrieve, ReturnClause,
+    Round, SameAs, SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause,
+    SortDirection, Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, SubsumedBy,
+    Subsumes, Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean,
+    ToChars, ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger, ToList, ToLong, ToQuantity,
+    ToRatio, ToString, ToTime, Today, Total, Truncate, TruncatedDivide, Tuple, TupleElement,
     TupleElementDefinition, TupleTypeSpecifier, TypeSpecifier, Union, Upper, UsingDef,
     ValueSetContains, ValueSetContainsAny, ValueSetDef, ValueSetRef, Variance, VersionedIdentifier,
     Width, With, Without, Xor,
@@ -54,9 +54,10 @@ use elmforge_elm::{
 
 use crate::catalog::{OperatorName, SYSTEM};
 use crate::check::{
-    CheckedDef, CheckedInclude, CheckedKind, CheckedLibrary, CheckedOperand, CheckedTypeSpec,
-    CheckedUsing, Closed, ConvertKind, ElementOf, Node, NodeId, NodeKind, Origin, QueryNode,
-    RatioTerm, RefKind, SortKey, StructureOperator, TermRef, Tree,
+    CheckedContext, CheckedDef, CheckedInclude, CheckedKind, CheckedLibrary, CheckedOperand,
+    CheckedRelationship, CheckedType, CheckedTypeSpec, CheckedUsing, Closed, ConvertKind,
+    ElementOf, Node, NodeId, NodeKind, Origin, QueryNode, RatioTerm, RefKind, SortKey,
+    StructureOperator, TermRef, Tree,
 };
 use crate::diagnostic::{Code, Diagnostic};
 use crate::narrative::{Declaration, SpanRecord};
@@ -237,7 +238,7 @@ pub(crate) fn lower(
         concepts,
         statements,
     } = sections;
-    let info_defs = lowerer.class_infos(library)?;
+    let info_defs = lowerer.info_defs(library)?;
     let header = library.range;
     let library = Library {
         local_id,
@@ -414,55 +415,104 @@ impl Lowerer<'_> {
         (!def.is_empty()).then_some(LibraryContexts { def })
     }
 
-    /// The class types the Library declares. The namespace of each is the name of its model, which
-    /// is the Library's (03-developersguide#model-metadata). `InfoDef` has no access level.
-    // spec: 04-logicalspecification#classinfodef
-    fn class_infos(
-        &mut self,
-        library: &CheckedLibrary,
-    ) -> Result<Vec<AnyInfoDef>, Box<Diagnostic>> {
-        let mut defs = Vec::with_capacity(library.types.len());
-        for ty in &library.types {
-            let (local_id, locator) = self.number_declaration(ty.range);
-            let base_type_specifier = match &ty.base {
-                Some(base) => self.declared_type(base)?,
-                None => self.type_specifier(TypeId::ANY, ty.range)?,
-            };
-            let mut element = Vec::with_capacity(ty.elements.len());
-            for declared in &ty.elements {
-                let (local_id, locator) = self.number_at(declared.range);
-                element.push(ClassInfoDefElement {
-                    local_id,
-                    locator,
-                    result_type_name: None,
-                    name: declared.name.clone(),
-                    prohibited: declared.prohibited.then_some(true),
-                    one_based: None,
-                    annotation: self.annotation(declared.range),
-                    result_type_specifier: None,
-                    element_type_specifier: self.declared_type(&declared.type_spec)?,
-                });
+    /// The class types and the contexts the Library declares, in source order. The namespace of each
+    /// type is the name of its model, which is the Library's (03-developersguide#model-metadata).
+    /// `InfoDef` has no access level.
+    fn info_defs(&mut self, library: &CheckedLibrary) -> Result<Vec<AnyInfoDef>, Box<Diagnostic>> {
+        let model = &library.model;
+        let mut defs = Vec::with_capacity(model.types.len() + model.contexts.len());
+        let mut contexts = model.contexts.iter().peekable();
+        for ty in &model.types {
+            while let Some(context) = contexts.next_if(|c| c.range.start < ty.range.start) {
+                defs.push(self.context_info(context)?);
             }
-            defs.push(AnyInfoDef::ClassInfoDef(ClassInfoDef {
+            defs.push(self.class_info(ty, &library.name)?);
+        }
+        for context in contexts {
+            defs.push(self.context_info(context)?);
+        }
+        Ok(defs)
+    }
+
+    // spec: 04-logicalspecification#contextinfodef
+    fn context_info(&mut self, context: &CheckedContext) -> Result<AnyInfoDef, Box<Diagnostic>> {
+        let (local_id, locator) = self.number_declaration(context.range);
+        let TypeSpecifier::NamedTypeSpecifier(context_type) =
+            self.declared_type(&context.type_spec)?
+        else {
+            let what = "a context of a type that has no name";
+            return Err(Box::new(self.internal(context.type_spec.range, what)));
+        };
+        Ok(AnyInfoDef::ContextInfoDef(ContextInfoDef {
+            local_id,
+            locator,
+            result_type_name: None,
+            name: Some(context.name.clone()),
+            annotation: self.annotation(context.range),
+            result_type_specifier: None,
+            context_type,
+            key_element: context.keys.clone(),
+        }))
+    }
+
+    // spec: 04-logicalspecification#classinfodef
+    fn class_info(&mut self, ty: &CheckedType, model: &str) -> Result<AnyInfoDef, Box<Diagnostic>> {
+        let (local_id, locator) = self.number_declaration(ty.range);
+        let base_type_specifier = match &ty.base {
+            Some(base) => self.declared_type(base)?,
+            None => self.type_specifier(TypeId::ANY, ty.range)?,
+        };
+        let mut element = Vec::with_capacity(ty.elements.len());
+        for declared in &ty.elements {
+            let (local_id, locator) = self.number_at(declared.range);
+            element.push(ClassInfoDefElement {
                 local_id,
                 locator,
                 result_type_name: None,
-                namespace: Some(library.name.clone()),
-                name: ty.name.clone(),
-                identifier: ty.identifier.clone(),
-                label: ty.label.clone(),
-                retrievable: None,
-                primary_code_path: None,
-                primary_value_set_path: None,
-                annotation: self.annotation(ty.range),
+                name: declared.name.clone(),
+                prohibited: declared.prohibited.then_some(true),
+                one_based: None,
+                annotation: self.annotation(declared.range),
                 result_type_specifier: None,
-                base_type_specifier,
-                element,
-                context_relationship: Vec::new(),
-                target_context_relationship: Vec::new(),
-            }));
+                element_type_specifier: self.declared_type(&declared.type_spec)?,
+            });
         }
-        Ok(defs)
+        let relationships = ty.relationships.iter();
+        let context_relationship = relationships
+            .map(|relationship| self.context_relationship(relationship))
+            .collect();
+        Ok(AnyInfoDef::ClassInfoDef(ClassInfoDef {
+            local_id,
+            locator,
+            result_type_name: None,
+            namespace: Some(model.to_owned()),
+            name: ty.name.clone(),
+            identifier: ty.identifier.clone(),
+            label: ty.label.clone(),
+            retrievable: ty.retrievable.then_some(true),
+            primary_code_path: ty.code_path.clone(),
+            primary_value_set_path: None,
+            annotation: self.annotation(ty.range),
+            result_type_specifier: None,
+            base_type_specifier,
+            element,
+            context_relationship,
+            target_context_relationship: Vec::new(),
+        }))
+    }
+
+    // spec: 04-logicalspecification#relationshipinfodef
+    fn context_relationship(&mut self, relationship: &CheckedRelationship) -> RelationshipInfoDef {
+        let (local_id, locator) = self.number_at(relationship.range);
+        RelationshipInfoDef {
+            local_id,
+            locator,
+            result_type_name: None,
+            context: relationship.context.clone(),
+            annotation: Vec::new(),
+            result_type_specifier: None,
+            related_key_element: relationship.elements.clone(),
+        }
     }
 
     /// The annotation of the declaration at `range`: its comment tags, if it has any.

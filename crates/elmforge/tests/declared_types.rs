@@ -586,25 +586,7 @@ fn syntax_errors_stay_in_their_type() {
 }
 
 #[test]
-fn retrieve_and_context_metadata_is_reported_as_unsupported() {
-    for (clause, at) in [
-        ("retrievable", "retrievable"),
-        ("label L identifier 'i' retrievable", "retrievable"),
-        ("primary code path code", "primary"),
-        ("related to Patient by { subject }", "related"),
-    ] {
-        rejects(
-            &format!("parameter P T\ndefine type T {{ code Code }} {clause}"),
-            &[(Code::Unsupported, at)],
-        );
-    }
-    rejects(
-        "/*\n@retrievable: true\n@primaryCodePath: code\n*/\ndefine type T { code Code }",
-        &[
-            (Code::Unsupported, "@retrievable"),
-            (Code::Unsupported, "@primaryCodePath"),
-        ],
-    );
+fn a_retrieve_needs_the_types_and_the_model_it_names() {
     rejects(
         "define type T extends FHIR.Patient\ndefine X: [T]",
         &[(Code::UnresolvedName, "FHIR")],
@@ -612,16 +594,6 @@ fn retrieve_and_context_metadata_is_reported_as_unsupported() {
     rejects(
         "using FHIR\ndefine X: [T]\ndefine type T extends FHIR.Patient",
         &[(Code::NotRetrievable, "T")],
-    );
-
-    let text = "/*\n@targetUrl: http://hl7.org/fhir\n@targetQualifier: m\n*/\n\
-                library Test\ndefine type T";
-    assert_eq!(
-        found(text, &run(LanguageVersion::V2_0, text)),
-        [
-            (Code::Unsupported, Severity::Error, "@targetUrl"),
-            (Code::Unsupported, Severity::Error, "@targetQualifier"),
-        ]
     );
 }
 

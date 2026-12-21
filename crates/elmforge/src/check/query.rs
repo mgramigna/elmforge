@@ -204,6 +204,20 @@ impl Checker<'_> {
         }
     }
 
+    /// The type at the path `names` from `ty`, through lists, without reporting anything; `None`
+    /// when there is none.
+    pub(super) fn find_path(&self, mut ty: TypeId, names: &[String]) -> Option<TypeId> {
+        for name in names {
+            let Lookup::Found(found, _) =
+                self.find_element(self.types.element(ty).unwrap_or(ty), name)
+            else {
+                return None;
+            };
+            ty = found;
+        }
+        Some(ty)
+    }
+
     /// What `name` is of `ty`, a System type.
     fn find_system_element(&self, ty: TypeId, name: &str) -> Lookup {
         self.class_elements(ty)

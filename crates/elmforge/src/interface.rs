@@ -18,7 +18,7 @@ pub(crate) struct Interface {
     members: HashMap<String, Member>,
     functions: HashMap<String, Vec<FunctionSig>>,
     failed_functions: HashSet<String>,
-    /// The class types it declares (CQL 2.0).
+    /// The class types and contexts it declares (CQL 2.0).
     pub(crate) types: DeclaredTypes,
     /// Whether every function may be called with fluent syntax, even one not declared `fluent`.
     pub(crate) allow_fluent: bool,
@@ -39,16 +39,18 @@ pub(crate) enum Member {
     Failed,
 }
 
-/// The class types a Library declares, which make it a model for the Libraries that include it
-/// (03-developersguide#multiple-data-models).
+/// The class types and contexts a Library declares, which make it a model for the Libraries that
+/// include it (03-developersguide#multiple-data-models).
 #[derive(Debug, Clone, Default)]
 pub(crate) struct DeclaredTypes {
-    /// `None` when it declares none, or when every declaration failed.
+    /// `None` when it declares neither a type nor a context, or when every declaration failed.
     pub(crate) model: Option<Arc<Model>>,
     /// By position in the Model: the access level, or `None` once the type's base failed.
     pub(crate) access: Vec<Option<Access>>,
     /// The names of declarations with a syntax error.
     pub(crate) failed: BTreeSet<String>,
+    /// The names of the contexts that failed. The Model has the others.
+    pub(crate) failed_contexts: BTreeSet<String>,
 }
 
 /// What a name means among the types of an included Library.

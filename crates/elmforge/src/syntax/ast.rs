@@ -28,6 +28,12 @@ pub(crate) struct Library {
     /// The names of the type declarations that failed, already reported. References to them fail
     /// silently.
     pub(crate) failed_types: Vec<QualifiedName>,
+    /// The contexts it declares (CQL 2.0), in source order. Context names have a namespace of their
+    /// own too.
+    pub(crate) context_defs: Vec<ContextTypeDef>,
+    /// The names of the context declarations that failed, already reported. References to them fail
+    /// silently.
+    pub(crate) failed_contexts: Vec<Text>,
     /// Each declaration's comment tags, by where it starts.
     pub(crate) tags: HashMap<u32, Vec<Tag>>,
 }
@@ -314,8 +320,30 @@ pub(crate) struct OperandDef {
     pub(crate) type_spec: TypeSpec,
 }
 
+/// `define context <name> of type <type> with key { <element>, … }` (CQL 2.0).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ContextTypeDef {
+    pub(crate) name: Text,
+    /// The type of its subject.
+    pub(crate) ty: QualifiedName,
+    /// The path of each key element from the subject.
+    pub(crate) keys: Vec<CodePath>,
+    /// From `define` to the `}`.
+    pub(crate) range: TextRange,
+}
+
+/// `related to <context> by { <element>, … }`, a clause of a class type (CQL 2.0).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ContextRelationship {
+    pub(crate) context: QualifiedName,
+    /// The path of each element from the type, in the order of the context's keys.
+    pub(crate) elements: Vec<CodePath>,
+    pub(crate) range: TextRange,
+}
+
 /// `define [access] type <name> [extends <type>] [{ <name> <type>, … }] [label <label>]
-/// [identifier '<identifier>']`, a class type (CQL 2.0).
+/// [identifier '<identifier>'] [retrievable] [primary code path <path>] <relationship>*`, a class
+/// type (CQL 2.0).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TypeDef {
     pub(crate) access: Access,
@@ -328,6 +356,11 @@ pub(crate) struct TypeDef {
     pub(crate) elements: Vec<(Text, TypeSpec)>,
     pub(crate) label: Option<Text>,
     pub(crate) identifier: Option<Text>,
+    /// The `retrievable` keyword.
+    pub(crate) retrievable: Option<TextRange>,
+    /// The `primary code path`.
+    pub(crate) code_path: Option<CodePath>,
+    pub(crate) relationships: Vec<ContextRelationship>,
     /// From `define` to the last clause.
     pub(crate) range: TextRange,
 }
@@ -1127,6 +1160,39 @@ pub(crate) struct CodePath {
 }
 
 impl CodePath {
+    /// The path that a Model Info writes as element names joined by `.`, at `range`.
+    pub(crate) fn dotted(path: &str, range: TextRange) -> Self {
+        let step = |name: &str| {
+            PathStep::Element(Text {
+                value: name.to_owned(),
+                range,
+            })
+        };
+        Self {
+            steps: path.split('.').map(step).collect(),
+            range,
+        }
+    }
+
+    /// The same path with every part at `range`.
+    pub(crate) fn at(mut self, range: TextRange) -> Self {
+        self.range = range;
+        for step in &mut self.steps {
+            let (PathStep::Element(name) | PathStep::Index(name)) = step;
+            name.range = range;
+        }
+        self
+    }
+
+    /// The names of its elements; `None` when it has an index.
+    pub(crate) fn names(&self) -> Option<Vec<&Text>> {
+        let names = self.steps.iter().map(|step| match step {
+            PathStep::Element(name) => Some(name),
+            PathStep::Index(_) => None,
+        });
+        names.collect()
+    }
+
     /// The path as ELM writes it.
     pub(crate) fn text(&self) -> String {
         let mut text = String::new();
