@@ -1,9 +1,19 @@
 //! Comment tags (03-developersguide#tags): `@name` or `@name: value` in the comments before a
-//! declaration. The text is read as the translator reads it, `//` comments included.
+//! declaration.
+//!
+//! The text is read as the translator reads it, `//` comments included, so that tags match the
+//! Oracles and a Library has the same tags under either Language Version. That reading cuts a
+//! value at a quotation mark and runs one past a `*/` that closes a comment on the line it opens.
+//!
+//! CQL 2.0 gives the tags of a parameter constraint meaning
+//! (03-developersguide#parameter-constraints), so under 2.0 a declaration with a `@constraint`
+//! has its tags read as the publication has them instead: a value is whatever follows the tag,
+//! to the next tag or the end of the comment.
 
 use std::collections::HashMap;
 
 use super::ast::{DefinitionKind, Library};
+use crate::LanguageVersion;
 use crate::source::TextRange;
 
 /// One tag.
@@ -11,23 +21,74 @@ use crate::source::TextRange;
 pub(crate) struct Tag {
     pub(crate) name: String,
     pub(crate) value: Option<String>,
+    /// Its `@name` in the source, for Diagnostics; `None` when the tag is not found as written,
+    /// such as a name on the line after its `@`.
+    pub(crate) range: Option<TextRange>,
 }
 
 /// Each declaration's tags, by where it starts; only for declarations that have any.
-pub(super) fn read(library: &Library, text: &str) -> HashMap<u32, Vec<Tag>> {
+pub(super) fn read(
+    library: &Library,
+    text: &str,
+    version: LanguageVersion,
+) -> HashMap<u32, Vec<Tag>> {
     if !text.contains("/*") && !text.contains("//") {
         return HashMap::new();
     }
     let mut tags = HashMap::new();
     for (range, before) in gaps(library, text) {
         if before.contains('@') {
-            let found = tags_of(&comments(before));
+            let constraint = (version >= LanguageVersion::V2_0)
+                .then(|| published_tags_of(&published_comments(before)))
+                .filter(|tags| tags.iter().any(|tag| tag.name == "constraint"));
+            let published = constraint.is_some();
+            let mut found = constraint.unwrap_or_else(|| tags_of(&comments(before)));
+            locate(
+                &mut found,
+                before,
+                range.start as usize - before.len(),
+                published,
+            );
             if !found.is_empty() {
                 tags.insert(range.start, found);
             }
         }
     }
     tags
+}
+
+/// Finds each tag's `@name` in `before`, the source that starts at `offset`. Tags are in source
+/// order, so each search starts after the tag before. A `published` tag starts a word, or follows
+/// the punctuation of its comment.
+fn locate(tags: &mut [Tag], before: &str, offset: usize, published: bool) {
+    let mut from = 0;
+    for tag in tags {
+        let mut search = from;
+        while let Some(at) = before[search..].find('@').map(|at| search + at) {
+            search = at + 1;
+            let starts_word = before[..at]
+                .chars()
+                .next_back()
+                .is_none_or(|c| c.is_whitespace() || c == '*' || c == '/');
+            if published && !starts_word {
+                continue;
+            }
+            let name = before[search..].trim_start_matches([' ', '\t']);
+            let Some(after) = name.strip_prefix(tag.name.as_str()) else {
+                continue;
+            };
+            if after.starts_with(|c: char| c == '_' || c.is_alphanumeric()) {
+                continue;
+            }
+            let end = before.len() - after.len();
+            if let (Ok(start), Ok(end)) = (u32::try_from(offset + at), u32::try_from(offset + end))
+            {
+                tag.range = Some(TextRange::new(start, end));
+            }
+            from = end;
+            break;
+        }
+    }
 }
 
 /// Where each declaration's header comment starts, by where the declaration starts; only for
@@ -106,7 +167,72 @@ fn comments(before: &str) -> String {
     lines.join("\n")
 }
 
-/// The tags in the text of a comment.
+/// The text of the comments in `before`, each ending where it closes.
+fn published_comments(before: &str) -> String {
+    let before = before.replace("\r\n", "\n");
+    let mut parts = Vec::new();
+    let mut rest = before.as_str();
+    while let Some(start) = rest.find('/') {
+        let after = &rest[start + 1..];
+        let (part, end) = if let Some(block) = after.strip_prefix('*') {
+            let end = block.find("*/");
+            (
+                &block[..end.unwrap_or(block.len())],
+                end.map_or(block.len(), |end| end + 2),
+            )
+        } else if let Some(line) = after.strip_prefix('/') {
+            let end = line.find('\n').unwrap_or(line.len());
+            (&line[..end], end)
+        } else {
+            rest = after;
+            continue;
+        };
+        parts.push(part);
+        rest = &after[1 + end..];
+    }
+    parts.join("\n")
+}
+
+/// The tags in the text of a comment, as the publication has them
+/// (03-developersguide#tags): `@`, at the start of a word, and an identifier; then, after a `:`,
+/// a value that runs to the next tag or the end.
+fn published_tags_of(comment: &str) -> Vec<Tag> {
+    let text = unstarred(trim(comment));
+    let mut starts = Vec::new();
+    let mut before = ' ';
+    let mut chars = text.char_indices().peekable();
+    while let Some((at, c)) = chars.next() {
+        let named = chars
+            .peek()
+            .is_some_and(|&(_, next)| next == '_' || next.is_alphabetic());
+        if c == '@' && before.is_whitespace() && named {
+            starts.push(at);
+        }
+        before = c;
+    }
+    let ends = starts.iter().skip(1).copied().chain([text.len()]);
+    starts
+        .iter()
+        .zip(ends)
+        .map(|(&start, end)| {
+            let tag = &text[start + 1..end];
+            let name_end = tag
+                .find(|c: char| c != '_' && !c.is_alphanumeric())
+                .unwrap_or(tag.len());
+            let value = trim(&tag[name_end..])
+                .strip_prefix(':')
+                .map(trim)
+                .filter(|value| !value.is_empty());
+            Tag {
+                name: tag[..name_end].to_owned(),
+                value: value.map(str::to_owned),
+                range: None,
+            }
+        })
+        .collect()
+}
+
+/// The tags in the text of a comment, as the translator reads them.
 fn tags_of(comment: &str) -> Vec<Tag> {
     let text = unstarred(trim(comment));
     let mut tags = Vec::new();
@@ -123,7 +249,11 @@ fn tags_of(comment: &str) -> Vec<Tag> {
             value = Some(found);
             from = after;
         }
-        tags.push(Tag { name, value });
+        tags.push(Tag {
+            name,
+            value,
+            range: None,
+        });
     }
     tags
 }
@@ -207,7 +337,7 @@ fn is_identifier(name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{comments, tags_of};
+    use super::{comments, published_comments, published_tags_of, tags_of};
 
     fn tags(before: &str) -> Vec<(String, Option<String>)> {
         tags_of(&comments(before))
@@ -253,5 +383,38 @@ mod tests {
         );
         assert_eq!(tags("/* @a: \" */"), [tag("a", Some("\""))]);
         assert_eq!(tags("no comment @a"), []);
+    }
+
+    fn published(before: &str) -> Vec<(String, Option<String>)> {
+        published_tags_of(&published_comments(before))
+            .into_iter()
+            .map(|tag| (tag.name, tag.value))
+            .collect()
+    }
+
+    #[test]
+    fn published_values_run_to_the_next_tag_or_the_end_of_the_comment() {
+        assert_eq!(
+            published("/*\n@inclusion\n@author: Frederic Chopin\n * @note: one\n * two\n*/\n"),
+            [
+                tag("inclusion", None),
+                tag("author", Some("Frederic Chopin")),
+                tag("note", Some("one\ntwo")),
+            ]
+        );
+        assert_eq!(
+            published("/* @a: The \"b\" c @d: me@example.com, @2020 */ x\n/*@e: f*/ // @g\n"),
+            [
+                tag("a", Some("The \"b\" c")),
+                tag("d", Some("me@example.com, @2020")),
+                tag("e", Some("f")),
+                tag("g", None),
+            ]
+        );
+        assert_eq!(
+            published("/* @a text @b: */ @c: d\n1 / 2 // @e:f"),
+            [tag("a", None), tag("b", None), tag("e", Some("f")),]
+        );
+        assert_eq!(published("/* @a: b"), [tag("a", Some("b"))]);
     }
 }
