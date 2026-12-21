@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, PoisonError, RwLock};
 
 use crate::catalog::{Catalog, Kind};
-use crate::model::Model;
+use crate::model::{Model, ModelType};
 
 /// The System namespace every built-in type name lives in.
 pub(crate) const SYSTEM_URI: &str = "urn:hl7-org:elm-types:r1";
@@ -108,6 +108,15 @@ impl Types {
         Ok(model)
     }
 
+    /// Keeps the Model that `build` makes of a Library's own types, as [`Self::add_model`] does.
+    pub(crate) fn add_declared_model(&self, build: impl FnOnce(TypeId) -> Model) -> Arc<Model> {
+        let model: Result<_, std::convert::Infallible> = self.add_model(|first| Ok(build(first)));
+        match model {
+            Ok(model) => model,
+            Err(never) => match never {},
+        }
+    }
+
     /// The Model that `ty` is a named type of; `None` for a System, composite, or error type.
     pub(crate) fn model(&self, ty: TypeId) -> Option<Arc<Model>> {
         if !ty.is_model() {
@@ -129,7 +138,7 @@ impl Types {
     /// The direct supertype of a named type; `None` only for `Any`.
     pub(crate) fn base(&self, catalog: &Catalog, ty: TypeId) -> Option<TypeId> {
         if ty.is_model() {
-            return self.model(ty)?.type_at(ty).map(|ty| ty.base);
+            return self.model(ty)?.type_at(ty).map(ModelType::base);
         }
         catalog.named(ty).and_then(|named| named.base)
     }

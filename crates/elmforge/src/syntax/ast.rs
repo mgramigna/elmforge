@@ -22,6 +22,12 @@ pub(crate) struct Library {
     pub(crate) includes: Vec<Include>,
     pub(crate) contexts: Vec<Context>,
     pub(crate) definitions: Vec<Definition>,
+    /// The class types it declares (CQL 2.0), in source order. Type names have a namespace of
+    /// their own.
+    pub(crate) types: Vec<TypeDef>,
+    /// The names of the type declarations that failed, already reported. References to them fail
+    /// silently.
+    pub(crate) failed_types: Vec<QualifiedName>,
     /// Each declaration's comment tags, by where it starts.
     pub(crate) tags: HashMap<u32, Vec<Tag>>,
 }
@@ -306,6 +312,24 @@ pub(crate) struct FunctionDef {
 pub(crate) struct OperandDef {
     pub(crate) name: Text,
     pub(crate) type_spec: TypeSpec,
+}
+
+/// `define [access] type <name> [extends <type>] [{ <name> <type>, … }] [label <label>]
+/// [identifier '<identifier>']`, a class type (CQL 2.0).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct TypeDef {
+    pub(crate) access: Access,
+    pub(crate) name: QualifiedName,
+    /// The `extends` type.
+    pub(crate) base: Option<QualifiedName>,
+    /// The `{` and the `}` around its elements.
+    pub(crate) braces: Option<(TextRange, TextRange)>,
+    /// Each element's name and type; none without braces.
+    pub(crate) elements: Vec<(Text, TypeSpec)>,
+    pub(crate) label: Option<Text>,
+    pub(crate) identifier: Option<Text>,
+    /// From `define` to the last clause.
+    pub(crate) range: TextRange,
 }
 
 /// A type specifier: a named type, `List<…>`, `Interval<…>`, `Tuple { … }`, or `Choice<…>`.
@@ -1273,6 +1297,22 @@ impl QualifiedName {
                 .collect::<Vec<_>>()
                 .join(".")
         })
+    }
+
+    /// The whole name, its parts joined by `.`.
+    pub(crate) fn dotted(&self) -> String {
+        self.dotted_after(0)
+    }
+
+    /// The name without its first `skipped` qualifiers, its parts joined by `.`.
+    pub(crate) fn dotted_after(&self, skipped: usize) -> String {
+        self.qualifiers
+            .iter()
+            .skip(skipped)
+            .chain([&self.name])
+            .map(|part| part.value.as_str())
+            .collect::<Vec<_>>()
+            .join(".")
     }
 }
 

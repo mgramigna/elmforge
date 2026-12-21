@@ -8,7 +8,9 @@
 //! CQL 2.0 gives the tags of a parameter constraint meaning
 //! (03-developersguide#parameter-constraints), so under 2.0 a declaration with a `@constraint`
 //! has its tags read as the publication has them instead: a value is whatever follows the tag,
-//! to the next tag or the end of the comment.
+//! to the next tag or the end of the comment. So has a class type declaration, and each of its
+//! elements, whose tags may be model metadata (03-developersguide#defining-class-types). The tags of
+//! an element are in the comments between it and the element, or the `{`, before it.
 
 use std::collections::HashMap;
 
@@ -36,11 +38,16 @@ pub(super) fn read(
         return HashMap::new();
     }
     let mut tags = HashMap::new();
-    for (range, before) in gaps(library, text) {
+    let declarations = gaps(library, text).into_iter().map(|(range, before)| {
+        let is_type = library.types.iter().any(|ty| ty.range == range);
+        (range, before, is_type)
+    });
+    let elements = element_gaps(library, text).map(|(range, before)| (range, before, true));
+    for (range, before, is_type) in declarations.chain(elements) {
         if before.contains('@') {
             let constraint = (version >= LanguageVersion::V2_0)
                 .then(|| published_tags_of(&published_comments(before)))
-                .filter(|tags| tags.iter().any(|tag| tag.name == "constraint"));
+                .filter(|tags| is_type || tags.iter().any(|tag| tag.name == "constraint"));
             let published = constraint.is_some();
             let mut found = constraint.unwrap_or_else(|| tags_of(&comments(before)));
             locate(
@@ -121,12 +128,14 @@ fn gaps<'a>(library: &Library, text: &'a str) -> Vec<(TextRange, &'a str)> {
         .iter()
         .filter(|definition| !matches!(definition.kind, DefinitionKind::Context(..)))
         .map(|definition| definition.kind.range());
+    let types = library.types.iter().map(|ty| ty.range);
     let mut declarations: Vec<TextRange> = header
         .chain(directives)
         .chain(usings)
         .chain(includes)
         .chain(contexts)
         .chain(definitions)
+        .chain(types)
         .filter(|range| range.end > range.start)
         .collect();
     declarations.sort_by_key(|range| range.start);
@@ -139,6 +148,26 @@ fn gaps<'a>(library: &Library, text: &'a str) -> Vec<(TextRange, &'a str)> {
             (range, before)
         })
         .collect()
+}
+
+/// The name of each element of a class type, and the `}` after them, with the source between it and
+/// the element or the `{` before it.
+fn element_gaps<'a>(
+    library: &Library,
+    text: &'a str,
+) -> impl Iterator<Item = (TextRange, &'a str)> {
+    let braced = library.types.iter().filter_map(|ty| Some((ty, ty.braces?)));
+    braced.flat_map(move |(ty, (open, close))| {
+        let elements = ty.elements.iter();
+        let starts = elements.clone().map(|(name, _)| name.range).chain([close]);
+        let ends = [open]
+            .into_iter()
+            .chain(elements.map(|(_, spec)| spec.range()));
+        starts.zip(ends).map(move |(range, before)| {
+            let before = text.get(before.end as usize..range.start as usize);
+            (range, before.unwrap_or_default())
+        })
+    })
 }
 
 /// The text of the comments in `before`, the source between two declarations.

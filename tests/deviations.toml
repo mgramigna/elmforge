@@ -798,7 +798,8 @@ reason = """
 "The types in the choice are the distinct set of types of child elements." The translator leaves out \
 inherited elements, repeats an alternative that two elements share, and gives a choice the child \
 `Any`. Elmforge has the distinct types of every element, inherited ones and those of each \
-alternative included.\
+alternative included. A Model Info class that extends a System class, such as Quantity, inherits its \
+elements too, as it does when they are read.\
 """
 expected = "accept"
 

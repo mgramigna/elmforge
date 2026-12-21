@@ -478,7 +478,7 @@ impl Graph<'_> {
         check::check(
             &unit.parsed.library,
             &bound,
-            &unit.source.id,
+            &unit.source,
             self.cache,
             &unit.usings,
             &interfaces,

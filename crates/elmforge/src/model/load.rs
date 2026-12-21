@@ -320,6 +320,9 @@ fn wanted(key: &ModelKey) -> String {
 fn described(model: &Model) -> String {
     match &model.version {
         Some(version) => format!("version '{version}'"),
-        None => format!("an unversioned Model Info ({})", model.source),
+        None => match &model.source {
+            Some(source) => format!("an unversioned Model Info ({source})"),
+            None => "an unversioned model".to_owned(),
+        },
     }
 }

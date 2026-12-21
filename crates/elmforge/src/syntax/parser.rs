@@ -41,8 +41,8 @@ use super::ast::{
     QualifiedName, QuantityLiteral, QuantityOffset, Query, QueryResult, Relation, Relationship,
     Retrieve, ReturnClause, SameRelation, SetAggregate, SetModifier, Side, Sort, SortBy,
     SortDirection, SortItem, Special, TemporalKind, TemporalLiteral, TerminologyFilter, Test,
-    TestKind, Text, Timing, TimingPhrase, TupleSelector, TypeExtent, TypeSpec, Unary, UnaryOp,
-    Unit, Using, ValueSetDef, dotted_names,
+    TestKind, Text, Timing, TimingPhrase, TupleSelector, TypeDef, TypeExtent, TypeSpec, Unary,
+    UnaryOp, Unit, Using, ValueSetDef, dotted_names,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -1131,6 +1131,10 @@ impl Parser<'_> {
             self.function(library, access, start);
             return;
         }
+        if self.at_type_definition() {
+            self.type_definition(library, access, start);
+            return;
+        }
         let Ok(name) = self.identifier("a definition name") else {
             self.resync();
             return;
@@ -1150,6 +1154,140 @@ impl Parser<'_> {
             DefinitionKind::Failed
         };
         library.definitions.push(Definition { name, kind });
+    }
+
+    /// Whether the `type` of `define [access] type <name>` comes next. `define type: …` is the
+    /// expression definition it is in 1.5.3, where `type` is no keyword (ADR 0010).
+    fn at_type_definition(&self) -> bool {
+        let Some(token) = self.current() else {
+            return false;
+        };
+        let next = self.peek_kind(1);
+        match token.kind {
+            TokenKind::Keyword(Keyword::Type) => next != Some(TokenKind::Punct(Punct::Colon)),
+            TokenKind::Identifier => {
+                token.range.slice(self.text) == Keyword::Type.text() && is_identifier(next)
+            }
+            _ => false,
+        }
+    }
+
+    /// A class type declaration, after `define [access]`. Before 2.0 it gets a version Diagnostic.
+    /// One that fails registers its name, so that references to it fail silently.
+    // spec: 03-developersguide#defining-class-types
+    #[inline(never)]
+    fn type_definition(&mut self, library: &mut Library, access: Access, start: TextRange) {
+        let keyword = self.bump_range();
+        if self.version < LanguageVersion::V2_0 {
+            self.language_version_required(keyword, "a type declaration");
+            library.failed_types.extend(self.qualified_name());
+            self.resync_type();
+            return;
+        }
+        let Ok(name) = self.qualified_name_of("a type name") else {
+            self.resync_type();
+            return;
+        };
+        let after_name = self.pos;
+        if let Ok(def) = self.type_rest(access, &name, start) {
+            library.types.push(def);
+        } else {
+            let failed = std::mem::replace(&mut self.pos, after_name);
+            self.resync_type_past(failed);
+            library.failed_types.push(name);
+        }
+    }
+
+    /// `[extends <type>] [{ <elements> }] [label <label>] [identifier '<identifier>']`, to the end
+    /// of the declaration.
+    fn type_rest(
+        &mut self,
+        access: Access,
+        name: &QualifiedName,
+        start: TextRange,
+    ) -> Result<TypeDef, Reported> {
+        let base = if self.at(Keyword::Extends) {
+            self.pos += 1;
+            Some(self.type_name()?)
+        } else {
+            None
+        };
+        let mut braces = None;
+        let mut elements = Vec::new();
+        if self.at_punct(Punct::LBrace) {
+            let open = self.bump_range();
+            if self.at_punct(Punct::RBrace) {
+                let reported = self.unexpected("an element name");
+                if let Some(diagnostic) = self.diagnostics.last_mut() {
+                    let note = "a type with no elements of its own is declared without braces";
+                    diagnostic.notes.push(note.to_owned());
+                }
+                return Err(reported);
+            }
+            elements = self.tuple_types()?;
+            braces = Some((open, self.bump_range()));
+        }
+        let mut label = None;
+        if self.at(Keyword::Label) {
+            self.pos += 1;
+            label = Some(self.identifier("a label")?);
+        }
+        let mut identifier = None;
+        if self.at(Keyword::IdentifierKw) {
+            self.pos += 1;
+            identifier = Some(self.string("an identifier string")?);
+        }
+        if let Some(token) = self.current() {
+            let what = match token.kind {
+                TokenKind::Keyword(Keyword::Retrievable) => Some("a `retrievable` type"),
+                TokenKind::Keyword(Keyword::Primary) => Some("the `primary code path` of a type"),
+                TokenKind::Keyword(Keyword::Related) => Some("the context relationship of a type"),
+                _ => None,
+            };
+            if let Some(what) = what {
+                return Err(self.unsupported(token.range, what));
+            }
+            if !self.at_declaration_start() {
+                return Err(self.unexpected("the next declaration"));
+            }
+        }
+        Ok(TypeDef {
+            access,
+            name: name.clone(),
+            base,
+            braces,
+            elements,
+            label,
+            identifier,
+            range: self.since(start),
+        })
+    }
+
+    /// Skips the rest of a type declaration.
+    fn resync_type(&mut self) {
+        self.resync_type_past(self.pos);
+    }
+
+    /// Skips the rest of a type declaration, at least to token `failed`. An element may be named
+    /// by a word that starts a declaration, such as `code`, so inside braces only a `define` that starts
+    /// its line ends it.
+    fn resync_type_past(&mut self, failed: usize) {
+        let mut open = 0_u32;
+        while let Some(token) = self.current() {
+            match token.kind {
+                TokenKind::Punct(Punct::LBrace) => open += 1,
+                TokenKind::Punct(Punct::RBrace) => open = open.saturating_sub(1),
+                _ if self.pos < failed => {}
+                TokenKind::Keyword(Keyword::Define)
+                    if open > 0 && self.first_on_line(token.range.start as usize) =>
+                {
+                    return;
+                }
+                _ if open == 0 && self.is_declaration_start(token) => return,
+                _ => {}
+            }
+            self.pos += 1;
+        }
     }
 
     /// `[fluent] function <name>(<operands>) [returns <type>]: (<body> | external)`, after

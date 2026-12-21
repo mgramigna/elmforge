@@ -63,7 +63,7 @@ See [`tools/bench/`](tools/bench/README.md) to run the suite and [the full M3 Ma
 
 Elmforge is in beta (0.x): the Rust API, CLI flags, and emitted ELM may change between releases.
 
-- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` enables partial 2.0 support, including [`Slice`](https://cql.hl7.org/09-b-cqlreference.html#slice) with one, two or three arguments, [`MatchesFull`](https://cql.hl7.org/09-b-cqlreference.html#matchesfull) as a function or receiver method, and the [`repeatAll`](https://cql.hl7.org/16-i-fhirpathtranslation.html#repeatall) method. Local functions still take precedence over System functions in both versions.
+- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` enables partial 2.0 support, including [`Slice`](https://cql.hl7.org/09-b-cqlreference.html#slice) with one, two or three arguments, [`MatchesFull`](https://cql.hl7.org/09-b-cqlreference.html#matchesfull) as a function or receiver method, the [`repeatAll`](https://cql.hl7.org/16-i-fhirpathtranslation.html#repeatall) method, and [class types declared in a Library](#declared-types). Local functions still take precedence over System functions in both versions.
 - **Models:** Tested against System and FHIR 4.0.1. Other Model Infos (such as QI-Core) can be loaded with `--model-path`, though no corpus covers them yet.
 - **Deviations:** Intentional differences from the Reference Translator are listed in [`tests/deviations.toml`](tests/deviations.toml). Check it before filing a discrepancy.
 
@@ -132,6 +132,27 @@ With CQL 2.0, [directives](https://cql.hl7.org/03-developersguide.html#directive
 - `check` compares precisions, not spelling: `minute` and `minutes` are the same. A conflict is a `directive/precision-conflict` error at the `include` that reaches the Library, labelled with both directives.
 - One compilation has one ELM Library for each name and version. If two paths to a Library give it defaults that need different ELM, that is also `directive/precision-conflict`, at the root's `include` of it if there is one, in any include order. Having no default on one path counts. `override included libraries` in the root resolves it. A difference that no comparison in the Library takes, as for FHIRHelpers, is not a conflict.
 - A changed Library keeps the `directives` it wrote. Only the `precision` of its comparisons shows the policy, since the ELM schema has no field for it.
+
+#### Declared types
+
+With CQL 2.0, a Library can [define class types](https://cql.hl7.org/03-developersguide.html#defining-class-types), as in `define type Dose extends FHIR.Element { amount Decimal, route String }`. A type may be used before its declaration, in parameters, function operands, selectors, type tests and other types, and has every element of its base types. The ELM [`Library.infoDefs`](https://cql.hl7.org/04-logicalspecification.html#classinfodef) has a `ClassInfoDef` for each type, with its own elements only ([compiler tests](crates/elmforge/tests/declared_types.rs)).
+
+The Library is the model of its types, named by its unqualified name. A reference to `Dose` in the Library `Shared` is `{Shared}Dose` in ELM, and `Shared` is the `ClassInfoDef.namespace`. The version is not part of the name, and there is no `UsingDef`.
+
+A missing base type is `name/unresolved`, a type that extends itself is one `name/circular-reference` for the whole cycle, a second type or element of one name is `name/duplicate`, as is a second value for one element in an instance selector of any class type, and an element that a base type already has is `type/element-redeclared`, even with the same type. A base that is not a class, such as `System.String`, is `type/mismatch`. Under 1.5 a type declaration is one Language Version Diagnostic, and `type`, `extends`, `label` and the other new keywords stay ordinary identifiers.
+
+Elmforge reports these parts as unsupported: `retrievable`, `primary code path` and `related to`, the tags `@retrievable`, `@primaryCodePath` and `@primaryValueSetPath`, a `@targetUrl` or `@targetQualifier` on a Library that declares types, the element tags listed below, and a reference to a public type of an included Library. The publication leaves gaps that Elmforge fills as follows:
+
+- It does not say how a Library's types rank against other models. Elmforge treats the Library as one more model in use. An unqualified name finds its type before a System type of that name, and is `name/ambiguous-type` if a used model has the name too. Write `Shared.Patient` or `FHIR.Patient` to choose.
+- The declared name may be qualified. The Library's own name is dropped, so `define type Shared.Dose` declares `Dose`. Any other qualifier is part of the name, as in `define type Patient.Contact`.
+- Type names are separate from the names of definitions and parameters, so `define Dose` and `define type Dose` can be in one Library.
+- The logical specification requires a base type and the grammar does not. Without `extends`, Elmforge emits `System.Any`.
+- The Developer's Guide allows any type specifier after `extends` and always shows a braced list of elements. The grammar allows only a named type and makes the list optional, but not empty. Elmforge follows the grammar, so leave out the braces for a type with no elements of its own.
+- The grammar has `label` and `identifier` clauses and the Developer's Guide uses the tags `@label` and `@identifier`. Elmforge accepts either. Giving one twice, or a tag with no value, is `type/metadata-invalid`. As in a Model Info, a label is also a name for the type.
+- `ClassInfoDef` has no access level, so a `private` type is in the ELM like any other. A Library that includes it gets `name/private`.
+- The Developer's Guide allows metadata tags on an element but names none. Elmforge takes the names from the [Model Info schema](https://cql.hl7.org/elm/schema/modelinfo.xsd) and reads them in the comments between an element and the one before it. `@prohibited: true`, or without a value, makes any use of the element `type/prohibited-element`, as in a Model Info, and is `prohibited` in ELM. Repeating it or giving another value than `true` or `false` is `type/metadata-invalid`, as is any of these tags after the last element. `@oneBased` (unless `false`), `@target`, `@min`, `@max` and `@binding` are reported as unsupported. Any other tag, such as `@description`, stays an ordinary tag in the element's `Annotation`.
+- The Developer's Guide also describes tags on the Library for its patient class. These have no effect on compilation.
+- Under 1.5, repeated values in an instance selector still reach ELM, as in the Reference Translator.
 
 ## Source Narrative
 

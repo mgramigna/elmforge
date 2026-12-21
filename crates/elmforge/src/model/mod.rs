@@ -2,6 +2,10 @@
 //!
 //! A [`Model`] is built once per [`Cache`](crate::Cache) from its [`info::ModelInfo`]. Building
 //! it resolves every base type; a class's elements are resolved when one is first asked for.
+//!
+//! The class types a Library declares (CQL 2.0) make a Model too, so everything that works on a
+//! Model Info's types works on them. The checker resolves their bases and elements, since they
+//! are named as the Library names types, and [`Model::define`]s them once every type has an id.
 
 mod info;
 mod load;
@@ -26,7 +30,9 @@ pub(crate) struct Model {
     pub(crate) version: Option<String>,
     /// The namespace its type names are in.
     pub(crate) url: String,
-    pub(crate) source: SourceId,
+    /// Its Model Info's source; `None` for the types a Library declares, which compiles of
+    /// different texts share.
+    pub(crate) source: Option<SourceId>,
     /// The id of `types[0]`; the rest follow.
     first: TypeId,
     types: Vec<ModelType>,
@@ -48,7 +54,8 @@ pub(crate) struct ModelType {
     /// The name without the model qualifier.
     pub(crate) name: String,
     pub(crate) kind: Kind,
-    pub(crate) base: TypeId,
+    /// Empty only for a declared type the checker has not resolved, or whose base failed.
+    base: OnceLock<TypeId>,
     /// The identifier of a class, a profile's URL.
     pub(crate) identifier: Option<String>,
     /// Whether a retrieve may name it.
@@ -57,6 +64,22 @@ pub(crate) struct ModelType {
     pub(crate) code_path: Option<String>,
     infos: Vec<ElementInfo>,
     elements: OnceLock<Vec<Element>>,
+}
+
+/// What identifies a class type that a Library declares, before its base and elements resolve.
+#[derive(Debug)]
+pub(crate) struct DeclaredType {
+    /// The name without the Library's.
+    pub(crate) name: String,
+    pub(crate) label: Option<String>,
+    pub(crate) identifier: Option<String>,
+}
+
+impl ModelType {
+    /// The direct supertype.
+    pub(crate) fn base(&self) -> TypeId {
+        self.base.get().copied().unwrap_or(TypeId::ANY)
+    }
 }
 
 /// A context a Model declares.
@@ -84,8 +107,8 @@ pub(crate) struct Element {
     pub(crate) ty: ElementType,
     /// Whether the Model Info forbids referring to it.
     pub(crate) prohibited: bool,
-    /// The `element` start tag, in the Model's source.
-    pub(crate) range: TextRange,
+    /// The `element` start tag, in the Model's source, if it has one.
+    pub(crate) range: Option<TextRange>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -106,6 +129,72 @@ enum Unresolvable {
 }
 
 impl Model {
+    /// The Model of the class types a Library declares, whose types take the ids from `first`. The
+    /// Library identifies it: its name is the Library's, and so is its namespace, as the Library
+    /// is in none (03-developersguide#model-metadata).
+    pub(crate) fn declared_by(
+        library: &str,
+        version: Option<&str>,
+        declared: Vec<DeclaredType>,
+        first: TypeId,
+    ) -> Self {
+        let mut model = Self {
+            name: library.to_owned(),
+            version: version.map(str::to_owned),
+            url: library.to_owned(),
+            source: None,
+            first,
+            types: Vec::with_capacity(declared.len()),
+            names: HashMap::with_capacity(declared.len()),
+            labels: HashMap::new(),
+            conversions: HashMap::new(),
+            contexts: HashMap::new(),
+            strict_retrieves: false,
+            required: Vec::new(),
+        };
+        for (index, ty) in declared.into_iter().enumerate() {
+            let id = first.offset(index);
+            model.names.entry(ty.name.clone()).or_insert(id);
+            if let Some(label) = ty.label {
+                model.labels.entry(label).or_default().push(id);
+            }
+            model.types.push(ModelType {
+                name: ty.name,
+                kind: Kind::Class,
+                base: OnceLock::new(),
+                identifier: ty.identifier,
+                retrievable: false,
+                code_path: None,
+                infos: Vec::new(),
+                elements: OnceLock::new(),
+            });
+        }
+        model
+    }
+
+    /// Gives a type of [`Self::declared_by`] its base. Every compile sharing the Model does so
+    /// before it reads one, and gives the same: a [`DeclaredKey`](crate::options::DeclaredKey) has
+    /// all that it depends on. So the first stays, and none sees a type that is not resolved.
+    pub(crate) fn define_base(&self, ty: TypeId, base: TypeId) {
+        if let Some(ty) = self.type_at(ty) {
+            let kept = *ty.base.get_or_init(|| base);
+            debug_assert_eq!(kept, base, "the base of `{}`", ty.name);
+        }
+    }
+
+    /// Gives a type of [`Self::declared_by`] its elements, as [`Self::define_base`] its base.
+    pub(crate) fn define_elements(&self, ty: TypeId, elements: &[Element]) {
+        if let Some(ty) = self.type_at(ty) {
+            let kept = ty.elements.get_or_init(|| elements.to_vec());
+            debug_assert_eq!(kept, elements, "the elements of `{}`", ty.name);
+        }
+    }
+
+    /// The id of its first type; of a Model without types, that of the next Model.
+    pub(crate) fn first(&self) -> TypeId {
+        self.first
+    }
+
     /// Indexes `info`, whose types take the ids from `first`. A base type that does not resolve,
     /// or that leads back to itself, makes the Model Info malformed: every subtype check depends
     /// on it.
@@ -120,7 +209,7 @@ impl Model {
             name: info.name,
             version: info.version,
             url: info.url,
-            source,
+            source: Some(source),
             first,
             types: Vec::with_capacity(info.types.len()),
             names: HashMap::with_capacity(info.types.len()),
@@ -159,7 +248,7 @@ impl Model {
             model.types.push(ModelType {
                 name: ty.name,
                 kind: ty.kind,
-                base,
+                base: OnceLock::from(base),
                 identifier: ty.identifier,
                 retrievable: ty.retrievable,
                 code_path: ty.code_path,
@@ -251,7 +340,7 @@ impl Model {
             let mut at = start;
             while reached[at].is_none() {
                 reached[at] = Some(start);
-                match self.index_of(self.types[at].base) {
+                match self.index_of(self.types[at].base()) {
                     Some(base) => at = base,
                     None => break,
                 }
@@ -360,7 +449,7 @@ impl Model {
                         },
                     },
                     prohibited: info.prohibited,
-                    range: info.range,
+                    range: Some(info.range),
                 })
                 .collect()
         }))

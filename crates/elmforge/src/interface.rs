@@ -16,6 +16,8 @@ pub(crate) struct Interface {
     members: HashMap<String, Member>,
     functions: HashMap<String, Vec<FunctionSig>>,
     failed_functions: HashSet<String>,
+    /// The class types it declares (CQL 2.0), by name.
+    types: HashMap<String, DeclaredClass>,
     /// Whether every function may be called with fluent syntax, even one not declared `fluent`.
     pub(crate) allow_fluent: bool,
 }
@@ -32,6 +34,13 @@ pub(crate) enum Member {
         context: Option<SpecificContext>,
     },
     /// A declaration that failed to parse or that Elmforge cannot compile yet.
+    Failed,
+}
+
+/// One class type.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DeclaredClass {
+    Checked(Access),
     Failed,
 }
 
@@ -64,6 +73,16 @@ impl Interface {
 
     pub(crate) fn fail_function(&mut self, name: &str) {
         self.failed_functions.insert(name.to_owned());
+    }
+
+    /// Records a class type; the first of several with one name keeps it.
+    pub(crate) fn declare_type(&mut self, name: String, ty: DeclaredClass) {
+        self.types.entry(name).or_insert(ty);
+    }
+
+    /// The class type `name`, if the Library declares it.
+    pub(crate) fn class_type(&self, name: &str) -> Option<DeclaredClass> {
+        self.types.get(name).copied()
     }
 
     pub(crate) fn member(&self, name: &str) -> Option<Member> {

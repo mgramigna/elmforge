@@ -4,8 +4,8 @@
 //! grew without it, so it is reported as an `internal` error rather than left half-stripped.
 
 use elmforge_elm::{
-    AnyAliasedQuerySource, AnyExpressionDef, Expression, Library, QName, RelationshipClause,
-    SortByItem, TypeSpecifier,
+    AnyAliasedQuerySource, AnyExpressionDef, AnyInfoDef, Expression, Library, QName,
+    RelationshipClause, SortByItem, TypeSpecifier,
 };
 
 use crate::options::Options;
@@ -693,6 +693,17 @@ fn strip_headers(library: &mut Library, options: &Options) -> Result<(), &'stati
         .flat_map(|contexts| &mut contexts.def)
     {
         metadata!(context).strip(options);
+    }
+    for def in library.info_defs.iter_mut().flat_map(|defs| &mut defs.def) {
+        let AnyInfoDef::ClassInfoDef(def) = def else {
+            return Err("a model information definition other than a class");
+        };
+        metadata!(def).strip(options);
+        strip_specifier(&mut def.base_type_specifier, options);
+        for element in &mut def.element {
+            metadata!(element).strip(options);
+            strip_specifier(&mut element.element_type_specifier, options);
+        }
     }
     Ok(())
 }

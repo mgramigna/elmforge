@@ -46,6 +46,10 @@ _Avoid_: legacy Model Info, flattened model
 A Model Info whose profile types derive from the types of another Model Info it requires, with no Target Mappings, as QI-Core 7 and US Core 7 and later do.
 _Avoid_: new-style Model Info, chained model
 
+**Declared Type**:
+A class type that a Library defines in CQL source, making that Library the model the type belongs to.
+_Avoid_: inline model class, inline type, custom type
+
 **Target Mapping**:
 A note on a Profile-informed Model Info element that says how an access to that element is expressed against the base model in ELM.
 _Avoid_: target map, target note, expansion rule

@@ -1,0 +1,451 @@
+{
+  "library": {
+    "annotation": [
+      {
+        "signatureLevel": "All",
+        "translatorOptions": "EnableAnnotations,EnableLocators,EnableResultTypes,DisableListDemotion,DisableListPromotion",
+        "type": "CqlToElmInfo"
+      },
+      {
+        "s": {
+          "r": "224",
+          "s": [
+            {
+              "value": [
+                "",
+                "library ModelSystemBase"
+              ]
+            }
+          ]
+        },
+        "t": [],
+        "type": "Annotation"
+      }
+    ],
+    "identifier": {
+      "id": "ModelSystemBase"
+    },
+    "localId": "0",
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "208",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Own(dose Test.Dose): "
+                    ]
+                  },
+                  {
+                    "r": "214",
+                    "s": [
+                      {
+                        "r": "214",
+                        "s": [
+                          {
+                            "r": "213",
+                            "s": [
+                              {
+                                "value": [
+                                  "dose"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "214",
+                            "s": [
+                              {
+                                "value": [
+                                  "id"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "214",
+            "locator": "5:38-5:44",
+            "path": "id",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "source": {
+              "annotation": [],
+              "localId": "213",
+              "locator": "5:38-5:41",
+              "name": "dose",
+              "resultTypeName": "{urn:test:test}Dose",
+              "type": "OperandRef"
+            },
+            "type": "Property"
+          },
+          "localId": "208",
+          "locator": "5:1-5:44",
+          "name": "Own",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "210",
+              "name": "dose",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "209",
+                "locator": "5:26-5:34",
+                "name": "{urn:test:test}Dose",
+                "resultTypeName": "{urn:test:test}Dose",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "215",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define function Inherited(dose Test.Dose): "
+                    ]
+                  },
+                  {
+                    "r": "221",
+                    "s": [
+                      {
+                        "r": "221",
+                        "s": [
+                          {
+                            "r": "220",
+                            "s": [
+                              {
+                                "value": [
+                                  "dose"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              "."
+                            ]
+                          },
+                          {
+                            "r": "221",
+                            "s": [
+                              {
+                                "value": [
+                                  "value"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "221",
+            "locator": "7:44-7:53",
+            "path": "value",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+            "source": {
+              "annotation": [],
+              "localId": "220",
+              "locator": "7:44-7:47",
+              "name": "dose",
+              "resultTypeName": "{urn:test:test}Dose",
+              "type": "OperandRef"
+            },
+            "type": "Property"
+          },
+          "localId": "215",
+          "locator": "7:1-7:53",
+          "name": "Inherited",
+          "operand": [
+            {
+              "annotation": [],
+              "localId": "217",
+              "name": "dose",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "localId": "216",
+                "locator": "7:32-7:40",
+                "name": "{urn:test:test}Dose",
+                "resultTypeName": "{urn:test:test}Dose",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+          "type": "FunctionDef"
+        },
+        {
+          "accessLevel": "Public",
+          "annotation": [
+            {
+              "s": {
+                "r": "224",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "define ",
+                      "Selected",
+                      ": "
+                    ]
+                  },
+                  {
+                    "r": "232",
+                    "s": [
+                      {
+                        "r": "225",
+                        "s": [
+                          {
+                            "value": [
+                              "Test",
+                              ".",
+                              "Dose",
+                              " { "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "id",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "227",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "'a'"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "r": "229",
+                                "value": [
+                                  "value",
+                                  ": ",
+                                  "1.0"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              ", "
+                            ]
+                          },
+                          {
+                            "s": [
+                              {
+                                "value": [
+                                  "unit",
+                                  ": "
+                                ]
+                              },
+                              {
+                                "r": "230",
+                                "s": [
+                                  {
+                                    "value": [
+                                      "'mg'"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "value": [
+                              " }"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "value": [
+                          "."
+                        ]
+                      },
+                      {
+                        "r": "232",
+                        "s": [
+                          {
+                            "value": [
+                              "unit"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "localId": "232",
+            "locator": "9:18-9:67",
+            "path": "unit",
+            "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+            "source": {
+              "annotation": [],
+              "classType": "{urn:test:test}Dose",
+              "element": [
+                {
+                  "name": "id",
+                  "value": {
+                    "annotation": [],
+                    "localId": "227",
+                    "locator": "9:34-9:36",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "Literal",
+                    "value": "a",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  }
+                },
+                {
+                  "name": "value",
+                  "value": {
+                    "annotation": [],
+                    "localId": "229",
+                    "locator": "9:46-9:48",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "Literal",
+                    "value": "1.0",
+                    "valueType": "{urn:hl7-org:elm-types:r1}Decimal"
+                  }
+                },
+                {
+                  "name": "unit",
+                  "value": {
+                    "annotation": [],
+                    "localId": "230",
+                    "locator": "9:57-9:60",
+                    "resultTypeName": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "Literal",
+                    "value": "mg",
+                    "valueType": "{urn:hl7-org:elm-types:r1}String"
+                  }
+                }
+              ],
+              "localId": "225",
+              "locator": "9:18-9:62",
+              "resultTypeName": "{urn:test:test}Dose",
+              "type": "Instance"
+            },
+            "type": "Property"
+          },
+          "localId": "224",
+          "locator": "9:1-9:67",
+          "name": "Selected",
+          "resultTypeName": "{urn:hl7-org:elm-types:r1}String"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localId": "1",
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [
+            {
+              "s": {
+                "r": "206",
+                "s": [
+                  {
+                    "value": [
+                      "",
+                      "using "
+                    ]
+                  },
+                  {
+                    "s": [
+                      {
+                        "value": [
+                          "Test"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": [
+                      " version '1.0'"
+                    ]
+                  }
+                ]
+              },
+              "t": [],
+              "type": "Annotation"
+            }
+          ],
+          "localId": "206",
+          "localIdentifier": "Test",
+          "locator": "3:1-3:24",
+          "uri": "urn:test:test",
+          "version": "1.0"
+        }
+      ]
+    }
+  }
+}

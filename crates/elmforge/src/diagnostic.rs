@@ -134,7 +134,8 @@ pub enum Code {
     NestingTooDeep,
     /// An expression whose compiled form would be too large, such as deeply nested `between`.
     ExpressionTooLarge,
-    /// Two Library-level declarations with the same name.
+    /// Two Library-level declarations with the same name, or, under CQL 2.0, two types a Library
+    /// declares, two elements of one of them, or two values for one element of an instance.
     DuplicateName,
     /// A literal whose value its type cannot represent, such as an Integer above 2147483647.
     LiteralOutOfRange,
@@ -153,7 +154,8 @@ pub enum Code {
     UnitArbitrary,
     /// A name that refers to nothing in scope.
     UnresolvedName,
-    /// A definition that refers to itself, directly or through others.
+    /// A definition that refers to itself, or a declared type that extends itself, directly or
+    /// through others.
     CircularReference,
     /// A call that no overload accepts, even with implicit conversions.
     NoMatchingOverload,
@@ -196,7 +198,7 @@ pub enum Code {
     ModelInfoCycle,
     /// A warning: an element whose type its Model Info does not declare, read as `System.Any`.
     ModelElementUnresolved,
-    /// An unqualified type name that several declared models have.
+    /// A type name that several declared models have, a Library's own types (CQL 2.0) being one.
     AmbiguousTypeName,
     /// Two overloads of one function with the same operand types.
     DuplicateSignature,
@@ -237,6 +239,13 @@ pub enum Code {
     /// An included Library whose default comparison precision a `check included libraries` policy
     /// does not allow, or one that the policies on different paths to it give different defaults.
     DirectivePrecisionConflict,
+    /// An element that a CQL 2.0 type declaration declares again although its base type, or a base
+    /// type of that, already has it.
+    ElementRedeclared,
+    /// The label or identifier of a CQL 2.0 type declaration given more than once, by a clause and
+    /// a tag or by two tags, or a tag for one with no value; or a `@prohibited` of an element that
+    /// is repeated, or neither `true` nor `false`; or an element's tag after the last element.
+    TypeMetadataInvalid,
     /// `$this`, `$index`, or `$total` where nothing defines it.
     AccessorOutOfScope,
     /// An access to an element that a tuple or class type does not have.
@@ -320,6 +329,8 @@ impl Code {
             Self::DirectiveInvalid => "directive/invalid",
             Self::DirectiveIgnored => "directive/ignored",
             Self::DirectivePrecisionConflict => "directive/precision-conflict",
+            Self::ElementRedeclared => "type/element-redeclared",
+            Self::TypeMetadataInvalid => "type/metadata-invalid",
             Self::AccessorOutOfScope => "name/accessor-out-of-scope",
             Self::UnknownElement => "type/unknown-element",
             Self::ProhibitedElement => "type/prohibited-element",
