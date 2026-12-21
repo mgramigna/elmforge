@@ -319,6 +319,160 @@ fn two_inputs_for_one_output_file_fail() {
 }
 
 #[test]
+fn an_included_library_that_a_precision_policy_changes_is_written_too() {
+    let shared = "library Shared version '1'\ndefine X: Now() before Now()\n";
+    let root = |name: &str, precision: &str| {
+        format!(
+            "#DefaultComparisonPrecision: '{precision}' override included libraries\n\
+             library {name}\ninclude Shared version '1'\ndefine Y: Shared.X\n"
+        )
+    };
+    let dir = corpus(&[
+        ("Shared.cql", shared),
+        ("Minutes.cql", &root("Minutes", "minutes")),
+        ("AlsoMinutes.cql", &root("AlsoMinutes", "minute")),
+        ("Days.cql", &root("Days", "day")),
+    ]);
+    let run = |files: &[&str]| {
+        let mut args = vec!["compile", "--language-version", "2.0", "--lib-path", "."];
+        args.extend(["--diagnostics", "json"]);
+        args.extend(files);
+        let output = elmforge(dir.path(), &args);
+        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+        (output.status.success(), report)
+    };
+    let precision = || {
+        let elm = read_json(&dir.path().join("Shared-1.json"));
+        elm["library"]["statements"]["def"][0]["expression"]["precision"].clone()
+    };
+    // Two roots that agree share the file.
+    let (success, report) = run(&["Minutes.cql", "AlsoMinutes.cql"]);
+    assert!(success, "{report:#}");
+    assert_eq!(
+        report["libraries"][1]["included"],
+        json!(["./Shared-1.json"])
+    );
+    assert_eq!(precision(), "Minute");
+    // Two that do not, or the Library compiled on its own, cannot, in either order.
+    for (files, kept) in [
+        (["Minutes.cql", "Days.cql"], json!("Minute")),
+        (["Days.cql", "Minutes.cql"], json!("Day")),
+        (["Shared.cql", "Minutes.cql"], Value::Null),
+        (["Minutes.cql", "Shared.cql"], json!("Minute")),
+    ] {
+        let (success, report) = run(&files);
+        assert!(!success, "{files:?}");
+        assert_eq!(
+            report["libraries"][1]["diagnostics"][0]["code"],
+            "cli/duplicate-output"
+        );
+        assert_eq!(precision(), kept, "{files:?}");
+    }
+}
+
+/// Compiles `files` as CQL 2.0 into a new directory, and returns the report and that directory.
+fn compile_v2(dir: &Path, files: &[&str]) -> (Value, tempfile::TempDir) {
+    let out = tempfile::tempdir().unwrap();
+    let mut args = vec!["compile", "--language-version", "2.0", "--lib-path", "."];
+    args.extend(["--diagnostics", "json", "--out-dir"]);
+    args.push(out.path().to_str().unwrap());
+    args.extend(files);
+    let output = elmforge(dir, &args);
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let mut libraries = report["libraries"].as_array().unwrap().iter();
+    let succeeded = libraries.all(|library| library["success"] == true);
+    assert_eq!(output.status.success(), succeeded);
+    (report, out)
+}
+
+/// The Diagnostic codes of each input, in order.
+fn codes(report: &Value) -> Vec<Vec<&str>> {
+    let libraries = report["libraries"].as_array().unwrap().iter();
+    libraries
+        .map(|library| {
+            let diagnostics = library["diagnostics"].as_array().unwrap().iter();
+            diagnostics.map(|d| d["code"].as_str().unwrap()).collect()
+        })
+        .collect()
+}
+
+#[test]
+fn inputs_that_rely_on_different_elm_for_an_included_library_fail() {
+    let dir = corpus(&[
+        (
+            "Shared.cql",
+            "library Shared\ndefine X: Now() before Now()\n",
+        ),
+        (
+            "Plain.cql",
+            "library Plain\ninclude Shared\ndefine Y: Shared.X\n",
+        ),
+        // Reaches it through another Library.
+        ("Deep.cql", "library Deep\ninclude Plain\n"),
+        (
+            "Minutes.cql",
+            "#DefaultComparisonPrecision: 'minute' override included libraries\n\
+             library Minutes\ninclude Shared\ndefine Y: Shared.X\n",
+        ),
+    ]);
+    let duplicate = "cli/duplicate-output";
+    for (files, expected) in [
+        (&["Plain.cql", "Minutes.cql"][..], &[0, 1][..]),
+        (&["Minutes.cql", "Plain.cql"], &[0, 1]),
+        (&["Deep.cql", "Minutes.cql"], &[0, 1]),
+        (&["Minutes.cql", "Deep.cql"], &[0, 1]),
+        (&["Shared.cql", "Plain.cql", "Minutes.cql"], &[0, 0, 1]),
+        (&["Plain.cql", "Shared.cql", "Minutes.cql"], &[0, 0, 1]),
+        (&["Plain.cql", "Minutes.cql", "Shared.cql"], &[0, 1, 0]),
+        (&["Minutes.cql", "Plain.cql", "Shared.cql"], &[0, 1, 1]),
+        // These agree.
+        (&["Plain.cql", "Shared.cql", "Deep.cql"], &[0, 0, 0]),
+        (&["Shared.cql", "Deep.cql", "Plain.cql"], &[0, 0, 0]),
+    ] {
+        let (report, out) = compile_v2(dir.path(), files);
+        let expected: Vec<Vec<&str>> = expected.iter().map(|&n| vec![duplicate; n]).collect();
+        assert_eq!(codes(&report), expected, "{files:?}");
+        // The file is what the first input that needs it asks for, and written only if one does.
+        let shared = out.path().join("Shared.json");
+        let changed = files[0] == "Minutes.cql";
+        assert_eq!(shared.is_file(), changed || files.contains(&"Shared.cql"));
+        if shared.is_file() {
+            let elm = read_json(&shared);
+            let precision = &elm["library"]["statements"]["def"][0]["expression"]["precision"];
+            assert_eq!(*precision == "Minute", changed, "{files:?}");
+        }
+    }
+}
+
+#[test]
+fn an_included_library_that_only_compiles_under_the_input_is_written_too() {
+    let dir = corpus(&[
+        (
+            "Shared.cql",
+            "#DefaultComparisonPrecision: 'day'\nlibrary Shared\ndefine X: Now() before Now()\n",
+        ),
+        (
+            "Mid.cql",
+            "#DefaultComparisonPrecision: 'minute' check included libraries\n\
+             library Mid\ninclude Shared\ndefine Y: Shared.X\n",
+        ),
+        (
+            "Root.cql",
+            "#DefaultComparisonPrecision: 'minute' override included libraries\n\
+             library Root\ninclude Mid\ndefine Z: Mid.Y\n",
+        ),
+    ]);
+    let (report, _out) = compile_v2(dir.path(), &["Mid.cql"]);
+    assert_eq!(codes(&report), [["directive/precision-conflict"]]);
+    let (report, out) = compile_v2(dir.path(), &["Root.cql"]);
+    assert_eq!(codes(&report), [[""; 0]]);
+    for name in ["Root", "Mid", "Shared"] {
+        let elm = read_json(&out.path().join(format!("{name}.json")));
+        assert_eq!(elm["library"]["identifier"]["id"], name);
+    }
+}
+
+#[test]
 fn deps_prints_the_dependency_scan() {
     let dir = corpus(&[(
         "Measure.cql",

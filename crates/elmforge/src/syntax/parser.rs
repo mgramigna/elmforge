@@ -35,14 +35,14 @@ use super::ast::{
     CaseItem, CodeComparator, CodeDef, CodePath, CodeSystemDef, Component, ComponentFrom,
     ConceptDef, ConceptSelector, Context, Convert, ConvertTarget, Definition, DefinitionKind,
     Digits, Directive, DurationBetween, DurationOf, ElementSelector, Expr, ExpressionDef,
-    FunctionDef, If, Include, Indexed, InstanceSelector, IntervalSelector, IsType, LetItem,
-    Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member, Offset, OffsetQualifier,
-    OperandDef, ParameterDef, Paren, PathStep, Per, PhraseBound, Precision, QualifiedName,
-    QuantityLiteral, QuantityOffset, Query, QueryResult, Relation, Relationship, Retrieve,
-    ReturnClause, SameRelation, SetAggregate, SetModifier, Side, Sort, SortBy, SortDirection,
-    SortItem, Special, TemporalKind, TemporalLiteral, TerminologyFilter, Test, TestKind, Text,
-    Timing, TimingPhrase, TupleSelector, TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using,
-    ValueSetDef, dotted_names,
+    FunctionDef, If, Include, Inclusion, Indexed, InstanceSelector, IntervalSelector, IsType,
+    LetItem, Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member, Offset,
+    OffsetQualifier, OperandDef, ParameterDef, Paren, PathStep, Per, PhraseBound, Precision,
+    QualifiedName, QuantityLiteral, QuantityOffset, Query, QueryResult, Relation, Relationship,
+    Retrieve, ReturnClause, SameRelation, SetAggregate, SetModifier, Side, Sort, SortBy,
+    SortDirection, SortItem, Special, TemporalKind, TemporalLiteral, TerminologyFilter, Test,
+    TestKind, Text, Timing, TimingPhrase, TupleSelector, TypeExtent, TypeSpec, Unary, UnaryOp,
+    Unit, Using, ValueSetDef, dotted_names,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -539,18 +539,17 @@ impl Parser<'_> {
     }
 
     /// `default included libraries`, or with `override` or `check`, consumed, if it is here.
-    fn inclusion_behavior(&mut self) -> Option<TextRange> {
+    fn inclusion_behavior(&mut self) -> Option<(Inclusion, TextRange)> {
         let word = |ahead: usize| {
             let token = self.tokens.get(self.pos + ahead)?;
             Some(token.range.slice(self.text))
         };
         let start = self.current()?.range;
-        let here = matches!(word(0), Some("default" | "override" | "check"))
-            && word(1) == Some("included")
-            && word(2) == Some("libraries");
+        let inclusion = Inclusion::named(word(0)?)?;
+        let here = word(1) == Some("included") && word(2) == Some("libraries");
         here.then(|| {
             self.pos += 3;
-            self.since(start)
+            (inclusion, self.since(start))
         })
     }
 
