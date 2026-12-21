@@ -17,9 +17,9 @@ deserialize = ["serde_json/unbounded_depth"]
 
 [dependencies]
 # `derive` generates the `Serialize` impls for the wire types.
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 # The JSON writer. `raw_value` writes `Decimal` as an exact JSON number without `arbitrary_precision`.
-serde_json = { version = "1.0.154", features = ["raw_value"] }
+serde_json = { version = "1.0.157", features = ["raw_value"] }
 
 [lints]
 workspace = true

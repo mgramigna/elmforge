@@ -2,7 +2,7 @@
 
 A native Rust compiler for HL7 Clinical Quality Language (CQL), targeting ELM JSON.
 
-Elmforge compiles CQL 1.5.3 Libraries against the System model and external Model Infos (including FHIR 4.0.1). Every test in the CQL 1.5 Conformance Suite and every FHIR 4.0.1 Library in the Measure Corpus compiles to ELM matching the Reference Translator, except where a recorded Deviation explains the difference.
+Elmforge compiles CQL 1.5.3 Libraries against the System model and external Model Infos (including FHIR 4.0.1). Every test in the CQL 1.5 Conformance Suite and every FHIR 4.0.1 Library in the Measure Corpus compiles to ELM matching the Reference Translator, except where a recorded Deviation explains the difference. [CQL 2.0 support](#cql-20-conformance) is experimental and opt-in.
 
 ## Install
 
@@ -63,7 +63,7 @@ See [`tools/bench/`](tools/bench/README.md) to run the suite and [the full M3 Ma
 
 Elmforge is in beta (0.x): the Rust API, CLI flags, and emitted ELM may change between releases.
 
-- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` opts in to the [supported parts of CQL 2.0](#cql-20-conformance). In both versions, a call finds a local function before a System function of that name, and a System method such as `x.matches(p)` comes before a fluent function of its name.
+- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` opts in to experimental support for [parts of CQL 2.0](#cql-20-conformance). In both versions, a call finds a local function before a System function of that name, and a System method such as `x.matches(p)` comes before a fluent function of its name.
 - **Models:** Tested against System and FHIR 4.0.1. Other Model Infos (such as QI-Core) can be loaded with `--model-path`, though no corpus covers them yet.
 - **Deviations:** Intentional differences from the Reference Translator are listed in [`tests/deviations.toml`](tests/deviations.toml). Check it before filing a discrepancy.
 
@@ -71,7 +71,7 @@ If a Library fails to compile, differs unexpectedly from the Reference Translato
 
 ### CQL 2.0 conformance
 
-CQL 2.0 support is opt-in. This section keeps four things apart: what compiles and is tested, how Elmforge fills gaps in the publication, what it does not support, and what has run on an engine.
+CQL 2.0 support is experimental and opt-in: its behavior and ELM may change as the gaps below are settled. This section keeps four things apart: what compiles and is tested, how Elmforge fills gaps in the publication, what it does not support, and what has run on an engine.
 
 **Compiled and tested.** Each feature has ELM and Diagnostic checks under 2.0, and version checks under 1.5. [Cross-feature tests](crates/elmforge/tests/cross_feature.rs) combine a model Library, a shared Library with a `bind`, and a precision policy, on clean and shared caches.
 
