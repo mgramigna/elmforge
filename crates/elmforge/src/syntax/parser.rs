@@ -575,13 +575,12 @@ impl Parser<'_> {
                 self.pos += 1;
                 // Whatever the clause holds, later syntax or an error, it is one Diagnostic.
                 let reported = self.diagnostics.len();
-                let clause = match self.bind_tuple() {
-                    Ok(tuple) => tuple.range,
-                    Err(Reported) => {
-                        self.resync();
-                        let last = self.pos.checked_sub(1).and_then(|at| self.tokens.get(at));
-                        last.map_or(keyword, |token| token.range)
-                    }
+                let clause = if let Ok(tuple) = self.bind_tuple() {
+                    tuple.range
+                } else {
+                    self.resync();
+                    let last = self.pos.checked_sub(1).and_then(|at| self.tokens.get(at));
+                    last.map_or(keyword, |token| token.range)
                 };
                 self.diagnostics.truncate(reported);
                 self.language_version_required(keyword.cover(clause), "a `bind` clause");
@@ -609,9 +608,10 @@ impl Parser<'_> {
         if !self.at(Keyword::Tuple) && !self.at_punct(Punct::LBrace) {
             return Err(self.unexpected("`{`"));
         }
-        match self.tuple_selector()? {
-            (Expr::Tuple(tuple), _) => Ok(*tuple),
-            _ => Err(Reported),
+        if let (Expr::Tuple(tuple), _) = self.tuple_selector()? {
+            Ok(*tuple)
+        } else {
+            Err(Reported)
         }
     }
 
