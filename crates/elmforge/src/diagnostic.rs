@@ -217,6 +217,17 @@ pub enum Code {
     /// Library's parameters, such as an expression, a function, an included Library, or a
     /// retrieve.
     BindOutOfScope,
+    /// A CQL 2.0 parameter constraint whose tags are not valid: a `@constraint` that is neither
+    /// `error` nor `warning`, that is repeated, or that is not on an expression definition; a
+    /// `@message` with no text; or a `@constraintScope` other than `parameter`.
+    ConstraintInvalid,
+    /// A CQL 2.0 parameter constraint that uses something other than its Library's parameters,
+    /// such as an expression, a function, a terminology declaration, an included Library, or a
+    /// retrieve.
+    ConstraintOutOfScope,
+    /// A warning: a `@message` or `@constraintScope` tag on a declaration with no `@constraint`
+    /// under CQL 2.0. It stays an ordinary tag.
+    ConstraintTagIgnored,
     /// `$this`, `$index`, or `$total` where nothing defines it.
     AccessorOutOfScope,
     /// An access to an element that a tuple or class type does not have.
@@ -294,6 +305,9 @@ impl Code {
             Self::MissingType => "type/missing",
             Self::NonConstantDefault => "parameter/non-constant-default",
             Self::BindOutOfScope => "parameter/bind-out-of-scope",
+            Self::ConstraintInvalid => "constraint/invalid",
+            Self::ConstraintOutOfScope => "constraint/out-of-scope",
+            Self::ConstraintTagIgnored => "constraint/tag-ignored",
             Self::AccessorOutOfScope => "name/accessor-out-of-scope",
             Self::UnknownElement => "type/unknown-element",
             Self::ProhibitedElement => "type/prohibited-element",

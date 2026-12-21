@@ -11,6 +11,9 @@ use crate::source::TextRange;
 pub(crate) struct Tag {
     pub(crate) name: String,
     pub(crate) value: Option<String>,
+    /// Its `@name` in the source, for Diagnostics; `None` when the tag is not found as written,
+    /// such as a name on the line after its `@`.
+    pub(crate) range: Option<TextRange>,
 }
 
 /// Each declaration's tags, by where it starts; only for declarations that have any.
@@ -21,13 +24,40 @@ pub(super) fn read(library: &Library, text: &str) -> HashMap<u32, Vec<Tag>> {
     let mut tags = HashMap::new();
     for (range, before) in gaps(library, text) {
         if before.contains('@') {
-            let found = tags_of(&comments(before));
+            let mut found = tags_of(&comments(before));
+            locate(&mut found, before, range.start as usize - before.len());
             if !found.is_empty() {
                 tags.insert(range.start, found);
             }
         }
     }
     tags
+}
+
+/// Finds each tag's `@name` in `before`, the source that starts at `offset`. Tags are in source
+/// order, so each search starts after the tag before.
+fn locate(tags: &mut [Tag], before: &str, offset: usize) {
+    let mut from = 0;
+    for tag in tags {
+        let mut search = from;
+        while let Some(at) = before[search..].find('@').map(|at| search + at) {
+            search = at + 1;
+            let name = before[search..].trim_start_matches([' ', '\t']);
+            let Some(after) = name.strip_prefix(tag.name.as_str()) else {
+                continue;
+            };
+            if after.starts_with(|c: char| c == '_' || c.is_alphanumeric()) {
+                continue;
+            }
+            let end = before.len() - after.len();
+            if let (Ok(start), Ok(end)) = (u32::try_from(offset + at), u32::try_from(offset + end))
+            {
+                tag.range = Some(TextRange::new(start, end));
+            }
+            from = end;
+            break;
+        }
+    }
 }
 
 /// Where each declaration's header comment starts, by where the declaration starts; only for
@@ -123,7 +153,11 @@ fn tags_of(comment: &str) -> Vec<Tag> {
             value = Some(found);
             from = after;
         }
-        tags.push(Tag { name, value });
+        tags.push(Tag {
+            name,
+            value,
+            range: None,
+        });
     }
     tags
 }

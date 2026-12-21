@@ -78,6 +78,7 @@
 //! Everything this slice cannot compile yet is reported as [`Code::Unsupported`], so a Library is
 //! never silently half-compiled.
 
+mod constraint;
 mod context;
 mod method;
 mod query;
@@ -1064,6 +1065,7 @@ pub(crate) fn check(
         }
     }
     let binds = checker.bind_clauses();
+    checker.constraint_tags();
     let interface = checker.interface();
     let Checker {
         checked, states, ..
@@ -1413,6 +1415,10 @@ enum Constant {
     /// refer to the including Library's parameters.
     // spec: 03-developersguide#parameter-binding
     Bind,
+    /// The body of a CQL 2.0 parameter constraint, which has access to this Library's
+    /// parameters only.
+    // spec: 03-developersguide#parameter-constraints
+    Constraint,
 }
 
 impl Constant {
@@ -1421,6 +1427,7 @@ impl Constant {
         match self {
             Self::Default => "a parameter default",
             Self::Bind => "a bind expression",
+            Self::Constraint => "a parameter constraint",
         }
     }
 
@@ -1428,6 +1435,7 @@ impl Constant {
         match self {
             Self::Default => Code::NonConstantDefault,
             Self::Bind => Code::BindOutOfScope,
+            Self::Constraint => Code::ConstraintOutOfScope,
         }
     }
 
@@ -1436,7 +1444,15 @@ impl Constant {
         match self {
             Self::Default => "a parameter default must be computable when the Library compiles",
             Self::Bind => "a bind expression may refer only to this Library's parameters",
+            Self::Constraint => {
+                "a parameter constraint may refer only to this Library's parameters"
+            }
         }
+    }
+
+    /// Whether the position may refer to this Library's parameters.
+    fn allows_parameters(self) -> bool {
+        matches!(self, Self::Bind | Self::Constraint)
     }
 }
 
@@ -1472,7 +1488,11 @@ impl Checker<'_> {
         // checked out of line, keeping this frame small for long on-demand chains (ADR 0009).
         let ty = match &definition.kind {
             DefinitionKind::Expression(def) => {
-                let tree = self.tree(&def.body, None);
+                let tree = if self.is_constraint(def.range) {
+                    self.constraint_body(def)
+                } else {
+                    self.tree(&def.body, None)
+                };
                 let ty = tree.root().ty;
                 self.checked[index] = Some(CheckedKind::Expression(tree));
                 ty
@@ -5467,9 +5487,10 @@ impl Checker<'_> {
         let Some(kind) = self.ref_kind(target) else {
             return error;
         };
-        // A bind expression may refer to this Library's parameters, and to nothing else.
+        // A bind expression or a parameter constraint may refer to this Library's parameters, and
+        // to nothing else.
         if let Some(constant) = self.constant
-            && !(constant == Constant::Bind && kind == RefKind::Parameter)
+            && !(constant.allows_parameters() && kind == RefKind::Parameter)
         {
             self.report_non_constant(constant, name, kind);
             return error;
