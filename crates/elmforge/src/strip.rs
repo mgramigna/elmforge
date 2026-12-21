@@ -661,6 +661,13 @@ fn strip_node<'a>(
 
 /// Strips the `using`, `include`, and `context` declarations, and each include's bound values.
 fn strip_headers(library: &mut Library, options: &Options) -> Result<(), &'static str> {
+    for directive in library
+        .directives
+        .iter_mut()
+        .flat_map(|directives| &mut directives.def)
+    {
+        metadata!(directive).strip(options);
+    }
     for using in library.usings.iter_mut().flat_map(|usings| &mut usings.def) {
         metadata!(using).strip(options);
     }

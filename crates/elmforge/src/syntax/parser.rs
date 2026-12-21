@@ -34,14 +34,15 @@ use super::ast::{
     Access, AggregateClause, AliasedSource, AsType, Between, Binary, BinaryOp, Call, Case,
     CaseItem, CodeComparator, CodeDef, CodePath, CodeSystemDef, Component, ComponentFrom,
     ConceptDef, ConceptSelector, Context, Convert, ConvertTarget, Definition, DefinitionKind,
-    Digits, DurationBetween, DurationOf, ElementSelector, Expr, ExpressionDef, FunctionDef, If,
-    Include, Indexed, InstanceSelector, IntervalSelector, IsType, LetItem, Library, LibraryHeader,
-    ListSelector, Literal, LiteralKind, Member, Offset, OffsetQualifier, OperandDef, ParameterDef,
-    Paren, PathStep, Per, PhraseBound, Precision, QualifiedName, QuantityLiteral, QuantityOffset,
-    Query, QueryResult, Relation, Relationship, Retrieve, ReturnClause, SameRelation, SetAggregate,
-    SetModifier, Side, Sort, SortBy, SortDirection, SortItem, Special, TemporalKind,
-    TemporalLiteral, TerminologyFilter, Test, TestKind, Text, Timing, TimingPhrase, TupleSelector,
-    TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef, dotted_names,
+    Digits, Directive, DurationBetween, DurationOf, ElementSelector, Expr, ExpressionDef,
+    FunctionDef, If, Include, Indexed, InstanceSelector, IntervalSelector, IsType, LetItem,
+    Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member, Offset, OffsetQualifier,
+    OperandDef, ParameterDef, Paren, PathStep, Per, PhraseBound, Precision, QualifiedName,
+    QuantityLiteral, QuantityOffset, Query, QueryResult, Relation, Relationship, Retrieve,
+    ReturnClause, SameRelation, SetAggregate, SetModifier, Side, Sort, SortBy, SortDirection,
+    SortItem, Special, TemporalKind, TemporalLiteral, TerminologyFilter, Test, TestKind, Text,
+    Timing, TimingPhrase, TupleSelector, TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using,
+    ValueSetDef, dotted_names,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -411,6 +412,7 @@ struct RetrieveHead {
 impl Parser<'_> {
     fn library(&mut self) -> Library {
         let mut library = Library::default();
+        self.directives(&mut library);
         if self.at(Keyword::Library) {
             match self.header() {
                 Ok(header) => library.header = Some(header),
@@ -420,6 +422,10 @@ impl Parser<'_> {
         let mut first_statement: Option<TextRange> = None;
         while let Some(token) = self.current() {
             let TokenKind::Keyword(keyword) = token.kind else {
+                if token.kind == TokenKind::Punct(Punct::Hash) {
+                    self.misplaced_directive();
+                    continue;
+                }
                 self.unexpected("a declaration");
                 self.skip_declaration();
                 continue;
@@ -462,6 +468,112 @@ impl Parser<'_> {
             }
         }
         library
+    }
+
+    /// The directives at the start of the Library. Before 2.0, each gets a version Diagnostic and
+    /// is dropped, but it is still read, so that the declarations after it parse (ADR 0010).
+    // spec: 03-developersguide#directives
+    fn directives(&mut self, library: &mut Library) {
+        while let Some(hash) = self.current()
+            && hash.kind == TokenKind::Punct(Punct::Hash)
+        {
+            let reported = self.diagnostics.len();
+            let directive = self.directive();
+            if directive.is_err() {
+                while self.current().is_some() && !self.at_directive_end() {
+                    self.pos += 1;
+                }
+            }
+            if self.version == LanguageVersion::V1_5 {
+                // Whatever the directive holds, it is one Diagnostic.
+                self.diagnostics.truncate(reported);
+                self.language_version_required(self.since(hash.range), "a directive");
+            } else if let Ok(directive) = directive {
+                library.directives.push(directive);
+            }
+        }
+    }
+
+    /// `#<name> [: '<value>']`, up to the next directive or declaration.
+    ///
+    /// The published grammar allows only a string value, but the Developer's Guide also writes
+    /// `#DefaultComparisonPrecision: minutes`, and puts words after the precision that say how it
+    /// applies to included Libraries. That one directive takes a bare word and those words too.
+    fn directive(&mut self) -> Result<Directive, Reported> {
+        let start = self.bump_range();
+        let mut directive = Directive {
+            name: self.identifier("a directive name")?,
+            value: None,
+            inclusion: None,
+            range: start,
+        };
+        if self.at_punct(Punct::Colon) {
+            self.pos += 1;
+            directive.value = Some(if directive.is_default_precision() {
+                let value = self.precision_value()?;
+                directive.inclusion = self.inclusion_behavior();
+                value
+            } else {
+                self.string("a string value")?
+            });
+        }
+        directive.range = self.since(start);
+        if self.current().is_none() || self.at_directive_end() {
+            Ok(directive)
+        } else {
+            Err(self.unexpected("another directive or a declaration"))
+        }
+    }
+
+    /// The precision of a `DefaultComparisonPrecision`, as a string or a bare word, consumed.
+    fn precision_value(&mut self) -> Result<Text, Reported> {
+        match self.current() {
+            Some(token)
+                if token.kind == TokenKind::Identifier || precision(token.kind).is_some() =>
+            {
+                self.pos += 1;
+                Ok(self.text_of(token))
+            }
+            _ => self.string("a precision such as `'minute'`"),
+        }
+    }
+
+    /// `default included libraries`, or with `override` or `check`, consumed, if it is here.
+    fn inclusion_behavior(&mut self) -> Option<TextRange> {
+        let word = |ahead: usize| {
+            let token = self.tokens.get(self.pos + ahead)?;
+            Some(token.range.slice(self.text))
+        };
+        let start = self.current()?.range;
+        let here = matches!(word(0), Some("default" | "override" | "check"))
+            && word(1) == Some("included")
+            && word(2) == Some("libraries");
+        here.then(|| {
+            self.pos += 3;
+            self.since(start)
+        })
+    }
+
+    /// Whether the next directive or a declaration starts here.
+    fn at_directive_end(&self) -> bool {
+        self.at_punct(Punct::Hash) || self.at(Keyword::Library) || self.at_declaration_start()
+    }
+
+    /// Reports the `#` here, after a declaration, and skips the directive it starts.
+    fn misplaced_directive(&mut self) {
+        let hash = self.bump_range();
+        let Some(name) = self.plain_name() else {
+            self.pos -= 1;
+            self.unexpected("a declaration");
+            self.skip_declaration();
+            return;
+        };
+        self.diagnostics.push(Diagnostic::error(
+            Code::UnexpectedToken,
+            hash.cover(name.range).in_source(self.source),
+            "a directive must come before the `library` declaration and every other declaration",
+        ));
+        self.resync();
     }
 
     /// `context [<model>.]<name>`. The first one of each name but `Unfiltered` also generates the
@@ -3159,6 +3271,7 @@ impl Parser<'_> {
                                 | Punct::RBrace
                                 | Punct::Comma
                                 | Punct::Colon
+                                | Punct::Hash
                         ) | TokenKind::Number
                             | TokenKind::LongNumber
                             | TokenKind::Date
@@ -3365,14 +3478,17 @@ impl Parser<'_> {
         )
     }
 
-    /// Whether `token` starts a top-level declaration. `code`, `concept`, `private`, and
+    /// Whether `token` starts a top-level declaration or a directive. `code`, `concept`, `private`, and
     /// `public` also occur inside expressions, so they count only first on their line.
     fn is_declaration_start(&self, token: Token) -> bool {
         match token.kind {
             TokenKind::Keyword(keyword) if Self::starts_declaration(keyword) => true,
             TokenKind::Keyword(
                 Keyword::CodeLower | Keyword::ConceptLower | Keyword::Private | Keyword::Public,
-            ) => self.first_on_line(token.range.start as usize),
+            )
+            // A directive is allowed only at the start of the Library, but one after a definition
+            // is not part of it.
+            | TokenKind::Punct(Punct::Hash) => self.first_on_line(token.range.start as usize),
             _ => false,
         }
     }

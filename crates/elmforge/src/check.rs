@@ -80,6 +80,7 @@
 
 mod constraint;
 mod context;
+mod directive;
 mod method;
 mod query;
 mod retrieve;
@@ -126,6 +127,8 @@ pub(crate) struct CheckedLibrary {
     pub(crate) version: Option<String>,
     /// The `using System` declaration, if there is one.
     pub(crate) system: Option<TextRange>,
+    /// Each directive (CQL 2.0), as written, in source order.
+    pub(crate) directives: Vec<ast::Directive>,
     /// Each model used, apart from the built-in System entry, in source order.
     pub(crate) usings: Vec<CheckedUsing>,
     /// Each `include`, in source order.
@@ -1056,7 +1059,9 @@ pub(crate) fn check(
         operands: Vec::new(),
         scopes: Vec::new(),
         repeating: false,
+        default_precision: None,
     };
+    checker.directives();
     checker.resolve_contexts();
     checker.headers();
     for index in post_order(&bound.references) {
@@ -1223,6 +1228,7 @@ fn assemble(
     }
     CheckedLibrary {
         system,
+        directives: library.directives.clone(),
         usings,
         name: header.name.name.value.clone(),
         version: header.version.as_ref().map(|v| v.value.clone()),
@@ -1287,8 +1293,12 @@ fn calendar_ucum(unit: &str) -> Option<&'static str> {
         .map(|&(_, ucum)| ucum)
 }
 
-/// `checked`, an operator node, with `precision` set.
+/// `checked`, an operator node, with `precision` set if there is one. Without one, it keeps the
+/// Library's default comparison precision, if it took that.
 fn with_precision(checked: (NodeKind, TypeId), precision: Option<Precision>) -> (NodeKind, TypeId) {
+    if precision.is_none() {
+        return checked;
+    }
     match checked {
         (
             NodeKind::Operator {
@@ -1404,6 +1414,8 @@ struct Checker<'a> {
     scopes: Vec<QueryScope>,
     /// Whether a `repeat` is checking its argument a second time, to find its type.
     repeating: bool,
+    /// The precision this Library's `DefaultComparisonPrecision` directive gives (CQL 2.0).
+    default_precision: Option<Precision>,
 }
 
 /// A position whose expression may not use the Library's data or logic.
@@ -5328,7 +5340,7 @@ impl Checker<'_> {
     }
 
     /// The node for a call to `name` resolved as `resolution`, with each operand wrapped in the
-    /// conversion it needs.
+    /// conversion it needs, and the Library's default comparison precision if the call takes it.
     fn apply(
         &mut self,
         name: OperatorName,
@@ -5365,8 +5377,8 @@ impl Checker<'_> {
             NodeKind::Operator {
                 name,
                 operands,
+                precision: self.default_precision_of(name, &resolution.params),
                 signature: resolution.params,
-                precision: None,
                 modifier: None,
             },
             resolution.result,

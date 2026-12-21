@@ -51,7 +51,8 @@ pub(crate) enum Punct {
     TildeIn,
     /// `~contains`, 2.0 only.
     TildeContains,
-    /// `#`, 2.0 only (directives).
+    /// `#`, which starts a directive: 2.0 only, except before the first declaration, where a 1.5
+    /// Library gets a version Diagnostic for it (ADR 0010).
     Hash,
 }
 
@@ -152,6 +153,7 @@ pub(crate) fn lex(
         version,
         tokens: Vec::new(),
         diagnostics: Vec::new(),
+        declared: false,
     };
     lexer.run();
     (lexer.tokens, lexer.diagnostics)
@@ -167,6 +169,8 @@ struct Lexer<'a> {
     version: LanguageVersion,
     tokens: Vec<Token>,
     diagnostics: Vec<Diagnostic>,
+    /// Whether a keyword that starts a declaration has been read.
+    declared: bool,
 }
 
 impl Lexer<'_> {
@@ -184,6 +188,7 @@ impl Lexer<'_> {
 
     fn push(&mut self, start: usize, kind: TokenKind) {
         let range = self.range(start);
+        self.declared |= matches!(kind, TokenKind::Keyword(keyword) if keyword.is_declaration());
         self.tokens.push(Token { kind, range });
     }
 
@@ -300,8 +305,9 @@ impl Lexer<'_> {
     /// `~inValue` and `~containsX` stay `~` and a name under both Language Versions.
     fn punct(&mut self) -> Option<Punct> {
         let rest = self.rest();
+        let directive = !self.declared && Self::starts_directive(rest);
         let &(text, punct, _) = PUNCTUATION.iter().find(|(text, punct, since)| {
-            *since <= self.version
+            (*since <= self.version || (*punct == Punct::Hash && directive))
                 && rest.starts_with(text)
                 && !(matches!(punct, Punct::TildeIn | Punct::TildeContains)
                     && rest
@@ -311,6 +317,14 @@ impl Lexer<'_> {
         })?;
         self.pos += text.len();
         Some(punct)
+    }
+
+    /// Whether `rest` is a `#` and then something that could be a directive's name.
+    fn starts_directive(rest: &str) -> bool {
+        rest.strip_prefix('#').is_some_and(|name| {
+            name.trim_start_matches([' ', '\t', '\r', '\n'])
+                .starts_with(|c: char| c.is_ascii_alphabetic() || matches!(c, '_' | '"' | '`'))
+        })
     }
 
     fn invalid(&mut self, start: usize) -> TokenKind {

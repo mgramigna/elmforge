@@ -86,6 +86,7 @@ impl<'a> Sources<'a> {
                 }
             };
         }
+        section!(directives);
         section!(usings);
         section!(includes);
         section!(parameters);

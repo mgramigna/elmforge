@@ -112,6 +112,7 @@ pub(crate) fn header_comments(library: &Library, text: &str) -> HashMap<u32, u32
 /// Each declaration, in source order, with the source between it and the one before it.
 fn gaps<'a>(library: &Library, text: &'a str) -> Vec<(TextRange, &'a str)> {
     let header = library.header.iter().map(|header| header.range);
+    let directives = library.directives.iter().map(|directive| directive.range);
     let usings = library.usings.iter().map(|using| using.range);
     let includes = library.includes.iter().map(|include| include.range);
     let contexts = library.contexts.iter().map(|context| context.range);
@@ -121,6 +122,7 @@ fn gaps<'a>(library: &Library, text: &'a str) -> Vec<(TextRange, &'a str)> {
         .filter(|definition| !matches!(definition.kind, DefinitionKind::Context(..)))
         .map(|definition| definition.kind.range());
     let mut declarations: Vec<TextRange> = header
+        .chain(directives)
         .chain(usings)
         .chain(includes)
         .chain(contexts)

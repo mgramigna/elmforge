@@ -26,28 +26,29 @@ use elmforge_elm::{
     ConvertsToDecimal, ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio,
     ConvertsToString, ConvertsToTime, Count, CqlToElmBase, Date, DateFrom, DateTime,
     DateTimeComponentFrom, DateTimePrecision, Decimal, Descendants, Descendents, DifferenceBetween,
-    Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal, Equivalent, EquivalentContains,
-    EquivalentIn, Except, Exists, Exp, Expand, Expression, ExpressionDef, ExpressionRef, First,
-    Flatten, Floor, FunctionDef, FunctionRef, GeometricMean, Greater, GreaterOrEqual, HighBoundary,
-    IdentifierRef, If, Implies, In, InCodeSystem, InValueSet, IncludeDef, IncludedIn, Includes,
-    IndexOf, Indexer, Instance, InstanceElement, Intersect, Interval, IntervalTypeSpecifier, Is,
-    IsFalse, IsNull, IsTrue, Iteration, Last, LastPositionOf, Length, Less, LessOrEqual, LetClause,
-    Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryContexts, LibraryIncludes,
-    LibraryParameters, LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier,
-    Literal, Ln, Log, LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter,
-    MeetsBefore, Message, Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not,
-    Now, Null, OperandDef, OperandRef, Or, Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef,
-    ParameterRef, PointFrom, PopulationStdDev, PopulationVariance, PositionOf, Power, Precision,
-    Predecessor, Product, ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property,
-    QName, Quantity, Query, QueryLetRef, Ratio, RelationshipClause, Repeat, ReplaceMatches,
-    Retrieve, ReturnClause, Round, SameAs, SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice,
-    SortByItem, SortClause, SortDirection, Split, SplitOnMatches, Start, Starts, StartsWith,
-    StdDev, Substring, SubsumedBy, Subsumes, Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay,
-    TimezoneOffsetFrom, ToBoolean, ToChars, ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger,
-    ToList, ToLong, ToQuantity, ToRatio, ToString, ToTime, Today, Total, Truncate, TruncatedDivide,
-    Tuple, TupleElement, TupleElementDefinition, TupleTypeSpecifier, TypeSpecifier, Union, Upper,
-    UsingDef, ValueSetContains, ValueSetContainsAny, ValueSetDef, ValueSetRef, Variance,
-    VersionedIdentifier, Width, With, Without, Xor,
+    DirectiveDef, Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal, Equivalent,
+    EquivalentContains, EquivalentIn, Except, Exists, Exp, Expand, Expression, ExpressionDef,
+    ExpressionRef, First, Flatten, Floor, FunctionDef, FunctionRef, GeometricMean, Greater,
+    GreaterOrEqual, HighBoundary, IdentifierRef, If, Implies, In, InCodeSystem, InValueSet,
+    IncludeDef, IncludedIn, Includes, IndexOf, Indexer, Instance, InstanceElement, Intersect,
+    Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull, IsTrue, Iteration, Last, LastPositionOf,
+    Length, Less, LessOrEqual, LetClause, Library, LibraryCodeSystems, LibraryCodes,
+    LibraryConcepts, LibraryContexts, LibraryDirectives, LibraryIncludes, LibraryParameters,
+    LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log,
+    LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message,
+    Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef,
+    OperandRef, Or, Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom,
+    PopulationStdDev, PopulationVariance, PositionOf, Power, Precision, Predecessor, Product,
+    ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query,
+    QueryLetRef, Ratio, RelationshipClause, Repeat, ReplaceMatches, Retrieve, ReturnClause, Round,
+    SameAs, SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause,
+    SortDirection, Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, SubsumedBy,
+    Subsumes, Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean,
+    ToChars, ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger, ToList, ToLong, ToQuantity,
+    ToRatio, ToString, ToTime, Today, Total, Truncate, TruncatedDivide, Tuple, TupleElement,
+    TupleElementDefinition, TupleTypeSpecifier, TypeSpecifier, Union, Upper, UsingDef,
+    ValueSetContains, ValueSetContainsAny, ValueSetDef, ValueSetRef, Variance, VersionedIdentifier,
+    Width, With, Without, Xor,
 };
 
 use crate::catalog::{OperatorName, SYSTEM};
@@ -193,6 +194,11 @@ pub(crate) fn lower(
         version: options.language_version,
     };
     let local_id = Some(lowerer.ids.next());
+    let directives: Vec<DirectiveDef> = library
+        .directives
+        .iter()
+        .map(|directive| lowerer.directive(directive))
+        .collect();
     let (system_id, system_locator) = match library.system {
         Some(range) => lowerer.number_declaration(range),
         None => (Some(lowerer.ids.next()), None),
@@ -247,7 +253,7 @@ pub(crate) fn lower(
             system: None,
             version: Some("r1".to_owned()),
         },
-        directives: None,
+        directives: (!directives.is_empty()).then_some(LibraryDirectives { def: directives }),
         usings: Some(LibraryUsings { def: usings }),
         includes: (!includes.is_empty()).then_some(LibraryIncludes { def: includes }),
         parameters: (!parameters.is_empty()).then_some(LibraryParameters { def: parameters }),
@@ -325,6 +331,21 @@ impl Lowerer<'_> {
                 local_id: local_id.to_owned(),
                 depth,
             });
+        }
+    }
+
+    /// A directive, with its value as written: a consumer sees `minutes`, not `minute`.
+    // spec: 04-logicalspecification#directivedef
+    fn directive(&mut self, directive: &ast::Directive) -> DirectiveDef {
+        let (local_id, locator) = self.number_declaration(directive.range);
+        DirectiveDef {
+            local_id,
+            locator,
+            result_type_name: None,
+            identifier: directive.name.value.clone(),
+            value: directive.value.as_ref().map(|value| value.value.clone()),
+            annotation: self.annotation(directive.range),
+            result_type_specifier: None,
         }
     }
 

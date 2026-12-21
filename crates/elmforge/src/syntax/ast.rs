@@ -15,6 +15,8 @@ use crate::source::TextRange;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) struct Library {
+    /// The directives before the `library` declaration (CQL 2.0).
+    pub(crate) directives: Vec<Directive>,
     pub(crate) header: Option<LibraryHeader>,
     pub(crate) usings: Vec<Using>,
     pub(crate) includes: Vec<Include>,
@@ -72,6 +74,26 @@ impl Library {
     pub(crate) fn context_index_of(&self, index: usize) -> Option<usize> {
         let after = self.contexts.partition_point(|c| c.before <= index);
         after.checked_sub(1)
+    }
+}
+
+/// `#<name> [: '<value>']`, or `#DefaultComparisonPrecision: <precision> [<inclusion>]` (CQL 2.0).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Directive {
+    pub(crate) name: Text,
+    /// The string's value, or the bare word of a `DefaultComparisonPrecision`.
+    pub(crate) value: Option<Text>,
+    /// The `default`, `override`, or `check included libraries` after the value.
+    pub(crate) inclusion: Option<TextRange>,
+    pub(crate) range: TextRange,
+}
+
+impl Directive {
+    /// The name of the directive that gives a Library's default comparison precision.
+    pub(crate) const DEFAULT_PRECISION: &str = "DefaultComparisonPrecision";
+
+    pub(crate) fn is_default_precision(&self) -> bool {
+        self.name.value == Self::DEFAULT_PRECISION
     }
 }
 
