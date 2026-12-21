@@ -2,14 +2,14 @@
 //! the leaves up, so nothing recurses across Libraries, and lower only the root and any included
 //! Library whose ELM depends on a default comparison precision policy from above it.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use crate::check::{Checked, CheckedLibrary, PrecisionUse};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::interface::Interface;
 use crate::lower::Lowered;
-use crate::model::{Loaded, Loader};
+use crate::model::{Loaded, Loader, Model, described};
 use crate::options::{Cache, CachedLibrary, LibraryKey, ModelUse};
 use crate::resolver::{LibraryRequest, Resolver};
 use crate::source::{Source, SourceId, Span, TextRange};
@@ -73,6 +73,7 @@ pub fn compile(source: &Source, resolver: &dyn Resolver, cache: &Cache) -> Compi
         cache,
         loader: Loader::new(resolver, cache),
         uncacheable: false,
+        clear_of_root: HashSet::new(),
     };
     graph.usings(0);
     let order = graph.resolve();
@@ -201,6 +202,9 @@ struct Unit {
     /// The Models it and the Libraries it includes use, once it is checked, each with a `using`
     /// that loaded it.
     models: Vec<ModelUse>,
+    /// The Model of the types that it, and each Library it includes, directly or not, declares
+    /// (CQL 2.0), once it is checked. No two have one name.
+    declared: Vec<Arc<Model>>,
     interface: Option<Arc<Interface>>,
     /// What a default comparison precision means to it, once it is checked.
     precision: PrecisionUse,
@@ -228,6 +232,7 @@ impl Unit {
             includes: Vec::new(),
             usings: Vec::new(),
             models: Vec::new(),
+            declared: Vec::new(),
             interface: None,
             precision: PrecisionUse::default(),
             cacheable: false,
@@ -278,6 +283,8 @@ struct Graph<'a> {
     /// Whether an include cycle or a conflict between model versions was found; then nothing from
     /// this run is cached, because where either is reported depends on where the walk started.
     uncacheable: bool,
+    /// The cached Libraries known not to include the root, directly or not.
+    clear_of_root: HashSet<LibraryKey>,
 }
 
 impl Graph<'_> {
@@ -344,19 +351,18 @@ impl Graph<'_> {
             name: include.library.name.value.clone(),
             version: include.version.as_ref().map(|v| v.value.clone()),
         };
-        // The root was not found through an `include`, so it has no key; any `include` of its
-        // name leads back to it.
-        let root_name = self.units[0]
-            .parsed
-            .library
-            .header
-            .as_ref()
-            .map(|header| header.name.name.value.as_str());
-        if root_name == Some(key.name.as_str()) {
+        // The root was not found through an `include`, so it has no key: an `include` leads back to
+        // it when it finds the root's name and version. Without a version, the host decides which
+        // one it finds.
+        if key.version.is_some() && self.is_root(&key.name, key.version.as_deref()) {
             self.report_cycle(unit, include, 0, path);
             return None;
         }
-        if let Some(cached) = self.cache.library(&key) {
+        // The cache does not know this root, so a cached Library that leads back to it is walked
+        // again, which finds the cycle where a compile with an empty cache does.
+        if let Some(cached) = self.cache.library(&key)
+            && !self.includes_root(&key, &cached)
+        {
             for usage in &cached.models {
                 if let Err(diagnostic) =
                     self.loader
@@ -382,6 +388,11 @@ impl Graph<'_> {
             version: key.version.as_deref(),
         };
         let Some(source) = self.resolver.library(&request) else {
+            // The root is the one Library of its name, whether or not the host can find it.
+            if key.version.is_none() && self.units[0].identity().0 == Some(key.name.as_str()) {
+                self.report_cycle(unit, include, 0, path);
+                return None;
+            }
             let version = key
                 .version
                 .as_ref()
@@ -405,11 +416,45 @@ impl Graph<'_> {
             self.units[unit].diagnostics.push(problem);
             return None;
         }
+        if self.is_root(&key.name, included.identity().1) {
+            self.report_cycle(unit, include, 0, path);
+            return None;
+        }
         self.units.push(included);
         let index = self.units.len() - 1;
         self.keys.insert(key, index);
         self.usings(index);
         Some(Found::Unit(index))
+    }
+
+    /// Whether a Library that declares `name` and `version` is the root. Another version of the
+    /// root is another Library.
+    fn is_root(&self, name: &str, version: Option<&str>) -> bool {
+        self.units[0].identity() == (Some(name), version)
+    }
+
+    /// Whether a cached Library is the root or includes it, directly or not.
+    fn includes_root(&mut self, key: &LibraryKey, library: &Arc<CachedLibrary>) -> bool {
+        if self.clear_of_root.contains(key) {
+            return false;
+        }
+        let mut seen = HashSet::from([key.clone()]);
+        let mut stack = vec![(key.clone(), library.clone())];
+        while let Some((key, library)) = stack.pop() {
+            if self.is_root(&key.name, library.version.as_deref()) {
+                return true;
+            }
+            for (_, key) in &library.includes {
+                if !self.clear_of_root.contains(key)
+                    && seen.insert(key.clone())
+                    && let Some(library) = self.cache.library(key)
+                {
+                    stack.push((key.clone(), library));
+                }
+            }
+        }
+        self.clear_of_root.extend(seen);
+        false
     }
 
     fn report_cycle(&mut self, unit: usize, include: &ast::Include, target: usize, path: &[usize]) {
@@ -505,8 +550,10 @@ impl Graph<'_> {
         let mut diagnostics = std::mem::take(&mut self.units[index].diagnostics);
         let checked = self.check_unit(index, &mut diagnostics);
         let interface = Arc::new(checked.interface);
+        let declared = self.declared(index, interface.types.model.as_ref(), &mut diagnostics);
         let unit = &mut self.units[index];
         unit.models = models;
+        unit.declared = declared;
         unit.diagnostics = diagnostics;
         unit.interface = Some(interface.clone());
         unit.precision = checked.precision;
@@ -537,6 +584,7 @@ impl Graph<'_> {
                     diagnostics: unit.diagnostics.clone(),
                     includes,
                     models: unit.models.clone(),
+                    declared: unit.declared.clone(),
                 },
             );
         }
@@ -572,6 +620,61 @@ impl Graph<'_> {
             }
         }
         models
+    }
+
+    /// The Model of the types that a unit, whose own is `own`, and everything it includes declare.
+    /// A type name in ELM has the name of its Library and not the version, so another version of a
+    /// Library already in use is an error, at the `include` that brings it. That depends on what
+    /// the unit includes only, not on where the walk started, so the unit can still be cached.
+    // spec: 03-developersguide#data-models-1: "all references to a given model in the same library
+    // must be to the same version", and of versions that included Libraries introduce, "the
+    // simplest implementation just raises an error".
+    fn declared(
+        &self,
+        index: usize,
+        own: Option<&Arc<Model>>,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> Vec<Arc<Model>> {
+        let unit = &self.units[index];
+        // Each with the `include` that brings it; `None` for the unit's own.
+        let mut in_use: Vec<(Arc<Model>, Option<TextRange>)> =
+            own.map(|own| (own.clone(), None)).into_iter().collect();
+        for (include, target) in unit.parsed.library.includes.iter().zip(&unit.includes) {
+            let included = match target {
+                Some(Found::Unit(unit)) => &self.units[*unit].declared,
+                Some(Found::Cached(_, cached)) => &cached.declared,
+                None => continue,
+            };
+            for model in included {
+                let Some((other, first)) = in_use.iter().find(|(m, _)| m.name == model.name) else {
+                    in_use.push((model.clone(), Some(include.range)));
+                    continue;
+                };
+                if Arc::ptr_eq(other, model) {
+                    continue;
+                }
+                let source = &unit.source.id;
+                let first = first.or(unit.parsed.library.header.as_ref().map(|h| h.range));
+                let mut diagnostic = Diagnostic::error(
+                    Code::ModelVersionConflict,
+                    include.range.in_source(source),
+                    format!(
+                        "the types of the Library `{}` are already in use at {}, so those of {} \
+                         cannot be used too",
+                        model.name,
+                        described(other),
+                        described(model)
+                    ),
+                );
+                if let Some(first) = first {
+                    let label = format!("uses {}", described(other));
+                    diagnostic = diagnostic.with_label(first.in_source(source), label);
+                }
+                diagnostics
+                    .push(diagnostic.with_note("a compilation uses one version of each model"));
+            }
+        }
+        in_use.into_iter().map(|(model, _)| model).collect()
     }
 
     /// The root, first, and every Library it includes, directly or not, each once. Another compile

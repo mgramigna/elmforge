@@ -63,7 +63,7 @@ See [`tools/bench/`](tools/bench/README.md) to run the suite and [the full M3 Ma
 
 Elmforge is in beta (0.x): the Rust API, CLI flags, and emitted ELM may change between releases.
 
-- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` enables partial 2.0 support, including [`Slice`](https://cql.hl7.org/09-b-cqlreference.html#slice) with one, two or three arguments, [`MatchesFull`](https://cql.hl7.org/09-b-cqlreference.html#matchesfull) as a function or receiver method, the [`repeatAll`](https://cql.hl7.org/16-i-fhirpathtranslation.html#repeatall) method, and [class types declared in a Library](#declared-types). Local functions still take precedence over System functions in both versions.
+- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` enables partial 2.0 support, including [`Slice`](https://cql.hl7.org/09-b-cqlreference.html#slice) with one, two or three arguments, [`MatchesFull`](https://cql.hl7.org/09-b-cqlreference.html#matchesfull) as a function or receiver method, the [`repeatAll`](https://cql.hl7.org/16-i-fhirpathtranslation.html#repeatall) method, and [class types declared in a Library](#declared-types), which [Libraries that include it](#types-of-included-libraries) can use. Local functions still take precedence over System functions in both versions.
 - **Models:** Tested against System and FHIR 4.0.1. Other Model Infos (such as QI-Core) can be loaded with `--model-path`, though no corpus covers them yet.
 - **Deviations:** Intentional differences from the Reference Translator are listed in [`tests/deviations.toml`](tests/deviations.toml). Check it before filing a discrepancy.
 
@@ -141,7 +141,7 @@ The Library is the model of its types, named by its unqualified name. A referenc
 
 A missing base type is `name/unresolved`, a type that extends itself is one `name/circular-reference` for the whole cycle, a second type or element of one name is `name/duplicate`, as is a second value for one element in an instance selector of any class type, and an element that a base type already has is `type/element-redeclared`, even with the same type. A base that is not a class, such as `System.String`, is `type/mismatch`. Under 1.5 a type declaration is one Language Version Diagnostic, and `type`, `extends`, `label` and the other new keywords stay ordinary identifiers.
 
-Elmforge reports these parts as unsupported: `retrievable`, `primary code path` and `related to`, the tags `@retrievable`, `@primaryCodePath` and `@primaryValueSetPath`, a `@targetUrl` or `@targetQualifier` on a Library that declares types, the element tags listed below, and a reference to a public type of an included Library. The publication leaves gaps that Elmforge fills as follows:
+Elmforge reports these parts as unsupported: `retrievable`, `primary code path` and `related to`, the tags `@retrievable`, `@primaryCodePath` and `@primaryValueSetPath`, a `@targetUrl` or `@targetQualifier` on a Library that declares types, and the element tags listed below. The publication leaves gaps that Elmforge fills as follows:
 
 - It does not say how a Library's types rank against other models. Elmforge treats the Library as one more model in use. An unqualified name finds its type before a System type of that name, and is `name/ambiguous-type` if a used model has the name too. Write `Shared.Patient` or `FHIR.Patient` to choose.
 - The declared name may be qualified. The Library's own name is dropped, so `define type Shared.Dose` declares `Dose`. Any other qualifier is part of the name, as in `define type Patient.Contact`.
@@ -149,10 +149,27 @@ Elmforge reports these parts as unsupported: `retrievable`, `primary code path` 
 - The logical specification requires a base type and the grammar does not. Without `extends`, Elmforge emits `System.Any`.
 - The Developer's Guide allows any type specifier after `extends` and always shows a braced list of elements. The grammar allows only a named type and makes the list optional, but not empty. Elmforge follows the grammar, so leave out the braces for a type with no elements of its own.
 - The grammar has `label` and `identifier` clauses and the Developer's Guide uses the tags `@label` and `@identifier`. Elmforge accepts either. Giving one twice, or a tag with no value, is `type/metadata-invalid`. As in a Model Info, a label is also a name for the type.
-- `ClassInfoDef` has no access level, so a `private` type is in the ELM like any other. A Library that includes it gets `name/private`.
+- `ClassInfoDef` has no access level, so a `private` type is in the ELM like any other. A Library that includes it gets `name/private` for the name.
 - The Developer's Guide allows metadata tags on an element but names none. Elmforge takes the names from the [Model Info schema](https://cql.hl7.org/elm/schema/modelinfo.xsd) and reads them in the comments between an element and the one before it. `@prohibited: true`, or without a value, makes any use of the element `type/prohibited-element`, as in a Model Info, and is `prohibited` in ELM. Repeating it or giving another value than `true` or `false` is `type/metadata-invalid`, as is any of these tags after the last element. `@oneBased` (unless `false`), `@target`, `@min`, `@max` and `@binding` are reported as unsupported. Any other tag, such as `@description`, stays an ordinary tag in the element's `Annotation`.
 - The Developer's Guide also describes tags on the Library for its patient class. These have no effect on compilation.
 - Under 1.5, repeated values in an instance selector still reach ELM, as in the Reference Translator.
+
+#### Types of included Libraries
+
+With CQL 2.0, a Library that declares types is a model for every Library that [includes it](https://cql.hl7.org/03-developersguide.html#model-metadata). After `include ClinicalModel version '1.2.0' called CM`, `CM.Dose` works wherever a type does: in parameters, operands, selectors, `is` and `as`, overloads, and the `extends` and elements of the including Library's own types. Labels and prohibited elements apply there too ([compiler tests](crates/elmforge/tests/included_types.rs)). The Resolver is asked for `ClinicalModel` as a Library, never as Model Info. The including Library's dependency scan lists that `include`, and the scan of `ClinicalModel` lists the models it uses.
+
+In ELM the type is `{ClinicalModel}Dose`, by the name of its Library and not the local name `CM`, so it is one type wherever it is used. The `IncludeDef` has the Library's `path` and, if the `include` asks for one, `version`. There is no `UsingDef`, and the `ClassInfoDef` stays in the ELM of the Library that declares it. Under 1.5 the type declaration gets its Language Version Diagnostic, and references to the type get none.
+
+The publication leaves gaps that Elmforge fills as follows:
+
+- [Identifier resolution](https://cql.hl7.org/03-developersguide.html#identifier-resolution) limits an unqualified name to local and System declarations, while the [algorithm for class names](https://cql.hl7.org/03-developersguide.html#multiple-data-models) searches every model in use and counts an included Library with types as one. Elmforge follows the algorithm for type names. `Dose` finds `CM.Dose`, before a System type of that name, and is `name/ambiguous-type` if a second included Library, a used model or the Library itself has a `Dose` too. A qualified name picks one.
+- `private` limits who can name a type. The specification does not forbid a public definition, function or element that has a private type, so an including Library can use such a value and read its elements, but cannot write the type's name. A private type does not make a name ambiguous or hide a System type. It is `name/private` if nothing else has the name.
+- A type name in ELM has no version, so one compilation uses one version of each Library that declares types, as it does of each model. The specification calls an error the simplest answer to [versions that differ through includes](https://cql.hl7.org/03-developersguide.html#data-models-1). Elmforge reports `model/version-conflict` at the `include` that brings in the second version, even if the types are the same. Libraries without types are not affected.
+- Including is not transitive. A Library can use a value of a type that only an included Library includes, and needs its own `include` to name the type. The same goes for an external model: the elements that `Dose` inherits from `FHIR.Element` can be read without `using FHIR`, but naming a FHIR type, or converting by FHIR's implicit conversions, needs it.
+- Namespace-qualified Library names are still unsupported, so the namespace of a type is always the unqualified Library name.
+- A Diagnostic about an element of an included type does not show where that element is declared.
+
+Retrieving a declared type is `retrieve/not-retrievable`, in its own Library or through an `include`. `define context` and `define ... conversion` are not supported yet, and are syntax errors.
 
 ## Source Narrative
 

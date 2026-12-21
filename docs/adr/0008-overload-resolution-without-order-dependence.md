@@ -10,7 +10,7 @@ The CQL 1.5.3 spec contradicts itself on overload resolution: Function Resolutio
 - **Point or collection operators:** `includes`, `included in` and their `properly` variants, and the `in` and `contains` family, try both the point form and the collection form, then keep the lower score, then the lower type precedence. A remaining tie is an error.
 - **Promotion:** list promotion and demotion are never candidates. Interval promotion is forced only for `same or before` and `same or after`, as the spec says. The translator also forces promotion for `before`/`after`; Elmforge does not.
 - **Common type** (list selectors, `if`/`case`, interval bounds, generic operands): computed over all operands at once. Supertypes absorb subtypes and `Any`. Otherwise the type every operand reaches with the cheapest implicit conversion wins. If neither works, `if`/`case` produce a Choice with the 2.0 warning 003-10000, list selectors produce a list of a Choice, and intervals and generic calls are errors. `union`, `intersect` and `except` take the Choice of their inputs, as the spec says.
-- **Unqualified names:** calls try local overloads first and then System. A local function that shadows a better System match keeps the binding and gets a warning. Unqualified type names are looked up in every used model, and the implicit System model never makes a name ambiguous.
+- **Unqualified names:** calls try local overloads first and then System. A local function that shadows a better System match keeps the binding and gets a warning. Unqualified type names are looked up in every used model, which in CQL 2.0 includes each included Library that declares types, and the implicit System model never makes a name ambiguous.
 
 ## Considered options
 

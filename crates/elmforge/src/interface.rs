@@ -5,9 +5,11 @@
 //! rather than missing. A declaration that failed is recorded as such, so references to it fail
 //! silently in the includer (ADR 0007).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 
 use crate::check::{RefKind, SpecificContext};
+use crate::model::Model;
 use crate::syntax::ast::Access;
 use crate::types::TypeId;
 
@@ -16,8 +18,8 @@ pub(crate) struct Interface {
     members: HashMap<String, Member>,
     functions: HashMap<String, Vec<FunctionSig>>,
     failed_functions: HashSet<String>,
-    /// The class types it declares (CQL 2.0), by name.
-    types: HashMap<String, DeclaredClass>,
+    /// The class types it declares (CQL 2.0).
+    pub(crate) types: DeclaredTypes,
     /// Whether every function may be called with fluent syntax, even one not declared `fluent`.
     pub(crate) allow_fluent: bool,
 }
@@ -37,11 +39,63 @@ pub(crate) enum Member {
     Failed,
 }
 
-/// One class type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum DeclaredClass {
-    Checked(Access),
+/// The class types a Library declares, which make it a model for the Libraries that include it
+/// (03-developersguide#multiple-data-models).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct DeclaredTypes {
+    /// `None` when it declares none, or when every declaration failed.
+    pub(crate) model: Option<Arc<Model>>,
+    /// By position in the Model: the access level, or `None` once the type's base failed.
+    pub(crate) access: Vec<Option<Access>>,
+    /// The names of declarations with a syntax error.
+    pub(crate) failed: BTreeSet<String>,
+}
+
+/// What a name means among the types of an included Library.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum IncludedTypes {
+    /// The public types it may mean: more than one share it as a label.
+    Public(Vec<TypeId>),
+    /// Only private types have it.
+    Private,
+    /// A type that failed, which has been reported.
     Failed,
+    Missing,
+}
+
+impl DeclaredTypes {
+    /// The access level of `ty`; `None` for a type that failed, or of another Library.
+    fn access(&self, ty: TypeId) -> Option<Access> {
+        let index = self.model.as_ref()?.index_of(ty)?;
+        self.access.get(index).copied().flatten()
+    }
+
+    /// The types that an including Library may mean by `name`: the public ones with that label,
+    /// else the one with that name, as [`Model::lookup`] has it. A private type hides nothing.
+    pub(crate) fn lookup(&self, name: &str) -> IncludedTypes {
+        if self.failed.contains(name) {
+            return IncludedTypes::Failed;
+        }
+        let Some(model) = &self.model else {
+            return IncludedTypes::Missing;
+        };
+        let named = model.named(name);
+        let mut found = IncludedTypes::Missing;
+        for types in [model.labelled(name), named.as_slice()] {
+            let mut public = Vec::new();
+            for &ty in types {
+                match self.access(ty) {
+                    None => return IncludedTypes::Failed,
+                    Some(Access::Public) => public.push(ty),
+                    Some(Access::Private) => found = IncludedTypes::Private,
+                }
+            }
+            if !public.is_empty() {
+                return IncludedTypes::Public(public);
+            }
+        }
+        found
+    }
 }
 
 /// One function overload.
@@ -73,16 +127,6 @@ impl Interface {
 
     pub(crate) fn fail_function(&mut self, name: &str) {
         self.failed_functions.insert(name.to_owned());
-    }
-
-    /// Records a class type; the first of several with one name keeps it.
-    pub(crate) fn declare_type(&mut self, name: String, ty: DeclaredClass) {
-        self.types.entry(name).or_insert(ty);
-    }
-
-    /// The class type `name`, if the Library declares it.
-    pub(crate) fn class_type(&self, name: &str) -> Option<DeclaredClass> {
-        self.types.get(name).copied()
     }
 
     pub(crate) fn member(&self, name: &str) -> Option<Member> {

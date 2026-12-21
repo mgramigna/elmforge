@@ -647,8 +647,7 @@ fn a_private_type_is_for_its_own_library() {
 
     for (name, code, at) in [
         ("Hidden", Code::PrivateAccess, "Hidden"),
-        ("Shown", Code::Unsupported, "Shared.Shown"),
-        ("Neither", Code::UnresolvedName, "Shared"),
+        ("Neither", Code::UnresolvedName, "Shared.Neither"),
     ] {
         let text = format!("library Root include Shared\nparameter P Shared.{name}");
         let compilation = compile_root(&text);

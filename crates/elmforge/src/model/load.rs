@@ -317,7 +317,7 @@ fn wanted(key: &ModelKey) -> String {
 }
 
 /// A Model's version, for Diagnostics.
-fn described(model: &Model) -> String {
+pub(crate) fn described(model: &Model) -> String {
     match &model.version {
         Some(version) => format!("version '{version}'"),
         None => match &model.source {
