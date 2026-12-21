@@ -9,8 +9,9 @@
 //! (03-developersguide#parameter-constraints), so under 2.0 a declaration with a `@constraint`
 //! has its tags read as the publication has them instead: a value is whatever follows the tag,
 //! to the next tag or the end of the comment. So has a class type declaration, and each of its
-//! elements, whose tags may be model metadata (03-developersguide#defining-class-types). The tags of
-//! an element are in the comments between it and the element, or the `{`, before it.
+//! elements, whose tags may be model metadata (03-developersguide#defining-class-types), and the
+//! header of a Library that declares types or contexts (03-developersguide#model-metadata). The
+//! tags of an element are in the comments between it and the element, or the `{`, before it.
 
 use std::collections::HashMap;
 
@@ -38,10 +39,9 @@ pub(super) fn read(
         return HashMap::new();
     }
     let mut tags = HashMap::new();
-    let declarations = gaps(library, text).into_iter().map(|(range, before)| {
-        let is_type = library.types.iter().any(|ty| ty.range == range);
-        (range, before, is_type)
-    });
+    let declarations = gaps(library, text)
+        .into_iter()
+        .map(|(range, before)| (range, before, is_model_part(library, range)));
     let elements = element_gaps(library, text).map(|(range, before)| (range, before, true));
     for (range, before, is_type) in declarations.chain(elements) {
         if before.contains('@') {
@@ -62,6 +62,14 @@ pub(super) fn read(
         }
     }
     tags
+}
+
+/// Whether the declaration at `range` is a class type, or the header of a Library that declares a
+/// model, whose tags may be model metadata.
+fn is_model_part(library: &Library, range: TextRange) -> bool {
+    let is_header = library.header.as_ref().is_some_and(|h| h.range == range);
+    library.types.iter().any(|ty| ty.range == range)
+        || is_header && !(library.types.is_empty() && library.context_defs.is_empty())
 }
 
 /// Finds each tag's `@name` in `before`, the source that starts at `offset`. Tags are in source
@@ -129,6 +137,7 @@ fn gaps<'a>(library: &Library, text: &'a str) -> Vec<(TextRange, &'a str)> {
         .filter(|definition| !matches!(definition.kind, DefinitionKind::Context(..)))
         .map(|definition| definition.kind.range());
     let types = library.types.iter().map(|ty| ty.range);
+    let context_defs = library.context_defs.iter().map(|context| context.range);
     let mut declarations: Vec<TextRange> = header
         .chain(directives)
         .chain(usings)
@@ -136,6 +145,7 @@ fn gaps<'a>(library: &Library, text: &'a str) -> Vec<(TextRange, &'a str)> {
         .chain(contexts)
         .chain(definitions)
         .chain(types)
+        .chain(context_defs)
         .filter(|range| range.end > range.start)
         .collect();
     declarations.sort_by_key(|range| range.start);

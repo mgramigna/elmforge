@@ -8,5 +8,5 @@ mod parser;
 mod tags;
 
 pub(crate) use locate::Locator;
-pub(crate) use parser::{NESTING_LIMIT, Parse, parse};
+pub(crate) use parser::{NESTING_LIMIT, Parse, parse, tag_path};
 pub(crate) use tags::{Tag, header_comments};

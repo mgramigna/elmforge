@@ -96,9 +96,12 @@ impl<'a> Sources<'a> {
         section!(concepts);
         section!(contexts);
         for def in library.info_defs.iter_mut().flat_map(|defs| &mut defs.def) {
-            if let AnyInfoDef::ClassInfoDef(def) = def {
-                self.annotate_declaration(def.local_id.as_deref(), &mut def.annotation);
-            }
+            let (local_id, annotation) = match def {
+                AnyInfoDef::ClassInfoDef(def) => (&def.local_id, &mut def.annotation),
+                AnyInfoDef::ContextInfoDef(def) => (&def.local_id, &mut def.annotation),
+                _ => continue,
+            };
+            self.annotate_declaration(local_id.as_deref(), annotation);
         }
         for statement in library
             .statements

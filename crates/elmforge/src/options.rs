@@ -98,17 +98,21 @@ pub(crate) struct ModelKey {
     pub(crate) version: Option<String>,
 }
 
-/// Everything the types a Library declares (CQL 2.0) are resolved from. Checking the Library again
-/// finds the same Model, so its types keep their ids and the type table does not grow.
+/// Everything the types and contexts a Library declares (CQL 2.0) are resolved from. Checking the
+/// Library again finds the same Model, so its types keep their ids and the type table does not grow.
 ///
 /// A Model outlives the compile that resolved it, so whatever a type name in a declaration may
-/// find, or fail to find, has to be here.
+/// find, or fail to find, has to be here. A context relationship may find the contexts of other
+/// Models, but only the ELM of its own Library has it, so the Model does not.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct DeclaredKey {
     pub(crate) library: String,
     pub(crate) version: Option<String>,
-    /// The source of each type, with the label and identifier it has, which tags can give.
-    pub(crate) types: Vec<(String, Option<String>, Option<String>)>,
+    pub(crate) types: Vec<DeclaredTypeKey>,
+    /// The source of each context declaration.
+    pub(crate) contexts: Vec<String>,
+    /// The tags on the Library that describe the model.
+    pub(crate) tags: ModelTags,
     /// The names of the declarations with a syntax error, which references to them fail for.
     pub(crate) failed: BTreeSet<String>,
     /// The local name of each `using` in effect, and what it loaded.
@@ -116,6 +120,29 @@ pub(crate) struct DeclaredKey {
     /// The local name of each `include` in effect whose Library declares types, with those types.
     /// The key of their Model has their access levels, and which of them failed.
     pub(crate) includes: Vec<(String, IncludedModel)>,
+}
+
+/// One type that a Library declares: its source, and what tags outside of that can give.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct DeclaredTypeKey {
+    pub(crate) text: String,
+    pub(crate) label: Option<String>,
+    pub(crate) identifier: Option<String>,
+    pub(crate) retrievable: bool,
+    /// The path as written, in the declaration or in a tag.
+    pub(crate) code_path: Option<String>,
+}
+
+/// The attributes of its model that a Library gives as tags (03-developersguide#model-metadata), as
+/// written.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
+pub(crate) struct ModelTags {
+    /// `@strictRetrieveTyping`.
+    pub(crate) strict_retrieves: bool,
+    /// `@patientClassName`.
+    pub(crate) patient_class: Option<String>,
+    /// `@patientBirthDatePropertyName`.
+    pub(crate) birth_date: Option<String>,
 }
 
 /// The types an included Library declares: its Model's, if it has one, from its first to before its

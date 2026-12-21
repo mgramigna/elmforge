@@ -63,7 +63,7 @@ See [`tools/bench/`](tools/bench/README.md) to run the suite and [the full M3 Ma
 
 Elmforge is in beta (0.x): the Rust API, CLI flags, and emitted ELM may change between releases.
 
-- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` enables partial 2.0 support, including [`Slice`](https://cql.hl7.org/09-b-cqlreference.html#slice) with one, two or three arguments, [`MatchesFull`](https://cql.hl7.org/09-b-cqlreference.html#matchesfull) as a function or receiver method, the [`repeatAll`](https://cql.hl7.org/16-i-fhirpathtranslation.html#repeatall) method, and [class types declared in a Library](#declared-types), which [Libraries that include it](#types-of-included-libraries) can use. Local functions still take precedence over System functions in both versions.
+- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` enables partial 2.0 support, including [`Slice`](https://cql.hl7.org/09-b-cqlreference.html#slice) with one, two or three arguments, [`MatchesFull`](https://cql.hl7.org/09-b-cqlreference.html#matchesfull) as a function or receiver method, the [`repeatAll`](https://cql.hl7.org/16-i-fhirpathtranslation.html#repeatall) method, and [class types](#declared-types) and [contexts](#declared-contexts-and-retrievable-types) declared in a Library, which [Libraries that include it](#types-of-included-libraries) can use. Local functions still take precedence over System functions in both versions.
 - **Models:** Tested against System and FHIR 4.0.1. Other Model Infos (such as QI-Core) can be loaded with `--model-path`, though no corpus covers them yet.
 - **Deviations:** Intentional differences from the Reference Translator are listed in [`tests/deviations.toml`](tests/deviations.toml). Check it before filing a discrepancy.
 
@@ -141,7 +141,7 @@ The Library is the model of its types, named by its unqualified name. A referenc
 
 A missing base type is `name/unresolved`, a type that extends itself is one `name/circular-reference` for the whole cycle, a second type or element of one name is `name/duplicate`, as is a second value for one element in an instance selector of any class type, and an element that a base type already has is `type/element-redeclared`, even with the same type. A base that is not a class, such as `System.String`, is `type/mismatch`. Under 1.5 a type declaration is one Language Version Diagnostic, and `type`, `extends`, `label` and the other new keywords stay ordinary identifiers.
 
-Elmforge reports these parts as unsupported: `retrievable`, `primary code path` and `related to`, the tags `@retrievable`, `@primaryCodePath` and `@primaryValueSetPath`, a `@targetUrl` or `@targetQualifier` on a Library that declares types, and the element tags listed below. The publication leaves gaps that Elmforge fills as follows:
+Elmforge reports these parts as unsupported: the type tag `@primaryValueSetPath`, the [Library tags](#declared-contexts-and-retrievable-types) that map a model onto another, and the element tags listed below. The publication leaves gaps that Elmforge fills as follows:
 
 - It does not say how a Library's types rank against other models. Elmforge treats the Library as one more model in use. An unqualified name finds its type before a System type of that name, and is `name/ambiguous-type` if a used model has the name too. Write `Shared.Patient` or `FHIR.Patient` to choose.
 - The declared name may be qualified. The Library's own name is dropped, so `define type Shared.Dose` declares `Dose`. Any other qualifier is part of the name, as in `define type Patient.Contact`.
@@ -151,7 +151,6 @@ Elmforge reports these parts as unsupported: `retrievable`, `primary code path` 
 - The grammar has `label` and `identifier` clauses and the Developer's Guide uses the tags `@label` and `@identifier`. Elmforge accepts either. Giving one twice, or a tag with no value, is `type/metadata-invalid`. As in a Model Info, a label is also a name for the type.
 - `ClassInfoDef` has no access level, so a `private` type is in the ELM like any other. A Library that includes it gets `name/private` for the name.
 - The Developer's Guide allows metadata tags on an element but names none. Elmforge takes the names from the [Model Info schema](https://cql.hl7.org/elm/schema/modelinfo.xsd) and reads them in the comments between an element and the one before it. `@prohibited: true`, or without a value, makes any use of the element `type/prohibited-element`, as in a Model Info, and is `prohibited` in ELM. Repeating it or giving another value than `true` or `false` is `type/metadata-invalid`, as is any of these tags after the last element. `@oneBased` (unless `false`), `@target`, `@min`, `@max` and `@binding` are reported as unsupported. Any other tag, such as `@description`, stays an ordinary tag in the element's `Annotation`.
-- The Developer's Guide also describes tags on the Library for its patient class. These have no effect on compilation.
 - Under 1.5, repeated values in an instance selector still reach ELM, as in the Reference Translator.
 
 #### Types of included Libraries
@@ -164,12 +163,43 @@ The publication leaves gaps that Elmforge fills as follows:
 
 - [Identifier resolution](https://cql.hl7.org/03-developersguide.html#identifier-resolution) limits an unqualified name to local and System declarations, while the [algorithm for class names](https://cql.hl7.org/03-developersguide.html#multiple-data-models) searches every model in use and counts an included Library with types as one. Elmforge follows the algorithm for type names. `Dose` finds `CM.Dose`, before a System type of that name, and is `name/ambiguous-type` if a second included Library, a used model or the Library itself has a `Dose` too. A qualified name picks one.
 - `private` limits who can name a type. The specification does not forbid a public definition, function or element that has a private type, so an including Library can use such a value and read its elements, but cannot write the type's name. A private type does not make a name ambiguous or hide a System type. It is `name/private` if nothing else has the name.
-- A type name in ELM has no version, so one compilation uses one version of each Library that declares types, as it does of each model. The specification calls an error the simplest answer to [versions that differ through includes](https://cql.hl7.org/03-developersguide.html#data-models-1). Elmforge reports `model/version-conflict` at the `include` that brings in the second version, even if the types are the same. Libraries without types are not affected.
+- A type name in ELM has no version, so one compilation uses one version of each Library that declares types or contexts, as it does of each model. The specification calls an error the simplest answer to [versions that differ through includes](https://cql.hl7.org/03-developersguide.html#data-models-1). Elmforge reports `model/version-conflict` at the `include` that brings in the second version, even if the types are the same. Other Libraries are not affected.
 - Including is not transitive. A Library can use a value of a type that only an included Library includes, and needs its own `include` to name the type. The same goes for an external model: the elements that `Dose` inherits from `FHIR.Element` can be read without `using FHIR`, but naming a FHIR type, or converting by FHIR's implicit conversions, needs it.
 - Namespace-qualified Library names are still unsupported, so the namespace of a type is always the unqualified Library name.
 - A Diagnostic about an element of an included type does not show where that element is declared.
 
-Retrieving a declared type is `retrieve/not-retrievable`, in its own Library or through an `include`. `define context` and `define ... conversion` are not supported yet, and are syntax errors.
+#### Declared contexts and retrievable types
+
+With CQL 2.0, a Library can also [define contexts](https://cql.hl7.org/03-developersguide.html#defining-contexts) and make its types retrievable:
+
+```cql
+library Clinic
+using FHIR version '4.0.1'
+define context Patient of type FHIR.Patient with key { id }
+define type Visit { subject FHIR.Reference, reason Concept }
+  retrievable
+  primary code path reason
+  related to Patient by { subject }
+```
+
+They work as those of a Model Info do, in that Library and in each one that includes it: `context Patient` and its implicit definition, `[Visit]`, `[Visit: "Reasons"]` with every terminology and comparator, and `[ThisPatient -> Visit]`. The Retrieve has the same ELM too, with `{Clinic}Visit` as its `dataType` and the type's `identifier` as its `templateId`. `Library.infoDefs` gets a [`ContextInfoDef`](https://cql.hl7.org/04-logicalspecification.html#contextinfodef) for each context, and the `ClassInfoDef` of a type has its `retrievable`, `primaryCodePath` and `contextRelationship`. The declarations may come in any order ([compiler tests](crates/elmforge/tests/declared_contexts.rs)).
+
+A context type that is not a class, a primary code path that leads to nothing a terminology filters, such as a Date, and a relationship element that cannot relate to the key are `type/mismatch`. An element that does not exist is `type/unknown-element`, and an unknown context is `name/unresolved`. A second context of one name, or named `Unfiltered`, is `name/duplicate`. A relationship with more or fewer elements than the key is `context/relationship-invalid`. Under 1.5 `define context` is one Language Version Diagnostic.
+
+The publication leaves gaps that Elmforge fills as follows:
+
+- It does not say how to name the context of an included Library. The grammar allows `context <model>.<name>`, and [an included Library with contexts is a model](https://cql.hl7.org/03-developersguide.html#multiple-data-models), so `context C.Patient` works after `include Clinic called C`. Without a qualifier every model in use is searched, as for a type. The same goes for `related to`. As with a used model, ELM keeps the name as written.
+- Its own example declares FHIR's `Patient` context again. Contexts of one name and one type are therefore one context, and only a name with two types is `name/ambiguous-type`.
+- "It is not legal to declare more than one context with the same type" cannot count the contexts of a Model Info, for the same reason. Elmforge applies it to the contexts of the Library and of those it includes directly, since [contexts are not available through another Library](https://cql.hl7.org/03-developersguide.html#defining-contexts). It is `context/duplicate-type` at the second type in one Library, at the Library's own type if an included Library has a context of it, and at the later `include` for two included Libraries.
+- A value may have a type whose Library only another Library includes. Its context is still not available, so `[Between.P -> Visit]` is `retrieve/invalid-context`, with a note that names the Library to include, and a relationship element of that type counts as any other class. The contexts of a Model Info's own types need no `using` there.
+- It does not restrict the type of a key, or say whether a context type has to be `retrievable`. Elmforge does neither, as for a Model Info. A key may be a path, such as `id.value`, and a repeated one is `name/duplicate`.
+- It does not say what a relationship element may be. Elmforge pairs the elements with the key in order, and takes a value that `=` compares with that part of the key, the subject itself, or another class of a model, such as `FHIR.Reference`, but not the subject of another context. A list or choice needs one such alternative.
+- The grammar lets the last name in `{ ... }` be a function's without parentheses, and the Developer's Guide calls one, as in `subject.references()`. Nothing defines what it takes or gives, so a call is `unsupported` at its name. Name the element instead.
+- Nothing says how a relationship affects a Retrieve. ELM has it in the `ClassInfoDef`, and the Retrieve is unchanged, as for a Model Info.
+- `retrievable` and the primary code path belong to one type and are not inherited, as in a Model Info. `retrievable`, `label`, `identifier` and the code path can each be a clause or a [tag](https://cql.hl7.org/03-developersguide.html#defining-class-types), once. `@retrievable` is `true` without a value. A wrong value is `type/metadata-invalid`.
+- [Tags on the Library](https://cql.hl7.org/03-developersguide.html#model-metadata) describe the model, for a Library that declares types or contexts. `@patientClassName` with `@patientBirthDatePropertyName` gives `AgeInYears()` and the like the birth date in a declared context of that class. Without them, a context of a Model Info's type uses that model's birth date. If the Library declares a used model's context again, `context Clinic.Patient` takes the birth date from the tags, `context FHIR.Patient` from FHIR, and `context Patient` from the tags of the Library, else of an included Library, else from the used model. `@strictRetrieveTyping` makes a terminology that does not fit its code path an error, not a warning. `@targetUrl`, `@targetVersion`, `@targetQualifier`, `@defaultContext` and `@patientClassIdentifier` would change what the ELM means, and are `unsupported`.
+
+`define ... conversion` is not supported yet, and is one `unsupported` Diagnostic.
 
 ## Source Narrative
 

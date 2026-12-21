@@ -33,16 +33,16 @@
 use super::ast::{
     Access, AggregateClause, AliasedSource, AsType, Between, Binary, BinaryOp, Call, Case,
     CaseItem, CodeComparator, CodeDef, CodePath, CodeSystemDef, Component, ComponentFrom,
-    ConceptDef, ConceptSelector, Context, Convert, ConvertTarget, Definition, DefinitionKind,
-    Digits, Directive, DurationBetween, DurationOf, ElementSelector, Expr, ExpressionDef,
-    FunctionDef, If, Include, Inclusion, Indexed, InstanceSelector, IntervalSelector, IsType,
-    LetItem, Library, LibraryHeader, ListSelector, Literal, LiteralKind, Member, Offset,
-    OffsetQualifier, OperandDef, ParameterDef, Paren, PathStep, Per, PhraseBound, Precision,
-    QualifiedName, QuantityLiteral, QuantityOffset, Query, QueryResult, Relation, Relationship,
-    Retrieve, ReturnClause, SameRelation, SetAggregate, SetModifier, Side, Sort, SortBy,
-    SortDirection, SortItem, Special, TemporalKind, TemporalLiteral, TerminologyFilter, Test,
-    TestKind, Text, Timing, TimingPhrase, TupleSelector, TypeDef, TypeExtent, TypeSpec, Unary,
-    UnaryOp, Unit, Using, ValueSetDef, dotted_names,
+    ConceptDef, ConceptSelector, Context, ContextRelationship, ContextTypeDef, Convert,
+    ConvertTarget, Definition, DefinitionKind, Digits, Directive, DurationBetween, DurationOf,
+    ElementSelector, Expr, ExpressionDef, FunctionDef, If, Include, Inclusion, Indexed,
+    InstanceSelector, IntervalSelector, IsType, LetItem, Library, LibraryHeader, ListSelector,
+    Literal, LiteralKind, Member, Offset, OffsetQualifier, OperandDef, ParameterDef, Paren,
+    PathStep, Per, PhraseBound, Precision, QualifiedName, QuantityLiteral, QuantityOffset, Query,
+    QueryResult, Relation, Relationship, Retrieve, ReturnClause, SameRelation, SetAggregate,
+    SetModifier, Side, Sort, SortBy, SortDirection, SortItem, Special, TemporalKind,
+    TemporalLiteral, TerminologyFilter, Test, TestKind, Text, Timing, TimingPhrase, TupleSelector,
+    TypeDef, TypeExtent, TypeSpec, Unary, UnaryOp, Unit, Using, ValueSetDef, dotted_names,
 };
 use super::keywords::{Keyword, Tier};
 use super::lexer::{Punct, Token, TokenKind, lex, unquote};
@@ -90,6 +90,28 @@ pub(crate) fn parse(text: &str, source: &SourceId, version: LanguageVersion) -> 
         tokens,
         diagnostics,
     }
+}
+
+/// Reads `text`, the value of a tag at `range`, as a path of elements; `None` when it is none.
+pub(crate) fn tag_path(text: &str, range: TextRange, version: LanguageVersion) -> Option<CodePath> {
+    let source = SourceId::new("");
+    let (tokens, diagnostics) = lex(text, &source, version);
+    let mut parser = Parser {
+        text,
+        source: &source,
+        version,
+        tokens: tokens
+            .into_iter()
+            .filter(|token| !token.kind.is_trivia())
+            .collect(),
+        pos: 0,
+        eof: TextRange::default(),
+        depth: 0,
+        queries_allowed: false,
+        diagnostics,
+    };
+    let path = parser.code_path_steps()?;
+    (parser.current().is_none() && parser.diagnostics.is_empty()).then(|| path.at(range))
 }
 
 /// How tightly the operand of a prefix `not` binds: it takes the `is` and `as` suffixes and
@@ -1135,6 +1157,14 @@ impl Parser<'_> {
             self.type_definition(library, access, start);
             return;
         }
+        if self.at_context_definition() {
+            self.context_definition(library, start);
+            return;
+        }
+        if self.at_conversion_definition() {
+            self.conversion_definition();
+            return;
+        }
         let Ok(name) = self.identifier("a definition name") else {
             self.resync();
             return;
@@ -1237,19 +1267,21 @@ impl Parser<'_> {
             self.pos += 1;
             identifier = Some(self.string("an identifier string")?);
         }
-        if let Some(token) = self.current() {
-            let what = match token.kind {
-                TokenKind::Keyword(Keyword::Retrievable) => Some("a `retrievable` type"),
-                TokenKind::Keyword(Keyword::Primary) => Some("the `primary code path` of a type"),
-                TokenKind::Keyword(Keyword::Related) => Some("the context relationship of a type"),
-                _ => None,
-            };
-            if let Some(what) = what {
-                return Err(self.unsupported(token.range, what));
-            }
-            if !self.at_declaration_start() {
-                return Err(self.unexpected("the next declaration"));
-            }
+        let retrievable = self.at(Keyword::Retrievable).then(|| self.bump_range());
+        let mut code_path = None;
+        if self.at(Keyword::Primary) {
+            self.pos += 1;
+            self.expect_keyword(Keyword::CodeLower)?;
+            self.expect_keyword(Keyword::Path)?;
+            let path = self.code_path_steps();
+            code_path = Some(path.ok_or_else(|| self.unexpected("a code path"))?);
+        }
+        let mut relationships = Vec::new();
+        while self.at(Keyword::Related) {
+            relationships.push(self.relationship_clause()?);
+        }
+        if self.current().is_some() && !self.at_declaration_start() {
+            return Err(self.unexpected("the next declaration"));
         }
         Ok(TypeDef {
             access,
@@ -1259,8 +1291,175 @@ impl Parser<'_> {
             elements,
             label,
             identifier,
+            retrievable,
+            code_path,
+            relationships,
             range: self.since(start),
         })
+    }
+
+    /// `related to <context> by { <element>, … }`.
+    // spec: 03-developersguide#defining-contexts
+    fn relationship_clause(&mut self) -> Result<ContextRelationship, Reported> {
+        let start = self.bump_range();
+        self.expect_keyword(Keyword::To)?;
+        let context = self.qualified_name_of("a context name")?;
+        self.expect_keyword(Keyword::By)?;
+        let elements = self.key_elements("a context relationship")?;
+        Ok(ContextRelationship {
+            context,
+            elements,
+            range: self.since(start),
+        })
+    }
+
+    /// `{ <element>, … }`, where each is a path of element names. The grammar lets the last name be
+    /// a function's, and the Developer's Guide calls one, but nothing says what the function takes
+    /// or gives, so a call is unsupported. `what` has the elements, for that Diagnostic.
+    fn key_elements(&mut self, what: &str) -> Result<Vec<CodePath>, Reported> {
+        self.expect(Punct::LBrace, "`{`")?;
+        let mut elements = Vec::new();
+        loop {
+            let mut steps = Vec::new();
+            let first = self.current().map_or(self.eof, |token| token.range);
+            let name = loop {
+                let qualifies = self.peek_kind(1) == Some(TokenKind::Punct(Punct::Dot));
+                let name = if qualifies {
+                    self.referential_name("an element name")?
+                } else {
+                    self.function_name("an element name")?
+                };
+                let range = name.range;
+                steps.push(PathStep::Element(name));
+                if !self.at_punct(Punct::Dot) {
+                    break range;
+                }
+                self.pos += 1;
+            };
+            if self.at_punct(Punct::LParen) {
+                let reported = self.unsupported(name, &format!("{what} by a function"));
+                if let Some(diagnostic) = self.diagnostics.last_mut() {
+                    let note = "name an element of the type, such as `subject`";
+                    diagnostic.notes.push(note.to_owned());
+                }
+                return Err(reported);
+            }
+            elements.push(CodePath {
+                steps,
+                range: first.cover(name),
+            });
+            if self.at_punct(Punct::RBrace) {
+                self.pos += 1;
+                return Ok(elements);
+            }
+            self.expect(Punct::Comma, "`,` or `}`")?;
+        }
+    }
+
+    /// Whether the `context` of `define context <name>` comes next. `context` is a keyword in 1.5
+    /// too, so no definition has the name. A `context` that starts its line after an unfinished
+    /// `define` is a declaration of its own, unless `of` follows its name.
+    fn at_context_definition(&self) -> bool {
+        let Some(token) = self.current() else {
+            return false;
+        };
+        token.kind == TokenKind::Keyword(Keyword::Context)
+            && match self.version {
+                LanguageVersion::V1_5 => is_identifier(self.peek_kind(1)),
+                LanguageVersion::V2_0 => self.peek_kind(1) != Some(TokenKind::Punct(Punct::Colon)),
+            }
+            && (!self.first_on_line(token.range.start as usize)
+                || self.peek_kind(2) == Some(TokenKind::Keyword(Keyword::Of)))
+    }
+
+    /// A context declaration, after `define`. Before 2.0 it gets a version Diagnostic. One that
+    /// fails registers its name, so that references to it fail silently.
+    // spec: 03-developersguide#defining-contexts
+    #[inline(never)]
+    fn context_definition(&mut self, library: &mut Library, start: TextRange) {
+        if self.version >= LanguageVersion::V2_0
+            && let Some(before) = self.pos.checked_sub(1).and_then(|at| self.tokens.get(at))
+            && matches!(
+                before.kind,
+                TokenKind::Keyword(Keyword::Public | Keyword::Private)
+            )
+        {
+            self.diagnostics.push(
+                Diagnostic::error(
+                    Code::UnexpectedToken,
+                    before.range.in_source(self.source),
+                    "a context declaration has no access modifier",
+                )
+                .with_note("every Library that includes this one can use its contexts"),
+            );
+        }
+        let keyword = self.bump_range();
+        if self.version < LanguageVersion::V2_0 {
+            self.language_version_required(keyword, "a context declaration");
+            library.failed_contexts.extend(self.plain_name());
+            self.resync_type();
+            return;
+        }
+        let Ok(name) = self.identifier("a context name") else {
+            self.resync_type();
+            return;
+        };
+        let after_name = self.pos;
+        if let Ok((ty, keys)) = self.context_rest() {
+            library.context_defs.push(ContextTypeDef {
+                name,
+                ty,
+                keys,
+                range: self.since(start),
+            });
+        } else {
+            let failed = std::mem::replace(&mut self.pos, after_name);
+            self.resync_type_past(failed);
+            library.failed_contexts.push(name);
+        }
+    }
+
+    /// `of type <type> with key { <element>, … }`, to the end of the declaration.
+    fn context_rest(&mut self) -> Result<(QualifiedName, Vec<CodePath>), Reported> {
+        self.expect_keyword(Keyword::Of)?;
+        self.expect_keyword(Keyword::Type)?;
+        let ty = self.type_name()?;
+        self.expect_keyword(Keyword::With)?;
+        self.expect_keyword(Keyword::Key)?;
+        let keys = self.key_elements("a context key")?;
+        if self.current().is_some() && !self.at_declaration_start() {
+            return Err(self.unexpected("the next declaration"));
+        }
+        Ok((ty, keys))
+    }
+
+    /// Whether the rest of `define [access] (implicit | explicit) conversion` comes next. Neither
+    /// word is a keyword in 1.5, where `define implicit: …` is an expression definition.
+    fn at_conversion_definition(&self) -> bool {
+        let is = |ahead: usize, words: &[Keyword]| {
+            self.tokens.get(self.pos + ahead).is_some_and(|token| {
+                let text = token.range.slice(self.text);
+                matches!(token.kind, TokenKind::Identifier | TokenKind::Keyword(_))
+                    && words.iter().any(|word| word.text() == text)
+            })
+        };
+        is(0, &[Keyword::Implicit, Keyword::Explicit]) && is(1, &[Keyword::Conversion])
+    }
+
+    /// Reports and skips a conversion declaration, whose `using` clause starts no declaration.
+    // spec: 03-developersguide#defining-conversions
+    fn conversion_definition(&mut self) {
+        self.pos += 1;
+        let keyword = self.bump_range();
+        if self.version < LanguageVersion::V2_0 {
+            self.language_version_required(keyword, "a conversion declaration");
+        } else {
+            self.unsupported(keyword, "a conversion declaration");
+        }
+        self.resync();
+        if self.at(Keyword::Using) {
+            self.skip_declaration();
+        }
     }
 
     /// Skips the rest of a type declaration.
@@ -1270,8 +1469,15 @@ impl Parser<'_> {
 
     /// Skips the rest of a type declaration, at least to token `failed`. An element may be named
     /// by a word that starts a declaration, such as `code`, so inside braces only a `define` that starts
-    /// its line ends it.
-    fn resync_type_past(&mut self, failed: usize) {
+    /// its line ends it. An unfinished clause may have read one as the name it lacks.
+    fn resync_type_past(&mut self, mut failed: usize) {
+        if let Some(before) = failed.checked_sub(1)
+            && let Some(token) = self.tokens.get(before)
+            && token.kind == TokenKind::Keyword(Keyword::Define)
+            && self.first_on_line(token.range.start as usize)
+        {
+            failed = before;
+        }
         let mut open = 0_u32;
         while let Some(token) = self.current() {
             match token.kind {
@@ -3551,6 +3757,15 @@ impl Parser<'_> {
             Ok(())
         } else {
             Err(self.unexpected(expected))
+        }
+    }
+
+    fn expect_keyword(&mut self, keyword: Keyword) -> Result<(), Reported> {
+        if self.at(keyword) {
+            self.pos += 1;
+            Ok(())
+        } else {
+            Err(self.unexpected(&format!("`{}`", keyword.text())))
         }
     }
 

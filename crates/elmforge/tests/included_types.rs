@@ -819,7 +819,7 @@ fn a_retrieve_of_an_included_type_is_not_silently_accepted() {
     rejects(
         &LIBRARIES,
         "library Root include ClinicalModel called CM context CM.Patient",
-        &[(Code::UnresolvedName, "CM")],
+        &[(Code::UnresolvedName, "Patient")],
     );
 }
 

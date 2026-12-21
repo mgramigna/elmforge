@@ -4,8 +4,8 @@
 //! grew without it, so it is reported as an `internal` error rather than left half-stripped.
 
 use elmforge_elm::{
-    AnyAliasedQuerySource, AnyExpressionDef, AnyInfoDef, Expression, Library, QName,
-    RelationshipClause, SortByItem, TypeSpecifier,
+    AnyAliasedQuerySource, AnyExpressionDef, AnyInfoDef, Expression, Library, NamedTypeSpecifier,
+    QName, RelationshipClause, SortByItem, TypeSpecifier,
 };
 
 use crate::options::Options;
@@ -695,14 +695,23 @@ fn strip_headers(library: &mut Library, options: &Options) -> Result<(), &'stati
         metadata!(context).strip(options);
     }
     for def in library.info_defs.iter_mut().flat_map(|defs| &mut defs.def) {
-        let AnyInfoDef::ClassInfoDef(def) = def else {
-            return Err("a model information definition other than a class");
+        let def = match def {
+            AnyInfoDef::ClassInfoDef(def) => def,
+            AnyInfoDef::ContextInfoDef(def) => {
+                metadata!(def).strip(options);
+                strip_named(&mut def.context_type, options);
+                continue;
+            }
+            _ => return Err("a model information definition other than a class or a context"),
         };
         metadata!(def).strip(options);
         strip_specifier(&mut def.base_type_specifier, options);
         for element in &mut def.element {
             metadata!(element).strip(options);
             strip_specifier(&mut element.element_type_specifier, options);
+        }
+        for relationship in &mut def.context_relationship {
+            metadata!(relationship).strip(options);
         }
     }
     Ok(())
@@ -718,21 +727,23 @@ fn strip_signature(signature: &mut Vec<TypeSpecifier>, options: &Options) {
     }
 }
 
+fn strip_named(named: &mut NamedTypeSpecifier, options: &Options) {
+    if !options.local_ids {
+        named.local_id = None;
+    }
+    if !options.locators {
+        named.locator = None;
+    }
+    if !options.result_types {
+        named.result_type_name = None;
+        named.result_type_specifier = None;
+    }
+}
+
 /// Strips a type specifier and the specifiers inside it.
 fn strip_specifier(specifier: &mut TypeSpecifier, options: &Options) {
     match specifier {
-        TypeSpecifier::NamedTypeSpecifier(named) => {
-            if !options.local_ids {
-                named.local_id = None;
-            }
-            if !options.locators {
-                named.locator = None;
-            }
-            if !options.result_types {
-                named.result_type_name = None;
-                named.result_type_specifier = None;
-            }
-        }
+        TypeSpecifier::NamedTypeSpecifier(named) => strip_named(named, options),
         TypeSpecifier::ListTypeSpecifier(list) => {
             if !options.local_ids {
                 list.local_id = None;

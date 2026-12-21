@@ -1,8 +1,9 @@
 //! Contexts: what each `context` declaration names, references between contexts, and the age
 //! functions, which take the birth date of the context's subject.
 //!
-//! Models declare the contexts there are, `Unfiltered` apart (02-authorsguide#context). In the
-//! Unfiltered context, a reference to an expression in a specific one is evaluated for every
+//! Models declare the contexts there are, `Unfiltered` apart (02-authorsguide#context). Under CQL
+//! 2.0 a Library that declares contexts is one: see [`super::declared_context`]. In the Unfiltered
+//! context, a reference to an expression in a specific one is evaluated for every
 //! subject: a list of its values, or its own type when that is a list. A specific context may refer
 //! to itself and to Unfiltered, but not to another specific one (02-authorsguide#retrieve-context).
 //! The translator takes any class type for a context, and lets any context refer to any other.
@@ -13,10 +14,10 @@ use super::{CheckedKind, Checker, NodeId, NodeKind, RefKind};
 use crate::bind::Binding;
 use crate::catalog::OperatorName;
 use crate::diagnostic::{Code, Diagnostic};
-use crate::model::Loaded;
+use crate::model::ModelContext;
 use crate::resolve::{self, Choice};
 use crate::source::TextRange;
-use crate::syntax::ast::{self, DefinitionKind, PathStep, Precision};
+use crate::syntax::ast::{self, CodePath, DefinitionKind, Precision};
 use crate::types::TypeId;
 
 /// A context other than Unfiltered.
@@ -34,6 +35,15 @@ impl SpecificContext {
     fn reaches(&self, other: &Self) -> bool {
         self == other || self.subject == TypeId::ERROR || other.subject == TypeId::ERROR
     }
+}
+
+/// What one `context` declaration names. Two of them may name one context by different models that
+/// do not agree on the birth date, so that is not part of the context.
+#[derive(Debug)]
+pub(super) struct ContextUse {
+    context: SpecificContext,
+    /// The path of the subject's birth date.
+    birth_date: Option<String>,
 }
 
 /// `AgeIn<precision>s[At]`, or `CalculateAgeIn<precision>s[At]`, which is given the birth date.
@@ -107,83 +117,40 @@ impl Checker<'_> {
     pub(super) fn resolve_contexts(&mut self) {
         let mut failed: Vec<String> = Vec::new();
         for context in &self.library.contexts {
-            let subject = if context.is_unfiltered() {
+            if context.is_unfiltered() {
+                self.contexts.push(None);
+                continue;
+            }
+            let found = if failed.contains(&context.text()) {
                 None
-            } else if failed.contains(&context.text()) {
-                Some(TypeId::ERROR)
             } else {
-                Some(self.subject(context))
+                self.find_context(context.model.as_ref(), &context.name)
             };
-            if subject == Some(TypeId::ERROR) {
+            if found.is_none() {
                 failed.push(context.text());
             }
-            self.contexts.push(subject.map(|subject| SpecificContext {
-                name: context.name.value.as_str().into(),
-                subject,
+            let (subject, birth_date) = match found {
+                Some(ModelContext {
+                    subject,
+                    birth_date,
+                    ..
+                }) => (subject, birth_date),
+                None => (TypeId::ERROR, None),
+            };
+            self.contexts.push(Some(ContextUse {
+                context: SpecificContext {
+                    name: context.name.value.as_str().into(),
+                    subject,
+                },
+                birth_date,
             }));
         }
-    }
-
-    /// The type of the subject that a Model used declares for `context`; the error type once
-    /// reported.
-    fn subject(&mut self, context: &ast::Context) -> TypeId {
-        let name = &context.name.value;
-        let qualifier = context.model.as_ref();
-        // The qualifier is the local name of a model used: its alias, if it has one.
-        if self.version == crate::LanguageVersion::V2_0
-            && let Some(model) = qualifier
-            && model.value != "System"
-            && !self
-                .models_in_effect()
-                .any(|(using, _)| using.local_name().value == model.value)
-        {
-            self.diagnostics.push(
-                Diagnostic::error(
-                    Code::UnresolvedName,
-                    model.range.in_source(self.source),
-                    format!("no model named `{}` is declared", model.value),
-                )
-                .with_note(format!("declare it with `using {}`", model.value)),
-            );
-            return TypeId::ERROR;
-        }
-        let mut found: Vec<TypeId> = Vec::new();
-        for (using, loaded) in self.models_in_effect() {
-            if qualifier.is_some_and(|wanted| wanted.value != using.local_name().value) {
-                continue;
-            }
-            let Loaded::Model(model) = loaded else {
-                continue;
-            };
-            if let Some(subject) = model.context(name).map(|context| context.subject)
-                && !found.contains(&subject)
-            {
-                found.push(subject);
-            }
-        }
-        let diagnostic = match found.as_slice() {
-            &[subject] => return subject,
-            // The context may be one of a model that failed to load.
-            [] if self.failed_using(context.model.as_ref()) => return TypeId::ERROR,
-            [] => Diagnostic::error(
-                Code::UnresolvedName,
-                context.name.range.in_source(self.source),
-                format!("no model used declares a context named `{name}`"),
-            ),
-            _ => Diagnostic::error(
-                Code::AmbiguousTypeName,
-                context.name.range.in_source(self.source),
-                format!("the context name `{name}` is ambiguous"),
-            ),
-        };
-        self.diagnostics.push(diagnostic);
-        TypeId::ERROR
     }
 
     /// The definition of the subject of the context at `index`.
     pub(super) fn context(&self, index: usize) -> (TypeId, Option<CheckedKind>) {
         let context = self.contexts.get(index).and_then(Option::as_ref);
-        let subject = context.map_or(TypeId::ERROR, |context| context.subject);
+        let subject = context.map_or(TypeId::ERROR, |named| named.context.subject);
         if subject == TypeId::ERROR {
             return (TypeId::ERROR, None);
         }
@@ -194,6 +161,11 @@ impl Checker<'_> {
 
     /// The specific context that the definition being checked is in.
     fn current_context(&self) -> Option<&SpecificContext> {
+        self.current_use().map(|named| &named.context)
+    }
+
+    /// What the `context` declaration of the definition being checked names, unless Unfiltered.
+    fn current_use(&self) -> Option<&ContextUse> {
         let &(index, _) = self.in_progress.last()?;
         let context = self.library.context_index_of(index)?;
         self.contexts.get(context)?.as_ref()
@@ -206,7 +178,7 @@ impl Checker<'_> {
             DefinitionKind::Context(context, _) => context,
             _ => return None,
         };
-        self.contexts.get(context)?.as_ref()
+        Some(&self.contexts.get(context)?.as_ref()?.context)
     }
 
     /// The type of a reference, at `range`, to the definition at `target`, which has type `ty`.
@@ -326,7 +298,7 @@ impl Checker<'_> {
         self.diagnostics.push(diagnostic);
     }
 
-    /// The birth date of the current context's subject, as its Model Info names it, for a call of
+    /// The birth date of the current context's subject, as the model its context is of names it, for a call of
     /// `function`; `None` once reported. It is read as one property, as the translator has it.
     fn birth_date(&mut self, function: &ast::Text) -> Option<NodeId> {
         let range = function.range;
@@ -357,7 +329,7 @@ impl Checker<'_> {
             self.report_non_constant(constant, &name, RefKind::Expression);
             return None;
         }
-        let ty = self.path_type(context.subject, &path_steps(&path, range))?;
+        let ty = self.path_type(context.subject, &CodePath::dotted(&path, range).steps)?;
         let kind = NodeKind::Ref {
             kind: RefKind::Expression,
             name: name.value,
@@ -374,17 +346,11 @@ impl Checker<'_> {
     /// The current context and its birth date's path, when its name is that of its subject's
     /// definition.
     fn birth_date_path(&self) -> Option<(SpecificContext, String)> {
-        let context = self.current_context()?;
-        let path = self
-            .models
-            .iter()
-            .find_map(|model| {
-                model
-                    .context(&context.name)
-                    .filter(|c| c.subject == context.subject)
-            })?
-            .birth_date
-            .clone()?;
+        let ContextUse {
+            context,
+            birth_date,
+        } = self.current_use()?;
+        let path = birth_date.clone()?;
         let Some(Binding::Definition(target)) = self.bound.lookup(&context.name) else {
             return None;
         };
@@ -394,16 +360,4 @@ impl Checker<'_> {
         ) && self.context_of_member(target) == Some(context))
         .then(|| (context.clone(), path))
     }
-}
-
-/// The steps of a path in a Model Info, each at `range`.
-pub(super) fn path_steps(path: &str, range: TextRange) -> Vec<PathStep> {
-    path.split('.')
-        .map(|name| {
-            PathStep::Element(ast::Text {
-                value: name.to_owned(),
-                range,
-            })
-        })
-        .collect()
 }

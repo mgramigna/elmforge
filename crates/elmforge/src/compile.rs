@@ -659,7 +659,7 @@ impl Graph<'_> {
                     Code::ModelVersionConflict,
                     include.range.in_source(source),
                     format!(
-                        "the types of the Library `{}` are already in use at {}, so those of {} \
+                        "the types or contexts of the Library `{}` are already in use at {}, so those of {} \
                          cannot be used too",
                         model.name,
                         described(other),
