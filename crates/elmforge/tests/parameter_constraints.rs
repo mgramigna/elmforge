@@ -275,6 +275,81 @@ fn tags_survive_without_source_narrative_or_other_metadata() {
     assert!(def["annotation"][0].get("s").is_some(), "{def}");
 }
 
+/// Under 2.0 the value of a constraint's tag is whatever follows it, to the next tag or the end
+/// of the comment (spec: 03-developersguide#tags). The translator's reading, kept everywhere else
+/// so that a Library has the same tags under both versions, cuts a value at a quotation mark and
+/// reads past a `*/` on the line that opens the comment.
+#[test]
+fn a_message_keeps_its_whole_text() {
+    let body = "/*\n\
+                @constraint: error\n\
+                @message: The \"Measurement Period\" must be valid,\n\
+                 * and not end before @2020 (ask me@example.com)\n\
+                */\n\
+                define Never: false";
+    let def = accepted(body, "Never");
+    assert_eq!(
+        tags(&def),
+        [
+            tag("constraint", "error"),
+            tag(
+                "message",
+                "The \"Measurement Period\" must be valid,\nand not end before @2020 (ask me@example.com)"
+            ),
+        ]
+    );
+    let (_, compilation) = run(LanguageVersion::V1_5, body);
+    let def = statement(&json_of(&compilation), "Never");
+    assert_eq!(
+        tags(&def)[1],
+        tag("message", "\"Measurement Period\" must be valid,")
+    );
+}
+
+#[test]
+fn each_comment_before_a_constraint_ends_where_it_closes() {
+    let def = accepted(
+        "/* @constraint: error */  \n/* @message: Good */\ndefine Never: false",
+        "Never",
+    );
+    assert_eq!(
+        tags(&def),
+        [tag("constraint", "error"), tag("message", "Good")]
+    );
+}
+
+#[test]
+fn a_quoted_value_does_not_hide_a_constraint() {
+    rejects(
+        "/* @note: \"example\" @constraint: error */\ndefine Named: 42",
+        Code::TypeMismatch,
+        "42",
+    );
+    rejects(
+        "/* @constraint: error\n@message: The \"Period\" is wrong @constraintScope: patient */\n\
+         define Never: false",
+        Code::ConstraintInvalid,
+        "@constraintScope",
+    );
+    // A tag is located where it is, after a mention of its name.
+    let (text, compilation) = run(
+        LanguageVersion::V2_0,
+        "/*\n@note: see (@constraint)\n@constraint: bad\n*/\ndefine Never: false",
+    );
+    assert_eq!(
+        found(&text, &compilation),
+        [(
+            Code::ConstraintInvalid,
+            Severity::Error,
+            "@constraint".to_owned()
+        )]
+    );
+    assert_eq!(
+        compilation.diagnostics[0].span.range().start,
+        text.rfind("@constraint").expect("the tag")
+    );
+}
+
 #[test]
 fn a_false_or_null_constraint_is_not_evaluated() {
     let def = accepted("// @constraint: error\ndefine Never: false", "Never");

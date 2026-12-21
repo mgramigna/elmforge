@@ -81,7 +81,7 @@ pub(crate) fn parse(text: &str, source: &SourceId, version: LanguageVersion) -> 
         diagnostics,
     };
     let mut library = parser.library();
-    library.tags = super::tags::read(&library, text);
+    library.tags = super::tags::read(&library, text, version);
     let mut diagnostics = parser.diagnostics;
     diagnostics.sort_by_key(|d| (d.span.start, d.span.end));
     Parse {
