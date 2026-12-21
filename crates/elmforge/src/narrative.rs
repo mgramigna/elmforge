@@ -99,6 +99,7 @@ impl<'a> Sources<'a> {
             let (local_id, annotation) = match def {
                 AnyInfoDef::ClassInfoDef(def) => (&def.local_id, &mut def.annotation),
                 AnyInfoDef::ContextInfoDef(def) => (&def.local_id, &mut def.annotation),
+                AnyInfoDef::ConversionInfoDef(def) => (&def.local_id, &mut def.annotation),
                 _ => continue,
             };
             self.annotate_declaration(local_id.as_deref(), annotation);

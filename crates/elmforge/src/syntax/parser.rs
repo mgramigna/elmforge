@@ -33,9 +33,9 @@
 use super::ast::{
     Access, AggregateClause, AliasedSource, AsType, Between, Binary, BinaryOp, Call, Case,
     CaseItem, CodeComparator, CodeDef, CodePath, CodeSystemDef, Component, ComponentFrom,
-    ConceptDef, ConceptSelector, Context, ContextRelationship, ContextTypeDef, Convert,
-    ConvertTarget, Definition, DefinitionKind, Digits, Directive, DurationBetween, DurationOf,
-    ElementSelector, Expr, ExpressionDef, FunctionDef, If, Include, Inclusion, Indexed,
+    ConceptDef, ConceptSelector, Context, ContextRelationship, ContextTypeDef, ConversionDef,
+    Convert, ConvertTarget, Definition, DefinitionKind, Digits, Directive, DurationBetween,
+    DurationOf, ElementSelector, Expr, ExpressionDef, FunctionDef, If, Include, Inclusion, Indexed,
     InstanceSelector, IntervalSelector, IsType, LetItem, Library, LibraryHeader, ListSelector,
     Literal, LiteralKind, Member, Offset, OffsetQualifier, OperandDef, ParameterDef, Paren,
     PathStep, Per, PhraseBound, Precision, QualifiedName, QuantityLiteral, QuantityOffset, Query,
@@ -1162,7 +1162,7 @@ impl Parser<'_> {
             return;
         }
         if self.at_conversion_definition() {
-            self.conversion_definition();
+            self.conversion_definition(library, access, start);
             return;
         }
         let Ok(name) = self.identifier("a definition name") else {
@@ -1433,8 +1433,9 @@ impl Parser<'_> {
         Ok((ty, keys))
     }
 
-    /// Whether the rest of `define [access] (implicit | explicit) conversion` comes next. Neither
-    /// word is a keyword in 1.5, where `define implicit: …` is an expression definition.
+    /// Whether the rest of `define [access] (implicit | explicit) conversion` comes next. None of
+    /// the words is a keyword in 1.5, where `define implicit: …` is an expression definition. Under
+    /// 2.0 one that starts no expression definition is taken for an unfinished conversion.
     fn at_conversion_definition(&self) -> bool {
         let is = |ahead: usize, words: &[Keyword]| {
             self.tokens.get(self.pos + ahead).is_some_and(|token| {
@@ -1443,19 +1444,100 @@ impl Parser<'_> {
                     && words.iter().any(|word| word.text() == text)
             })
         };
-        is(0, &[Keyword::Implicit, Keyword::Explicit]) && is(1, &[Keyword::Conversion])
+        let modes = [Keyword::Implicit, Keyword::Explicit];
+        is(0, &modes) && is(1, &[Keyword::Conversion])
+            || self.version >= LanguageVersion::V2_0
+                && (is(0, &modes) || is(0, &[Keyword::Conversion]))
+                && self.peek_kind(1) != Some(TokenKind::Punct(Punct::Colon))
     }
 
-    /// Reports and skips a conversion declaration, whose `using` clause starts no declaration.
+    /// A conversion declaration, after `define [access]`. Before 2.0 it gets a version Diagnostic.
     // spec: 03-developersguide#defining-conversions
-    fn conversion_definition(&mut self) {
-        self.pos += 1;
-        let keyword = self.bump_range();
+    #[inline(never)]
+    fn conversion_definition(&mut self, library: &mut Library, access: Access, start: TextRange) {
         if self.version < LanguageVersion::V2_0 {
+            self.pos += 1;
+            let keyword = self.bump_range();
             self.language_version_required(keyword, "a conversion declaration");
-        } else {
-            self.unsupported(keyword, "a conversion declaration");
+            self.resync_conversion();
+            return;
         }
+        match self.conversion_rest(access, start) {
+            Ok(def) => library.conversions.push(def),
+            Err(Reported) => self.resync_conversion(),
+        }
+    }
+
+    /// `(implicit | explicit) conversion from <type> to <type> using <function>`, to the end of the
+    /// declaration.
+    fn conversion_rest(
+        &mut self,
+        access: Access,
+        start: TextRange,
+    ) -> Result<ConversionDef, Reported> {
+        let implicit = self.at(Keyword::Implicit);
+        if !implicit && !self.at(Keyword::Explicit) {
+            return Err(self.unexpected("`implicit` or `explicit`"));
+        }
+        self.pos += 1;
+        self.expect_keyword(Keyword::Conversion)?;
+        self.expect_keyword(Keyword::From)?;
+        let from = self.type_spec()?;
+        self.expect_keyword(Keyword::To)?;
+        let to = self.type_spec()?;
+        self.expect_keyword(Keyword::Using)?;
+        let mut qualifiers = Vec::new();
+        let name = loop {
+            if self.peek_kind(1) != Some(TokenKind::Punct(Punct::Dot)) {
+                if self.at_next_declaration() {
+                    return Err(self.unexpected("a function name"));
+                }
+                break self.function_name("a function name")?;
+            }
+            qualifiers.push(self.referential_name("a Library name")?);
+            self.pos += 1;
+        };
+        if self.current().is_some() && !self.at_declaration_start() {
+            return Err(self.unexpected("the next declaration"));
+        }
+        let first = qualifiers.first().map_or(name.range, |first| first.range);
+        Ok(ConversionDef {
+            access,
+            implicit,
+            from,
+            to,
+            function: QualifiedName {
+                range: first.cover(name.range),
+                qualifiers,
+                name,
+            },
+            range: self.since(start),
+        })
+    }
+
+    /// Whether the declaration after an unfinished `using` or `<Library>.` comes next, and not a
+    /// function with the name of the keyword that starts one, such as `define`. That name is all of
+    /// the rest, so the end of the Library, another declaration, or punctuation follows it.
+    fn at_next_declaration(&self) -> bool {
+        if !self.at_declaration_start() {
+            return false;
+        }
+        let context = TokenKind::Keyword(Keyword::Context);
+        match self.tokens.get(self.pos + 1) {
+            None => false,
+            // `define context <name> of …`, where both words start a declaration.
+            Some(next) if self.at(Keyword::Define) && next.kind == context => {
+                self.peek_kind(3) == Some(TokenKind::Keyword(Keyword::Of))
+            }
+            Some(next) => {
+                !matches!(next.kind, TokenKind::Punct(_)) && !self.is_declaration_start(*next)
+            }
+        }
+    }
+
+    /// Skips the rest of a conversion declaration, whose `using` clause starts no declaration. No
+    /// `using` may follow a definition.
+    fn resync_conversion(&mut self) {
         self.resync();
         if self.at(Keyword::Using) {
             self.skip_declaration();

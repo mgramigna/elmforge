@@ -78,6 +78,10 @@ _Avoid_: compatibility level, CQL version, spec version
 The built-in set of CQL operator signatures and implicit conversions that invocations resolve against.
 _Avoid_: operator table, system library
 
+**Declared Conversion**:
+An implicit or explicit conversion between two types that a CQL 2.0 Library defines by naming a function, used in that Library and, if public, in each one that includes it directly.
+_Avoid_: custom conversion, user-defined cast, conversion function
+
 **Checked Tree**:
 Elmforge's fully resolved, typed form of one definition, sitting between the syntax tree and ELM, in which every name, operator, and implicit conversion has been decided.
 _Avoid_: typed AST, HIR, IR, annotated tree

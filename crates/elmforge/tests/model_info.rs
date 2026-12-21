@@ -619,6 +619,49 @@ fn conversions_must_be_unambiguous() {
     }
 }
 
+/// Of many conflicts, the one that the later model declares first is reported.
+#[test]
+fn the_first_of_many_ambiguous_conversions_is_reported() {
+    let names: Vec<String> = (0..40).map(|n| format!("T{}", (n * 17 + 5) % 40)).collect();
+    let conversions = |library: &str| -> String {
+        let conversion = |name: &String| {
+            format!(
+                "<conversionInfo functionName=\"{library}.F{name}\" fromType=\"M.{name}\" \
+                 toType=\"System.Boolean\"/>"
+            )
+        };
+        names.iter().map(conversion).collect()
+    };
+    let classes: String = names.iter().map(|name| class(name)).collect();
+    let sources = Sources::default()
+        .model(
+            "M",
+            info("M", "1", &format!("{classes}{}", conversions("H"))),
+        )
+        .model(
+            "N",
+            info(
+                "N",
+                "1",
+                &format!("{}{}", requires("M", "1"), conversions("G")),
+            ),
+        );
+    for _ in 0..8 {
+        let cache = Cache::default();
+        // Other types on the cache first, so that type ids differ.
+        run(&sources, &cache, "using N");
+        let compilation = run(&sources, &cache, "using M version '1'\nusing N");
+        assert_eq!(compilation.diagnostics.len(), 1);
+        let diagnostic = &compilation.diagnostics[0];
+        assert_eq!(diagnostic.code, Code::AmbiguousConversion);
+        assert!(
+            diagnostic.message.ends_with("one by `G.FT5`"),
+            "{}",
+            diagnostic.message
+        );
+    }
+}
+
 #[test]
 fn a_conversion_must_be_well_formed() {
     for conversion in [

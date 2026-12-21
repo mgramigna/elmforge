@@ -705,7 +705,7 @@ impl Checker<'_> {
         } else {
             CodeComparator::Equivalent
         });
-        let resolution = self.comparison(path.ty, comparator, ty);
+        let resolution = self.comparison(path.ty, comparator, ty, strict);
         let resolved = match (list, &resolution) {
             // Codes need no conversion, whatever the comparison converts them to.
             (Some(TypeId::CODE), _) => resolution.as_ref().map(|_| terminology),
@@ -738,11 +738,15 @@ impl Checker<'_> {
     /// operator. `~contains` on a value set or code system path is the terminology operator of
     /// that name, and on a list `EquivalentContains`. `contains` is list `Contains`, which has no
     /// terminology form (04-logicalspecification#codecomparator).
+    ///
+    /// Without a comparison the retrieve still compiles, with a warning, unless the model is
+    /// `strict`, so only then may a declared conversion give it one.
     fn comparison(
         &mut self,
         path: TypeId,
         comparator: CodeComparator,
         terminology: TypeId,
+        strict: bool,
     ) -> Option<Resolution> {
         use CodeComparator::{Contains, Equal, Equivalent, EquivalentContains, EquivalentIn, In};
         let paths = self.types.element(path).is_some();
@@ -772,8 +776,12 @@ impl Checker<'_> {
                 _ => OperatorName::EquivalentContains,
             },
         };
-        let Outcome::Resolved(resolution) = resolve::resolve(self.env(), operator, &[path, right])
-        else {
+        let env = self.env_in(if strict {
+            super::Phase::Declared
+        } else {
+            super::Phase::Undeclared
+        });
+        let Outcome::Resolved(resolution) = resolve::resolve(env, operator, &[path, right]) else {
             return None;
         };
         let (&conversion, &param) = resolution

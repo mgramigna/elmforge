@@ -1167,14 +1167,6 @@ fn the_new_words_are_still_names() {
 }
 
 #[test]
-fn a_conversion_is_one_unsupported_diagnostic() {
-    let text = "library Test define type T { a String }\n\
-                define implicit conversion from String to T using MakeT\n\
-                define function MakeT(a String): T { a: a }";
-    rejects(text, &[(Code::Unsupported, "conversion")]);
-}
-
-#[test]
 fn metadata_and_narrative_cover_the_declarations() {
     let text = "library Test\n// One person.\ndefine context Person of type Person with key { id }\n\
                 define type Person { id String }\n\

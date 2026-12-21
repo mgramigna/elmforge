@@ -40,6 +40,7 @@ pub enum CarrierKind {
     /// A `define type`.
     Type,
     ContextType,
+    Conversion,
 }
 
 /// The ELM sections that hold carriers, with the kind each holds.
@@ -79,6 +80,7 @@ impl fmt::Display for Carrier {
             CarrierKind::Definition => "define",
             CarrierKind::Type => "define type",
             CarrierKind::ContextType => "define context",
+            CarrierKind::Conversion => "define conversion",
         };
         write!(f, "{keyword} {:?}", self.name)
     }
@@ -141,12 +143,11 @@ pub fn check(source: &str, document: &Json) -> Vec<Problem> {
                 .find_map(|key| def.get(key).and_then(Json::as_str))
                 .unwrap_or_default()
                 .to_owned();
-            // `infoDefs` has both.
-            let is_context = def.get("type").and_then(Json::as_str) == Some("ContextInfoDef");
-            let kind = if is_context {
-                CarrierKind::ContextType
-            } else {
-                kind
+            // `infoDefs` has three kinds.
+            let kind = match def.get("type").and_then(Json::as_str) {
+                Some("ContextInfoDef") => CarrierKind::ContextType,
+                Some("ConversionInfoDef") => CarrierKind::Conversion,
+                _ => kind,
             };
             let carrier = Carrier { kind, name };
             let extent = text

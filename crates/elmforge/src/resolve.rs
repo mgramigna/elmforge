@@ -7,8 +7,8 @@
 //! what some of its alternatives are), simple conversion 4, class conversion 5. A choice none of
 //! whose alternatives has the parameter type converts each that can, at 3 plus the cheapest of them;
 //! a value that converts to an alternative of a choice costs 3 plus that conversion. A Model Info's
-//! conversion applies to its source type's subtypes too. A list converts to another
-//! list element by element, as the translator's list conversion does: 4 for a simple element
+//! conversion applies to its source type's subtypes too; the one from the nearest type is used. A list
+//! converts to another list element by element, as the translator's list conversion does: 4 for a simple element
 //! type, else 5, plus the element conversion's cost. An interval converts to another interval
 //! point by point, scored the same way. List promotion and demotion, and interval promotion and
 //! demotion, are never candidates. The lowest total wins; a tie goes to the lower summed type precedence of the
@@ -22,12 +22,17 @@
 //! binding with the lowest total wins. A class overload binds `T` only to a class type, and a choice
 //! overload binds it to the flattened union of its arguments, all choices. A tuple overload (`Equal`, `Equivalent`) binds it only to a tuple type, as the
 //! translator does: to the first operand's, widened to a later operand's when that is a supertype. Nothing is cached, so definition order never changes a resolution.
+//!
+//! A conversion that a Library declares (CQL 2.0) applies only where nothing resolves without one, so
+//! declaring it never changes the meaning of what compiled before ([`Env::prefer_undeclared`]). Among
+//! the interpretations that need one, those that need the fewest come first, and then each scores as
+//! a Model Info's conversion does.
 
 use std::sync::Arc;
 
 use crate::LanguageVersion;
 use crate::catalog::{Catalog, Generic, Kind, Operator, OperatorName, Param};
-use crate::model::{Model, ModelConversion};
+use crate::model::{DeclaredConversion, DeclaredConversions, Model, ModelConversion};
 use crate::types::{TypeId, Types};
 
 const EXACT: u32 = 0;
@@ -36,6 +41,9 @@ const COMPATIBLE: u32 = 2;
 const CAST: u32 = 3;
 const SIMPLE_CONVERSION: u32 = 4;
 const CLASS_CONVERSION: u32 = 5;
+/// Added for each conversion that a Library declares: more than any sum of the others, so that the
+/// number of those counts first.
+const DECLARED_CONVERSION: u32 = 1 << 16;
 
 /// What a call resolves against: the System Catalog, and the conversions of the Models in scope.
 #[derive(Clone, Copy)]
@@ -44,12 +52,117 @@ pub(crate) struct Env<'a> {
     pub(crate) types: &'a Types,
     /// The Models the Library uses, whose conversions apply.
     pub(crate) models: &'a [Arc<Model>],
+    /// The conversions that the Library and those it includes declare (CQL 2.0), no two between
+    /// the same types unless that is reported. `None` when there are none, or none may apply.
+    pub(crate) conversions: Option<&'a DeclaredConversions>,
     /// The compilation's Language Version: overloads it does not have are never candidates (ADR
     /// 0010).
     pub(crate) version: LanguageVersion,
 }
 
+/// A conversion by a function.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum FunctionConversion<'a> {
+    Model(&'a ModelConversion),
+    Declared(&'a DeclaredConversion),
+}
+
+impl FunctionConversion<'_> {
+    /// The type that it converts from.
+    pub(crate) fn from(self) -> TypeId {
+        match self {
+            Self::Model(conversion) => conversion.from,
+            Self::Declared(conversion) => conversion.from,
+        }
+    }
+}
+
 impl<'a> Env<'a> {
+    /// This without any declared conversion.
+    pub(crate) fn undeclared(self) -> Self {
+        Self {
+            conversions: None,
+            ..self
+        }
+    }
+
+    /// What `find` gives without any declared conversion, else what it gives with them: declaring
+    /// one never changes what has a meaning without it (ADR 0008).
+    pub(crate) fn prefer_undeclared<T>(self, find: impl Fn(Self) -> Option<T>) -> Option<T> {
+        find(self.undeclared()).or_else(|| self.conversions.and_then(|_| find(self)))
+    }
+
+    /// The conversion by a function that applies implicitly to `from`, from it or the nearest of
+    /// its supertypes to exactly `to`. A Model Info's needs no declaration, so it comes first.
+    pub(crate) fn function_conversion(
+        self,
+        from: TypeId,
+        to: TypeId,
+    ) -> Option<FunctionConversion<'a>> {
+        if let Some(model) = self.model_conversion(from, to) {
+            return Some(FunctionConversion::Model(model));
+        }
+        self.declared_conversion(from, to, true)
+            .map(FunctionConversion::Declared)
+    }
+
+    /// Whether `a` and `b` are one type to a conversion: tuple types with their elements in another
+    /// order are.
+    pub(crate) fn is_same(self, a: TypeId, b: TypeId) -> bool {
+        a == b || !a.is_named() && self.is_subtype(a, b) && self.is_subtype(b, a)
+    }
+
+    /// Whether `a` is a proper subtype of `b`. Tuple types with their elements in another order are
+    /// subtypes of each other.
+    fn is_nearer(self, a: TypeId, b: TypeId) -> bool {
+        self.is_subtype(a, b) && !self.is_subtype(b, a)
+    }
+
+    /// The declared conversion from `from`, or the nearest of its supertypes, to exactly `to`; of
+    /// those that apply implicitly, if `implicit`, else also those only for a `convert`. `None` when
+    /// none of several is the nearest, as only the supertypes of a choice may have it.
+    pub(crate) fn declared_conversion(
+        self,
+        from: TypeId,
+        to: TypeId,
+        implicit: bool,
+    ) -> Option<&'a DeclaredConversion> {
+        self.conversions?;
+        let applicable = move || {
+            self.declared_conversions(from).filter(move |conversion| {
+                (conversion.implicit || !implicit) && self.is_same(conversion.to, to)
+            })
+        };
+        let mut candidates = applicable();
+        let first = candidates.next()?;
+        let nearest = candidates.fold(first, |nearest, conversion| {
+            if self.is_nearer(conversion.from, nearest.from) {
+                conversion
+            } else {
+                nearest
+            }
+        });
+        applicable()
+            .all(|other| other.from == nearest.from || self.is_nearer(nearest.from, other.from))
+            .then_some(nearest)
+    }
+
+    /// Every declared conversion from `from` or one of its supertypes.
+    fn declared_conversions(self, from: TypeId) -> impl Iterator<Item = &'a DeclaredConversion> {
+        let declared = self.conversions.into_iter();
+        // A named type's supertypes are its bases. Those of a structured type have the same
+        // structure, but a choice may be a subtype of any type.
+        declared.flat_map(move |declared| {
+            let bases = std::iter::successors(from.is_named().then_some(from), move |&ty| {
+                self.types.base(self.catalog, ty)
+            });
+            let of_named = bases.flat_map(move |ty| declared.like(ty).map(|(_, c)| c));
+            let others = if from.is_named() { &[] } else { declared.all() };
+            let others = others.iter();
+            of_named.chain(others.filter(move |c| self.is_subtype(from, c.from)))
+        })
+    }
+
     /// `ty` and its base types, nearest first, if it is a type of a Model.
     fn model_bases(self, ty: TypeId) -> impl Iterator<Item = TypeId> + use<'a> {
         let first = (ty.is_model() && !self.models.is_empty()).then_some(ty);
@@ -57,7 +170,7 @@ impl<'a> Env<'a> {
     }
 
     /// The Model Info conversion from `from`, or the nearest of its base types, to exactly `to`.
-    pub(crate) fn model_conversion(self, from: TypeId, to: TypeId) -> Option<&'a ModelConversion> {
+    fn model_conversion(self, from: TypeId, to: TypeId) -> Option<&'a ModelConversion> {
         self.model_conversions(from)
             .find(|conversion| conversion.to == to)
     }
@@ -76,12 +189,32 @@ impl<'a> Env<'a> {
         self.catalog
             .conversion_targets(from)
             .chain(model.map(|conversion| conversion.to))
+            .chain(self.declared_targets(from))
+    }
+
+    /// Every type `from` converts to implicitly by a declared conversion.
+    fn declared_targets(self, from: TypeId) -> impl Iterator<Item = TypeId> {
+        self.declared_conversions(from)
+            .filter(|conversion| conversion.implicit)
+            .map(|conversion| conversion.to)
     }
 
     /// The point type of the interval that a value of type `ty`, which is not one, converts to.
+    /// `None` when declared conversions give more than one, as none of them comes first.
     pub(crate) fn interval_target(self, ty: TypeId) -> Option<TypeId> {
+        let undeclared = self.undeclared().interval_targets(ty).next();
+        undeclared.or_else(|| {
+            self.conversions?;
+            let mut points = self.interval_targets(ty);
+            let first = points.next()?;
+            points.all(|ty| ty == first).then_some(first)
+        })
+    }
+
+    /// The point type of each interval that a value of type `ty`, which is not one, converts to.
+    pub(crate) fn interval_targets(self, ty: TypeId) -> impl Iterator<Item = TypeId> {
         self.conversion_targets(ty)
-            .find_map(|target| self.types.point(target))
+            .filter_map(move |target| self.types.point(target))
     }
 
     fn is_subtype(self, sub: TypeId, sup: TypeId) -> bool {
@@ -99,8 +232,8 @@ pub(crate) enum Conversion {
     As,
     /// An implicit conversion operator.
     Operator(OperatorName),
-    /// A Model Info's conversion, [`Env::model_conversion`].
-    Model,
+    /// A Model Info's conversion, or one that a Library declares: [`Env::function_conversion`].
+    Function,
     /// A list converted element by element; each element converts implicitly to the target's
     /// element type.
     List,
@@ -109,8 +242,12 @@ pub(crate) enum Conversion {
     Interval,
     /// A choice, each of whose alternatives that converts implicitly is converted.
     Narrow,
-    /// A value converted implicitly to the first alternative of a choice it converts to.
-    Widen,
+    /// A value converted implicitly to this alternative of a choice: the first it converts to, or,
+    /// when only declared conversions do, the cheapest.
+    Widen(TypeId),
+    /// A value that declared conversions convert to several alternatives of a choice equally well:
+    /// [`tied_alternatives`]. That is an error.
+    Tied,
 }
 
 /// The chosen overload.
@@ -165,20 +302,23 @@ impl Best {
 /// Resolves a call to `name` with arguments of type `args` among the overloads that the Language
 /// Version has. No argument may be the error type.
 pub(crate) fn resolve(env: Env<'_>, name: OperatorName, args: &[TypeId]) -> Outcome {
-    let mut best = Best::default();
-    for operator in env.catalog.overloads_in(name, env.version) {
-        if operator.params.len() == args.len() {
-            candidate(env, operator, args, &mut best);
+    let resolved = env.prefer_undeclared(|env| {
+        let mut best = Best::default();
+        for operator in env.catalog.overloads_in(name, env.version) {
+            if operator.params.len() == args.len() {
+                candidate(env, operator, args, &mut best);
+            }
         }
-    }
-    let Best(mut best) = best;
-    match best.len() {
-        0 => Outcome::NoMatch,
-        1 => best.pop().map_or(Outcome::NoMatch, |(_, _, resolution)| {
-            Outcome::Resolved(resolution)
-        }),
-        _ => Outcome::Ambiguous(best.into_iter().map(|(_, _, r)| r.params).collect()),
-    }
+        let Best(mut best) = best;
+        if best.len() > 1 {
+            return Some(Outcome::Ambiguous(
+                best.into_iter().map(|(_, _, r)| r.params).collect(),
+            ));
+        }
+        let (_, _, resolution) = best.pop()?;
+        Some(Outcome::Resolved(resolution))
+    });
+    resolved.unwrap_or(Outcome::NoMatch)
 }
 
 /// The later Language Version under which a call to `name` that matches nothing resolves, if
@@ -215,10 +355,11 @@ fn candidate(env: Env<'_>, operator: &Operator, args: &[TypeId], best: &mut Best
             else {
                 return;
             };
-            let Some(binds) = binds(env, operator.params[0], first) else {
+            let Some(found) = binds(env.undeclared(), operator.params[0], first) else {
+                first_by_declared(env, operator, args, first, best);
                 return;
             };
-            let first = match binds {
+            let first = match found {
                 Binds::Nothing => TypeId::ANY,
                 Binds::To(ty) => ty,
                 // The argument's own type, or the first type it converts to.
@@ -230,6 +371,28 @@ fn candidate(env: Env<'_>, operator: &Operator, args: &[TypeId], best: &mut Best
             }
         }
         _ => symmetric(env, operator, args, best),
+    }
+}
+
+/// Adds an overload that binds `T` from its first operand to `best`, for a `first` argument that
+/// reaches it only by declared conversions: with each type they give, as none comes first.
+fn first_by_declared(
+    env: Env<'_>,
+    operator: &Operator,
+    args: &[TypeId],
+    first: TypeId,
+    best: &mut Best,
+) {
+    if env.conversions.is_none() {
+        return;
+    }
+    let bounds = match binds(env, operator.params[0], first) {
+        Some(Binds::To(ty)) => vec![ty],
+        Some(Binds::OneOf(types)) => types,
+        Some(Binds::Nothing) | None => return,
+    };
+    for bound in bounds {
+        instantiate_with(env, operator, args, Some(bound), best);
     }
 }
 
@@ -373,6 +536,12 @@ pub(crate) fn resolve_signatures(
     candidates: &[&[TypeId]],
     args: &[TypeId],
 ) -> Choice {
+    env.prefer_undeclared(|env| signatures_in(env, candidates, args))
+        .unwrap_or(Choice::NoMatch)
+}
+
+/// As [`resolve_signatures`], with whatever conversions `env` has; `None` when nothing matches.
+fn signatures_in(env: Env<'_>, candidates: &[&[TypeId]], args: &[TypeId]) -> Option<Choice> {
     let mut best: Vec<(u32, u32, Chosen)> = Vec::new();
     for (index, params) in candidates.iter().enumerate() {
         if params.len() != args.len() {
@@ -401,13 +570,12 @@ pub(crate) fn resolve_signatures(
             _ => best = vec![(score, precedence, chosen)],
         }
     }
-    match best.len() {
-        0 => Choice::NoMatch,
-        1 => best
-            .pop()
-            .map_or(Choice::NoMatch, |(_, _, chosen)| Choice::Resolved(chosen)),
-        _ => Choice::Ambiguous(best.into_iter().map(|(_, _, c)| c.index).collect()),
+    if best.len() > 1 {
+        return Some(Choice::Ambiguous(
+            best.into_iter().map(|(_, _, c)| c.index).collect(),
+        ));
     }
+    best.pop().map(|(_, _, chosen)| Choice::Resolved(chosen))
 }
 
 /// What an argument says about `T`.
@@ -496,11 +664,24 @@ pub(crate) fn implicit(env: Env<'_>, from: TypeId, to: TypeId) -> Option<Convers
     convert(env, from, to).map(|(_, conversion)| conversion)
 }
 
+/// As [`implicit`], with the cost that overload resolution gives it.
+pub(crate) fn scored(env: Env<'_>, from: TypeId, to: TypeId) -> Option<(u32, Conversion)> {
+    convert(env, from, to)
+}
+
 /// How `from` becomes `to` with no conversion of its value and no choice narrowed, so that no
 /// value is lost.
 pub(crate) fn cast(env: Env<'_>, from: TypeId, to: TypeId) -> bool {
     matches!(
-        convert_value(env, from, to, false),
+        convert_value(env.undeclared(), from, to, false),
+        Some((_, Conversion::None | Conversion::As))
+    )
+}
+
+/// Whether `from` becomes `to` with no conversion of its value, though a choice may be narrowed.
+pub(crate) fn casts(env: Env<'_>, from: TypeId, to: TypeId) -> bool {
+    matches!(
+        convert(env.undeclared(), from, to),
         Some((_, Conversion::None | Conversion::As))
     )
 }
@@ -518,6 +699,16 @@ fn convert_value(
     param: TypeId,
     choices: bool,
 ) -> Option<(u32, Conversion)> {
+    env.prefer_undeclared(|env| convert_with(env, arg, param, choices))
+}
+
+/// As [`convert_value`], with whatever conversions `env` has.
+fn convert_with(
+    env: Env<'_>,
+    arg: TypeId,
+    param: TypeId,
+    choices: bool,
+) -> Option<(u32, Conversion)> {
     if arg == param {
         return Some((EXACT, Conversion::None));
     }
@@ -528,25 +719,27 @@ fn convert_value(
         return Some((SUBTYPE, Conversion::None));
     }
     let types = env.types;
-    // Two System named types, the common case, convert only by an operator.
+    let conversion_cost = || match types.kind(env.catalog, param) {
+        Some(Kind::Class) => CLASS_CONVERSION,
+        _ => SIMPLE_CONVERSION,
+    };
+    // Two System named types, the common case, convert only by an operator, or as declared.
     if arg.named_index().is_some() && param.named_index().is_some() {
-        let conversion = env.catalog.conversion(arg, param)?;
-        let cost = match types.kind(env.catalog, param) {
-            Some(Kind::Class) => CLASS_CONVERSION,
-            _ => SIMPLE_CONVERSION,
-        };
-        return Some((cost, Conversion::Operator(conversion.operator)));
+        if let Some(conversion) = env.catalog.conversion(arg, param) {
+            return Some((conversion_cost(), Conversion::Operator(conversion.operator)));
+        }
+        env.conversions?;
     }
     let base = |to| match types.kind(env.catalog, to) {
         Some(Kind::Simple) => SIMPLE_CONVERSION,
         _ => CLASS_CONVERSION,
     };
-    if env.model_conversion(arg, param).is_some() {
-        let cost = match types.kind(env.catalog, param) {
-            Some(Kind::Class) => CLASS_CONVERSION,
-            _ => SIMPLE_CONVERSION,
+    if let Some(conversion) = env.function_conversion(arg, param) {
+        let declared = match conversion {
+            FunctionConversion::Model(_) => 0,
+            FunctionConversion::Declared(_) => DECLARED_CONVERSION,
         };
-        return Some((cost, Conversion::Model));
+        return Some((declared + conversion_cost(), Conversion::Function));
     }
     if let (Some(from), Some(to)) = (types.element(arg), types.element(param)) {
         let (cost, _) = convert_value(env, from, to, choices)?;
@@ -564,9 +757,12 @@ fn convert_value(
             if !choices {
                 return None;
             }
+            if env.conversions.is_some() {
+                return widen(env, arg, &to);
+            }
             to.iter()
-                .find_map(|&ty| convert(env, arg, ty))
-                .map(|(cost, _)| (CAST + cost, Conversion::Widen))
+                .find_map(|&ty| Some((convert(env, arg, ty)?.0, ty)))
+                .map(|(cost, ty)| (CAST + cost, Conversion::Widen(ty)))
         }
         (Some(from), to) if choices => {
             let narrows = match to {
@@ -586,6 +782,51 @@ fn convert_value(
         }
         _ => None,
     }
+}
+
+/// The conversion of `arg` to the alternative of a choice, `to`, that it converts to most cheaply,
+/// then with the lowest type precedence, when only declared conversions do.
+fn widen(env: Env<'_>, arg: TypeId, to: &[TypeId]) -> Option<(u32, Conversion)> {
+    let mut best: Option<((u32, u32), TypeId)> = None;
+    let mut tied = false;
+    for &ty in to {
+        let Some((cost, _)) = convert(env, arg, ty) else {
+            continue;
+        };
+        let rank = (cost, env.types.precedence(env.catalog, ty));
+        match best {
+            Some((lowest, _)) if rank > lowest => {}
+            Some((lowest, _)) if rank == lowest => tied = true,
+            _ => {
+                best = Some((rank, ty));
+                tied = false;
+            }
+        }
+    }
+    let ((cost, _), ty) = best?;
+    let conversion = if tied {
+        Conversion::Tied
+    } else {
+        Conversion::Widen(ty)
+    };
+    Some((CAST + cost, conversion))
+}
+
+/// The alternatives of the choice `to` that `from` converts to equally well, when it is
+/// [`Conversion::Tied`].
+pub(crate) fn tied_alternatives(env: Env<'_>, from: TypeId, to: TypeId) -> Vec<TypeId> {
+    let alternatives = env.types.alternatives(to);
+    let ranked: Vec<_> = alternatives
+        .iter()
+        .flat_map(|to| to.iter())
+        .filter_map(|&ty| {
+            let (cost, _) = convert(env, from, ty)?;
+            Some(((cost, env.types.precedence(env.catalog, ty)), ty))
+        })
+        .collect();
+    let lowest = ranked.iter().map(|&(rank, _)| rank).min();
+    let tied = ranked.into_iter().filter(|&(rank, _)| Some(rank) == lowest);
+    tied.map(|(_, ty)| ty).collect()
 }
 
 /// The tuple type a tuple-constrained `T` binds to, as the translator instantiates it: the first
@@ -621,6 +862,11 @@ pub(crate) fn common_type(env: Env<'_>, of: &[TypeId], narrowing: bool) -> Optio
     if rest.iter().all(|&ty| ty == first) {
         return Some(first);
     }
+    env.prefer_undeclared(|env| cheapest_type(env, &concrete, narrowing))
+}
+
+/// As [`common_type`], of types that differ, with whatever conversions `env` has.
+fn cheapest_type(env: Env<'_>, concrete: &[TypeId], narrowing: bool) -> Option<TypeId> {
     let mut candidates: Vec<TypeId> = concrete
         .iter()
         .flat_map(|&arg| std::iter::once(arg).chain(env.conversion_targets(arg)))
@@ -685,6 +931,7 @@ mod tests {
             catalog,
             types,
             models: &[],
+            conversions: None,
             version: LanguageVersion::V1_5,
         }
     }

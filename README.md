@@ -63,7 +63,7 @@ See [`tools/bench/`](tools/bench/README.md) to run the suite and [the full M3 Ma
 
 Elmforge is in beta (0.x): the Rust API, CLI flags, and emitted ELM may change between releases.
 
-- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` enables partial 2.0 support, including [`Slice`](https://cql.hl7.org/09-b-cqlreference.html#slice) with one, two or three arguments, [`MatchesFull`](https://cql.hl7.org/09-b-cqlreference.html#matchesfull) as a function or receiver method, the [`repeatAll`](https://cql.hl7.org/16-i-fhirpathtranslation.html#repeatall) method, and [class types](#declared-types) and [contexts](#declared-contexts-and-retrievable-types) declared in a Library, which [Libraries that include it](#types-of-included-libraries) can use. Local functions still take precedence over System functions in both versions.
+- **Language Version:** Targets CQL 1.5.3 by default. `--language-version 2.0` enables partial 2.0 support, including [`Slice`](https://cql.hl7.org/09-b-cqlreference.html#slice) with one, two or three arguments, [`MatchesFull`](https://cql.hl7.org/09-b-cqlreference.html#matchesfull) as a function or receiver method, the [`repeatAll`](https://cql.hl7.org/16-i-fhirpathtranslation.html#repeatall) method, and [class types](#declared-types), [contexts](#declared-contexts-and-retrievable-types) and [conversions](#declared-conversions) declared in a Library, which [Libraries that include it](#types-of-included-libraries) can use. Local functions still take precedence over System functions in both versions.
 - **Models:** Tested against System and FHIR 4.0.1. Other Model Infos (such as QI-Core) can be loaded with `--model-path`, though no corpus covers them yet.
 - **Deviations:** Intentional differences from the Reference Translator are listed in [`tests/deviations.toml`](tests/deviations.toml). Check it before filing a discrepancy.
 
@@ -199,7 +199,38 @@ The publication leaves gaps that Elmforge fills as follows:
 - `retrievable` and the primary code path belong to one type and are not inherited, as in a Model Info. `retrievable`, `label`, `identifier` and the code path can each be a clause or a [tag](https://cql.hl7.org/03-developersguide.html#defining-class-types), once. `@retrievable` is `true` without a value. A wrong value is `type/metadata-invalid`.
 - [Tags on the Library](https://cql.hl7.org/03-developersguide.html#model-metadata) describe the model, for a Library that declares types or contexts. `@patientClassName` with `@patientBirthDatePropertyName` gives `AgeInYears()` and the like the birth date in a declared context of that class. Without them, a context of a Model Info's type uses that model's birth date. If the Library declares a used model's context again, `context Clinic.Patient` takes the birth date from the tags, `context FHIR.Patient` from FHIR, and `context Patient` from the tags of the Library, else of an included Library, else from the used model. `@strictRetrieveTyping` makes a terminology that does not fit its code path an error, not a warning. `@targetUrl`, `@targetVersion`, `@targetQualifier`, `@defaultContext` and `@patientClassIdentifier` would change what the ELM means, and are `unsupported`.
 
-`define ... conversion` is not supported yet, and is one `unsupported` Diagnostic.
+#### Declared conversions
+
+With CQL 2.0, a Library can also [define conversions](https://cql.hl7.org/03-developersguide.html#defining-conversions), each by a function of its own or of a Library it includes:
+
+```cql
+library Dosing
+define type Dose { amount Decimal }
+define implicit conversion from Dose to Quantity using ToMilligrams
+define explicit conversion from Dose to String using Describe
+define function ToMilligrams(dose Dose): Quantity { value: dose.amount, unit: 'mg' }
+define function Describe(dose Dose): ToString(dose.amount) + ' mg'
+```
+
+An implicit conversion applies to the operands of functions and operators, elements, conditions, and lists, element by element, but only where the code has no meaning without it. Declaring one therefore never changes what already compiled. `dose < 5 'mg'` compiles to a `Less` of a `FunctionRef` to `ToMilligrams`. Both kinds work with `convert dose to String`, and nothing else uses an explicit one. A Diagnostic for a value that only an explicit or a `private` conversion fits says so in a note. `Library.infoDefs` gets a [`ConversionInfoDef`](https://cql.hl7.org/04-logicalspecification.html#conversioninfodef) for each declaration, and the order of declarations never matters ([compiler tests](crates/elmforge/tests/declared_conversions.rs)).
+
+The function must take the source type, or a supertype of it, as its only operand and return the target type or a subtype. If not, the Diagnostic is at the function's name: `name/unresolved`, `type/no-matching-overload`, `name/private`, or `type/mismatch` for another result. A function that needs its own conversion, directly or through others, is `name/circular-reference`. Under 1.5 a conversion declaration is one Language Version Diagnostic, and `conversion`, `implicit` and `explicit` stay ordinary identifiers.
+
+The publication leaves gaps that Elmforge fills as follows:
+
+- `ConversionInfoDef` has no field for `implicit` or `explicit`, or for `private`. Those are not in the ELM, but in the Source Narrative. The calls in the ELM are the same with or without them. `functionName` is `<Library>.<function>` as in a Model Info, by the name of the Library and not its local name.
+- It says that the types and conversions of a Library [can be used by including it](https://cql.hl7.org/03-developersguide.html#defining-models), without a `using`. The public conversions of a Library therefore apply in each Library that includes it, and only [directly](https://cql.hl7.org/03-developersguide.html#defining-contexts), as for contexts. A `private` one applies in its own Library only.
+- A conversion may use a function of a third Library. ELM needs an `IncludeDef` to call it, so a Library that uses the conversion has to include the same version of that Library too, or gets `type/conversion-unavailable`. A public conversion by a `private` function of the same Library is `name/private` where it is declared.
+- It says that a declared conversion is used like any other, which would let one change expressions that are valid without it. Elmforge first looks for an interpretation without any declared conversion, over everything the expression could mean: a Date with a conversion to `Interval<Date>` is still a point in `@2021-01-01 1 day before X`, and `ToString(1)` is System's although a local `ToString(t T)` could take the 1. The branches of `if` and `case`, and the elements of a list without a declared type, become a Choice when they have no common type, so they never take one. A `sort` never takes one either, as its ELM has no place for it. Nor does a retrieve whose terminology does not fit its code path, which is only a warning, unless the model has `@strictRetrieveTyping`.
+- Where code needs a declared conversion, the interpretation with the fewest is used. Among those, each [ranks](https://cql.hl7.org/03-developersguide.html#conversion-precedence) as one of a Model Info: by whether the target is a class or not. Explicit ones never rank. Conversions [do not chain](https://cql.hl7.org/03-developersguide.html#implicit-conversions), with each other or with System's.
+- A value for a Choice that only declared conversions fit takes the alternative with the best rank. Two that are equally good are `model/ambiguous-conversion`, and a `convert` chooses one.
+- A conversion also applies to the subtypes of its source, and of the declared ones, the one from the nearest type is used. Its target has to be exactly the type that is needed, where the order of the elements of a `Tuple` does not matter.
+- Two conversions between the same types by different functions are `model/ambiguous-conversion`, whether implicit or explicit: at the second declaration, at the Library's own if an included Library has the other, and at the later `include` for two included Libraries. Its own example repeats a conversion that FHIR's Model Info has, so two by one function are one conversion, and it is implicit if either is.
+- A conversion between types that System converts, even if only by `convert`, is `model/ambiguous-conversion` too, as it could not be told from System's. One from a type to itself or a supertype, or between a choice and what it is cast to, or one that a used Model Info has for a supertype of the source, is `type/conversion-redundant`, as it would never apply.
+- The types may be any type specifier, such as `List<Dose>`, an `Interval`, a `Tuple` or a `Choice`. The grammar has no `System.Interval<...>`, though the change summary uses it. Write `Interval<...>`.
+- It does not say how to choose from functions of one name. Elmforge takes the one for exactly the source type, else resolves a call without any conversion. `fluent` and `external` functions work.
+- The grammar allows any function name, but a System function, such as `ToString`, belongs to no Library that `functionName` could name. It is `unsupported`, as is a namespace-qualified Library name. Define a function that calls it.
+- A conversion is a call of a Library's function, so it cannot be in a parameter default, a `bind` value or a constraint tag. The Diagnostic there names the function. A value that a function returns is not converted to its `returns` type, as with System's conversions.
 
 ## Source Narrative
 

@@ -959,10 +959,10 @@ impl Checker<'_> {
     }
 
     /// Whether values of type `ty` can be ordered, as sorting needs; reported at `range` when
-    /// they cannot.
+    /// they cannot. A sort compares the values as they are, so a declared conversion gives no order.
     fn comparable(&mut self, ty: TypeId, range: TextRange) -> bool {
         if !matches!(
-            resolve::resolve(self.env(), OperatorName::Less, &[ty, ty]),
+            resolve::resolve(self.env().undeclared(), OperatorName::Less, &[ty, ty]),
             Outcome::NoMatch
         ) {
             return true;
