@@ -529,6 +529,58 @@ fn a_bind_clause_needs_cql_2_0() {
 }
 
 #[test]
+fn later_syntax_inside_a_bind_clause_is_still_one_diagnostic() {
+    // Each value uses 2.0 syntax of its own; the include survives, so `Shared.Now` resolves.
+    for value in [
+        "if 1 ~in { 1 } then 1.0 else 0.0",
+        "Count({ 1 } union all ordered { 2 })",
+        "Count(Concept {}.codes)",
+    ] {
+        let clause = format!("bind {{ Rate: {value} }}");
+        let body = format!("include Shared {clause}\ninclude Other\ndefine Now: Shared.Now");
+        let (text, compilation) = run(LanguageVersion::V1_5, &body);
+        assert_eq!(
+            found(&text, &compilation),
+            [(
+                "Root.cql".to_owned(),
+                Code::LanguageVersionRequired,
+                Severity::Error,
+                clause
+            )],
+            "{value}"
+        );
+        let scanned: Vec<String> = scan_dependencies(&text)
+            .includes
+            .into_iter()
+            .map(|include| include.name)
+            .collect();
+        assert_eq!(scanned, ["Shared", "Other"], "{value}");
+    }
+    // The first of them compiles under 2.0.
+    let defs = includes("include Shared bind { Rate: if 1 ~in { 1 } then 1.0 else 0.0 }");
+    assert_eq!(bound(&defs[0])[0].1["type"], "If");
+}
+
+#[test]
+fn a_malformed_bind_clause_before_2_0_keeps_its_include() {
+    let body = "include Shared bind { Rate: }
+include Other
+define Now: Shared.Now";
+    let (text, compilation) = run(LanguageVersion::V1_5, body);
+    assert_eq!(
+        found(&text, &compilation),
+        [(
+            "Root.cql".to_owned(),
+            Code::LanguageVersionRequired,
+            Severity::Error,
+            "bind { Rate: }".to_owned()
+        )]
+    );
+    let scanned = scan_dependencies(&text).includes;
+    assert_eq!(scanned.len(), 2);
+}
+
+#[test]
 fn bind_stays_an_identifier_before_2_0() {
     let body = "include Shared\n\
                 parameter bind Integer default 1\n\

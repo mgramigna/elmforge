@@ -571,21 +571,27 @@ impl Parser<'_> {
             .or(version.as_ref())
             .map_or(library.range, |text| text.range);
         let bind = match self.at_bind() {
-            Some(keyword) => {
+            Some(keyword) if self.version == LanguageVersion::V1_5 => {
                 self.pos += 1;
-                if !self.at(Keyword::Tuple) && !self.at_punct(Punct::LBrace) {
-                    return Err(self.unexpected("`{`"));
-                }
-                let (Expr::Tuple(tuple), _) = self.tuple_selector()? else {
-                    return Err(Reported);
+                // Whatever the clause holds, later syntax or an error, it is one Diagnostic.
+                let reported = self.diagnostics.len();
+                let clause = match self.bind_tuple() {
+                    Ok(tuple) => tuple.range,
+                    Err(Reported) => {
+                        self.resync();
+                        let last = self.pos.checked_sub(1).and_then(|at| self.tokens.get(at));
+                        last.map_or(keyword, |token| token.range)
+                    }
                 };
-                if self.version == LanguageVersion::V1_5 {
-                    self.language_version_required(keyword.cover(tuple.range), "a `bind` clause");
-                    None
-                } else {
-                    end = tuple.range;
-                    Some(*tuple)
-                }
+                self.diagnostics.truncate(reported);
+                self.language_version_required(keyword.cover(clause), "a `bind` clause");
+                None
+            }
+            Some(_) => {
+                self.pos += 1;
+                let tuple = self.bind_tuple()?;
+                end = tuple.range;
+                Some(tuple)
             }
             None => None,
         };
@@ -596,6 +602,17 @@ impl Parser<'_> {
             bind,
             range: start.cover(end),
         })
+    }
+
+    /// The tuple selector of a `bind` clause, after `bind`.
+    fn bind_tuple(&mut self) -> Result<TupleSelector, Reported> {
+        if !self.at(Keyword::Tuple) && !self.at_punct(Punct::LBrace) {
+            return Err(self.unexpected("`{`"));
+        }
+        match self.tuple_selector()? {
+            (Expr::Tuple(tuple), _) => Ok(*tuple),
+            _ => Err(Reported),
+        }
     }
 
     /// The range of the `bind` that starts an include's bind clause, if one is here. Before 2.0
