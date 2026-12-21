@@ -77,6 +77,12 @@ impl Checker<'_> {
             };
             self.declaration_tags(definition.kind.range(), definition.name.range, expression);
         }
+        for ty in &library.types {
+            self.declaration_tags(ty.range, ty.name.range, false);
+            for (name, _) in &ty.elements {
+                self.declaration_tags(name.range, name.range, false);
+            }
+        }
     }
 
     /// Checks the constraint tags of the declaration at `range`. A tag that is not found in the

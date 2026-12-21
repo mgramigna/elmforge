@@ -12,7 +12,7 @@ use std::cmp::Reverse;
 use std::collections::HashMap;
 
 use elmforge_elm::{
-    Annotation, AnyExpressionDef, CqlToElmBase, Library, Narrative, NarrativeContent,
+    Annotation, AnyExpressionDef, AnyInfoDef, CqlToElmBase, Library, Narrative, NarrativeContent,
 };
 
 use crate::source::TextRange;
@@ -95,6 +95,11 @@ impl<'a> Sources<'a> {
         section!(codes);
         section!(concepts);
         section!(contexts);
+        for def in library.info_defs.iter_mut().flat_map(|defs| &mut defs.def) {
+            if let AnyInfoDef::ClassInfoDef(def) = def {
+                self.annotate_declaration(def.local_id.as_deref(), &mut def.annotation);
+            }
+        }
         for statement in library
             .statements
             .iter_mut()

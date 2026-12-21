@@ -21,10 +21,13 @@
 //! An element access reads through lists (03-developersguide#path-traversal) and through choices,
 //! where it reads the element of whichever alternatives have it.
 
+use std::collections::HashMap;
+
 use super::{
     AggregateNode, Checker, ElementOf, NodeId, NodeKind, QueryNode, QueryScope, RelationshipNode,
     ReturnNode, SortItemNode, SortKey, SortNode,
 };
+use crate::LanguageVersion;
 use crate::catalog::{Kind, OperatorName, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::model::ElementType;
@@ -44,7 +47,7 @@ enum Lookup {
     Found(TypeId, Vec<UnresolvedElement>),
     Missing,
     /// An element its class, declared here, forbids referring to.
-    Prohibited(TypeId, Span),
+    Prohibited(TypeId, Option<Span>),
     Unsupported(&'static str),
 }
 
@@ -59,7 +62,7 @@ struct UnresolvedElement {
     class: TypeId,
     /// The type's name, if there is one.
     reason: Option<String>,
-    declared: Span,
+    declared: Option<Span>,
 }
 
 impl Checker<'_> {
@@ -197,11 +200,15 @@ impl Checker<'_> {
                     .map_or(Lookup::Missing, |ty| Lookup::Found(ty, unresolved))
             }
             Some(Shape::Named(named)) if named.is_model() => self.find_class_element(named, name),
-            Some(Shape::Named(named)) => self
-                .class_elements(named)
-                .and_then(|elements| elements.into_iter().find(|&(element, _)| element == name))
-                .map_or(Lookup::Missing, |(_, ty)| Lookup::found(ty)),
+            Some(Shape::Named(named)) => self.find_system_element(named, name),
         }
+    }
+
+    /// What `name` is of `ty`, a System type.
+    fn find_system_element(&self, ty: TypeId, name: &str) -> Lookup {
+        self.class_elements(ty)
+            .and_then(|elements| elements.into_iter().find(|&(element, _)| element == name))
+            .map_or(Lookup::Missing, |(_, ty)| Lookup::found(ty))
     }
 
     /// What `name` is of `ty`, a type of a Model.
@@ -211,8 +218,7 @@ impl Checker<'_> {
             let own = model.elements(self.types, class).unwrap_or_default();
             if let Some(element) = own.iter().find(|element| element.name == name) {
                 if element.prohibited {
-                    let range = element.range.in_source(&model.source);
-                    return Lookup::Prohibited(class, range);
+                    return Lookup::Prohibited(class, self.element_span(&model, class, element));
                 }
                 return match &element.ty {
                     ElementType::Type(ty) => Lookup::found(*ty),
@@ -222,14 +228,15 @@ impl Checker<'_> {
                         vec![UnresolvedElement {
                             class,
                             reason: reason.clone(),
-                            declared: element.range.in_source(&model.source),
+                            declared: self.element_span(&model, class, element),
                         }],
                     ),
                 };
             }
             class = self.types.base(&SYSTEM, class).unwrap_or(TypeId::ANY);
         }
-        Lookup::Missing
+        // The bases may end in a System class, which has elements but no Model.
+        self.find_system_element(class, name)
     }
 
     /// The type of element `name` of `ty`, which is not a list. It is the error type once reported,
@@ -258,18 +265,19 @@ impl Checker<'_> {
                 None
             }
             Lookup::Prohibited(class, declared) => {
-                self.diagnostics.push(
-                    Diagnostic::error(
-                        Code::ProhibitedElement,
-                        name.range.in_source(self.source),
-                        format!(
-                            "the element `{}` of {} is prohibited",
-                            name.value,
-                            self.display(class)
-                        ),
-                    )
-                    .with_label(declared, "declared here"),
+                let diagnostic = Diagnostic::error(
+                    Code::ProhibitedElement,
+                    name.range.in_source(self.source),
+                    format!(
+                        "the element `{}` of {} is prohibited",
+                        name.value,
+                        self.display(class)
+                    ),
                 );
+                self.diagnostics.push(match declared {
+                    Some(declared) => diagnostic.with_label(declared, "declared here"),
+                    None => diagnostic,
+                });
                 Some(TypeId::ERROR)
             }
             Lookup::Unsupported(what) => {
@@ -294,18 +302,19 @@ impl Checker<'_> {
             Some(reason) => format!("has the type `{reason}`, which is not declared"),
             None => "has no type".to_owned(),
         };
-        self.diagnostics.push(
-            Diagnostic::warning(
-                Code::ModelElementUnresolved,
-                name.range.in_source(self.source),
-                format!(
-                    "the element `{}` of {} {reason}, so it is read as `System.Any`",
-                    name.value,
-                    self.display(class),
-                ),
-            )
-            .with_label(declared, "declared here"),
+        let diagnostic = Diagnostic::warning(
+            Code::ModelElementUnresolved,
+            name.range.in_source(self.source),
+            format!(
+                "the element `{}` of {} {reason}, so it is read as `System.Any`",
+                name.value,
+                self.display(class),
+            ),
         );
+        self.diagnostics.push(match declared {
+            Some(declared) => diagnostic.with_label(declared, "declared here"),
+            None => diagnostic,
+        });
     }
 
     /// The elements of a System class type that has them (the System Model Info).
@@ -465,8 +474,18 @@ impl Checker<'_> {
         }
         let mut elements = Vec::with_capacity(values.len());
         let mut failed = false;
+        let mut given: HashMap<&str, TextRange> = HashMap::new();
         for (element, value) in node.elements.iter().zip(values) {
             let name = &element.name;
+            // The Reference Translator keeps both, and so does 1.5.
+            if self.version >= LanguageVersion::V2_0
+                && let Some(&first) = given.get(name.value.as_str())
+            {
+                self.report_given_twice(name, first);
+                failed = true;
+                continue;
+            }
+            given.insert(&name.value, name.range);
             let element_type = self.element(ty, name, true).unwrap_or(TypeId::ERROR);
             if element_type == TypeId::ERROR {
                 failed = true;
@@ -480,6 +499,19 @@ impl Checker<'_> {
             return error;
         }
         (NodeKind::Instance(elements), ty)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn report_given_twice(&mut self, name: &ast::Text, first: TextRange) {
+        self.diagnostics.push(
+            Diagnostic::error(
+                Code::DuplicateName,
+                name.range.in_source(self.source),
+                format!("the element `{}` already has a value", name.value),
+            )
+            .with_label(first.in_source(self.source), "first given here"),
+        );
     }
 
     /// `<receiver>.<name>`: an element of a tuple, class instance, interval, or choice, read

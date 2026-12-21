@@ -1,0 +1,101 @@
+{
+  "library": {
+    "annotation": [],
+    "identifier": {
+      "id": "ModelChildrenSystemBase"
+    },
+    "schemaIdentifier": {
+      "id": "urn:hl7-org:elm",
+      "version": "r1"
+    },
+    "statements": {
+      "def": [
+        {
+          "accessLevel": "Public",
+          "annotation": [],
+          "context": "Unfiltered",
+          "expression": {
+            "annotation": [],
+            "resultTypeSpecifier": {
+              "annotation": [],
+              "elementType": {
+                "annotation": [],
+                "choice": [
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                    "type": "NamedTypeSpecifier"
+                  },
+                  {
+                    "annotation": [],
+                    "name": "{urn:hl7-org:elm-types:r1}String",
+                    "type": "NamedTypeSpecifier"
+                  }
+                ],
+                "type": "ChoiceTypeSpecifier"
+              },
+              "type": "ListTypeSpecifier"
+            },
+            "signature": [],
+            "source": {
+              "annotation": [],
+              "name": "dose",
+              "resultTypeName": "{urn:test:test}Dose",
+              "type": "OperandRef"
+            },
+            "type": "Children"
+          },
+          "name": "Children",
+          "operand": [
+            {
+              "annotation": [],
+              "name": "dose",
+              "operandTypeSpecifier": {
+                "annotation": [],
+                "name": "{urn:test:test}Dose",
+                "resultTypeName": "{urn:test:test}Dose",
+                "type": "NamedTypeSpecifier"
+              }
+            }
+          ],
+          "resultTypeSpecifier": {
+            "annotation": [],
+            "elementType": {
+              "annotation": [],
+              "choice": [
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}Decimal",
+                  "type": "NamedTypeSpecifier"
+                },
+                {
+                  "annotation": [],
+                  "name": "{urn:hl7-org:elm-types:r1}String",
+                  "type": "NamedTypeSpecifier"
+                }
+              ],
+              "type": "ChoiceTypeSpecifier"
+            },
+            "type": "ListTypeSpecifier"
+          },
+          "type": "FunctionDef"
+        }
+      ]
+    },
+    "usings": {
+      "def": [
+        {
+          "annotation": [],
+          "localIdentifier": "System",
+          "uri": "urn:hl7-org:elm-types:r1"
+        },
+        {
+          "annotation": [],
+          "localIdentifier": "Test",
+          "uri": "urn:test:test",
+          "version": "1.0"
+        }
+      ]
+    }
+  }
+}

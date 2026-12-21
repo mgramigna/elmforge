@@ -37,10 +37,12 @@ pub enum CarrierKind {
     Context,
     /// A `define` or a function.
     Definition,
+    /// A `define type`.
+    Type,
 }
 
 /// The ELM sections that hold carriers, with the kind each holds.
-const SECTIONS: [(&str, CarrierKind); 9] = [
+const SECTIONS: [(&str, CarrierKind); 10] = [
     ("usings", CarrierKind::Using),
     ("includes", CarrierKind::Include),
     ("parameters", CarrierKind::Parameter),
@@ -50,6 +52,7 @@ const SECTIONS: [(&str, CarrierKind); 9] = [
     ("concepts", CarrierKind::Concept),
     ("contexts", CarrierKind::Context),
     ("statements", CarrierKind::Definition),
+    ("infoDefs", CarrierKind::Type),
 ];
 
 /// One declaration that carries narrative.
@@ -73,6 +76,7 @@ impl fmt::Display for Carrier {
             CarrierKind::Concept => "concept",
             CarrierKind::Context => "context",
             CarrierKind::Definition => "define",
+            CarrierKind::Type => "define type",
         };
         write!(f, "{keyword} {:?}", self.name)
     }
@@ -776,6 +780,18 @@ include Lib version '2' called L
     fn header_using_and_include_narrative_keeps_the_contract() {
         let document = compiled(Options::default(), HEADERS);
         assert_eq!(check(HEADERS, &document), []);
+    }
+
+    #[test]
+    fn declared_type_narrative_keeps_the_contract() {
+        let text = "library Foo\n// a dose\ndefine type Dose extends Base { a List<Integer>, b Code }\n\
+                    define type Base label \"The Base\" identifier 'urn:base'\ndefine X: Dose { a: { 1 } }";
+        let mut options = Options::default();
+        options.language_version = elmforge::LanguageVersion::V2_0;
+        let mut document = compiled(options, text);
+        assert_eq!(check(text, &document), []);
+        items(narrative(def(&mut document, "infoDefs"))).pop();
+        assert!(!check(text, &document).is_empty());
     }
 
     #[test]

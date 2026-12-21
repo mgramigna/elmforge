@@ -18,34 +18,35 @@ use std::collections::HashMap;
 use elmforge_elm::{
     Abs, AccessModifier, Add, After, Aggregate, AggregateClause, AliasRef, AliasedQuerySource,
     AllTrue, And, Annotation, AnyAliasedQuerySource, AnyExpressionDef, AnyInCodeSystem,
-    AnyInValueSet, AnyTrue, As, Avg, Before, ByColumn, ByDirection, ByExpression, CalculateAge,
-    CalculateAgeAt, CanConvertQuantity, Case, CaseItem, Ceiling, Children, ChoiceTypeSpecifier,
-    Coalesce, CodeDef, CodeRef, CodeSystemContains, CodeSystemContainsAny, CodeSystemDef,
-    CodeSystemRef, Collapse, Combine, Comparable, Concatenate, Concept, ConceptDef, ConceptRef,
-    Contains, ContextDef, ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime,
-    ConvertsToDecimal, ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio,
-    ConvertsToString, ConvertsToTime, Count, CqlToElmBase, Date, DateFrom, DateTime,
-    DateTimeComponentFrom, DateTimePrecision, Decimal, Descendants, Descendents, DifferenceBetween,
-    DirectiveDef, Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal, Equivalent,
-    EquivalentContains, EquivalentIn, Except, Exists, Exp, Expand, Expression, ExpressionDef,
-    ExpressionRef, First, Flatten, Floor, FunctionDef, FunctionRef, GeometricMean, Greater,
-    GreaterOrEqual, HighBoundary, IdentifierRef, If, Implies, In, InCodeSystem, InValueSet,
-    IncludeDef, IncludedIn, Includes, IndexOf, Indexer, Instance, InstanceElement, Intersect,
-    Interval, IntervalTypeSpecifier, Is, IsFalse, IsNull, IsTrue, Iteration, Last, LastPositionOf,
-    Length, Less, LessOrEqual, LetClause, Library, LibraryCodeSystems, LibraryCodes,
-    LibraryConcepts, LibraryContexts, LibraryDirectives, LibraryIncludes, LibraryParameters,
-    LibraryStatements, LibraryUsings, LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log,
-    LowBoundary, Lower, Matches, Max, MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message,
-    Min, MinValue, Mode, Modulo, Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef,
-    OperandRef, Or, Overlaps, OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom,
-    PopulationStdDev, PopulationVariance, PositionOf, Power, Precision, Predecessor, Product,
-    ProperContains, ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query,
-    QueryLetRef, Ratio, RelationshipClause, Repeat, ReplaceMatches, Retrieve, ReturnClause, Round,
-    SameAs, SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause,
-    SortDirection, Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, SubsumedBy,
-    Subsumes, Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean,
-    ToChars, ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger, ToList, ToLong, ToQuantity,
-    ToRatio, ToString, ToTime, Today, Total, Truncate, TruncatedDivide, Tuple, TupleElement,
+    AnyInValueSet, AnyInfoDef, AnyTrue, As, Avg, Before, ByColumn, ByDirection, ByExpression,
+    CalculateAge, CalculateAgeAt, CanConvertQuantity, Case, CaseItem, Ceiling, Children,
+    ChoiceTypeSpecifier, ClassInfoDef, ClassInfoDefElement, Coalesce, CodeDef, CodeRef,
+    CodeSystemContains, CodeSystemContainsAny, CodeSystemDef, CodeSystemRef, Collapse, Combine,
+    Comparable, Concatenate, Concept, ConceptDef, ConceptRef, Contains, ContextDef,
+    ConvertQuantity, ConvertsToBoolean, ConvertsToDate, ConvertsToDateTime, ConvertsToDecimal,
+    ConvertsToInteger, ConvertsToLong, ConvertsToQuantity, ConvertsToRatio, ConvertsToString,
+    ConvertsToTime, Count, CqlToElmBase, Date, DateFrom, DateTime, DateTimeComponentFrom,
+    DateTimePrecision, Decimal, Descendants, Descendents, DifferenceBetween, DirectiveDef,
+    Distinct, Divide, DurationBetween, End, Ends, EndsWith, Equal, Equivalent, EquivalentContains,
+    EquivalentIn, Except, Exists, Exp, Expand, Expression, ExpressionDef, ExpressionRef, First,
+    Flatten, Floor, FunctionDef, FunctionRef, GeometricMean, Greater, GreaterOrEqual, HighBoundary,
+    IdentifierRef, If, Implies, In, InCodeSystem, InValueSet, IncludeDef, IncludedIn, Includes,
+    IndexOf, Indexer, Instance, InstanceElement, Intersect, Interval, IntervalTypeSpecifier, Is,
+    IsFalse, IsNull, IsTrue, Iteration, Last, LastPositionOf, Length, Less, LessOrEqual, LetClause,
+    Library, LibraryCodeSystems, LibraryCodes, LibraryConcepts, LibraryContexts, LibraryDirectives,
+    LibraryIncludes, LibraryInfoDefs, LibraryParameters, LibraryStatements, LibraryUsings,
+    LibraryValueSets, List, ListTypeSpecifier, Literal, Ln, Log, LowBoundary, Lower, Matches, Max,
+    MaxValue, Median, Meets, MeetsAfter, MeetsBefore, Message, Min, MinValue, Mode, Modulo,
+    Multiply, NamedTypeSpecifier, Negate, Not, Now, Null, OperandDef, OperandRef, Or, Overlaps,
+    OverlapsAfter, OverlapsBefore, ParameterDef, ParameterRef, PointFrom, PopulationStdDev,
+    PopulationVariance, PositionOf, Power, Precision, Predecessor, Product, ProperContains,
+    ProperIn, ProperIncludedIn, ProperIncludes, Property, QName, Quantity, Query, QueryLetRef,
+    Ratio, RelationshipClause, Repeat, ReplaceMatches, Retrieve, ReturnClause, Round, SameAs,
+    SameOrAfter, SameOrBefore, SingletonFrom, Size, Slice, SortByItem, SortClause, SortDirection,
+    Split, SplitOnMatches, Start, Starts, StartsWith, StdDev, Substring, SubsumedBy, Subsumes,
+    Subtract, Successor, Sum, Time, TimeFrom, TimeOfDay, TimezoneOffsetFrom, ToBoolean, ToChars,
+    ToConcept, ToDate, ToDateTime, ToDecimal, ToInteger, ToList, ToLong, ToQuantity, ToRatio,
+    ToString, ToTime, Today, Total, Truncate, TruncatedDivide, Tuple, TupleElement,
     TupleElementDefinition, TupleTypeSpecifier, TypeSpecifier, Union, Upper, UsingDef,
     ValueSetContains, ValueSetContainsAny, ValueSetDef, ValueSetRef, Variance, VersionedIdentifier,
     Width, With, Without, Xor,
@@ -236,6 +237,7 @@ pub(crate) fn lower(
         concepts,
         statements,
     } = sections;
+    let info_defs = lowerer.class_infos(library)?;
     let header = library.range;
     let library = Library {
         local_id,
@@ -264,7 +266,7 @@ pub(crate) fn lower(
         concepts: (!concepts.is_empty()).then_some(LibraryConcepts { def: concepts }),
         contexts,
         statements: (!statements.is_empty()).then_some(LibraryStatements { def: statements }),
-        info_defs: None,
+        info_defs: (!info_defs.is_empty()).then_some(LibraryInfoDefs { def: info_defs }),
     };
     check_version(&library, options.language_version, source, header)?;
     Ok(Lowered {
@@ -410,6 +412,57 @@ impl Lowerer<'_> {
             })
             .collect();
         (!def.is_empty()).then_some(LibraryContexts { def })
+    }
+
+    /// The class types the Library declares. The namespace of each is the name of its model, which
+    /// is the Library's (03-developersguide#model-metadata). `InfoDef` has no access level.
+    // spec: 04-logicalspecification#classinfodef
+    fn class_infos(
+        &mut self,
+        library: &CheckedLibrary,
+    ) -> Result<Vec<AnyInfoDef>, Box<Diagnostic>> {
+        let mut defs = Vec::with_capacity(library.types.len());
+        for ty in &library.types {
+            let (local_id, locator) = self.number_declaration(ty.range);
+            let base_type_specifier = match &ty.base {
+                Some(base) => self.declared_type(base)?,
+                None => self.type_specifier(TypeId::ANY, ty.range)?,
+            };
+            let mut element = Vec::with_capacity(ty.elements.len());
+            for declared in &ty.elements {
+                let (local_id, locator) = self.number_at(declared.range);
+                element.push(ClassInfoDefElement {
+                    local_id,
+                    locator,
+                    result_type_name: None,
+                    name: declared.name.clone(),
+                    prohibited: declared.prohibited.then_some(true),
+                    one_based: None,
+                    annotation: self.annotation(declared.range),
+                    result_type_specifier: None,
+                    element_type_specifier: self.declared_type(&declared.type_spec)?,
+                });
+            }
+            defs.push(AnyInfoDef::ClassInfoDef(ClassInfoDef {
+                local_id,
+                locator,
+                result_type_name: None,
+                namespace: Some(library.name.clone()),
+                name: ty.name.clone(),
+                identifier: ty.identifier.clone(),
+                label: ty.label.clone(),
+                retrievable: None,
+                primary_code_path: None,
+                primary_value_set_path: None,
+                annotation: self.annotation(ty.range),
+                result_type_specifier: None,
+                base_type_specifier,
+                element,
+                context_relationship: Vec::new(),
+                target_context_relationship: Vec::new(),
+            }));
+        }
+        Ok(defs)
     }
 
     /// The annotation of the declaration at `range`: its comment tags, if it has any.

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, PoisonError, RwLock};
 
 use crate::check::PrecisionUse;
@@ -7,7 +7,7 @@ use crate::interface::Interface;
 use crate::model::Model;
 use crate::source::{Source, Span, TextRange};
 use crate::syntax::ast::Precision;
-use crate::types::Types;
+use crate::types::{TypeId, Types};
 use crate::{LanguageVersion, elm};
 
 /// The option set a [`Cache`] is bound to.
@@ -65,6 +65,7 @@ pub struct Cache {
     types: Types,
     libraries: RwLock<HashMap<LibraryKey, Arc<CachedLibrary>>>,
     models: RwLock<HashMap<ModelKey, Arc<Model>>>,
+    declared: RwLock<HashMap<DeclaredKey, Arc<Model>>>,
     included: RwLock<HashMap<IncludedKey, Arc<elm::Library>>>,
 }
 
@@ -90,6 +91,34 @@ pub(crate) struct ModelKey {
     pub(crate) namespace: Option<String>,
     pub(crate) url: Option<String>,
     pub(crate) version: Option<String>,
+}
+
+/// Everything the types a Library declares (CQL 2.0) are resolved from. Checking the Library again
+/// finds the same Model, so its types keep their ids and the type table does not grow.
+///
+/// A Model outlives the compile that resolved it, so whatever a type name in a declaration may
+/// find, or fail to find, has to be here. The rest of what a compile may look a type name up in,
+/// its included Libraries, never gives a type: such a reference fails with or without them.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct DeclaredKey {
+    pub(crate) library: String,
+    pub(crate) version: Option<String>,
+    /// The source of each type, with the label and identifier it has, which tags can give.
+    pub(crate) types: Vec<(String, Option<String>, Option<String>)>,
+    /// The names of the declarations with a syntax error, which references to them fail for.
+    pub(crate) failed: BTreeSet<String>,
+    /// The local name of each `using` in effect, and what it loaded.
+    pub(crate) usings: Vec<(String, UsedTypes)>,
+}
+
+/// The types that a `using` brings.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) enum UsedTypes {
+    System,
+    /// A Model's, from its first to before its end. A Model without types has the first of the next
+    /// one, so the first alone does not tell them apart.
+    Model(TypeId, TypeId),
+    Failed,
 }
 
 /// A model and the declaration that brought it into the compilation. Keep the namespace
@@ -126,6 +155,7 @@ impl Cache {
             types: Types::default(),
             libraries: RwLock::default(),
             models: RwLock::default(),
+            declared: RwLock::default(),
             included: RwLock::default(),
         }
     }
@@ -162,6 +192,22 @@ impl Cache {
             .unwrap_or_else(PoisonError::into_inner)
             .entry(key)
             .or_insert(model)
+            .clone()
+    }
+
+    /// The Model of a Library's own types for `key`, made by `build` unless there is one already.
+    pub(crate) fn declared_model(
+        &self,
+        key: DeclaredKey,
+        build: impl FnOnce(TypeId) -> Model,
+    ) -> Arc<Model> {
+        let mut declared = self
+            .declared
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
+        declared
+            .entry(key)
+            .or_insert_with(|| self.types.add_declared_model(build))
             .clone()
     }
 

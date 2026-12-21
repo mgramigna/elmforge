@@ -75,11 +75,14 @@
 //! Contexts, references between them, and the age functions are in [`context`], and retrieves in
 //! [`retrieve`].
 //!
+//! The class types a Library declares (CQL 2.0) are in [`declared`].
+//!
 //! Everything this slice cannot compile yet is reported as [`Code::Unsupported`], so a Library is
 //! never silently half-compiled.
 
 mod constraint;
 mod context;
+mod declared;
 mod directive;
 mod method;
 mod query;
@@ -90,7 +93,7 @@ use crate::bind::{Binding, Bound};
 use crate::catalog::{OperatorName, Param, SYSTEM};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::resolve::{self, Choice, Conversion, Env, Outcome};
-use crate::source::{SourceId, TextRange};
+use crate::source::{Source, SourceId, TextRange};
 use crate::syntax::ast::{
     self, Access, BinaryOp, DefinitionKind, Digits, Expr, LiteralKind, Offset, Precision,
     SetModifier, TemporalKind, TestKind, UnaryOp,
@@ -114,6 +117,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 pub(crate) use self::context::SpecificContext;
+pub(crate) use self::declared::CheckedType;
 pub(crate) use self::directive::{DefaultPrecision, PrecisionSet, PrecisionUse};
 pub(crate) use self::retrieve::RetrieveNode;
 use crate::interface::{FunctionSig, Interface, Member};
@@ -144,6 +148,8 @@ pub(crate) struct CheckedLibrary {
     pub(crate) tags: HashMap<u32, Vec<Tag>>,
     /// Every declaration that checked, in source order.
     pub(crate) definitions: Vec<CheckedDef>,
+    /// Each class type the Library declares (CQL 2.0), in source order.
+    pub(crate) types: Vec<CheckedType>,
 }
 
 /// One model used, as the ELM `UsingDef` names it. A model declared more than once under the same
@@ -997,12 +1003,13 @@ pub(crate) enum ConvertKind {
 pub(crate) fn check(
     library: &ast::Library,
     bound: &Bound<'_>,
-    source: &SourceId,
+    text: &Source,
     cache: &Cache,
     usings: &[Loaded],
     includes: &[Option<Arc<Interface>>],
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Checked {
+    let source = &text.id;
     let errors_before = diagnostics.iter().filter(|d| d.is_error()).count();
     let unsupported = |range: TextRange, what: &str| {
         Diagnostic::error(
@@ -1063,8 +1070,10 @@ pub(crate) fn check(
         operands: Vec::new(),
         scopes: Vec::new(),
         repeating: false,
+        own: None,
     };
     let own = checker.directives();
+    let types = checker.declared_types(text, cache);
     checker.resolve_contexts();
     checker.headers();
     for index in post_order(&bound.references) {
@@ -1091,6 +1100,7 @@ pub(crate) fn check(
         };
     };
     let mut library = assemble(library, bound, header, usings, checked, states, binds);
+    library.types = types;
     let takes = match cache.options().language_version {
         LanguageVersion::V1_5 => PrecisionSet::default(),
         LanguageVersion::V2_0 => library.takes_precisions(cache.types()),
@@ -1248,6 +1258,7 @@ fn assemble(
         range: header.range,
         tags: library.tags.clone(),
         definitions,
+        types: Vec::new(),
     }
 }
 
@@ -1424,6 +1435,8 @@ struct Checker<'a> {
     scopes: Vec<QueryScope>,
     /// Whether a `repeat` is checking its argument a second time, to find its type.
     repeating: bool,
+    /// The types the Library declares, if it declares any.
+    own: Option<declared::OwnTypes<'a>>,
 }
 
 /// A position whose expression may not use the Library's data or logic.
@@ -1602,6 +1615,7 @@ impl Checker<'_> {
     /// The Library's interface, once every declaration is checked.
     fn interface(&self) -> Interface {
         let mut interface = Interface::new(self.library.allows_fluent());
+        self.export_types(&mut interface);
         for (index, definition) in self.library.definitions.iter().enumerate() {
             let name = definition.name.value.as_str();
             let ty = match self.states[index] {
@@ -3806,31 +3820,34 @@ impl Checker<'_> {
     /// The first qualifier names a declared model, or System, and the rest is the type's own
     /// name, which may have dots (`FHIR.Account.Coverage`). An unqualified name is looked up in
     /// every declared model, and then in System, which makes a name ambiguous only when a `using`
-    /// declares it too (ADR 0008).
+    /// declares it too (ADR 0008). The types the Library declares itself are those of one more
+    /// model, which goes by the Library's name ([`declared`]).
     fn named_type(&mut self, name: &ast::QualifiedName) -> Option<TypeId> {
         let own = name.name.value.as_str();
+        let own_types = self.own_types(name)?;
         let (candidates, what) = match name.qualifiers.as_slice() {
             [] => {
-                let mut candidates = self.declared_types(None, own);
+                let mut candidates = own_types;
+                candidates.extend(self.types_in_effect(None, own));
                 if candidates.is_empty() {
                     candidates.extend(SYSTEM.type_named(own));
                 }
                 (candidates, own.to_owned())
             }
-            [model, rest @ ..] => {
-                let own = rest
-                    .iter()
-                    .chain([&name.name])
-                    .map(|part| part.value.as_str())
-                    .collect::<Vec<_>>()
-                    .join(".");
-                let candidates = if model.value == "System" {
+            [model, ..] => {
+                let own = name.dotted_after(1);
+                let mut candidates = own_types;
+                candidates.extend(if model.value == "System" {
                     SYSTEM.type_named(&own).into_iter().collect()
                 } else if self
                     .models_in_effect()
                     .any(|(u, _)| u.local_name().value == model.value)
                 {
-                    self.declared_types(Some(&model.value), &own)
+                    self.types_in_effect(Some(&model.value), &own)
+                } else if !candidates.is_empty() || self.is_own_qualifier(name) {
+                    Vec::new()
+                } else if self.included_type(name) {
+                    return None;
                 } else {
                     self.diagnostics.push(
                         Diagnostic::error(
@@ -3841,7 +3858,7 @@ impl Checker<'_> {
                         .with_note(format!("declare it with `using {}`", model.value)),
                     );
                     return None;
-                };
+                });
                 (candidates, format!("{}.{own}", model.value))
             }
         };
@@ -3884,7 +3901,7 @@ impl Checker<'_> {
     }
 
     /// The types called `name` in the declared models, or in the one whose local name is `model`.
-    fn declared_types(&self, model: Option<&str>, name: &str) -> Vec<TypeId> {
+    fn types_in_effect(&self, model: Option<&str>, name: &str) -> Vec<TypeId> {
         let mut found: Vec<TypeId> = Vec::new();
         for (using, loaded) in self.models_in_effect() {
             if model.is_some_and(|model| model != using.local_name().value) {

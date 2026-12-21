@@ -941,6 +941,12 @@ impl Checker<'_> {
             }
             class = self.types.base(&SYSTEM, class).unwrap_or(TypeId::ANY);
         }
+        // The bases may end in a System class, which has elements but no Model.
+        for (name, element) in self.class_elements(class).unwrap_or_default() {
+            if !names.contains(name) {
+                children.push(element);
+            }
+        }
         Some(children)
     }
 }
